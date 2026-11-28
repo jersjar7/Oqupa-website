@@ -89,6 +89,14 @@ describe('who sees the Usuarios tab', () => {
     expect(screen.getByRole('tab', { name: 'Usuarios' })).toBeTruthy()
   })
 
+  it('Jerson reloading Números after using Usuarios does not fetch or log it again', () => {
+    localStorage.setItem('oqupa:numeros-view', JSON.stringify({ tab: 'usuarios', range: '30' }))
+    signIn('admin@oqupa.com')
+    render(<Page />)
+    expect(listMock).not.toHaveBeenCalled()
+    expect(screen.getByRole('tab', { name: 'Resumen' }).getAttribute('aria-selected')).toBe('true')
+  })
+
   it('opening Números does not fetch the list; opening the tab does', async () => {
     signIn('admin@oqupa.com')
     render(<Page />)

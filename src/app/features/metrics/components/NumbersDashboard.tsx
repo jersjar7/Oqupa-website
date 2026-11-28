@@ -66,7 +66,10 @@ function loadView(): { tab: TabKey; range: RangeKey } {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { tab?: TabKey; range?: RangeKey }
     return {
-      tab: TABS.some((t) => t.key === saved.tab) || saved.tab === 'usuarios' ? (saved.tab as TabKey) : 'resumen',
+      // Never reopens on Usuarios: that tab fetches every owner's number and logs
+      // an opening, so it happens only when someone taps it (hostile review
+      // 2026-11-28). Only chart tabs are remembered.
+      tab: TABS.some((t) => t.key === saved.tab) ? (saved.tab as TabKey) : 'resumen',
       range: RANGES.some((r) => r.key === saved.range) ? (saved.range as RangeKey) : '30',
     }
   } catch {
