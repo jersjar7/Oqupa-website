@@ -4,6 +4,18 @@ All notable changes to the Oqupa website are documented here. Each entry corresp
 
 ---
 
+## 2026-11-28 — Usuarios in Números (ADR-063)
+
+Jerson's yes: "yes, ship usuarios" (2026-11-28). This release is `development` at 06e6f72 (on staging since 2026-11-28, verified by outcome as admin@ at phone width).
+
+### New Features
+- **Números → Usuarios**, for Jerson and Branko only (new access area `contacts`): every owner with an active listing — name, a WHATSAPP button with the number, how many active listings, a button per listing — most listings first, team accounts left out. Asked for only when the tab is opened; every opening is recorded (who, when — never a number). No export, download or copy-all.
+- Everyone else on Números (Sarah, Sam, Becca) does not see the tab, and the server refuses them if they try.
+
+Contact gate, phone verification and sign-in: unchanged. Firestore rules: a new `contactsListLog` (readable by the two, written only by the server); users and listings unchanged. reCAPTCHA / App Check: unchanged.
+
+---
+
 ## 2026-11-22 — Ad attribution on listings (B1–B3)
 
 Jerson's yes: "Website production release: APPROVED" (2026-11-22). This release is `development` at 5be2835 (on staging since 2026-11-22, CI run 45077806205).
