@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import UsuariosPanel from './UsuariosPanel'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { DashboardSeries, SeriesListing } from '@/hooks/useDashboardSeries'
 import {
@@ -32,9 +33,10 @@ const DEMAND = '#3A6A55'
 const GRID = '#EFE8DF'
 const AXIS = '#737373'
 
-type TabKey = 'checkpoint' | 'resumen' | 'buscadores' | 'oferta' | 'cierres' | 'dinero' | 'publicidad'
+type ChartTabKey = 'checkpoint' | 'resumen' | 'buscadores' | 'oferta' | 'cierres' | 'dinero' | 'publicidad'
+type TabKey = ChartTabKey | 'usuarios'
 
-const TABS: Array<{ key: TabKey; label: string; question: string }> = [
+const TABS: Array<{ key: ChartTabKey; label: string; question: string }> = [
   { key: 'checkpoint', label: 'Punto de control', question: '¿Seguimos? Tres números, mes a mes' },
   { key: 'resumen', label: 'Resumen', question: '¿Cómo va Oqupa?' },
   { key: 'buscadores', label: 'Buscadores', question: '¿Llegan personas buscando, y escriben?' },
@@ -43,6 +45,13 @@ const TABS: Array<{ key: TabKey; label: string; question: string }> = [
   { key: 'dinero', label: 'Dinero', question: '¿Alguien paga por un boost?' },
   { key: 'publicidad', label: 'Publicidad', question: '¿Lo que gastamos en anuncios trae gente?' },
 ]
+
+/**
+ * Every active owner's WhatsApp number (ADR-063). Only for the 'contacts' area
+ * (Jerson, Branko) — being on Números is not enough. Hiding the tab is for the
+ * screen; the server refuses everyone else on its own.
+ */
+const USUARIOS_TAB = { key: 'usuarios' as const, label: 'Usuarios', question: '¿A quién llamamos para preguntar qué hacer?' }
 
 const RANGES: Array<{ key: RangeKey; label: string; words: string }> = [
   { key: '7', label: '7 días', words: 'últimos 7 días' },
@@ -57,6 +66,9 @@ function loadView(): { tab: TabKey; range: RangeKey } {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { tab?: TabKey; range?: RangeKey }
     return {
+      // Never reopens on Usuarios: that tab fetches every owner's number and logs
+      // an opening, so it happens only when someone taps it (hostile review
+      // 2026-11-28). Only chart tabs are remembered.
       tab: TABS.some((t) => t.key === saved.tab) ? (saved.tab as TabKey) : 'resumen',
       range: RANGES.some((r) => r.key === saved.range) ? (saved.range as RangeKey) : '30',
     }
@@ -778,7 +790,7 @@ function Headline({ data }: { data: DashboardSeries }) {
   )
 }
 
-const PANELS: Record<TabKey, (props: TabProps) => ReactNode> = {
+const PANELS: Record<ChartTabKey, (props: TabProps) => ReactNode> = {
   checkpoint: PuntoDeControl,
   resumen: Resumen,
   buscadores: Buscadores,
@@ -788,9 +800,18 @@ const PANELS: Record<TabKey, (props: TabProps) => ReactNode> = {
   publicidad: Publicidad,
 }
 
+function ChartPanel({ tab, data, range }: { tab: ChartTabKey } & TabProps) {
+  const Panel = PANELS[tab]
+  return <Panel data={data} range={range} />
+}
+
 // ─── Page ───────────────────────────────────────────────────────────────────
 
-export default function NumbersDashboard({ data }: { data: DashboardSeries }) {
+/**
+ * `showUsuarios`: the page passes true only for the 'contacts' area (ADR-063).
+ * Hiding the tab is for the screen; the server refuses everyone else itself.
+ */
+export default function NumbersDashboard({ data, showUsuarios = false }: { data: DashboardSeries; showUsuarios?: boolean }) {
   const [{ tab, range }, setView] = useState(loadView)
   const update = (next: Partial<{ tab: TabKey; range: RangeKey }>) =>
     setView((prev) => {
@@ -802,15 +823,18 @@ export default function NumbersDashboard({ data }: { data: DashboardSeries }) {
       }
       return view
     })
-  const current = TABS.find((t) => t.key === tab) ?? TABS[0]!
-  const Panel = PANELS[current.key]
+  const tabs: Array<{ key: TabKey; label: string; question: string }> = showUsuarios
+    ? [...TABS, USUARIOS_TAB]
+    : TABS
+  const current = tabs.find((t) => t.key === tab) ?? TABS[0]!
+  const isUsuarios = current.key === 'usuarios'
 
   return (
     <div className="mx-auto max-w-6xl">
       <Headline data={data} />
       <div className="sticky top-0 z-10 -mx-1 mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-1">
         <div role="tablist" aria-label="Secciones de Números" className="flex overflow-x-auto">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
@@ -825,7 +849,7 @@ export default function NumbersDashboard({ data }: { data: DashboardSeries }) {
             </button>
           ))}
         </div>
-        {current.key !== 'checkpoint' && (
+        {current.key !== 'checkpoint' && !isUsuarios && (
         <div role="group" aria-label="Periodo" className="my-1.5 flex rounded-full border border-border bg-white p-0.5">
           {RANGES.map((r) => (
             <button
@@ -845,8 +869,9 @@ export default function NumbersDashboard({ data }: { data: DashboardSeries }) {
       </div>
 
       <h2 className="mb-4 font-serif text-xl font-normal text-text-primary">{current.question}</h2>
-      <Panel data={data} range={range} />
+      {isUsuarios ? <UsuariosPanel /> : <ChartPanel tab={current.key as ChartTabKey} data={data} range={range} />}
 
+      {!isUsuarios && (
       <p className="mt-8 font-sans text-xs text-text-tertiary">
         Sin las cuentas del equipo. Fuentes: analítica de la app y la web
         {data.since.analytics ? ` (desde el ${shortDay(data.since.analytics)})` : ''}, registro de contactos del servidor
@@ -854,6 +879,7 @@ export default function NumbersDashboard({ data }: { data: DashboardSeries }) {
         {data.since.snapshots ? ` (desde el ${shortDay(data.since.snapshots)})` : ''}, pagos y Meta Ads. Actualizado cada
         noche; última vez el {shortDay(data.today)}.
       </p>
+      )}
     </div>
   )
 }

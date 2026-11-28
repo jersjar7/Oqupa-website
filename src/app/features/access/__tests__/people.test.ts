@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { PEOPLE, TEAM_EMAILS, emailsWith, isTeamEmail, personFor, peopleWith, type AccessArea } from '../people'
+import { PEOPLE, TEAM_EMAILS, canAccess, emailsWith, isTeamEmail, personFor, peopleWith, type AccessArea } from '../people'
 
 // ---------------------------------------------------------------------------
 // emailsWith — used by access:sync script and firestore.rules generation
 // ---------------------------------------------------------------------------
 describe('emailsWith', () => {
-  const AREAS: AccessArea[] = ['admin', 'metrics', 'dev', 'marketing']
+  const AREAS: AccessArea[] = ['admin', 'metrics', 'dev', 'marketing', 'contacts']
 
   it('returns a non-empty array for every area', () => {
     for (const area of AREAS) {
@@ -117,7 +117,7 @@ describe('peopleWith', () => {
 
   it('returns an empty array for an area with no explicit people (invariant)', () => {
     // Sanity: at least one area must have people
-    const AREAS: AccessArea[] = ['admin', 'metrics', 'dev', 'marketing']
+    const AREAS: AccessArea[] = ['admin', 'metrics', 'dev', 'marketing', 'contacts']
     expect(AREAS.some((a) => peopleWith(a).length > 0)).toBe(true)
   })
 })
@@ -205,5 +205,23 @@ describe('isTeamEmail', () => {
     expect(isTeamEmail('')).toBe(false)
     expect(isTeamEmail(null)).toBe(false)
     expect(isTeamEmail(undefined)).toBe(false)
+  })
+})
+
+describe("'contacts' — the Usuarios list (ADR-063)", () => {
+  // Every active owner's WhatsApp number. Jerson, 2026-11-28: only him and
+  // Branko; being on Números is not enough.
+  it('is exactly Jerson (admin@) and Branko', () => {
+    expect(emailsWith('contacts')).toEqual(['admin@oqupa.com', 'bbarba@oqupa.com'])
+  })
+
+  it('every other Números member is refused', () => {
+    const metricsOnly = emailsWith('metrics').filter((e) => !emailsWith('contacts').includes(e))
+    expect(metricsOnly).toContain('sarahwalkerdev@gmail.com')
+    for (const email of metricsOnly) expect(canAccess(email, 'contacts')).toBe(false)
+  })
+
+  it("Jerson's personal account opens nothing — admin@ does that", () => {
+    expect(canAccess('jersondevs@gmail.com', 'contacts')).toBe(false)
   })
 })

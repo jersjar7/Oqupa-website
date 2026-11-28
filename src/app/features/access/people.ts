@@ -8,6 +8,8 @@
  *       account (excluded from analytics, ADR-050), even with `access: []`.
  *       Also update TEAM_EMAILS in oqupa/functions/lib/team-roster.js and
  *       oqupa/lib/utils/team_emails.dart — CI fails until all three agree.
+ *       Granting or removing 'contacts' also means updating CONTACTS_EMAILS
+ *       in team-roster.js (the server checks that copy; CI compares them).
  *    2. Run:  npm run access:sync      (writes the list into firestore.rules)
  *    3. Commit both files together.
  *    4. Deploy the rules:
@@ -40,6 +42,14 @@ export type AccessArea =
   | 'dev'
   /** Marketing content calendar, /app/contenido. */
   | 'marketing'
+  /**
+   * The Usuarios tab inside Números: every active owner's WhatsApp number
+   * (ADR-063). Separate from 'metrics' on purpose — being on Números is not
+   * enough. Jerson, 2026-11-28: only him and Branko. The server checks its own
+   * copy (oqupa/functions/lib/team-roster.js CONTACTS_EMAILS); Oqupa-Platform
+   * CI fails if the two differ.
+   */
+  | 'contacts'
 
 export interface Person {
   /** Display name. Used as the column header on the dev board. */
@@ -56,12 +66,12 @@ export interface Person {
  */
 export const PEOPLE: Person[] = [
   // Founders / admin
-  { name: 'Jerson',  email: 'admin@oqupa.com',                   access: ['admin', 'metrics', 'dev', 'marketing'] },
+  { name: 'Jerson',  email: 'admin@oqupa.com',                   access: ['admin', 'metrics', 'dev', 'marketing', 'contacts'] },
   // Jerson's personal Google account. On the team, so it never counts in
   // analytics (ADR-050) — but it opens no internal page; admin@ does that.
   { name: 'Jerson (personal)', email: 'jersondevs@gmail.com',     access: [] },
   { name: 'App Store review', email: 'jersondevs+appstore@gmail.com', access: [] },
-  { name: 'Branko',  email: 'bbarba@oqupa.com',                  access: ['admin', 'metrics'] },
+  { name: 'Branko',  email: 'bbarba@oqupa.com',                  access: ['admin', 'metrics', 'contacts'] },
 
   // Software engineering — the dev board renders one column per person, in
   // this order.

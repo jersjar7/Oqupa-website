@@ -24,7 +24,7 @@ import { PEOPLE, emailsWith, canAccess, type AccessArea } from '../people'
 const RULES_PATH = resolve(__dirname, '../../../../../..', 'firestore.rules')
 const RULES = existsSync(RULES_PATH) ? readFileSync(RULES_PATH, 'utf8') : null
 
-const AREAS: AccessArea[] = ['admin', 'metrics', 'dev', 'marketing']
+const AREAS: AccessArea[] = ['admin', 'metrics', 'dev', 'marketing', 'contacts']
 
 function emailsInRules(marker: string): string[] {
   const re = new RegExp(
@@ -52,7 +52,7 @@ describe.skipIf(RULES === null)('access lists stay in sync with firestore.rules'
   })
 })
 
-describe('the four areas are genuinely separate', () => {
+describe('the areas are genuinely separate', () => {
   // The failure that matters is not "can the right person get in" — it is
   // "can the WRONG person get in". Each area is checked against everyone.
   for (const area of AREAS) {

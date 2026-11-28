@@ -24,6 +24,7 @@ const GENERATED: Array<{ marker: string; area: AccessArea; fn: string }> = [
   { marker: 'ACCESS:metrics',   area: 'metrics',   fn: 'isMetricsViewer' },
   { marker: 'ACCESS:dev',       area: 'dev',       fn: 'isTeamMember' },
   { marker: 'ACCESS:marketing', area: 'marketing', fn: 'isMarketingMember' },
+  { marker: 'ACCESS:contacts',  area: 'contacts',  fn: 'isContactsViewer' },
 ]
 
 function block(fn: string, area: AccessArea, indent: string): string {
