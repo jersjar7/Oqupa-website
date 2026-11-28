@@ -20,10 +20,10 @@ export default function TermsPage() {
         Última actualización: {termsLastUpdated}
       </p>
 
-      <div className="mt-8 space-y-8">
+      <div className="mt-8 space-y-6 font-serif text-xs font-light">
         {/* 1 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             1. Introducción
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -37,7 +37,7 @@ export default function TermsPage() {
 
         {/* 2 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             2. Descripción del Servicio
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -50,7 +50,7 @@ export default function TermsPage() {
 
         {/* 3 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             3. Elegibilidad
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -61,7 +61,7 @@ export default function TermsPage() {
 
         {/* 4 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             4. Registro de Cuenta
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -93,7 +93,7 @@ export default function TermsPage() {
 
         {/* 5 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             5. Contenido del Usuario y Anuncios
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -124,7 +124,7 @@ export default function TermsPage() {
 
         {/* 6 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             6. Uso Aceptable
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -149,7 +149,7 @@ export default function TermsPage() {
 
         {/* 7 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             7. Tarifas y Pagos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -185,7 +185,7 @@ export default function TermsPage() {
 
         {/* 8 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             8. Política de Reembolsos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -212,7 +212,7 @@ export default function TermsPage() {
 
         {/* 9 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             9. Programa de Agentes Inmobiliarios
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -244,7 +244,7 @@ export default function TermsPage() {
 
         {/* 10 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             10. Propiedad Intelectual
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -257,7 +257,7 @@ export default function TermsPage() {
 
         {/* 11 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             11. Descargo de Responsabilidad
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -270,7 +270,7 @@ export default function TermsPage() {
 
         {/* 12 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             12. Limitación de Responsabilidad
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -284,7 +284,7 @@ export default function TermsPage() {
 
         {/* 13 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             13. Terminación de Cuenta
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -305,7 +305,7 @@ export default function TermsPage() {
 
         {/* 14 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             14. Ley Aplicable
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -319,7 +319,7 @@ export default function TermsPage() {
 
         {/* 15 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             15. Cambios a estos Términos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -333,7 +333,7 @@ export default function TermsPage() {
 
         {/* 16 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             16. Contáctanos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -356,7 +356,7 @@ export default function TermsPage() {
             outlines the app uses to place each listing in its district
             (map plan step 1, ADR-031). The app's "Términos" opens this page. */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             17. Créditos de datos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">

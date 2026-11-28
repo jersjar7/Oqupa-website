@@ -20,11 +20,11 @@ export default function PrivacyPage() {
         Última actualización: {privacyLastUpdated}
       </p>
 
-      <div className="mt-8 space-y-8">
+      <div className="mt-8 space-y-6 font-serif text-xs font-light">
         {/* 1 — identity of the controller and its representative for Peru
             (DS 016-2024-JUS, art. 6.1 items 1 and 4, art. VII 7.1–7.2.1) */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             1. Quién es Responsable de tus Datos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
 
         {/* 2 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             2. Información que Recopilamos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -158,7 +158,7 @@ export default function PrivacyPage() {
 
         {/* 3 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             3. Uso de la Cámara
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -171,7 +171,7 @@ export default function PrivacyPage() {
 
         {/* 4 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             4. Uso de la Ubicación
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -192,7 +192,7 @@ export default function PrivacyPage() {
 
         {/* 5 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             5. Notificaciones Push
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -215,7 +215,7 @@ export default function PrivacyPage() {
 
         {/* 6 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             6. Procesamiento de Pagos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -249,7 +249,7 @@ export default function PrivacyPage() {
 
         {/* 7 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             7. Cómo Usamos tu Información
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -265,6 +265,13 @@ export default function PrivacyPage() {
             </li>
             <li>Procesar pagos por funciones opcionales como destacar un anuncio.</li>
             <li>Enviar notificaciones push relacionadas con el servicio.</li>
+            <li>
+              Comunicarnos contigo, directamente o a través de cualquier
+              miembro del equipo de Oqupa, por los medios de contacto que nos
+              hayas proporcionado (por ejemplo, llamadas, WhatsApp, SMS o
+              correo electrónico), para asuntos relacionados con el servicio,
+              incluidas consultas, encuestas, investigación y mejoras.
+            </li>
             <li>Mejorar la funcionalidad y experiencia de la aplicación.</li>
             <li>Detectar y prevenir fraudes o usos indebidos.</li>
           </ul>
@@ -272,7 +279,7 @@ export default function PrivacyPage() {
 
         {/* 8 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             8. Almacenamiento y Seguridad
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -292,7 +299,7 @@ export default function PrivacyPage() {
 
         {/* 9 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             9. Servicios de Terceros
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -479,7 +486,7 @@ export default function PrivacyPage() {
 
         {/* 10 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             10. Compartición de Datos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -489,12 +496,19 @@ export default function PrivacyPage() {
             plataforma como parte del funcionamiento del servicio.
           </p>
           <p className="mt-3 text-text-secondary leading-relaxed">
-            Tu número de teléfono no aparece en los anuncios públicos: solo lo
-            ven los usuarios con cuenta que confirmaron su correo y verificaron
+            Tu número de teléfono no aparece en los anuncios públicos. Entre
+            los usuarios, solo lo ven quienes tienen cuenta que confirmaron su correo y verificaron
             su teléfono, cuando piden el contacto de tu anuncio, y queda
             registrado quién lo pidió. Si un asesor inmobiliario verificado
             reclama tu anuncio, también puede ver tu número de WhatsApp, y tú
             ves su nombre y su teléfono.
+          </p>
+          <p className="mt-3 text-text-secondary leading-relaxed">
+            El personal autorizado de Oqupa y quienes actúan en nuestro nombre
+            pueden acceder a tu información, incluidos tus datos de contacto,
+            cuando sea necesario para operar, mantener y mejorar el servicio,
+            brindarte soporte, comunicarse contigo, prevenir fraudes o cumplir
+            obligaciones legales.
           </p>
           <p className="mt-3 text-text-secondary leading-relaxed">
             Compartimos información mínima e indispensable con los proveedores
@@ -509,7 +523,7 @@ export default function PrivacyPage() {
             arts. 18–20). Every location below was checked against code and
             live config on 2026-10-31. */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             11. Transferencia Internacional (Flujo Transfronterizo)
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -601,7 +615,7 @@ export default function PrivacyPage() {
 
         {/* 12 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             12. Eliminación de Cuenta y Datos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -638,7 +652,7 @@ export default function PrivacyPage() {
             TTLs and cleanup jobs actually running on 2026-10-31; records with
             no TTL say so instead of inventing a period. */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             13. Plazo de Conservación
           </h2>
           <ul className="mt-3 list-disc space-y-2 pl-6 text-text-secondary leading-relaxed">
@@ -691,7 +705,7 @@ export default function PrivacyPage() {
         {/* 14 — automated decisions and profiling (DS 016-2024-JUS art. 6.1
             item 8, art. 87) */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             14. Decisiones Automatizadas
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -738,7 +752,7 @@ export default function PrivacyPage() {
 
         {/* 15 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             15. Tus Derechos (Ley 29733 - Perú)
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -827,7 +841,7 @@ export default function PrivacyPage() {
 
         {/* 16 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             16. Privacidad de los Niños
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -840,7 +854,7 @@ export default function PrivacyPage() {
 
         {/* 17 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             17. Cambios a esta Política
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -853,7 +867,7 @@ export default function PrivacyPage() {
 
         {/* 18 */}
         <section>
-          <h2 className="font-serif text-xl font-normal text-text-primary">
+          <h2 className="font-serif text-sm font-normal text-text-primary">
             18. Contáctanos
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
