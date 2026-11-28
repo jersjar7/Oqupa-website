@@ -10,6 +10,7 @@ const AREA_LABEL: Record<AccessArea, string> = {
   metrics: 'Números',
   dev: 'Ing. de Software',
   marketing: 'Contenido',
+  contacts: 'la lista de Usuarios en Números',
 }
 
 /**

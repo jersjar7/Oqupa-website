@@ -17,6 +17,8 @@ import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { useNumbersData, type MetricsSnapshot } from '@/hooks/useNumbersData'
 import { useDashboardSeries, type DashboardSeries } from '@/hooks/useDashboardSeries'
 import NumbersDashboard from '../components/NumbersDashboard'
+import { useAuthStore } from '@/stores/authStore'
+import { canAccess } from '@/app/features/access/people'
 
 // Brand tokens (mirrors src/index.css). Two series max on any chart: warm
 // primary for the "supply / money" side, cool secondary for the "demand" side.
@@ -259,7 +261,9 @@ function TabbedMetrics({ data }: { data: DashboardSeries }) {
     subtitle: `Actualizado ${data.generatedAt.toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' })}`,
     accessArea: 'metrics',
   })
-  return <NumbersDashboard data={data} />
+  // The Usuarios tab only for the 'contacts' area (ADR-063).
+  const email = useAuthStore((st) => st.user?.email)
+  return <NumbersDashboard data={data} showUsuarios={canAccess(email, 'contacts')} />
 }
 
 function LegacyMetricsPage() {
