@@ -62,7 +62,7 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Asesores inmobiliarios:</strong> solicitudes para ser
-              asesor y los anuncios que cada asesor reclama.
+              agente y los anuncios que cada agente reclama.
             </li>
             <li>
               <strong>Pagos:</strong> registros de las compras de destacados (sin
@@ -203,7 +203,7 @@ export default function PrivacyPage() {
           <ul className="mt-3 list-disc space-y-2 pl-6 text-text-secondary leading-relaxed">
             <li>Oportunidades reclamadas por agentes inmobiliarios.</li>
             <li>Cambios en el estado de tus anuncios.</li>
-            <li>Revisiones de tu solicitud como asesor inmobiliario.</li>
+            <li>Revisiones de tu solicitud como agente inmobiliario.</li>
           </ul>
           <p className="mt-3 text-text-secondary leading-relaxed">
             Para enviarte notificaciones, almacenamos un identificador del
@@ -257,7 +257,7 @@ export default function PrivacyPage() {
           </p>
           <ul className="mt-3 list-disc space-y-2 pl-6 text-text-secondary leading-relaxed">
             <li>Gestionar y mantener tu cuenta.</li>
-            <li>Verificar tu identidad mediante el código SMS enviado a tu número de teléfono.</li>
+            <li>Verificar tu número de teléfono mediante el código SMS.</li>
             <li>Publicar y mostrar tus anuncios de propiedades.</li>
             <li>
               Facilitar la comunicación entre usuarios interesados en
@@ -499,7 +499,7 @@ export default function PrivacyPage() {
             Tu número de teléfono no aparece en los anuncios públicos. Entre
             los usuarios, solo lo ven quienes tienen cuenta que confirmaron su correo y verificaron
             su teléfono, cuando piden el contacto de tu anuncio, y queda
-            registrado quién lo pidió. Si un asesor inmobiliario verificado
+            registrado quién lo pidió. Si un agente inmobiliario aprobado por Oqupa
             reclama tu anuncio, también puede ver tu número de WhatsApp, y tú
             ves su nombre y su teléfono.
           </p>
@@ -554,7 +554,7 @@ export default function PrivacyPage() {
                   <strong>Google Cloud, región Estados Unidos</strong> (
                   <code>us-central1</code>): algunas fotos de propiedades
                   antiguas guardadas en Firebase Storage, y el procesamiento
-                  de las solicitudes para ser asesor inmobiliario, que se
+                  de las solicitudes para ser agente inmobiliario, que se
                   envían por correo a nuestro equipo.
                 </li>
                 <li>
@@ -687,7 +687,7 @@ export default function PrivacyPage() {
             perfil. La constancia se borra automáticamente 2 años después de
             eliminada tu cuenta, y cada correo que te enviamos se borra
             automáticamente 2 años después de enviado. También quedan tu
-            solicitud para ser asesor inmobiliario si la hiciste, las respuestas
+            solicitud para ser agente inmobiliario si la hiciste, las respuestas
             a encuestas, los reportes que enviaste, los datos de las propiedades
             que publicaste y tus anuncios, que quedan desactivados. Hoy estos
             otros registros no tienen un plazo fijo de borrado: puedes pedir su
@@ -737,7 +737,7 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p className="mt-3 text-text-secondary leading-relaxed">
-            La aprobación como asesor inmobiliario la decide una persona de
+            La aprobación como agente inmobiliario la decide una persona de
             nuestro equipo, no un sistema automático. Si crees que alguno de
             estos procesos te afectó, escríbenos a{' '}
             <a
@@ -858,10 +858,11 @@ export default function PrivacyPage() {
             17. Cambios a esta Política
           </h2>
           <p className="mt-3 text-text-secondary leading-relaxed">
-            Podemos actualizar esta Política de Privacidad periódicamente. Te
-            notificaremos sobre cualquier cambio significativo a través de la
-            aplicación o por correo electrónico. Te recomendamos revisar esta
-            política regularmente.
+            Podemos actualizar esta Política de Privacidad periódicamente.
+            Publicaremos la versión actualizada con su fecha y, cuando lo
+            consideremos oportuno, podremos avisarte por la aplicación o por
+            correo electrónico. Te recomendamos revisar esta política
+            regularmente.
           </p>
         </section>
 
