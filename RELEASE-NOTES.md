@@ -4,6 +4,19 @@ All notable changes to the Oqupa website are documented here. Each entry corresp
 
 ---
 
+## 2026-11-29 — Terms and privacy rewritten like a large marketplace's (ADR-064)
+
+Jerson's yes: "Ship legal" (2026-11-29). This release is `development` with the privacy change (on staging since 2026-11-28) and the terms rewrite.
+
+### Legal
+- **Términos de Servicio rewritten** in the style of large marketplaces: Oqupa is not a party to deals between users; verifications and agent approval are no guarantee; nothing is a valuation or professional advice; broad licence over listing content for promotion (never personal data); moderation and feature limits; a destacado guarantees no result; refund abuse; independent agents; third parties; app stores; liability cap (greater of 12 months' payments or US$100), with dolo, culpa inexcusable and Peruvian consumer rights preserved; narrow indemnity; general clauses.
+- **Política de Privacidad:** anyone on the Oqupa team may contact users about the service; authorised staff may access contact data when needed; the SMS code verifies the number; "agente" instead of "asesor" (database name kept); no promise to notify changes.
+- Both pages in the small Legal type.
+
+No product behaviour changed. Firestore rules: unchanged. reCAPTCHA / App Check: unchanged.
+
+---
+
 ## 2026-11-28 — Usuarios in Números (ADR-063)
 
 Jerson's yes: "yes, ship usuarios" (2026-11-28). This release is `development` at 06e6f72 (on staging since 2026-11-28, verified by outcome as admin@ at phone width).
