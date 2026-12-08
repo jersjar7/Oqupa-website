@@ -69,7 +69,7 @@ describe('PrivacyPage — Peru (Ley 29733, DS 016-2024-JUS)', () => {
     expect(text).toMatch(/southamerica-east1/)
     expect(text).toMatch(/us-central1/)
     expect(text).toMatch(/España/)
-    for (const provider of ['Google', 'Cloudflare', 'Stripe', 'Meta y TikTok', 'Mapbox', 'Apple', 'Metricool']) {
+    for (const provider of ['Google', 'Cloudflare', 'Stripe', 'Meta', 'Mapbox', 'Apple', 'Metricool']) {
       expect(text).toContain(provider)
     }
     expect(text).toMatch(/HTTPS\/TLS/)

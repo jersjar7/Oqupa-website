@@ -1,5 +1,9 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { privacyLastUpdated } from '@/lib/legalLastUpdated'
+import { openCookieSettings } from '@/lib/cookieSettings'
+import Button from '@/app/components/ui/Button'
 
 export default function PrivacyPage() {
   // Sets the title, the description and — the part that matters for search —
@@ -10,6 +14,18 @@ export default function PrivacyPage() {
     description: 'Cómo Oqupa recoge, usa y protege tus datos personales.',
     url: 'https://oqupa.com/privacy',
   })
+
+  // "Más información" in the cookie banner links to /privacy#cookies. The
+  // layout scrolls to the top on every route change after this runs, so the
+  // jump waits a moment.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    const id = window.setTimeout(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+    }, 50)
+    return () => window.clearTimeout(id)
+  }, [hash])
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-32 pb-16 sm:px-6 lg:px-8">
@@ -396,7 +412,9 @@ export default function PrivacyPage() {
               <strong>Google Analytics:</strong> medición de uso del sitio y de
               la app — páginas vistas, propiedades consultadas y registros.
               Solo recibe eventos anónimos: nunca tu nombre, correo, teléfono ni
-              la dirección exacta de una propiedad.{' '}
+              la dirección exacta de una propiedad. En el sitio web solo se
+              carga si aceptas las cookies de medición (ver «Cookies» más
+              abajo).{' '}
               <a
                 href="https://policies.google.com/privacy"
                 target="_blank"
@@ -424,7 +442,9 @@ export default function PrivacyPage() {
               </strong>
               , y no usamos la función de emparejamiento avanzado de Meta. En
               iOS no mostramos la solicitud de seguimiento de Apple, así que
-              Meta no recibe el identificador IDFA de tu iPhone.{' '}
+              Meta no recibe el identificador IDFA de tu iPhone. En el sitio
+              web, el píxel de Meta solo se carga si aceptas las cookies de
+              medición (ver «Cookies» más abajo).{' '}
               <a
                 href="https://www.facebook.com/privacy/policy"
                 target="_blank"
@@ -432,26 +452,6 @@ export default function PrivacyPage() {
                 className="text-primary hover:text-primary-hover hover:underline"
               >
                 Política de privacidad de Meta
-              </a>
-            </li>
-            <li>
-              <strong>TikTok:</strong> usamos el píxel de TikTok con el mismo
-              criterio que el de Meta — para saber si nuestros anuncios
-              funcionan. TikTok recibe que ocurrió una acción (se vio una
-              propiedad, se creó una cuenta, se publicó un aviso) junto con el
-              distrito.{' '}
-              <strong>
-                No enviamos tu nombre, correo, teléfono ni la dirección exacta
-                de ninguna propiedad
-              </strong>
-              , y no usamos su función de emparejamiento avanzado.{' '}
-              <a
-                href="https://www.tiktok.com/legal/page/row/privacy-policy/es"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:text-primary-hover hover:underline"
-              >
-                Política de privacidad de TikTok
               </a>
             </li>
             <li>
@@ -482,6 +482,46 @@ export default function PrivacyPage() {
             días y puedes eliminarla en cualquier momento borrando los datos del
             sitio en tu navegador.
           </p>
+
+          <h3
+            id="cookies"
+            className="mt-6 scroll-mt-28 font-sans text-sm font-medium uppercase tracking-wide text-text-primary"
+          >
+            Cookies
+          </h3>
+          <p className="mt-3 text-text-secondary leading-relaxed">
+            En el sitio web usamos cookies y tecnologías parecidas (datos que
+            se guardan en tu navegador) de dos tipos:
+          </p>
+          <ul className="mt-3 list-disc space-y-2 pl-6 text-text-secondary leading-relaxed">
+            <li>
+              <strong>Necesarias — siempre activas:</strong> mantienen tu
+              sesión iniciada, recuerdan tus guardados y tu elección sobre
+              cookies, protegen los formularios contra abusos (reCAPTCHA) y
+              permiten los pagos (Stripe). Sin ellas el sitio no funciona, por
+              eso no se pueden desactivar. También contamos en nuestros propios
+              servidores cuántas veces se muestra y se abre cada propiedad; eso
+              funciona igual sea cual sea tu elección y no usa cookies de
+              terceros.
+            </li>
+            <li>
+              <strong>De medición — solo con tu permiso:</strong> el píxel de
+              Meta y Google Analytics, descritos arriba, guardan sus propias
+              cookies para que sepamos si nuestros anuncios funcionan y cómo se
+              usa Oqupa. Solo se cargan si eliges «Aceptar». Mientras no elijas,
+              o si eliges «Rechazar», no se cargan ni reciben nada. Los datos
+              que reciben se envían a Estados Unidos (ver la sección 11).
+            </li>
+          </ul>
+          <p className="mt-3 text-text-secondary leading-relaxed">
+            <strong>Cómo cambiar tu elección:</strong> usa el enlace
+            «Cookies» al pie de cualquier página, o el botón de abajo. Si
+            cambias a «Rechazar», dejamos de enviarles datos en ese momento y
+            borramos sus cookies de este sitio.
+          </p>
+          <Button type="button" onClick={openCookieSettings} className="mt-4">
+            Cambiar mi elección
+          </Button>
         </section>
 
         {/* 10 */}
@@ -565,8 +605,9 @@ export default function PrivacyPage() {
                   <strong>Stripe:</strong> procesamiento de pagos.
                 </li>
                 <li>
-                  <strong>Meta y TikTok:</strong> medición de anuncios, sin tu
-                  nombre, correo ni teléfono.
+                  <strong>Meta:</strong> medición de anuncios, sin tu nombre,
+                  correo ni teléfono; en el sitio web, solo si aceptas las
+                  cookies de medición.
                 </li>
                 <li>
                   <strong>Mapbox:</strong> mapas.
@@ -598,7 +639,7 @@ export default function PrivacyPage() {
             <li>
               Enviamos a cada proveedor solo lo necesario para su función.
               Stripe recibe el monto y un identificador interno de tu cuenta,
-              no tu nombre ni tu correo. Google Analytics, Meta, TikTok y
+              no tu nombre ni tu correo. Google Analytics, Meta y
               Metricool no reciben tu nombre, correo, teléfono ni la dirección
               exacta de una propiedad.
             </li>
