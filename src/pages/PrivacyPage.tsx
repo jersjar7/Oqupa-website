@@ -454,20 +454,6 @@ export default function PrivacyPage() {
                 Política de privacidad de Meta
               </a>
             </li>
-            <li>
-              <strong>Metricool:</strong> medición de visitas al sitio web
-              (qué páginas se ven y de dónde llegan las visitas). No le
-              enviamos tu nombre, correo ni teléfono. Solo se carga si aceptas
-              las cookies de medición (ver «Cookies» más abajo).{' '}
-              <a
-                href="https://metricool.com/es/politica-privacidad/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:text-primary-hover hover:underline"
-              >
-                Política de privacidad de Metricool
-              </a>
-            </li>
           </ul>
 
           <h3 className="mt-6 font-sans text-sm font-medium uppercase tracking-wide text-text-primary">
@@ -507,12 +493,11 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>De medición — solo con tu permiso:</strong> el píxel de
-              Meta, Google Analytics y Metricool, descritos arriba, nos dicen
-              si nuestros anuncios funcionan y cómo se usa Oqupa; Meta y Google
-              Analytics guardan sus propias cookies. Solo se cargan si eliges
-              «Aceptar». Mientras no elijas, o si eliges «Rechazar», no se
-              cargan ni reciben nada. Los datos que reciben se envían a Estados
-              Unidos (Meta y Google) y a España (Metricool); ver la sección 11.
+              Meta y Google Analytics, descritos arriba, guardan sus propias
+              cookies para que sepamos si nuestros anuncios funcionan y cómo se
+              usa Oqupa. Solo se cargan si eliges «Aceptar». Mientras no elijas,
+              o si eliges «Rechazar», no se cargan ni reciben nada. Los datos
+              que reciben se envían a Estados Unidos (ver la sección 11).
             </li>
           </ul>
           <p className="mt-3 text-text-secondary leading-relaxed">
@@ -620,10 +605,6 @@ export default function PrivacyPage() {
                 </li>
               </ul>
             </li>
-            <li>
-              <strong>España:</strong> Metricool, medición de visitas al sitio
-              web.
-            </li>
           </ul>
           <p className="mt-3 text-text-secondary leading-relaxed">
             Para proteger tus datos fuera del Perú aplicamos estas garantías:
@@ -641,9 +622,9 @@ export default function PrivacyPage() {
             <li>
               Enviamos a cada proveedor solo lo necesario para su función.
               Stripe recibe el monto y un identificador interno de tu cuenta,
-              no tu nombre ni tu correo. Google Analytics, Meta y
-              Metricool no reciben tu nombre, correo, teléfono ni la dirección
-              exacta de una propiedad.
+              no tu nombre ni tu correo. Google Analytics y Meta no
+              reciben tu nombre, correo, teléfono ni la dirección exacta de una
+              propiedad.
             </li>
             <li>
               No guardamos datos de tarjetas: los ingresas directamente en el
