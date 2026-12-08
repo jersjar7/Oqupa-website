@@ -1,9 +1,14 @@
-import { analytics } from './firebase'
-import { logEvent, setAnalyticsCollectionEnabled, setUserProperties } from 'firebase/analytics'
-import { trackMeta as sendMeta, trackMetaCustom as sendMetaCustom } from './metaPixel'
-import { trackTikTok as sendTikTok } from './tiktokPixel'
+import { firebaseApp } from './firebase'
 import {
-  isAnalyticsSuppressed,
+  getAnalytics,
+  logEvent,
+  setAnalyticsCollectionEnabled,
+  setUserProperties,
+  type Analytics,
+} from 'firebase/analytics'
+import { trackMeta as sendMeta, trackMetaCustom as sendMetaCustom } from './metaPixel'
+import {
+  isAnalyticsAllowed,
   onAnalyticsSuppressionChange,
   whenAnalyticsAllowed,
 } from './analyticsSuppression'
@@ -98,30 +103,56 @@ function printInDev(line: string) {
   if (import.meta.env.DEV) console.debug(`Analytics: ${line}`)
 }
 
-// ── Team accounts never count (ADR-050) ─────────────────────────────────────
-// Every send below goes through whenAnalyticsAllowed: dropped while a team
-// account is signed in, held until sign-in is known on a fresh page load.
-// Turning GA collection off as well stops what the SDK sends on its own
-// (automatic page views on navigation, engagement pings), which never passes
-// through this file.
-function applyCollection(suppressed: boolean) {
+// ── Cookie choice + team accounts (2026-12-07, ADR-050) ────────────────────
+// Google Analytics is started lazily, the first time sending is allowed: the
+// visitor chose "Aceptar" and is not a team account. Until then gtag.js is
+// never requested and no Google cookie is set. Starting it sends GA's own
+// page_view for the page on screen — the one event allowed to follow
+// "Aceptar" — while events fired before the choice were dropped, not queued.
+//
+// Every send below also goes through whenAnalyticsAllowed. Turning GA
+// collection off as well stops what the SDK sends on its own (automatic page
+// views on navigation, engagement pings) the moment the visitor switches to
+// "Rechazar" or a team account signs in.
+let ga: Analytics | null = null
+
+function startGa(): Analytics | null {
+  if (ga) return ga
+  if (!isAnalyticsAllowed()) return null
   try {
-    setAnalyticsCollectionEnabled(analytics, !suppressed)
+    ga = getAnalytics(firebaseApp)
+  } catch {
+    /* analytics unavailable in this browser */
+  }
+  return ga
+}
+
+function applyCollection(suppressed: boolean) {
+  if (!suppressed) {
+    if (!ga) {
+      startGa()
+      return
+    }
+  }
+  if (!ga) return
+  try {
+    setAnalyticsCollectionEnabled(ga, !suppressed)
   } catch {
     /* analytics unavailable in this browser; nothing to switch */
   }
 }
-if (isAnalyticsSuppressed()) applyCollection(true)
+if (isAnalyticsAllowed()) startGa()
 onAnalyticsSuppressionChange(applyCollection)
 
 const trackMeta: typeof sendMeta = (...args) => whenAnalyticsAllowed(() => sendMeta(...args))
 const trackMetaCustom: typeof sendMetaCustom = (...args) =>
   whenAnalyticsAllowed(() => sendMetaCustom(...args))
-const trackTikTok: typeof sendTikTok = (...args) => whenAnalyticsAllowed(() => sendTikTok(...args))
 
 /** Every Firebase event goes through here, so every one gets its dev line. */
 function sendFirebaseEvent(name: string, params?: Record<string, string | number>) {
   whenAnalyticsAllowed(() => {
+    const analytics = startGa()
+    if (!analytics) return
     printInDev(`${name} ${JSON.stringify(params ?? {})}`)
     if (params) logEvent(analytics, name, params)
     else logEvent(analytics, name)
@@ -129,8 +160,8 @@ function sendFirebaseEvent(name: string, params?: Record<string, string | number
 }
 
 /**
- * Firebase-only send. Nothing that goes through here reaches Meta or TikTok;
- * the ad platforms get only the four events below that call them by hand.
+ * Firebase-only send. Nothing that goes through here reaches Meta; the
+ * ad platform gets only the four events below that call it by hand.
  */
 function logFirebaseEvent(name: string, params: Record<string, ParamValue> = {}) {
   const cleaned = cleanParams(params)
@@ -254,19 +285,16 @@ function filterSetParams(filters: FilterSetParams): Record<string, ParamValue> {
 /**
  * The one place that knows when something meaningful happened on the site.
  *
- * It reports to three destinations: Google Analytics, which answers "what are
- * people doing", and the Meta and TikTok pixels, which answer "did the money
- * work". They are deliberately fanned out from here rather than called
+ * It reports to two destinations: Google Analytics, which answers "what are
+ * people doing", and the Meta pixel, which answers "did the money work". They are deliberately fanned out from here rather than called
  * separately at each site — six call sites already exist across the app, and a
  * second set beside them would drift within a month. Add an event here and
  * every destination gets it; forget to, and none does, which is at least
  * honest.
  *
- * The ad platforms receive only the four events that mean something
- * commercially, and both receive the SAME four, so their numbers can be
- * compared without reconciling two definitions. Neither gets logins, shares or
- * errors: those would not help either platform find buyers, and every event
- * sent is data handed over for no return.
+ * Meta receives only the four events that mean something commercially. It
+ * gets no logins, shares or errors: those would not help it find buyers, and
+ * every event sent is data handed over for no return.
  *
  * Nothing here carries a name, an email, a phone number or a street address.
  */
@@ -282,9 +310,9 @@ export const AnalyticsLogger = {
     sendFirebaseEvent('page_view', { page_title: pageName }),
 
   /**
-   * `district` (second argument) is Meta/TikTok's `content_category`, raw as
+   * `district` (second argument) is Meta's `content_category`, raw as
    * before. The `extras` are Firebase-only and carry their own normalised
-   * district, so adding them never changes what the ad platforms receive.
+   * district, so adding them never changes what Meta receives.
    */
   listingViewed: (
     listingId: string,
@@ -304,18 +332,13 @@ export const AnalyticsLogger = {
       content_ids: [listingId],
       ...(district ? { content_category: district } : {}),
     })
-    trackTikTok('ViewContent', {
-      content_type: 'product',
-      content_id: listingId,
-      ...(district ? { content_category: district } : {}),
-    })
   },
 
   /**
    * A new listing was published. `extras` — who published it (the listing
    * role: owner / realtor / relative), the property type and the district as
    * stored (cut to GA4's 100 characters) — go to Firebase only (B3, Jerson
-   * 2026-11-22). Meta and TikTok keep receiving the operation type alone. The
+   * 2026-11-22). Meta keeps receiving the operation type alone. The
    * app sends the same parameter names.
    */
   listingCreated: (operationType: string, extras: ListingCreatedExtras = {}) => {
@@ -330,7 +353,6 @@ export const AnalyticsLogger = {
     // still be optimised towards, and an honest name beats forcing it into
     // "Purchase", which would put fictional revenue in the reports.
     trackMetaCustom('ListingPublished', { operation_type: operationType })
-    trackTikTok('ListingPublished', { operation_type: operationType })
   },
 
   loginCompleted: (method: string) =>
@@ -339,7 +361,7 @@ export const AnalyticsLogger = {
   /**
    * `campaign` and `refListingId` say where a new account came from (the
    * campaign tag, and the listing that was open at sign-up). Firebase-only:
-   * the ad platforms still receive a bare CompleteRegistration. The app puts
+   * Meta still receives a bare CompleteRegistration. The app puts
    * these on `auth_step_completed`; the website keeps its `sign_up` event.
    */
   registrationCompleted: (
@@ -350,7 +372,6 @@ export const AnalyticsLogger = {
       ref_listing_id: extras.refListingId,
     })
     trackMeta('CompleteRegistration')
-    trackTikTok('CompleteRegistration')
   },
 
   /**
@@ -367,7 +388,6 @@ export const AnalyticsLogger = {
       ...listingSegmentParams(extras),
     })
     trackMeta('Contact', { content_type: 'property', content_ids: [listingId] })
-    trackTikTok('Contact', { content_type: 'product', content_id: listingId })
   },
 
   /** A link share. Firebase-only, like `share_listing` in the app. */
@@ -399,7 +419,7 @@ export const AnalyticsLogger = {
     }),
 
   // ── Firebase-only events (metrics plan A0) ────────────────────────────────
-  // None of these reach Meta or TikTok. They answer product questions, and
+  // None of these reach Meta. They answer product questions, and
   // the privacy policy lists only the four events above as shared.
 
   realtorApplicationStarted: () => logFirebaseEvent('realtor_application_started'),
@@ -501,6 +521,8 @@ export const AnalyticsLogger = {
       values[key] = values[key]!.slice(0, MAX_USER_PROPERTY_VALUE_LENGTH)
     }
     whenAnalyticsAllowed(() => {
+      const analytics = startGa()
+      if (!analytics) return
       for (const key of Object.keys(values)) printInDev(`${key} ${values[key]}`)
       setUserProperties(analytics, values)
     })
@@ -515,6 +537,8 @@ export const AnalyticsLogger = {
    */
   clearUserProperties: () => {
     whenAnalyticsAllowed(() => {
+      const analytics = startGa()
+      if (!analytics) return
       printInDev('user_segment, home_district, is_realtor (cleared)')
       setUserProperties(analytics, { user_segment: null, home_district: null, is_realtor: null })
     })

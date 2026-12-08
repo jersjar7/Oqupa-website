@@ -7,7 +7,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
  * listing_viewed and contact_revealed from the property page (metrics plan A3).
  *
  * The extras are Firebase-only segment params taken from the loaded listing
- * and property. The positional district that feeds Meta/TikTok must stay
+ * and property. The positional district that feeds Meta must stay
  * exactly as before, and contact_revealed must count only reveals that
  * actually happened.
  */
@@ -142,7 +142,7 @@ afterEach(() => {
 })
 
 describe('listing_viewed', () => {
-  it('fires once with the raw district for Meta/TikTok and the extras', () => {
+  it('fires once with the raw district for Meta and the extras', () => {
     renderPage()
     expect(listingViewedMock).toHaveBeenCalledTimes(1)
     expect(listingViewedMock).toHaveBeenCalledWith(LISTING_ID, 'Castilla', {

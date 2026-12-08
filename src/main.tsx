@@ -7,7 +7,6 @@ import './index.css'
 import { AnalyticsLogger } from '@/lib/analytics'
 import { initErrorBuffer } from '@/lib/errorBuffer'
 import { initMetaPixel } from '@/lib/metaPixel'
-import { initTikTokPixel } from '@/lib/tiktokPixel'
 import { applyAnalyticsAccount } from '@/lib/analyticsSuppression'
 import { auth } from '@/lib/firebase'
 import { captureAttribution } from '@/lib/attribution'
@@ -27,10 +26,10 @@ captureArrival()
 // draft (hostile review of the wizard fixes, #1).
 watchDraftOwner()
 
-// Production only; see metaPixel.ts / tiktokPixel.ts. Both wait until
-// Firebase says who is signed in, and never load for a team account (ADR-050).
+// Production only; see metaPixel.ts. Loads only after the visitor chose
+// "Aceptar" in the cookie banner and Firebase says no team account is signed
+// in (ADR-050). See analyticsSuppression.ts.
 initMetaPixel()
-initTikTokPixel()
 
 // Settle "is a team account signed in?" as soon as the saved session is read,
 // independent of when the auth store starts listening. Events held until then

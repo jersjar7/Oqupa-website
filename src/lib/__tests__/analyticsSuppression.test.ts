@@ -2,11 +2,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Team accounts never count in analytics (ADR-050, Jerson 2026-11-02).
-// The switch every sender goes through.
+// The switch every sender goes through. It also carries the cookie choice
+// (Jerson, 2026-12-07): nothing is sent without "Aceptar".
 
 const FLAG = 'oqupa:analytics-team-account'
 
+/**
+ * A fresh page load from a visitor who chose "Aceptar" — the team rule is
+ * what most of this file tests. The consent half is at the bottom.
+ */
 async function freshModule() {
+  vi.resetModules()
+  const m = await import('../analyticsSuppression')
+  m.setCookieConsent('accepted')
+  return m
+}
+
+/** A fresh page load that keeps whatever choice is stored (or none). */
+async function pageLoad() {
   vi.resetModules()
   return import('../analyticsSuppression')
 }
@@ -149,5 +162,135 @@ describe('a failing sender', () => {
     m.whenAnalyticsAllowed(good)
     expect(() => m.applyAnalyticsAccount(null)).not.toThrow()
     expect(good).toHaveBeenCalled()
+  })
+})
+
+describe('the cookie choice (Jerson, 2026-12-07)', () => {
+  const KEY = 'oqupa:cookie-consent'
+
+  it('before a choice: drops events — never queues them — even for a guest', async () => {
+    const m = await pageLoad()
+    expect(m.getCookieConsent()).toBeNull()
+    const send = vi.fn()
+    m.whenAnalyticsAllowed(send)
+    m.applyAnalyticsAccount(null)
+    expect(send).not.toHaveBeenCalled()
+    expect(m.isAnalyticsAllowed()).toBe(false)
+    m.setCookieConsent('accepted')
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('"Aceptar" + a guest: sending starts and listeners hear it', async () => {
+    const m = await pageLoad()
+    m.applyAnalyticsAccount(null)
+    const listener = vi.fn()
+    m.onAnalyticsSuppressionChange(listener)
+    m.setCookieConsent('accepted')
+    expect(listener).toHaveBeenLastCalledWith(false)
+    expect(m.isAnalyticsAllowed()).toBe(true)
+    const send = vi.fn()
+    m.whenAnalyticsAllowed(send)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('"Rechazar": nothing is sent, and sign-in being known changes nothing', async () => {
+    const m = await pageLoad()
+    m.setCookieConsent('rejected')
+    m.applyAnalyticsAccount(null)
+    const send = vi.fn()
+    m.whenAnalyticsAllowed(send)
+    expect(send).not.toHaveBeenCalled()
+    expect(m.isAnalyticsAllowed()).toBe(false)
+  })
+
+  it('switching from accepted to rejected stops sending at once and tells listeners', async () => {
+    const m = await pageLoad()
+    m.applyAnalyticsAccount(null)
+    m.setCookieConsent('accepted')
+    const listener = vi.fn()
+    m.onAnalyticsSuppressionChange(listener)
+    m.setCookieConsent('rejected')
+    expect(listener).toHaveBeenLastCalledWith(true)
+    const send = vi.fn()
+    m.whenAnalyticsAllowed(send)
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('a rejection drops events held while sign-in was unknown', async () => {
+    const m = await pageLoad()
+    m.setCookieConsent('accepted')
+    const send = vi.fn()
+    m.whenAnalyticsAllowed(send) // held: sign-in unknown
+    m.setCookieConsent('rejected')
+    m.setCookieConsent('accepted')
+    m.applyAnalyticsAccount(null)
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('a team account never sends, even after "Aceptar"', async () => {
+    const m = await pageLoad()
+    m.setCookieConsent('accepted')
+    m.applyAnalyticsAccount('admin@oqupa.com')
+    const send = vi.fn()
+    m.whenAnalyticsAllowed(send)
+    expect(send).not.toHaveBeenCalled()
+    expect(m.isAnalyticsAllowed()).toBe(false)
+  })
+
+  it('is stored as { v: 1, choice, at } and read back on the next page load', async () => {
+    let m = await pageLoad()
+    m.setCookieConsent('rejected')
+    const stored = JSON.parse(localStorage.getItem(KEY)!)
+    expect(stored.v).toBe(1)
+    expect(stored.choice).toBe('rejected')
+    expect(new Date(stored.at).toISOString()).toBe(stored.at)
+    m = await pageLoad()
+    expect(m.getCookieConsent()).toBe('rejected')
+  })
+
+  it('asks again when the stored version differs, or the value is unreadable', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ v: 0, choice: 'accepted', at: '2026-01-01T00:00:00.000Z' }))
+    expect((await pageLoad()).getCookieConsent()).toBeNull()
+    localStorage.setItem(KEY, JSON.stringify({ v: 1, choice: 'maybe' }))
+    expect((await pageLoad()).getCookieConsent()).toBeNull()
+    localStorage.setItem(KEY, '{not json')
+    expect((await pageLoad()).getCookieConsent()).toBeNull()
+  })
+
+  it('tells consent listeners about a change, not about a repeat', async () => {
+    const m = await pageLoad()
+    const listener = vi.fn()
+    const off = m.onCookieConsentChange(listener)
+    m.setCookieConsent('accepted')
+    m.setCookieConsent('accepted')
+    m.setCookieConsent('rejected')
+    expect(listener.mock.calls).toEqual([['accepted'], ['rejected']])
+    off()
+    m.setCookieConsent('accepted')
+    expect(listener).toHaveBeenCalledTimes(2)
+  })
+
+  it('with storage blocked, the choice still applies for this page', async () => {
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const m = await pageLoad()
+    expect(() => m.setCookieConsent('accepted')).not.toThrow()
+    m.applyAnalyticsAccount(null)
+    expect(m.isAnalyticsAllowed()).toBe(true)
+    set.mockRestore()
+  })
+})
+
+describe('"Rechazar" clears the measurement cookies', () => {
+  it('removes Meta and Google Analytics cookies and leaves others alone', async () => {
+    document.cookie = '_fbp=fb.1.123; path=/'
+    document.cookie = '_ga=GA1.1.123; path=/'
+    document.cookie = '_ga_ABC123=GS1.1; path=/'
+    document.cookie = 'oqupa_other=keep; path=/'
+    const m = await pageLoad()
+    m.setCookieConsent('rejected')
+    expect(document.cookie).not.toMatch(/_fbp|_ga/)
+    expect(document.cookie).toMatch(/oqupa_other=keep/)
   })
 })

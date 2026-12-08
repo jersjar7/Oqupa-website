@@ -39,7 +39,7 @@ export default function SaveNudge() {
       ref={ref}
       role="dialog"
       aria-label="No pierdas tus guardados"
-      className="fixed inset-x-3 top-[76px] z-[45] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-white py-3 pl-4 pr-2 shadow-large md:inset-x-auto md:bottom-6 md:left-6 md:top-auto md:mx-0"
+      className="fixed inset-x-3 top-[76px] z-[45] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-white py-3 pl-4 pr-2 shadow-large md:inset-x-auto md:bottom-[calc(1.5rem+var(--consent-banner-space,0px))] md:left-6 md:top-auto md:mx-0"
     >
       <p className="flex-1 text-[15px] font-medium leading-snug text-text-primary">No pierdas tus guardados. Crea una cuenta</p>
       <button

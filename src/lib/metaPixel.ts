@@ -27,8 +27,7 @@
  */
 
 import {
-  isAnalyticsDecided,
-  isAnalyticsSuppressed,
+  isAnalyticsAllowed,
   onAnalyticsSuppressionChange,
   whenAnalyticsAllowed,
 } from './analyticsSuppression'
@@ -56,15 +55,18 @@ let requested = false
  * production only, and so the dataset id lives beside the code that documents
  * what it is for.
  *
- * TEAM ACCOUNTS (ADR-050): loading itself reports a PageView, so the pixel
- * waits until sign-in is known and never loads while a team account is
- * signed in. If one signs in after it loaded, consent is revoked (Meta then
- * sends nothing) and granted again on sign-out. See analyticsSuppression.ts.
+ * COOKIE CHOICE + TEAM ACCOUNTS (2026-12-07, ADR-050): loading itself
+ * reports a PageView and sets Meta's cookie, so the script is never requested
+ * until the visitor chose "Aceptar" AND sign-in is known to be a non-team
+ * account. The PageView sent as it loads right after "Aceptar" is the current
+ * page's view. If the visitor switches to "Rechazar", or a team account signs
+ * in, consent is revoked (Meta then sends nothing) and granted again when both
+ * conditions hold. See analyticsSuppression.ts.
  */
 export function initMetaPixel(): void {
   if (!isProduction || started || typeof window === 'undefined') return
   requested = true
-  if (!isAnalyticsDecided() || isAnalyticsSuppressed()) return
+  if (!isAnalyticsAllowed()) return
   start()
 }
 

@@ -79,7 +79,9 @@ function DashboardShellInner() {
             caps={rawCaps}
           />
           <VerificationBanner />
-          <main className="flex-1 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0 print:overflow-visible print:pb-0">
+          {/* Room for the cookie banner too, so the publish wizard's buttons can
+              always scroll clear of it (--consent-banner-space is 0 when it is closed). */}
+          <main className="flex-1 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom,0px)+var(--consent-banner-space,0px))] md:pb-[var(--consent-banner-space,0px)] print:overflow-visible print:pb-0">
             <Outlet />
           </main>
         </div>

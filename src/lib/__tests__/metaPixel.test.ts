@@ -7,10 +7,12 @@ import { initMetaPixel, trackMeta, trackMetaCustom, __testing } from '../metaPix
 async function importInProductionMode() {
   vi.resetModules()
   vi.stubEnv('MODE', 'production')
-  // Precondition: sign-in is known and no team account is signed in
-  // (ADR-050) — until then the pixel waits. pixels.teamAccounts.test.ts
+  // Precondition: the visitor chose "Aceptar" (metaPixel.consent.test.ts),
+  // sign-in is known and no team account is signed in (ADR-050) — until then
+  // the pixel waits. pixels.teamAccounts.test.ts
   // covers the waiting and the team cases.
-  const { applyAnalyticsAccount } = await import('../analyticsSuppression')
+  const { applyAnalyticsAccount, setCookieConsent } = await import('../analyticsSuppression')
+  setCookieConsent('accepted')
   applyAnalyticsAccount(null)
   return import('../metaPixel')
 }

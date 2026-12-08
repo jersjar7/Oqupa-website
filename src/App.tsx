@@ -55,6 +55,7 @@ import AnalyticsLabelsInitializer from '@/components/analytics/AnalyticsLabelsIn
 import SaveNudge from '@/components/lists/SaveNudge'
 import ContactFollowUpHost from '@/components/followUp/ContactFollowUpHost'
 import GuardadosPage from '@/pages/GuardadosPage'
+import CookieBanner from '@/components/consent/CookieBanner'
 
 export default function App() {
   const initialize = useAuthStore((s) => s.initialize)
@@ -67,6 +68,8 @@ export default function App() {
       <SaveNudge />
       {/* A11b: "¿Pudiste contactar al dueño?" on coming back from WhatsApp. */}
       <ContactFollowUpHost />
+      {/* The cookie choice comes before Meta and Google Analytics (2026-12-07). */}
+      <CookieBanner />
       {import.meta.env.DEV && (
         <div style={{
           position: 'fixed', bottom: 8, right: 8, zIndex: 9999,

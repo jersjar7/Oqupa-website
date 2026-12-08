@@ -110,7 +110,7 @@ These categories appear in the coverage report at 0% but should not have Vitest 
 | **Firebase service layer** | All files in `src/services/` | Every function makes a live Firestore/Auth/Storage call. The existing emulator suite (`tests/`) covers data correctness; a Vitest mock would only test that you called the mock. |
 | **Hooks that only call services** | `useProperty`, `useBoost`, `useContentLinks`, `useListings`, `useTeamTasks`, `useNumbersData`, `useBoundaryPolygons` | These are one-line TanStack Query wrappers over service functions. The logic to test is in the service, not the hook. |
 | **Form hooks with Firebase + reCAPTCHA** | `useBugReportForm`, `useExpansionForm` | Depend on Cloud Functions + reCAPTCHA together. The submission path is an emulator concern. |
-| **Analytics / tracking** | `analytics.ts`, `metaPixel.ts`, `tiktokPixel.ts` | Thin adapters over external SDKs (`fbq()`, `ttq()`, Firebase Analytics). Mocking the SDK only confirms you called the mock. |
+| **Analytics / tracking** | `analytics.ts`, `metaPixel.ts` | Thin adapters over external SDKs (`fbq()`, Firebase Analytics). Mocking the SDK only confirms you called the mock. |
 | **Canvas painting** | `brandedCardPainter.ts` (414 lines), `blurhash.ts` | Both require the Canvas 2D API; jsdom's canvas stub returns `null` from `getContext('2d')`. Needs Playwright screenshot tests, not Vitest. |
 | **SDK initializers** | `firebase.ts`, `stripe.ts`, `recaptcha.ts` | Load third-party scripts or initialize SDKs at module evaluation time — no isolatable logic. |
 | **Static data** | `constants.ts`, `peruDepartamentos.ts`, `appStoreLinks.ts` | Export named values with no logic. TypeScript's type-checker is the right tool here. |
