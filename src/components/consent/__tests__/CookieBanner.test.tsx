@@ -7,7 +7,7 @@ import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const BODY =
-  'Con tu permiso usamos cookies de Meta y Google Analytics para medir nuestros anuncios y cómo se usa Oqupa. Las necesarias para que el sitio funcione siempre están activas.'
+  'Con tu permiso usamos cookies de Meta, Google Analytics y Metricool para medir nuestros anuncios y cómo se usa Oqupa. Las necesarias para que el sitio funcione siempre están activas.'
 
 async function renderBanner() {
   vi.resetModules()

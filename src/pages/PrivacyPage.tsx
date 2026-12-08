@@ -457,7 +457,8 @@ export default function PrivacyPage() {
             <li>
               <strong>Metricool:</strong> medición de visitas al sitio web
               (qué páginas se ven y de dónde llegan las visitas). No le
-              enviamos tu nombre, correo ni teléfono.{' '}
+              enviamos tu nombre, correo ni teléfono. Solo se carga si aceptas
+              las cookies de medición (ver «Cookies» más abajo).{' '}
               <a
                 href="https://metricool.com/es/politica-privacidad/"
                 target="_blank"
@@ -506,11 +507,12 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>De medición — solo con tu permiso:</strong> el píxel de
-              Meta y Google Analytics, descritos arriba, guardan sus propias
-              cookies para que sepamos si nuestros anuncios funcionan y cómo se
-              usa Oqupa. Solo se cargan si eliges «Aceptar». Mientras no elijas,
-              o si eliges «Rechazar», no se cargan ni reciben nada. Los datos
-              que reciben se envían a Estados Unidos (ver la sección 11).
+              Meta, Google Analytics y Metricool, descritos arriba, nos dicen
+              si nuestros anuncios funcionan y cómo se usa Oqupa; Meta y Google
+              Analytics guardan sus propias cookies. Solo se cargan si eliges
+              «Aceptar». Mientras no elijas, o si eliges «Rechazar», no se
+              cargan ni reciben nada. Los datos que reciben se envían a Estados
+              Unidos (Meta y Google) y a España (Metricool); ver la sección 11.
             </li>
           </ul>
           <p className="mt-3 text-text-secondary leading-relaxed">
