@@ -1,7 +1,6 @@
 /**
  * The ONE switch every analytics sender on the website goes through: Firebase
- * / GA4 (lib/analytics.ts), the Meta pixel (lib/metaPixel.ts) and Metricool
- * (lib/metricool.ts). A sender
+ * / GA4 (lib/analytics.ts) and the Meta pixel (lib/metaPixel.ts). A sender
  * starts, and an event is sent, only when BOTH of these are true:
  *
  *   1. The visitor chose "Aceptar" in the cookie banner.

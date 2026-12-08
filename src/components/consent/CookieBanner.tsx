@@ -116,8 +116,8 @@ export default function CookieBanner() {
         )}
       </div>
       <p className="mt-1 text-sm leading-relaxed text-text-secondary">
-        Con tu permiso usamos cookies de Meta, Google Analytics y Metricool para medir nuestros
-        anuncios y cómo se usa Oqupa. Las necesarias para que el sitio funcione siempre están activas.
+        Con tu permiso usamos cookies de Meta y Google Analytics para medir nuestros anuncios y
+        cómo se usa Oqupa. Las necesarias para que el sitio funcione siempre están activas.
       </p>
       {choice !== null && (
         <p className="mt-2 text-sm text-text-primary">
