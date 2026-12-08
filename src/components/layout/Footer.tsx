@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom'
 import logo from '@/assets/images/Oqupa_FullLogo_white.webp'
 import AppStoreBadges from '@/components/AppStoreBadges'
 import { setReturnUrl } from '@/lib/utils'
+import { openCookieSettings } from '@/lib/cookieSettings'
 
 export default function Footer() {
+  // The bottom padding keeps the last line clear of the cookie banner.
   return (
-    <footer id="contacto" className="bg-footer-bg text-white">
+    <footer id="contacto" className="bg-footer-bg pb-[var(--consent-banner-space,0px)] text-white">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-12 md:grid-cols-3">
           {/* Left: Logo */}
@@ -85,6 +87,16 @@ export default function Footer() {
                   >
                     Términos de Servicio
                   </Link>
+                </li>
+                <li>
+                  {/* Reopens the cookie banner to change the choice (2026-12-07). */}
+                  <button
+                    type="button"
+                    onClick={openCookieSettings}
+                    className="text-sm text-white/80 transition-colors duration-200 hover:text-white"
+                  >
+                    Cookies
+                  </button>
                 </li>
                 <li>
                   <Link

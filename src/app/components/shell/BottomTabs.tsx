@@ -17,6 +17,7 @@ export default function BottomTabs({ caps }: { caps: Capabilities }) {
   return (
     <nav
       aria-label="Navegación móvil"
+      data-consent-avoid
       className="md:hidden fixed bottom-0 inset-x-0 border-t border-border bg-white grid z-40 print:hidden"
       // One line per label: a long one ("Mis propiedades") takes the room it needs, the rest share what is left.
       // The tabs sit above the iPhone's home line; the bar's white runs under it.

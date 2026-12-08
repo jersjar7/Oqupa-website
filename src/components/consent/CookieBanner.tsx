@@ -1,0 +1,148 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import Button from '@/app/components/ui/Button'
+import {
+  getCookieConsent,
+  onCookieConsentChange,
+  setCookieConsent,
+  type CookieChoice,
+} from '@/lib/analyticsSuppression'
+import { onOpenCookieSettings } from '@/lib/cookieSettings'
+
+/** Gap between the card and whatever it sits above. */
+const GAP = 12
+/** Space under the card when nothing at the bottom needs avoiding. */
+const BASE = 16
+
+/**
+ * The cookie choice (Jerson, 2026-12-07). Shown until the visitor picks
+ * ACEPTAR or RECHAZAR, and again from the footer's "Cookies" link. It never
+ * blocks the page: no backdrop, and the site works underneath it.
+ *
+ * Both buttons look the same on purpose — equal prominence is the legal
+ * point (Peru's regulator, RD 100-2024).
+ *
+ * It sits above bottom bars instead of over them: elements marked
+ * `data-consent-avoid` (the phone's bottom tabs and the map's VER LISTA bar)
+ * push it up, and `--consent-banner-space` on the page root tells scrolling
+ * areas (the dashboard, the footer) how much room to leave so the publish
+ * wizard's buttons can always scroll clear of it.
+ */
+export default function CookieBanner() {
+  const [choice, setChoice] = useState<CookieChoice | null>(() => getCookieConsent())
+  const [open, setOpen] = useState(() => getCookieConsent() === null)
+  const [bottom, setBottom] = useState(BASE)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const location = useLocation()
+
+  useEffect(() => onCookieConsentChange(setChoice), [])
+  useEffect(() => onOpenCookieSettings(() => setOpen(true)), [])
+
+  // Lift above bottom chrome. Polled while open: the map's bar slides when a
+  // listing card opens, which no resize event reports.
+  useEffect(() => {
+    if (!open) return
+    const measure = () => {
+      let lift = BASE
+      const vh = window.innerHeight
+      document.querySelectorAll<HTMLElement>('[data-consent-avoid]').forEach((el) => {
+        const r = el.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0 || r.top < vh / 2) return
+        lift = Math.max(lift, vh - r.top + GAP)
+      })
+      setBottom((prev) => (prev === lift ? prev : lift))
+    }
+    measure()
+    const id = window.setInterval(measure, 300)
+    window.addEventListener('resize', measure)
+    return () => {
+      window.clearInterval(id)
+      window.removeEventListener('resize', measure)
+    }
+  }, [open, location.pathname])
+
+  // Tell scrolling areas how much room the card takes.
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (!open || !cardRef.current) {
+      root.style.setProperty('--consent-banner-space', '0px')
+      return
+    }
+    const card = cardRef.current
+    const update = () =>
+      root.style.setProperty('--consent-banner-space', `${card.offsetHeight + BASE + GAP}px`)
+    update()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null
+    ro?.observe(card)
+    return () => {
+      ro?.disconnect()
+      root.style.setProperty('--consent-banner-space', '0px')
+    }
+  }, [open])
+
+  if (!open) return null
+
+  const choose = (next: CookieChoice) => {
+    setCookieConsent(next)
+    setOpen(false)
+  }
+
+  return (
+    <div
+      ref={cardRef}
+      role="region"
+      aria-label="Cookies"
+      className="fixed inset-x-4 z-[44] mx-auto max-w-md rounded-2xl border border-border bg-white p-4 shadow-large md:inset-x-auto md:left-6 md:mx-0 md:w-[420px] md:max-w-[calc(100vw-3rem)] print:hidden"
+      style={{ bottom: `calc(${bottom}px + env(safe-area-inset-bottom, 0px))` }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="font-serif text-lg font-normal text-text-primary">Cookies</h2>
+        {choice !== null && (
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Cerrar"
+            className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        )}
+      </div>
+      <p className="mt-1 text-sm leading-relaxed text-text-secondary">
+        Con tu permiso usamos cookies de Meta y Google Analytics para medir nuestros anuncios y
+        cómo se usa Oqupa. Las necesarias para que el sitio funcione siempre están activas.
+      </p>
+      {choice !== null && (
+        <p className="mt-2 text-sm text-text-primary">
+          Tu elección actual: <span className="font-medium">{choice === 'accepted' ? 'Aceptar' : 'Rechazar'}</span>
+        </p>
+      )}
+      <Link
+        to="/privacy#cookies"
+        className="mt-2 inline-block text-sm text-secondary underline underline-offset-2 hover:text-secondary-hover"
+      >
+        Más información
+      </Link>
+      <div className="mt-3 flex gap-3">
+        <Button
+          type="button"
+          onClick={() => choose('accepted')}
+          aria-pressed={choice === 'accepted'}
+          className="h-11 min-w-0 flex-1 px-3"
+        >
+          ACEPTAR
+        </Button>
+        <Button
+          type="button"
+          onClick={() => choose('rejected')}
+          aria-pressed={choice === 'rejected'}
+          className="h-11 min-w-0 flex-1 px-3"
+        >
+          RECHAZAR
+        </Button>
+      </div>
+    </div>
+  )
+}
