@@ -4,6 +4,24 @@ All notable changes to the Oqupa website are documented here. Each entry corresp
 
 ---
 
+## 2026-12-07 — Cookie choice before Meta and Google Analytics; TikTok and Metricool removed
+
+Jerson: "We don't even use that TikTok tracker at all so that must be removed", "I am okay to add the cookie choice" (2026-12-07); Metricool "no longer used on the website". This release is `development` at 6d32bfe (on staging, network-checked there).
+
+### Privacy and measurement
+- **Cookie choice.** A card at the bottom asks first: ACEPTAR or RECHAZAR, equal buttons, "Más información" to the privacy page. The Meta pixel and Google Analytics load only after ACEPTAR (and never for team accounts, ADR-050); before a choice or after RECHAZAR nothing is requested from Meta or Google Analytics, and events from before the choice are dropped. Switching to RECHAZAR stops sending at once and clears their cookies. Footer "Cookies" and the privacy page's "Cambiar mi elección" reopen it. Our own listing counters are not affected.
+- **TikTok pixel removed** (code, security policy, privacy page).
+- **Metricool removed** (it loaded on every page before any choice).
+- **Política de Privacidad:** new Cookies part; TikTok, Metricool and the Spain transfer removed.
+- A test fails if Metricool or the TikTok pixel comes back.
+
+### Dependencies
+- react-router 7.18.5, cross-spawn 7.1.2, websocket-driver 0.8.3 (new audit advisories).
+
+Expect fewer visits and events in Meta and Google Analytics: people who refuse or ignore the card are no longer measured. Firestore rules: unchanged. reCAPTCHA / App Check: unchanged.
+
+---
+
 ## 2026-11-29 — Terms and privacy rewritten like a large marketplace's (ADR-064)
 
 Jerson's yes: "Ship legal" (2026-11-29). This release is `development` with the privacy change (on staging since 2026-11-28) and the terms rewrite.
