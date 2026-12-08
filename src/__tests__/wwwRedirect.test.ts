@@ -34,7 +34,9 @@ describe('www.oqupa.com goes to oqupa.com', () => {
   it('is the first script in the page, before anything loads', () => {
     expect(redirect).toBeTruthy()
     expect(indexHtml.indexOf(redirect!)).toBeLessThan(indexHtml.indexOf('<script type="module"'))
-    expect(indexHtml.indexOf(redirect!)).toBeLessThan(indexHtml.indexOf('loadScript'))
+    // The first <script> of any kind. (It used to be checked against
+    // Metricool's inline loader, which moved out of index.html on 2026-12-07.)
+    expect(indexHtml.indexOf('<script')).toBe(indexHtml.indexOf('<script>' + redirect!))
   })
 
   it('keeps the path, the query and the anchor', () => {

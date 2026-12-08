@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// The cookie section (Jerson, 2026-12-07): necessary cookies always on, Meta
-// and Google Analytics only with permission and sent to the US, how to change
-// the choice — and no TikTok anywhere, since its pixel was removed.
+// The cookie section (Jerson, 2026-12-07): necessary cookies always on; Meta,
+// Google Analytics and Metricool only with permission, and where their data
+// goes; how to change the choice — and no TikTok anywhere, since its pixel was
+// removed.
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -27,9 +28,10 @@ describe('PrivacyPage — cookies', () => {
     const text = (container.textContent ?? '').replace(/\s+/g, ' ')
     expect(text).toMatch(/Necesarias — siempre activas/)
     expect(text).toMatch(/De medición — solo con tu permiso/)
-    expect(text).toMatch(/píxel de Meta y Google Analytics/)
+    expect(text).toMatch(/píxel de Meta, Google Analytics y Metricool/)
     expect(text).toMatch(/Solo se cargan si eliges «Aceptar»/)
-    expect(text).toMatch(/se envían a Estados Unidos/)
+    expect(text).toMatch(/se envían a Estados Unidos \(Meta y Google\) y a España \(Metricool\)/)
+    expect(text).toMatch(/Metricool:.*Solo se carga si aceptas las cookies de medición/)
     expect(text).toMatch(/enlace «Cookies» al pie de cualquier página/)
   })
 
