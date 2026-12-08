@@ -13,6 +13,11 @@ import { onOpenCookieSettings } from '@/lib/cookieSettings'
 const GAP = 12
 /** Space under the card when nothing at the bottom needs avoiding. */
 const BASE = 16
+/**
+ * What the card must sit above: our own bottom bars, and the map's
+ * bottom-left corner, where Mapbox's logo must stay visible.
+ */
+const AVOID = '[data-consent-avoid], .mapboxgl-ctrl-bottom-left'
 
 /**
  * The cookie choice (Jerson, 2026-12-07). Shown until the visitor picks
@@ -24,7 +29,7 @@ const BASE = 16
  *
  * It sits above bottom bars instead of over them: elements marked
  * `data-consent-avoid` (the phone's bottom tabs and the map's VER LISTA bar)
- * push it up, and `--consent-banner-space` on the page root tells scrolling
+ * and the map's Mapbox logo push it up, and `--consent-banner-space` on the page root tells scrolling
  * areas (the dashboard, the footer) how much room to leave so the publish
  * wizard's buttons can always scroll clear of it.
  */
@@ -45,7 +50,7 @@ export default function CookieBanner() {
     const measure = () => {
       let lift = BASE
       const vh = window.innerHeight
-      document.querySelectorAll<HTMLElement>('[data-consent-avoid]').forEach((el) => {
+      document.querySelectorAll<HTMLElement>(AVOID).forEach((el) => {
         const r = el.getBoundingClientRect()
         if (r.width === 0 || r.height === 0 || r.top < vh / 2) return
         lift = Math.max(lift, vh - r.top + GAP)
