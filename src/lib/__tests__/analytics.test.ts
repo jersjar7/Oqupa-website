@@ -8,20 +8,19 @@ const {
   setUserPropertiesMock,
   trackMetaMock,
   trackMetaCustomMock,
-  trackTikTokMock,
 } = vi.hoisted(() => ({
   logEventMock: vi.fn(),
   setUserPropertiesMock: vi.fn(),
   trackMetaMock: vi.fn(),
   trackMetaCustomMock: vi.fn(),
-  trackTikTokMock: vi.fn(),
 }))
 
 vi.mock('@/lib/firebase', () => ({
-  analytics: { __analytics: true },
+  firebaseApp: { __app: true },
 }))
 
 vi.mock('firebase/analytics', () => ({
+  getAnalytics: () => ({ __analytics: true }),
   logEvent: (...args: unknown[]) => logEventMock(...args),
   setUserProperties: (...args: unknown[]) => setUserPropertiesMock(...args),
   setAnalyticsCollectionEnabled: vi.fn(),
@@ -32,16 +31,14 @@ vi.mock('@/lib/metaPixel', () => ({
   trackMetaCustom: (...args: unknown[]) => trackMetaCustomMock(...args),
 }))
 
-vi.mock('@/lib/tiktokPixel', () => ({
-  trackTikTok: (...args: unknown[]) => trackTikTokMock(...args),
-}))
-
 import { AnalyticsLogger, normalizeDistrict, priceBandFor } from '../analytics'
-import { applyAnalyticsAccount } from '../analyticsSuppression'
+import { applyAnalyticsAccount, setCookieConsent } from '../analyticsSuppression'
 
-// Precondition for every test here: sign-in is known and nobody from the team
-// is signed in (ADR-050). Until then events are held, not sent — that case is
-// covered in analytics.teamAccounts.test.ts.
+// Precondition for every test here: the visitor chose "Aceptar", sign-in is
+// known and nobody from the team is signed in (ADR-050). Without either,
+// nothing is sent — covered in analytics.consent.test.ts and
+// analytics.teamAccounts.test.ts.
+setCookieConsent('accepted')
 applyAnalyticsAccount(null)
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -52,7 +49,6 @@ describe('AnalyticsLogger', () => {
     setUserPropertiesMock.mockReset()
     trackMetaMock.mockReset()
     trackMetaCustomMock.mockReset()
-    trackTikTokMock.mockReset()
   })
 
   describe('pageView', () => {
@@ -65,10 +61,9 @@ describe('AnalyticsLogger', () => {
       )
     })
 
-    it('does not call Meta or TikTok', () => {
+    it('does not call Meta', () => {
       AnalyticsLogger.pageView('Explorar')
       expect(trackMetaMock).not.toHaveBeenCalled()
-      expect(trackTikTokMock).not.toHaveBeenCalled()
     })
   })
 
@@ -90,29 +85,12 @@ describe('AnalyticsLogger', () => {
       })
     })
 
-    it('sends ViewContent to TikTok with content_id', () => {
-      AnalyticsLogger.listingViewed('listing-abc')
-      expect(trackTikTokMock).toHaveBeenCalledWith('ViewContent', {
-        content_type: 'product',
-        content_id: 'listing-abc',
-      })
-    })
-
     it('includes content_category in Meta when district is provided', () => {
       AnalyticsLogger.listingViewed('listing-abc', 'Miraflores')
       expect(trackMetaMock).toHaveBeenCalledWith('ViewContent', {
         content_type: 'property',
         content_ids: ['listing-abc'],
         content_category: 'Miraflores',
-      })
-    })
-
-    it('includes content_category in TikTok when district is provided', () => {
-      AnalyticsLogger.listingViewed('listing-abc', 'San Isidro')
-      expect(trackTikTokMock).toHaveBeenCalledWith('ViewContent', {
-        content_type: 'product',
-        content_id: 'listing-abc',
-        content_category: 'San Isidro',
       })
     })
 
@@ -137,13 +115,6 @@ describe('AnalyticsLogger', () => {
       AnalyticsLogger.listingCreated('alquiler')
       expect(trackMetaCustomMock).toHaveBeenCalledWith('ListingPublished', {
         operation_type: 'alquiler',
-      })
-    })
-
-    it('sends ListingPublished to TikTok', () => {
-      AnalyticsLogger.listingCreated('venta')
-      expect(trackTikTokMock).toHaveBeenCalledWith('ListingPublished', {
-        operation_type: 'venta',
       })
     })
 
@@ -174,12 +145,11 @@ describe('AnalyticsLogger', () => {
       expect(last).not.toHaveProperty('district')
     })
 
-    it('Meta and TikTok still receive only the operation type', () => {
+    it('Meta still receives only the operation type', () => {
       AnalyticsLogger.listingCreated('alquiler', {
         publisherRole: 'owner', propertyType: 'casa', district: 'Piura',
       })
       expect(trackMetaCustomMock).toHaveBeenCalledWith('ListingPublished', { operation_type: 'alquiler' })
-      expect(trackTikTokMock).toHaveBeenCalledWith('ListingPublished', { operation_type: 'alquiler' })
     })
   })
 
@@ -193,10 +163,9 @@ describe('AnalyticsLogger', () => {
       )
     })
 
-    it('does not call Meta or TikTok', () => {
+    it('does not call Meta', () => {
       AnalyticsLogger.loginCompleted('google')
       expect(trackMetaMock).not.toHaveBeenCalled()
-      expect(trackTikTokMock).not.toHaveBeenCalled()
     })
   })
 
@@ -209,11 +178,6 @@ describe('AnalyticsLogger', () => {
     it('sends CompleteRegistration to Meta', () => {
       AnalyticsLogger.registrationCompleted()
       expect(trackMetaMock).toHaveBeenCalledWith('CompleteRegistration')
-    })
-
-    it('sends CompleteRegistration to TikTok', () => {
-      AnalyticsLogger.registrationCompleted()
-      expect(trackTikTokMock).toHaveBeenCalledWith('CompleteRegistration')
     })
   })
 
@@ -234,14 +198,6 @@ describe('AnalyticsLogger', () => {
         content_ids: ['listing-xyz'],
       })
     })
-
-    it('sends Contact to TikTok with content_id', () => {
-      AnalyticsLogger.contactRevealed('listing-xyz')
-      expect(trackTikTokMock).toHaveBeenCalledWith('Contact', {
-        content_type: 'product',
-        content_id: 'listing-xyz',
-      })
-    })
   })
 
   // Matches the app: share_listing for links, share_listing_branded for image
@@ -257,11 +213,10 @@ describe('AnalyticsLogger', () => {
       )
     })
 
-    it('does not call Meta or TikTok', () => {
+    it('does not call Meta', () => {
       AnalyticsLogger.shareListing('listing-abc', 'alquiler', 'clipboard')
       expect(trackMetaMock).not.toHaveBeenCalled()
       expect(trackMetaCustomMock).not.toHaveBeenCalled()
-      expect(trackTikTokMock).not.toHaveBeenCalled()
     })
   })
 
@@ -281,11 +236,10 @@ describe('AnalyticsLogger', () => {
       )
     })
 
-    it('does not call Meta or TikTok', () => {
+    it('does not call Meta', () => {
       AnalyticsLogger.shareListingBranded('listing-abc', 'venta', 'square', 'native')
       expect(trackMetaMock).not.toHaveBeenCalled()
       expect(trackMetaCustomMock).not.toHaveBeenCalled()
-      expect(trackTikTokMock).not.toHaveBeenCalled()
     })
   })
 
@@ -306,10 +260,9 @@ describe('AnalyticsLogger', () => {
       expect(args.error_message).toHaveLength(100)
     })
 
-    it('does not call Meta or TikTok', () => {
+    it('does not call Meta', () => {
       AnalyticsLogger.errorOccurred('error', 'Component')
       expect(trackMetaMock).not.toHaveBeenCalled()
-      expect(trackTikTokMock).not.toHaveBeenCalled()
     })
   })
 })
@@ -328,7 +281,6 @@ function loggedParams(): Record<string, unknown> | undefined {
 function expectNoAdPlatformCalls() {
   expect(trackMetaMock).not.toHaveBeenCalled()
   expect(trackMetaCustomMock).not.toHaveBeenCalled()
-  expect(trackTikTokMock).not.toHaveBeenCalled()
 }
 
 describe('priceBandFor', () => {
@@ -384,7 +336,6 @@ describe('AnalyticsLogger — A0 additions', () => {
     setUserPropertiesMock.mockReset()
     trackMetaMock.mockReset()
     trackMetaCustomMock.mockReset()
-    trackTikTokMock.mockReset()
   })
 
   describe('listingViewed extras', () => {
@@ -406,7 +357,7 @@ describe('AnalyticsLogger — A0 additions', () => {
       })
     })
 
-    it('leaves the Meta and TikTok payloads exactly as before', () => {
+    it('leaves the Meta payloads exactly as before', () => {
       AnalyticsLogger.listingViewed('listing-abc', 'Miraflores', {
         operationType: 'venta',
         district: 'Surco',
@@ -418,12 +369,6 @@ describe('AnalyticsLogger — A0 additions', () => {
       expect(trackMetaMock).toHaveBeenCalledWith('ViewContent', {
         content_type: 'property',
         content_ids: ['listing-abc'],
-        content_category: 'Miraflores',
-      })
-      expect(trackTikTokMock).toHaveBeenCalledTimes(1)
-      expect(trackTikTokMock).toHaveBeenCalledWith('ViewContent', {
-        content_type: 'product',
-        content_id: 'listing-abc',
         content_category: 'Miraflores',
       })
       expect(trackMetaCustomMock).not.toHaveBeenCalled()
@@ -504,7 +449,7 @@ describe('AnalyticsLogger — A0 additions', () => {
       })
     })
 
-    it('leaves the Meta and TikTok payloads exactly as before', () => {
+    it('leaves the Meta payloads exactly as before', () => {
       AnalyticsLogger.contactRevealed('listing-xyz', {
         district: 'Miraflores',
         propertyType: 'casa',
@@ -515,11 +460,6 @@ describe('AnalyticsLogger — A0 additions', () => {
       expect(trackMetaMock).toHaveBeenCalledWith('Contact', {
         content_type: 'property',
         content_ids: ['listing-xyz'],
-      })
-      expect(trackTikTokMock).toHaveBeenCalledTimes(1)
-      expect(trackTikTokMock).toHaveBeenCalledWith('Contact', {
-        content_type: 'product',
-        content_id: 'listing-xyz',
       })
     })
   })
@@ -538,12 +478,10 @@ describe('AnalyticsLogger — A0 additions', () => {
       expect(loggedParams()).toEqual({ campaign: 'piura_oct' })
     })
 
-    it('keeps Meta and TikTok CompleteRegistration bare', () => {
+    it('keeps Meta CompleteRegistration bare', () => {
       AnalyticsLogger.registrationCompleted({ campaign: 'piura_oct', refListingId: 'l' })
       expect(trackMetaMock).toHaveBeenCalledTimes(1)
       expect(trackMetaMock).toHaveBeenCalledWith('CompleteRegistration')
-      expect(trackTikTokMock).toHaveBeenCalledTimes(1)
-      expect(trackTikTokMock).toHaveBeenCalledWith('CompleteRegistration')
     })
   })
 
@@ -580,7 +518,7 @@ describe('AnalyticsLogger — A0 additions', () => {
       expect(logEventMock).toHaveBeenCalledTimes(1)
     })
 
-    it.each(cases)('%s never reaches Meta or TikTok', (_desc, action) => {
+    it.each(cases)('%s never reaches Meta', (_desc, action) => {
       action()
       expectNoAdPlatformCalls()
     })
@@ -783,7 +721,7 @@ describe('AnalyticsLogger — A0 additions', () => {
       expect(props.home_district).toHaveLength(36)
     })
 
-    it('never reaches Meta or TikTok, and logs no event', () => {
+    it('never reaches Meta, and logs no event', () => {
       AnalyticsLogger.setUserProperties({ userSegment: 'owner', isRealtor: true })
       expectNoAdPlatformCalls()
       expect(logEventMock).not.toHaveBeenCalled()

@@ -68,8 +68,10 @@ describe('PrivacyPage — Peru (Ley 29733, DS 016-2024-JUS)', () => {
     expect(text).toMatch(/Brasil \(São Paulo\)/)
     expect(text).toMatch(/southamerica-east1/)
     expect(text).toMatch(/us-central1/)
-    expect(text).toMatch(/España/)
-    for (const provider of ['Google', 'Cloudflare', 'Stripe', 'Meta y TikTok', 'Mapbox', 'Apple', 'Metricool']) {
+    // No country is listed that no provider sends data to (Metricool, the only
+    // Spanish one, was removed on 2026-12-07).
+    expect(text).not.toMatch(/España/)
+    for (const provider of ['Google', 'Cloudflare', 'Stripe', 'Meta', 'Mapbox', 'Apple']) {
       expect(text).toContain(provider)
     }
     expect(text).toMatch(/HTTPS\/TLS/)
@@ -112,10 +114,10 @@ describe('PrivacyPage — Peru (Ley 29733, DS 016-2024-JUS)', () => {
     expect(text).toMatch(/Yo cuido mis datos personales/)
   })
 
-  it('the third-party list matches what the code uses: Mapbox and Metricool, no Google Maps basemap', () => {
+  it('the third-party list matches what the code uses: Mapbox, no Metricool, no Google Maps basemap', () => {
     const text = sectionText(/Servicios de Terceros/)
     expect(text).toMatch(/Mapbox:/)
-    expect(text).toMatch(/Metricool:/)
+    expect(text).not.toMatch(/Metricool/)
     expect(text).not.toMatch(/visualización y selección de ubicaciones/)
   })
 

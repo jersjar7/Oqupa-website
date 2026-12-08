@@ -34,7 +34,8 @@ describe('www.oqupa.com goes to oqupa.com', () => {
   it('is the first script in the page, before anything loads', () => {
     expect(redirect).toBeTruthy()
     expect(indexHtml.indexOf(redirect!)).toBeLessThan(indexHtml.indexOf('<script type="module"'))
-    expect(indexHtml.indexOf(redirect!)).toBeLessThan(indexHtml.indexOf('loadScript'))
+    // The first <script> of any kind.
+    expect(indexHtml.indexOf('<script')).toBe(indexHtml.indexOf('<script>' + redirect!))
   })
 
   it('keeps the path, the query and the anchor', () => {

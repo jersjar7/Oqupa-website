@@ -344,6 +344,7 @@ export default function ExplorePage() {
           opens (ADR-031 item 5). */}
       {!isDesktop && !isLoading && (
         <div
+          data-consent-avoid
           className="fixed left-1/2 z-40 -translate-x-1/2 transition-[bottom] duration-[250ms] ease-out md:hidden"
           // Above the card when one is open (its height includes the safe
           // area); otherwise above the browser's bar and the home line.

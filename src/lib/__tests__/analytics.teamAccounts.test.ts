@@ -1,5 +1,6 @@
 // Team accounts never count in analytics (ADR-050, Jerson 2026-11-02).
-// While one is signed in, nothing reaches Google Analytics, Meta or TikTok.
+// While one is signed in, nothing reaches Google Analytics or Meta — even
+// after the visitor chose "Aceptar" in the cookie banner.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const {
@@ -8,18 +9,17 @@ const {
   setCollectionMock,
   trackMetaMock,
   trackMetaCustomMock,
-  trackTikTokMock,
 } = vi.hoisted(() => ({
   logEventMock: vi.fn(),
   setUserPropertiesMock: vi.fn(),
   setCollectionMock: vi.fn(),
   trackMetaMock: vi.fn(),
   trackMetaCustomMock: vi.fn(),
-  trackTikTokMock: vi.fn(),
 }))
 
-vi.mock('@/lib/firebase', () => ({ analytics: { __analytics: true } }))
+vi.mock('@/lib/firebase', () => ({ firebaseApp: { __app: true } }))
 vi.mock('firebase/analytics', () => ({
+  getAnalytics: () => ({ __analytics: true }),
   logEvent: (...a: unknown[]) => logEventMock(...a),
   setUserProperties: (...a: unknown[]) => setUserPropertiesMock(...a),
   setAnalyticsCollectionEnabled: (...a: unknown[]) => setCollectionMock(...a),
@@ -28,12 +28,9 @@ vi.mock('@/lib/metaPixel', () => ({
   trackMeta: (...a: unknown[]) => trackMetaMock(...a),
   trackMetaCustom: (...a: unknown[]) => trackMetaCustomMock(...a),
 }))
-vi.mock('@/lib/tiktokPixel', () => ({
-  trackTikTok: (...a: unknown[]) => trackTikTokMock(...a),
-}))
 
 import { AnalyticsLogger } from '../analytics'
-import { applyAnalyticsAccount } from '../analyticsSuppression'
+import { applyAnalyticsAccount, setCookieConsent } from '../analyticsSuppression'
 
 function fireEverything() {
   AnalyticsLogger.pageView('Home')
@@ -47,6 +44,9 @@ function fireEverything() {
   AnalyticsLogger.setUserProperties({ userSegment: 'owner' })
   AnalyticsLogger.clearUserProperties()
 }
+
+// The visitor accepted cookies: only the team rule is under test here.
+setCookieConsent('accepted')
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -67,12 +67,11 @@ describe('a team account is signed in', () => {
     expect(setCollectionMock).toHaveBeenLastCalledWith({ __analytics: true }, false)
   })
 
-  it('sends nothing through the Meta or TikTok helpers', () => {
+  it('sends nothing through the Meta helpers', () => {
     applyAnalyticsAccount('jersondevs@gmail.com')
     fireEverything()
     expect(trackMetaMock).not.toHaveBeenCalled()
     expect(trackMetaCustomMock).not.toHaveBeenCalled()
-    expect(trackTikTokMock).not.toHaveBeenCalled()
   })
 })
 
@@ -85,7 +84,6 @@ describe('signing out', () => {
     expect(logEventMock).toHaveBeenCalled()
     expect(setUserPropertiesMock).toHaveBeenCalled()
     expect(trackMetaMock).toHaveBeenCalled()
-    expect(trackTikTokMock).toHaveBeenCalled()
   })
 })
 
