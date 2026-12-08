@@ -4,7 +4,7 @@ import { wantsAutoContact } from './contactGate'
 
 // The contact sign-up funnel (metrics plan A10): every step between a tap on
 // "contact" and the seller's number, so the team can see where people give up
-// (decision D5). Firebase only — nothing here reaches Meta or TikTok, and no
+// (decision D5). Firebase only — nothing here reaches Meta, and no
 // event carries anything about the person.
 //
 // Recording a step must never change what happens next: every function here

@@ -104,7 +104,7 @@ export const PEOPLE: Person[] = [
  * Team accounts NEVER count in analytics (ADR-050, Jerson 2026-11-02: "Please
  * do not include in our analytics anything done with my admin account so we do
  * not fake numbers. Make this a rule for any of our Equipo board emails.").
- * The website stops sending GA4 / Meta / TikTok events while one is signed in,
+ * The website stops sending GA4 / Meta events while one is signed in,
  * and the nightly Números build leaves their accounts, listings, contacts and
  * payments out.
  *
