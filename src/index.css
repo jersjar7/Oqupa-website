@@ -52,6 +52,55 @@
   --color-map-5: #2C5242;
   --color-map-empty: #F1ECE4;
 
+  /* ── Concept design tokens (build-plan UI-01, 2026-12-10) ─────────────────
+     Source: Oqupa-social-concept DIRECTION.md §3 and lib/ui.css. Names are the
+     concept's; the Flutter AppColors use the same names and values. Concept
+     colours that already exist here keep their website names (green =
+     secondary, orange = primary, yellow = accent, amber = boost, red = error,
+     red-d = error-strong, ink2/ink3 = ink-secondary/ink-tertiary, sep =
+     separator, muted = surface-muted, strong = surface-strong, cream2 =
+     cream-strong). The page at /tokens (never on production) shows them all. */
+  --color-green-soft: #E6EFEA;   /* selected chip fill, quiet highlights — a fill, never text */
+  --color-green-soft2: #D3E3DA;  /* a step darker than green-soft: pressed/hover on it, chart bars */
+  --color-green-d: #2F5746;      /* text and icons on green-soft (soft buttons, RUC badge, selected side item) */
+  --color-orange-soft: #FDE9DF;  /* tint for owner/lead highlights — a fill, never text */
+  --color-yellow-soft: #FFF1CC;  /* warning badge fill, ink text */
+  --color-red-soft: #FCE4E6;     /* error badge fill, with error-strong text */
+
+  /* Concept type scale. Serif sizes are Roboto Serif Regular, never bold. */
+  --text-h1: 28px;               /* screen titles */
+  --text-h1--line-height: 34px;
+  --text-h2: 22px;               /* section titles */
+  --text-h2--line-height: 28px;
+  --text-h3: 19px;               /* card and sheet titles */
+  --text-h3--line-height: 25px;
+  --text-body: 16px;             /* Gotham Book body — never smaller for body */
+  --text-body--line-height: 24px;
+  --text-small: 14px;            /* secondary text, ink-secondary */
+  --text-small--line-height: 20px;
+  --text-label: 13px;            /* Gotham Medium UPPERCASE, tracked 0.6 px */
+  --text-label--line-height: 16px;
+  --text-label--letter-spacing: 0.6px;
+  --text-fine: 13px;             /* Roboto Serif Light Italic fine print */
+  --text-fine--line-height: 18px;
+  --text-button: 15px;           /* Gotham Bold UPPERCASE, tracked 1 px, 52 px tall */
+  --text-button--line-height: 1;
+  --text-button--letter-spacing: 1px;
+  --text-button-sm: 13px;        /* small button, 46 px tall */
+  --text-button-sm--line-height: 1;
+  --text-button-sm--letter-spacing: 1px;
+
+  /* Concept radii (ui.css --r-s / --r-m / --r-l); pills and avatars use rounded-full. */
+  --radius-chip: 12px;           /* chips, inputs */
+  --radius-card: 20px;           /* cards */
+  --radius-sheet: 28px;          /* sheets, windows */
+
+  /* Concept spacing. The grid is Tailwind's own 4 px step (p-1 = 4 px). */
+  --spacing-tap: 48px;           /* minimum touch target: min-h-tap, min-w-tap, size-tap */
+  --spacing-gutter-phone: 20px;  /* screen side padding on a phone */
+  --spacing-gutter-web: 32px;    /* page side padding on a computer (32–48) */
+  --spacing-gutter-web-lg: 48px;
+
   /* Typography */
   --font-sans: 'Gotham', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif: 'Roboto Serif', Georgia, 'Times New Roman', serif;
@@ -60,6 +109,9 @@
   --shadow-light: 0 2px 12px rgba(0, 0, 0, 0.06);
   --shadow-medium: 0 4px 24px rgba(0, 0, 0, 0.10);
   --shadow-large: 0 12px 48px rgba(0, 0, 0, 0.12);
+  /* Concept elevation: cards on cream, and things floating over the map. */
+  --shadow-card: 0 1px 2px rgba(26, 26, 26, 0.05), 0 8px 24px rgba(26, 26, 26, 0.06);
+  --shadow-float: 0 2px 6px rgba(26, 26, 26, 0.08), 0 12px 32px rgba(26, 26, 26, 0.16);
 
   /* Animations */
   --animate-fade-in-up: fade-in-up 0.8s ease-out both;

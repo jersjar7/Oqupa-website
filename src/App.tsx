@@ -15,6 +15,12 @@ import ExplorePage from '@/pages/ExplorePage'
 const MetricsPage = lazy(() => import('@/app/features/metrics/pages/MetricsPage'))
 // Owner Analítica (ADR-058): charts and the district map load only when opened.
 const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/AnalyticsPage'))
+// Design tokens page (UI-01): staging and local development only. MODE is
+// replaced at build time, so the production build has neither the route nor
+// the chunk.
+const TokensPage = import.meta.env.MODE !== 'production'
+  ? lazy(() => import('@/pages/TokensPage'))
+  : null
 import ErrorBoundary from '@/app/components/ErrorBoundary'
 import AppLayout from '@/app/layouts/AppLayout'
 import DashboardShell from '@/app/components/shell/DashboardShell'
@@ -95,6 +101,10 @@ export default function App() {
               MetricsGuard so only allowlisted teammates can reach it. */}
           <Route path="/numbers" element={<Navigate to="/app/numbers" replace />} />
         </Route>
+
+        {TokensPage && (
+          <Route path="/tokens" element={<Suspense fallback={null}><TokensPage /></Suspense>} />
+        )}
 
         {/* Publisher app routes */}
         <Route path="/app">
