@@ -37,6 +37,16 @@ import { storeWayBackFor } from '@/lib/returnPath'
 import { authService } from '@/services/authService'
 import { AGENTS_WHEN_TURNED_ON } from '@/lib/agentHelp'
 import { invalidateListingQueries } from '@/lib/listingQueries'
+import { isSwitchOn, readCapabilitySwitches } from '@/lib/capabilitySwitches'
+import {
+  COMMAND_GATEWAY_SWITCH,
+  EDIT_SAVE_FAILED,
+  descriptionToSend,
+  directListingFields,
+  sendDescriptionFirst,
+} from '../editListingSave'
+import { updateListingDescription } from '../services/listingUpdateService'
+import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
 
 /** Shown when the draft was changed after an earlier attempt had already landed. */
 export const ALREADY_PUBLISHED_NOTICE = 'Tu anuncio ya se había publicado. Puedes editarlo aquí.'
@@ -72,6 +82,10 @@ export default function WizardStep5() {
   // Set synchronously on the first click, so a second click that lands
   // before React re-renders cannot start a second publish.
   const publishingRef = useRef(false)
+  // The gateway request key of an edit's description (PUB-03/PUB-04). Kept
+  // while the same request may be sent again (a lost answer), so the server
+  // never applies it twice; a different request gets a new key.
+  const descriptionKey = useRef<{ key: string; request: string } | null>(null)
 
   // Leaving while photos and the listing are on their way would lose them.
   //
@@ -198,6 +212,50 @@ export default function WizardStep5() {
     try {
       if (editPropertyId && editListingId) {
         // UPDATE FLOW
+        // PUB-03/PUB-04: with the server's commandGateway switch on, the
+        // description goes through the gateway FIRST — before any upload or
+        // direct write — so a refusal leaves the listing as it was. Switch
+        // off (production): skipped, and the save below is today's.
+        const expected = useListingFormStore.getState().editExpected
+        const gatewayOn = isSwitchOn(await readCapabilitySwitches(), COMMAND_GATEWAY_SWITCH)
+        const send = descriptionToSend(data.description, expected, gatewayOn)
+        let idempotencyKey: string | undefined
+        if (send !== null && expected) {
+          const request = JSON.stringify([editListingId, send, expected.version, expected.description])
+          if (descriptionKey.current?.request !== request) descriptionKey.current = { key: newIdempotencyKey(), request }
+          idempotencyKey = descriptionKey.current.key
+          setUploadProgress('Guardando descripción...')
+        }
+        const first = await sendDescriptionFirst({
+          send,
+          gatewayOn,
+          expected,
+          idempotencyKey,
+          call: (req) => updateListingDescription({ listingId: editListingId, uid: user.id, ...req }),
+        })
+        if (first.kind === 'refused') {
+          // A lost answer keeps its key: GUARDAR again is the same request.
+          if (first.code !== 'error') descriptionKey.current = null
+          if (first.code === 'stale') {
+            // "Alguien cambió esto mientras lo editabas. Vuelve a abrirlo."
+            // The form loads the listing again (EditListingPage).
+            toast.error(first.message)
+            useListingFormStore.getState().requestEditReload()
+          } else {
+            setSubmitError(first.message || EDIT_SAVE_FAILED)
+          }
+          return
+        }
+        if (first.applied) {
+          descriptionKey.current = null
+          // A retry after a later step fails compares against what the server now holds.
+          useListingFormStore.getState().setEditExpected({
+            ...(expected ?? { contactNotes: null }),
+            version: first.applied.version,
+            description: first.applied.description,
+          })
+        }
+
         // Upload new photos if any
         let newPhotoKeys: string[] = []
         let newBlurHashes: string[] = []
@@ -292,7 +350,7 @@ export default function WizardStep5() {
           media: editedMedia,
         })
 
-        await firestoreService.updateListing(editListingId, {
+        await firestoreService.updateListing(editListingId, directListingFields({
           // operationType is denormalized from Property → Listing so Firestore
           // can filter without joining. Must be re-written on edit, otherwise
           // the listing's tab assignment goes stale (see Phase 1 fix in
@@ -308,7 +366,7 @@ export default function WizardStep5() {
           media: editedMedia,
           contactInfo: user.contactInfo,
           showExactLocation: data.showExactLocation,
-        })
+        }, { gatewayUsed: first.gatewayUsed, expected: useListingFormStore.getState().editExpected }))
 
         // Best-effort R2 cleanup. Failure here does not roll back the
         // listing update — the orphaned objects can be reaped later.

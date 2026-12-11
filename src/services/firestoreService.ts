@@ -163,6 +163,8 @@ function listingFromDoc(id: string, data: Record<string, unknown>): Listing {
     showExactLocation: (data['showExactLocation'] as boolean) ?? true,
     displayLatitude: data['displayLatitude'] as number | undefined,
     displayLongitude: data['displayLongitude'] as number | undefined,
+    version: Number.isInteger(data['version']) ? (data['version'] as number) : undefined,
+    contactNotes: typeof data['contactNotes'] === 'string' ? data['contactNotes'] : undefined,
   }
 }
 

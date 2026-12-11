@@ -12,6 +12,7 @@ import WizardStep4 from '../components/WizardStep4'
 import WizardStep5 from '../components/WizardStep5'
 import { firestoreService } from '@/services/firestoreService'
 import { useScrollTopOnPageChange } from '../useWizardPageChange'
+import { expectedFromListing } from '../editListingSave'
 
 const stepVariants = {
   initial: (direction: number) => ({
@@ -31,12 +32,30 @@ const stepVariants = {
 export default function EditListingPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { data: result, isLoading, error } = useListingDetails(id)
+  const { data: result, isLoading, error, refetch } = useListingDetails(id)
   const { step, direction, updateData, setStep, startEdit } =
     useListingFormStore()
   const [initialized, setInitialized] = useState(false)
   const top = useRef<HTMLDivElement>(null)
   useScrollTopOnPageChange(step, top)
+
+  // The server refused the save because the listing changed meanwhile
+  // ("Alguien cambió esto…", PUB-03/PUB-04): read it again, then load the
+  // fresh one into the form. Only a request made while this page is open
+  // counts — the token only ever goes up, so its value at mount is ignored.
+  const reloadToken = useListingFormStore((s) => s.editReloadToken)
+  const seenReloadToken = useRef(reloadToken)
+  useEffect(() => {
+    if (reloadToken === seenReloadToken.current) return
+    seenReloadToken.current = reloadToken
+    let cancelled = false
+    void Promise.resolve(refetch?.()).finally(() => {
+      if (!cancelled) setInitialized(false)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [reloadToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pre-fill form with existing data.
   //
@@ -113,6 +132,9 @@ export default function EditListingPage() {
     })
     // As loaded: new limits apply only to what the owner changes (review #6).
     useListingFormStore.getState().markEditBaseline()
+    // The version and description the gateway's stale-edit check compares
+    // (PUB-03/PUB-04), and the contact note the listing already has.
+    useListingFormStore.getState().setEditExpected(expectedFromListing(listing))
     setStep(1)
     setInitialized(true)
     }
