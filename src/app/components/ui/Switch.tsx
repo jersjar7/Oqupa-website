@@ -1,6 +1,9 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { AlertCircle } from 'lucide-react'
 import { FOCUS_RING, type DemoState } from './states'
+
+/** The failed line stays as long as the matching toast (TOAST_MS). */
+export const FAILED_LINE_MS = 4000
 
 interface SwitchProps {
   label: string
@@ -31,20 +34,37 @@ export default function Switch({ label, checked, onChange, onError, disabledReas
   const id = useId()
   const [optimistic, setOptimistic] = useState<boolean | null>(null)
   const [failed, setFailed] = useState(demoFailed)
+  const [pending, setPending] = useState(false)
+  const pendingRef = useRef(false)
   useEffect(() => { setOptimistic(null) }, [checked])
+  // "No se pudo guardar" leaves with the toast that says the same.
+  useEffect(() => {
+    if (!failed || demoFailed) return
+    const t = setTimeout(() => setFailed(false), FAILED_LINE_MS)
+    return () => clearTimeout(t)
+  }, [failed, demoFailed])
   const on = optimistic ?? checked
   const disabled = !!disabledReason
 
   const toggle = async () => {
+    // One save at a time: a second click while the first is saving is ignored.
+    if (pendingRef.current) return
     const next = !on
     setFailed(false)
     setOptimistic(next)
+    const result = onChange(next)
+    if (!(result instanceof Promise)) return
+    pendingRef.current = true
+    setPending(true)
     try {
-      await onChange(next)
+      await result
     } catch (e) {
       setOptimistic(null)
       setFailed(true)
       onError?.(e)
+    } finally {
+      pendingRef.current = false
+      setPending(false)
     }
   }
 
@@ -61,6 +81,7 @@ export default function Switch({ label, checked, onChange, onError, disabledReas
         aria-checked={on}
         aria-label={hideLabel ? label : undefined}
         aria-describedby={describedBy}
+        aria-busy={pending ? 'true' : undefined}
         disabled={disabled}
         data-demo={demo}
         onClick={toggle}
