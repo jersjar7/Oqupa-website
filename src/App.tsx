@@ -21,6 +21,11 @@ const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/Analytic
 const TokensPage = import.meta.env.MODE !== 'production'
   ? lazy(() => import('@/pages/TokensPage'))
   : null
+// Components page (UI-03): every component of the concept library in every
+// state. Staging and local development only, gated exactly like /tokens.
+const ComponentsPage = import.meta.env.MODE !== 'production'
+  ? lazy(() => import('@/pages/ComponentsPage'))
+  : null
 import ErrorBoundary from '@/app/components/ErrorBoundary'
 import AppLayout from '@/app/layouts/AppLayout'
 import DashboardShell from '@/app/components/shell/DashboardShell'
@@ -104,6 +109,9 @@ export default function App() {
 
         {TokensPage && (
           <Route path="/tokens" element={<Suspense fallback={null}><TokensPage /></Suspense>} />
+        )}
+        {ComponentsPage && (
+          <Route path="/components" element={<Suspense fallback={null}><ComponentsPage /></Suspense>} />
         )}
 
         {/* Publisher app routes */}

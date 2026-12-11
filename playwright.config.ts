@@ -16,17 +16,17 @@ export default defineConfig({
   outputDir: './e2e/.results',
   use: {
     baseURL,
-    channel: 'chrome',
     locale: 'es-PE',
     timezoneId: 'America/Lima',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+    // The installed Google Chrome (channel 'chrome'), so no browser download.
+    { name: 'desktop', use: { channel: 'chrome', viewport: { width: 1440, height: 900 } } },
     {
       name: 'tablet',
-      use: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
+      use: { channel: 'chrome', viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
     },
     {
       name: 'phone',
@@ -34,8 +34,17 @@ export default defineConfig({
         ...devices['iPhone 13'],
         // Chrome, not WebKit: same engine as the other two sizes.
         defaultBrowserType: 'chromium',
+        channel: 'chrome',
         viewport: { width: 390, height: 844 },
       },
+    },
+    // Safari on an iPhone, for the UI-03 component checks only (Safari blurs
+    // and focuses differently from Chrome). Uses Playwright's WebKit build:
+    // `npx playwright install webkit` once.
+    {
+      name: 'webkit',
+      testMatch: '**/components.e2e.ts',
+      use: { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } },
     },
   ],
 })
