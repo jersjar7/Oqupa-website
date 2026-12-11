@@ -84,6 +84,18 @@ describe('Modal title', () => {
     const dialog = document.querySelector('dialog')!
     expect(dialog.className).toMatch(/w-\[calc\(100%-2rem\)\]/)
   })
+
+  it('size "wide" fits a two-column window (IA-02 Compartir, 840 px) and keeps the phone gutter', () => {
+    render(
+      <Modal isOpen onClose={vi.fn()} title="Compartir" size="wide">
+        <p>cuerpo</p>
+      </Modal>,
+    )
+    const dialog = document.querySelector('dialog')!
+    expect(dialog.className).toMatch(/max-w-\[840px\]/)
+    expect(dialog.className).not.toMatch(/max-w-lg/)
+    expect(dialog.className).toMatch(/w-\[calc\(100%-2rem\)\]/)
+  })
 })
 
 // The confirmations themselves use the rule — the way out first, the action

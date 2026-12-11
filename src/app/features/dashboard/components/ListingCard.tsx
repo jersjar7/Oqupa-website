@@ -1,9 +1,13 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react'
 import { openedPhrase, shownPhrase } from '@/lib/countWords'
 import { bathroomsLabel, bedroomsLabel } from '@/lib/roomCounts'
 import { Link } from 'react-router-dom'
 import { Eye, MoreHorizontal, Pencil, Power, Sparkles } from 'lucide-react'
 import ShareFormatModal from '@/components/ShareFormatModal'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+
+// Loaded on first use: most visits to Mis propiedades never open it.
+const ShareWindow = lazy(() => import('@/app/features/share/ShareWindow'))
 import { Button, PhotoCarousel, PhotoOverlayBadge } from '@/app/components/ui'
 import DialogActions from '@/app/components/ui/DialogActions'
 import { LISTING_STATUS_TONE } from '@/lib/listingStatusTone'
@@ -55,6 +59,12 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
   const toggleStatus = useToggleListingStatus()
   const deleteListing = useDeleteListing()
   const [showShareModal, setShowShareModal] = useState(false)
+  // IA-02: the COMPARTIR window behind the `shareKit` server switch (F-07);
+  // off, or not read yet, keeps today's ShareFormatModal.
+  const shareKitSwitch = useCapabilitySwitch('shareKit')
+  // Taken when Compartir is opened, so a switch flip never swaps the window
+  // under the person while it is open.
+  const [shareKitOn, setShareKitOn] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const markClosed = useMarkListingClosed()
   const [showCloseConfirm, setShowCloseConfirm] = useState(false)
@@ -277,7 +287,7 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
                 </Link>
               )}
               {listing.status === 'active' && (
-                <button type="button" className={MENU_ITEM} onClick={() => { closeMenu(); setShowShareModal(true) }}>
+                <button type="button" className={MENU_ITEM} onClick={() => { closeMenu(); setShareKitOn(shareKitSwitch); setShowShareModal(true) }}>
                   Compartir
                 </button>
               )}
@@ -511,13 +521,25 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
           onClose={() => setShowCloseSurvey(false)}
         />
 
-        {/* Share format modal */}
-        <ShareFormatModal
-          isOpen={showShareModal}
-          onClose={() => setShowShareModal(false)}
-          listing={listing}
-          property={property}
-        />
+        {shareKitOn ? (
+          showShareModal && (
+            <Suspense fallback={null}>
+              <ShareWindow
+                isOpen={showShareModal}
+                onClose={() => setShowShareModal(false)}
+                listing={listing}
+                property={property}
+              />
+            </Suspense>
+          )
+        ) : (
+          <ShareFormatModal
+            isOpen={showShareModal}
+            onClose={() => setShowShareModal(false)}
+            listing={listing}
+            property={property}
+          />
+        )}
       </div>
     </div>
   )
