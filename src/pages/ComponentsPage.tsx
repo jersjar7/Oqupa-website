@@ -301,6 +301,23 @@ const fakeSearch = (q: string) =>
   new Promise<SearchResult[]>((r) => setTimeout(() => r(PLACES.filter((p) => fold(p.title).split(/\s+/).some((w) => w.startsWith(fold(q).split(/\s+/)[0] ?? '')) && fold(p.title).includes(fold(q)))), 500))
 const never = () => new Promise<SearchResult[]>(noop)
 
+/** The first search fails; Reintentar then finds it. */
+function LiveSearchRetry() {
+  const [tries, setTries] = useState(0)
+  return (
+    <SearchBox
+      recents={RECENTS}
+      search={async (q) => {
+        setTries((n) => n + 1)
+        if (tries === 0) throw new Error('offline')
+        return fakeSearch(q)
+      }}
+      onOpen={noop}
+      onOpenAll={noop}
+    />
+  )
+}
+
 function SearchBoard() {
   return (
     <Board
@@ -313,12 +330,13 @@ function SearchBoard() {
       ]}
     >
       <Grid cols="sm:grid-cols-2 lg:grid-cols-3">
-        <Cell label="En reposo · en vivo" note="Escribe «los ej» o «cast»" cream minH="min-h-[300px]" align="items-start"><SearchBox recents={RECENTS} search={fakeSearch} onOpen={noop} onOpenAll={noop} /></Cell>
+        <Cell label="En reposo · en vivo" note="Escribe «los ej» o «cast»" cream minH="min-h-[300px]" align="items-start" testId="live-search"><SearchBox recents={RECENTS} search={fakeSearch} onOpen={noop} onOpenAll={noop} /></Cell>
         <Cell label="Foco · recientes" cream minH="min-h-[300px]" align="items-start"><SearchBox recents={RECENTS} search={fakeSearch} onOpen={noop} onOpenAll={noop} defaultOpen inline /></Cell>
         <Cell label="Escribiendo · flechas" note="↓ mueve el gris; Enter lo abre" cream minH="min-h-[300px]" align="items-start"><SearchBox recents={RECENTS} search={fakeSearch} onOpen={noop} onOpenAll={noop} initialQuery="los ej" defaultOpen inline /></Cell>
         <Cell label="Esperando" note="Filas grises después de 300 ms, nunca un spinner" cream minH="min-h-[300px]" align="items-start"><SearchBox recents={RECENTS} search={never} onOpen={noop} onOpenAll={noop} initialQuery="chulu" defaultOpen inline /></Cell>
         <Cell label="Sin resultados" cream minH="min-h-[300px]" align="items-start"><SearchBox recents={RECENTS} search={async () => []} onOpen={noop} onOpenAll={noop} initialQuery="lima" defaultOpen inline /></Cell>
         <Cell label="Sin conexión" cream minH="min-h-[300px]" align="items-start"><SearchBox recents={RECENTS} search={fakeSearch} onOpen={noop} onOpenAll={noop} offline defaultOpen inline /></Cell>
+        <Cell label="No se pudo buscar · en vivo" note="Escribe «cast»: falla una vez; Reintentar la encuentra" cream minH="min-h-[300px]" align="items-start" testId="live-search-retry"><LiveSearchRetry /></Cell>
       </Grid>
     </Board>
   )
@@ -668,6 +686,8 @@ function ModalBoard() {
 }
 
 const BARS = [3, 2, 4, 2, 3, 5, 2, 4, 3, 6, 4, 3].map((v, i) => ({ label: `${15 + i} nov`, value: v }))
+const MONTHS = ['sep', 'oct', 'nov']
+const BARS_90 = Array.from({ length: 90 }, (_, i) => ({ label: `${(i % 30) + 1} ${MONTHS[Math.floor(i / 30)]}`, value: ((i * 7) % 11) + (i % 5) }))
 
 function LivePeriodChart() {
   const [period, setPeriod] = useState<Period>('30d')
@@ -702,6 +722,7 @@ function ChartBoard() {
         <Cell label="Foco del teclado" note="← → día por día"><BarChart label="Veces que se mostró" data={BARS} demoActive={9} demoKeyboard /></Cell>
         <Cell label="Cargando"><BarChart label="Veces que se mostró" data={[]} loading /></Cell>
         <Cell label="Pocos datos (ADR-058)"><BarChart label="Veces que se mostró" data={[]} notEnoughData /></Cell>
+        <Cell label="90 días" note="Las barras se angostan para caber" testId="live-chart-90"><BarChart label="Veces que se mostró" data={BARS_90} /></Cell>
         <Cell label="Info · hover en ⓘ" minH="min-h-[146px]" align="items-end justify-center"><Tooltip text="Cada vez que tu propiedad apareció en la pantalla de alguien" defaultOpen>Se mostró</Tooltip></Cell>
       </Grid>
       <Group title="Menú de periodo">
