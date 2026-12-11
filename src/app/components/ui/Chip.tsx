@@ -115,6 +115,12 @@ export function MenuChip({ label, valueLabel = null, renderPanel, defaultOpen = 
           role="dialog"
           aria-label={label}
           onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } }}
+          // Tab (or anything) moving focus out of the chip and its panel
+          // closes it without applying, as the menus do.
+          onBlur={(e) => {
+            const to = e.relatedTarget as Node | null
+            if (to && !wrapRef.current?.contains(to)) setOpen(false)
+          }}
           className={`${inline ? 'relative' : 'absolute left-0 top-full z-50'} mt-2 w-[236px] rounded-[16px] bg-white p-3.5 shadow-float inset-ring-1 inset-ring-border`}
         >
           {renderPanel(close)}
