@@ -457,16 +457,16 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
           </div>
         )}
 
-        {/* Desactivar a boosted listing — the paid days keep running */}
+        {/* Desactivar a boosted listing — the boost pauses; its days are kept (ADR-080) */}
         {showDeactivateConfirm && (
           <div className="mt-3 rounded-lg border border-border bg-background-secondary p-3">
             <p className="text-sm font-medium text-text-primary">¿Desactivar esta publicación?</p>
             <p className="mt-1 text-sm text-text-secondary">
               {boostDaysLeft
                 ? boostDaysLeft === 1
-                  ? 'Te queda 1 día de destacado. Sigue corriendo mientras esté desactivada.'
-                  : `Te quedan ${boostDaysLeft} días de destacado. Siguen corriendo mientras esté desactivada.`
-                : 'Los días de tu destacado siguen corriendo mientras esté desactivada.'}
+                  ? 'Te queda 1 día de destacado. Se guarda y continúa cuando la vuelvas a activar.'
+                  : `Te quedan ${boostDaysLeft} días de destacado. Se guardan y continúan cuando la vuelvas a activar.`
+                : 'Los días de tu destacado se guardan y continúan cuando la vuelvas a activar.'}
             </p>
             <DialogActions className="mt-3">
               <Button variant="text" onClick={() => setShowDeactivateConfirm(false)}>

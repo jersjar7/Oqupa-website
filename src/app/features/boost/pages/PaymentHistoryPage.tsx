@@ -7,7 +7,7 @@ import { useUserBoostPayments, useRefundBoostPayment } from '@/hooks/useBoost'
 import { Spinner } from '@/app/components/ui'
 import type { Payment } from '@/types/boost'
 import { BOOST_TIER_LABELS } from '@/types/boost'
-import { paymentStatusDisplay, isRefundEligible as refundEligible, refundErrorMessage, type StatusTone } from '../lib/paymentDisplay'
+import { paymentStatusDisplay, isRefundEligible as refundEligible, refundErrorMessage, refundWindowHoursOf, type StatusTone } from '../lib/paymentDisplay'
 import { AnalyticsLogger } from '@/lib/analytics'
 
 // Brand tokens only (audit A6): every chip text passes 4.5:1 on its tint.
@@ -160,7 +160,7 @@ function PaymentCard({ payment }: { payment: Payment }) {
       {/* Refund eligibility note */}
       {payment.status === 'completed' && !payment.partiallyRefunded && !isRefundEligible && (
         <p className="mt-3 text-xs text-text-tertiary">
-          El período de reembolso (48 horas) ha expirado
+          El período de reembolso ({refundWindowHoursOf(payment)} horas) ha expirado
         </p>
       )}
 

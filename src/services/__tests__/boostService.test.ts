@@ -206,8 +206,10 @@ describe('boostService', () => {
       await boostService.createBoostPaymentIntent('listing-xyz', 'thirtyDays')
       // offer 'one-boost': this page offers only the one boost (ADR-042,
       // option A); tabs opened before the deploy send no marker.
+      // refundTerms 'full-24h': this page shows the 24-hour refund rule, so
+      // the server holds the purchase to 24 hours (ADR-080).
       expect(callableFnMock).toHaveBeenCalledWith({
-        listingId: 'listing-xyz', boostTier: 'thirtyDays', offer: 'one-boost',
+        listingId: 'listing-xyz', boostTier: 'thirtyDays', offer: 'one-boost', refundTerms: 'full-24h',
       })
     })
 

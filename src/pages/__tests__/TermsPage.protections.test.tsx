@@ -37,10 +37,12 @@ describe('TermsPage — protections', () => {
 })
 
 describe('TermsPage — facts stay true', () => {
-  it('publishing is free (ADR-052) and refunds are 48 hours from the payment history (ADR-049)', () => {
+  // ADR-080 (2026-12-11) changed the window from 48 to 24 hours; refunds still
+  // come from the payment history (ADR-049).
+  it('publishing is free (ADR-052) and refunds are 24 hours from the payment history (ADR-049, ADR-080)', () => {
     const t = text()
     expect(t).toMatch(/Publicar y buscar anuncios en Oqupa es gratuito/)
-    expect(t).toMatch(/dentro de las 48 horas posteriores a la compra, desde tu historial de pagos/)
+    expect(t).toMatch(/dentro de las primeras 24 horas desde que empieza, desde tu historial de pagos/)
   })
 
   it('keeps Peruvian consumers’ mandatory rights wherever liability is limited', () => {

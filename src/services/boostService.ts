@@ -18,7 +18,7 @@ import type {
   Payment,
   PaymentDocStatus,
 } from '@/types/boost'
-import { DEFAULT_BOOST_TIERS as FALLBACK_TIERS, ON_SALE_BOOST_TIER, ONE_BOOST_OFFER } from '@/types/boost'
+import { DEFAULT_BOOST_TIERS as FALLBACK_TIERS, ON_SALE_BOOST_TIER, ONE_BOOST_OFFER, REFUND_TERMS_FULL_24H } from '@/types/boost'
 
 // Timestamp converter
 function toDate(value: unknown): Date {
@@ -53,6 +53,7 @@ function paymentFromDoc(id: string, data: Record<string, unknown>): Payment {
     partiallyRefunded: data['partiallyRefunded'] === true ? true : undefined,
     disputeId: typeof data['disputeId'] === 'string' ? (data['disputeId'] as string) : undefined,
     disputeStatus: typeof data['disputeStatus'] === 'string' ? (data['disputeStatus'] as string) : undefined,
+    refundWindowHours: typeof data['refundWindowHours'] === 'number' ? (data['refundWindowHours'] as number) : undefined,
   }
 }
 
@@ -102,14 +103,17 @@ export const boostService = {
   ): Promise<BoostPaymentInitiation> {
     const functions = getFunctions(undefined, 'southamerica-east1')
     const callable = httpsCallable<
-      { listingId: string; boostTier: string; offer: typeof ONE_BOOST_OFFER },
+      { listingId: string; boostTier: string; offer: typeof ONE_BOOST_OFFER; refundTerms: typeof REFUND_TERMS_FULL_24H },
       { clientSecret: string; paymentId: string }
     >(functions, 'createBoostPaymentIntent')
 
     // The marker tells the server this page offers only the one boost
     // (ADR-042). Without it the server treats the caller as an older client
     // (option A, LEGACY_TIERS_FOR_UNMARKED_CLIENTS in the functions).
-    const result = await callable({ listingId, boostTier, offer: ONE_BOOST_OFFER })
+    // refundTerms: this page shows "Reembolso completo dentro de las primeras
+    // 24 horas", so the purchase is held to 24 hours (ADR-080). Without it the
+    // server keeps the 48 hours older apps promised.
+    const result = await callable({ listingId, boostTier, offer: ONE_BOOST_OFFER, refundTerms: REFUND_TERMS_FULL_24H })
     return {
       clientSecret: result.data.clientSecret,
       paymentId: result.data.paymentId,
