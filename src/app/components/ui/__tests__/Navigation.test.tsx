@@ -85,4 +85,14 @@ describe('BackLink', () => {
     expect(a.className).toMatch(/text-secondary/)
     expect(a.className).toMatch(/hover:underline/)
   })
+
+  it('inside a window it is a button that goes back a step (IA-02 "← Compartir")', () => {
+    const onClick = vi.fn()
+    render(<BackLink onClick={onClick}>Compartir</BackLink>)
+    const b = screen.getByRole('button', { name: 'Compartir' })
+    expect(b.getAttribute('type')).toBe('button')
+    expect(b.className).toMatch(/text-secondary/)
+    fireEvent.click(b)
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
 })

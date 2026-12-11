@@ -1,0 +1,290 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
+
+/**
+ * IA-02 — the COMPARTIR window from Mis propiedades ⋯ (board w15 w-share-*).
+ * Six destinations, each saying what really happens; an editable message with
+ * Copiar texto; Imágenes para redes with Descargar; Ficha en PDF with
+ * Descargar / Imprimir. The kit comes from getShareKit (mocked here).
+ */
+
+// jsdom has no <dialog>.showModal: a shell that keeps the title and close button.
+vi.mock('@/app/components/ui/Modal', () => ({
+  default: ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title?: string; children: React.ReactNode }) =>
+    isOpen ? (
+      <div role="dialog" aria-label={title}>
+        <h2>{title}</h2>
+        <button onClick={onClose}>Cerrar</button>
+        {children}
+      </div>
+    ) : null,
+}))
+
+const fetchShareKit = vi.fn()
+const downloadFile = vi.fn()
+const printPdf = vi.fn()
+const copyText = vi.fn()
+vi.mock('../shareKit', async (importActual) => {
+  const actual = await importActual<typeof import('../shareKit')>()
+  return {
+    ...actual,
+    fetchShareKit: (id: string) => fetchShareKit(id),
+    downloadFile: (url: string, name: string) => downloadFile(url, name),
+    printPdf: (url: string, o: unknown) => printPdf(url, o),
+    copyText: (t: string) => copyText(t),
+  }
+})
+vi.mock('@/lib/analytics', () => ({ AnalyticsLogger: { shareListing: vi.fn() } }))
+
+import ShareWindow from '../ShareWindow'
+import type { ShareKit } from '../shareKit'
+import type { Listing } from '@/types/listing'
+import type { Property } from '@/types/property'
+
+const SITE = 'https://oqupa-staging.web.app/property/L1?utm_source=share&utm_medium='
+const link = (d: string, m = 'web') => `${SITE}${m}&utm_content=${d}`
+const IMG = 'https://images-staging.oqupa.com/share-kit/P1/L1/abcdef012345'
+const head = 'Casa en venta en Castilla · US$ 96,000\n3 hab. · 2 baños · 160 m²\nMírala en Oqupa: '
+
+const KIT: ShareKit = {
+  listingId: 'L1',
+  version: 'v1',
+  cached: true,
+  renderedAt: null,
+  destinations: {
+    whatsapp: { text: head + link('whatsapp'), link: link('whatsapp') },
+    facebook: { text: head + link('facebook'), link: link('facebook') },
+    messenger: { text: head + link('messenger'), link: link('messenger') },
+    copy: { text: head + link('copy'), link: link('copy') },
+    whatsapp_estado: { text: null, link: link('whatsapp_estado', 'qr'), image: `${IMG}-estado.jpg` },
+    instagram_story: { text: null, link: link('instagram_story', 'qr'), image: `${IMG}-story.jpg` },
+  },
+  images: {
+    story: { url: `${IMG}-story.jpg`, link: link('instagram_story', 'qr') },
+    estado: { url: `${IMG}-estado.jpg`, link: link('whatsapp_estado', 'qr') },
+    post: { url: `${IMG}-post.jpg`, link: link('post', 'qr') },
+    square: { url: `${IMG}-square.jpg`, link: link('square', 'qr') },
+  },
+  ficha: { url: `${IMG}-ficha.pdf`, link: link('ficha_qr', 'qr') },
+}
+
+const listing = {
+  id: 'L1', propertyId: 'P1', status: 'active', price: { amount: 96000, currency: 'USD' },
+  media: { photoKeys: ['property-photos/P1/1-0.webp'] },
+} as unknown as Listing
+const property = {
+  operationType: 'venta', propertyType: 'casa', location: { distrito: 'Castilla' },
+  specs: { bedroomCount: 3, bathroomCount: 2, totalAreaInSquareMeters: 160 },
+} as unknown as Property
+
+let open: ReturnType<typeof vi.fn>
+
+beforeEach(() => {
+  fetchShareKit.mockReset().mockResolvedValue(KIT)
+  downloadFile.mockReset().mockResolvedValue('downloaded')
+  printPdf.mockReset().mockResolvedValue('printed')
+  copyText.mockReset().mockResolvedValue(true)
+  open = vi.fn()
+  vi.stubGlobal('open', open)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+async function setup(onClose = vi.fn()) {
+  render(<ShareWindow isOpen onClose={onClose} listing={listing} property={property} />)
+  await screen.findByRole('textbox', { name: 'Mensaje' })
+  return { onClose }
+}
+const row = (name: RegExp) => screen.getByRole('button', { name })
+
+describe('the Compartir window', () => {
+  it('asks getShareKit for this listing and names it', async () => {
+    await setup()
+    expect(fetchShareKit).toHaveBeenCalledWith('L1')
+    expect(screen.getByRole('heading', { name: 'Compartir' })).toBeTruthy()
+    expect(screen.getAllByText('Casa en Castilla').length).toBeGreaterThan(0)
+    expect(screen.getByText('US$ 96,000 · Castilla')).toBeTruthy()
+  })
+
+  it('the message is the server’s text and can be changed', async () => {
+    await setup()
+    const box = screen.getByRole('textbox', { name: 'Mensaje' }) as HTMLTextAreaElement
+    expect(box.value).toBe(KIT.destinations.copy.text)
+    expect(screen.getByText('Puedes cambiar el texto')).toBeTruthy()
+    fireEvent.change(box, { target: { value: 'Hola' } })
+    expect(box.value).toBe('Hola')
+  })
+
+  it('six destinations, in the board’s order, each saying what really happens', async () => {
+    await setup()
+    const expected: [string, string][] = [
+      ['WhatsApp', 'Con tu mensaje y el enlace'],
+      ['Estado de WhatsApp', 'Guarda la imagen y súbela desde tu celular'],
+      ['Instagram historia', 'Guarda la imagen y súbela desde tu celular'],
+      ['Facebook', 'Copia el texto y abre Facebook'],
+      ['Copiar texto', 'Mensaje y enlace'],
+      ['Ficha en PDF', 'Para imprimir o enviar'],
+      ['Imágenes para redes', 'Historia, publicación y cuadrada'],
+    ]
+    const rows = within(screen.getByTestId('share-destinations')).getAllByRole('button')
+    expect(rows.map((r) => r.textContent)).toEqual(expected.map(([t, s]) => t + s))
+  })
+
+  it('Copiar texto copies what is in the box and says Texto copiado', async () => {
+    await setup()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Mensaje' }), { target: { value: `Hola ${link('copy')}` } })
+    await act(async () => { fireEvent.click(row(/^Copiar texto/)) })
+    expect(copyText).toHaveBeenCalledWith(`Hola ${link('copy')}`)
+    expect(await screen.findByText('Texto copiado')).toBeTruthy()
+  })
+
+  it('a refused clipboard says so in Spanish', async () => {
+    copyText.mockResolvedValue(false)
+    await setup()
+    await act(async () => { fireEvent.click(row(/^Copiar texto/)) })
+    expect(await screen.findByText('No se pudo copiar el texto.')).toBeTruthy()
+  })
+})
+
+describe('WhatsApp', () => {
+  it('shows the preview and opens wa.me with the edited text, its own link and no number', async () => {
+    await setup()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Mensaje' }), { target: { value: `Mira esto ${link('copy')}` } })
+    fireEvent.click(row(/^WhatsApp/))
+    expect(screen.getByRole('heading', { name: 'Enviar por WhatsApp' })).toBeTruthy()
+    expect(screen.getByText('Así se verá. La tarjeta la arma WhatsApp con el enlace.')).toBeTruthy()
+    expect(screen.getByText('Se abre WhatsApp con el mensaje listo. Tú eliges a quién se lo mandas.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Abrir WhatsApp/i }))
+    expect(open).toHaveBeenCalledTimes(1)
+    const url = new URL(String(open.mock.calls[0]?.[0]))
+    expect(url.origin + url.pathname).toBe('https://wa.me/')
+    expect(url.searchParams.get('text')).toBe(`Mira esto ${link('whatsapp')}`)
+    expect(url.searchParams.has('phone')).toBe(false)
+  })
+
+  it('← Compartir goes back with the edited text kept', async () => {
+    await setup()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Mensaje' }), { target: { value: 'Mío' } })
+    fireEvent.click(row(/^WhatsApp/))
+    fireEvent.click(screen.getByRole('button', { name: 'Compartir' }))
+    expect((screen.getByRole('textbox', { name: 'Mensaje' }) as HTMLTextAreaElement).value).toBe('Mío')
+  })
+})
+
+describe('Estado de WhatsApp and Instagram historia — saved, then uploaded from the phone', () => {
+  it('Estado: the 9:16 estado image, three steps, Guardar imagen downloads it', async () => {
+    await setup()
+    fireEvent.click(row(/^Estado de WhatsApp/))
+    expect(screen.getByRole('heading', { name: 'Estado de WhatsApp' })).toBeTruthy()
+    for (const t of ['Guarda la imagen', 'Súbela desde tu celular', 'En WhatsApp, Estado']) expect(screen.getByText(t)).toBeTruthy()
+    expect((screen.getByRole('img', { name: /Imagen para Estado de WhatsApp/ }) as HTMLImageElement).src).toBe(KIT.images.estado.url)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Guardar imagen/i })) })
+    expect(downloadFile).toHaveBeenCalledWith(KIT.images.estado.url, 'oqupa-estado-L1.jpg')
+  })
+
+  it('Instagram: the story image, Guardar imagen downloads it', async () => {
+    await setup()
+    fireEvent.click(row(/^Instagram historia/))
+    expect(screen.getByText('En Instagram, Historia')).toBeTruthy()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Guardar imagen/i })) })
+    expect(downloadFile).toHaveBeenCalledWith(KIT.images.story.url, 'oqupa-historia-L1.jpg')
+  })
+})
+
+describe('Facebook — three steps', () => {
+  it('Copiar texto, then Abrir Facebook opens its window with the link; the text is on the clipboard to paste', async () => {
+    await setup()
+    fireEvent.click(row(/^Facebook/))
+    expect(screen.getByRole('heading', { name: 'Compartir en Facebook' })).toBeTruthy()
+    for (const t of ['Copia el texto', 'Abre Facebook', 'Pega el texto']) expect(screen.getByText(t)).toBeTruthy()
+    expect(screen.getByText('Facebook solo recibe el enlace, no el texto')).toBeTruthy()
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Copiar texto$/i })) })
+    expect(copyText).toHaveBeenLastCalledWith(head + link('facebook'))
+    expect(await screen.findByText('Texto copiado')).toBeTruthy()
+
+    copyText.mockClear()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Abrir Facebook/i })) })
+    // Copied again on the way out, so the paste never finds an empty clipboard.
+    expect(copyText).toHaveBeenCalledWith(head + link('facebook'))
+    expect(open).toHaveBeenCalledWith(
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link('facebook'))}`,
+      '_blank',
+      'noopener',
+    )
+  })
+})
+
+describe('Imágenes para redes', () => {
+  it('Historia, Publicación and Cuadrada, each with Descargar', async () => {
+    await setup()
+    fireEvent.click(row(/^Imágenes para redes/))
+    expect(screen.getByRole('heading', { name: 'Imágenes para redes' })).toBeTruthy()
+    expect(screen.getByText('Hechas con tus fotos y los datos de la propiedad.')).toBeTruthy()
+    for (const t of ['Historia', 'Publicación', 'Cuadrada', 'Estado e historia · 9:16', 'Feed · 4:5', 'Mensajes · 1:1']) {
+      expect(screen.getByText(t)).toBeTruthy()
+    }
+    const buttons = screen.getAllByRole('button', { name: /Descargar/i })
+    expect(buttons).toHaveLength(3)
+    for (const b of buttons) await act(async () => { fireEvent.click(b) })
+    expect(downloadFile.mock.calls).toEqual([
+      [KIT.images.story.url, 'oqupa-historia-L1.jpg'],
+      [KIT.images.post.url, 'oqupa-publicacion-L1.jpg'],
+      [KIT.images.square.url, 'oqupa-cuadrada-L1.jpg'],
+    ])
+  })
+})
+
+describe('Ficha en PDF', () => {
+  it('Descargar PDF saves the ficha; Imprimir prints it', async () => {
+    await setup()
+    fireEvent.click(row(/^Ficha en PDF/))
+    expect(screen.getByRole('heading', { name: 'Ficha en PDF' })).toBeTruthy()
+    expect(screen.getByText('Una hoja con la foto, los datos y un código QR que lleva a la propiedad en Oqupa.')).toBeTruthy()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Descargar PDF/i })) })
+    expect(downloadFile).toHaveBeenCalledWith(KIT.ficha.url, 'oqupa-ficha-L1.pdf')
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Imprimir/i })) })
+    expect(printPdf).toHaveBeenCalledWith(KIT.ficha.url, expect.objectContaining({ phone: expect.any(Boolean) }))
+  })
+})
+
+describe('waiting and refusals', () => {
+  it('says it is preparing while the kit is drawn', async () => {
+    let resolve!: (k: ShareKit) => void
+    fetchShareKit.mockReturnValue(new Promise<ShareKit>((r) => { resolve = r }))
+    render(<ShareWindow isOpen onClose={vi.fn()} listing={listing} property={property} />)
+    expect(screen.getByText('Preparando tu mensaje y tus imágenes…')).toBeTruthy()
+    await act(async () => { resolve(KIT) })
+    expect(screen.queryByText('Preparando tu mensaje y tus imágenes…')).toBeNull()
+  })
+
+  it('shows the server’s Spanish refusal, and Reintentar asks again', async () => {
+    fetchShareKit.mockRejectedValueOnce({ code: 'functions/resource-exhausted', message: 'Ya preparamos tus imágenes hace un momento. Inténtalo en un minuto.' })
+    render(<ShareWindow isOpen onClose={vi.fn()} listing={listing} property={property} />)
+    expect(await screen.findByText('Ya preparamos tus imágenes hace un momento. Inténtalo en un minuto.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar/i }))
+    await screen.findByRole('textbox', { name: 'Mensaje' })
+    expect(fetchShareKit).toHaveBeenCalledTimes(2)
+  })
+
+  it('a raw English error never reaches the screen', async () => {
+    fetchShareKit.mockRejectedValueOnce({ code: 'functions/internal', message: 'internal' })
+    render(<ShareWindow isOpen onClose={vi.fn()} listing={listing} property={property} />)
+    expect(await screen.findByText('No pudimos preparar las imágenes. Inténtalo de nuevo.')).toBeTruthy()
+    expect(screen.queryByText('internal')).toBeNull()
+  })
+
+  it('closed: nothing is asked of the server', () => {
+    render(<ShareWindow isOpen={false} onClose={vi.fn()} listing={listing} property={property} />)
+    expect(fetchShareKit).not.toHaveBeenCalled()
+  })
+
+  it('reopening starts on the Compartir page again', async () => {
+    const { rerender } = render(<ShareWindow isOpen onClose={vi.fn()} listing={listing} property={property} />)
+    await screen.findByRole('textbox', { name: 'Mensaje' })
+    fireEvent.click(row(/^Ficha en PDF/))
+    rerender(<ShareWindow isOpen={false} onClose={vi.fn()} listing={listing} property={property} />)
+    rerender(<ShareWindow isOpen onClose={vi.fn()} listing={listing} property={property} />)
+    await waitFor(() => expect(screen.getByTestId('share-destinations')).toBeTruthy())
+  })
+})
