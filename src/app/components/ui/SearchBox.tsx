@@ -71,6 +71,8 @@ export default function SearchBox({
   const wrapRef = useRef<HTMLDivElement>(null)
   const latest = useRef(0)
   const showSkeleton = useDelayedFlag(waiting)
+  // Any answer still on its way is for a text no longer in the box.
+  const forgetPending = () => { latest.current++ }
 
   const q = query.trim()
   const searching = q !== '' && !offline
@@ -92,7 +94,7 @@ export default function SearchBox({
         () => { if (ticket === latest.current) { setResults(null); setFailed(true); setWaiting(false) } },
       )
     }, SEARCH_DEBOUNCE_MS)
-    return () => { clearTimeout(t); latest.current++ }
+    return () => { clearTimeout(t); forgetPending() }
     // `search` is the caller's function; a new identity must not re-ask.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, searching, attempt])
