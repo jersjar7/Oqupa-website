@@ -126,7 +126,55 @@ describe('sendDescriptionFirst', () => {
     await expect(sendDescriptionFirst({ send: `  ${fields.description} `, gatewayOn: true, expected, call, idempotencyKey: key })).resolves.toEqual({
       kind: 'proceed',
       gatewayUsed: true,
-      applied: { version: 5, description: fields.description },
+      applied: { version: 5, description: fields.description, expected },
+    })
+  })
+
+  describe('stale because only the version moved (the backstop bumps it after a direct write)', () => {
+    const STALE = { ok: false as const, code: 'stale', message: 'Alguien cambió esto mientras lo editabas. Vuelve a abrirlo.' }
+
+    it('same description on the server: sent once more with the fresh version and a NEW key', async () => {
+      const call = vi.fn().mockResolvedValueOnce(STALE).mockResolvedValueOnce({ ok: true, version: 7 })
+      const fresh = { ...expected, version: 6 }
+      const out = await sendDescriptionFirst({
+        send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key,
+        refresh: async () => fresh, newKey: () => 'k-new-1234567890abcd',
+      })
+      expect(call).toHaveBeenCalledTimes(2)
+      expect(call.mock.calls[1]![0]).toEqual({
+        description: fields.description, expectedVersion: 6, expectedDescription: expected.description, idempotencyKey: 'k-new-1234567890abcd',
+      })
+      expect(out).toEqual({ kind: 'proceed', gatewayUsed: true, applied: { version: 7, description: fields.description, expected: fresh } })
+    })
+
+    it('someone really changed the description: stays stale, no second send', async () => {
+      const call = vi.fn().mockResolvedValue(STALE)
+      const out = await sendDescriptionFirst({
+        send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key,
+        refresh: async () => ({ ...expected, version: 6, description: 'Otra persona escribió esto.' }), newKey: () => 'k-new-1234567890abcd',
+      })
+      expect(call).toHaveBeenCalledTimes(1)
+      expect(out).toMatchObject({ kind: 'refused', code: 'stale' })
+    })
+
+    it('the resend is refused stale again: stale, never a third send', async () => {
+      const call = vi.fn().mockResolvedValue(STALE)
+      const out = await sendDescriptionFirst({
+        send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key,
+        refresh: async () => ({ ...expected, version: 6 }), newKey: () => 'k-new-1234567890abcd',
+      })
+      expect(call).toHaveBeenCalledTimes(2)
+      expect(out).toMatchObject({ kind: 'refused', code: 'stale' })
+    })
+
+    it('the listing cannot be read again: stale', async () => {
+      const call = vi.fn().mockResolvedValue(STALE)
+      const out = await sendDescriptionFirst({
+        send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key,
+        refresh: async () => { throw new Error('offline') }, newKey: () => 'k-new-1234567890abcd',
+      })
+      expect(call).toHaveBeenCalledTimes(1)
+      expect(out).toMatchObject({ kind: 'refused', code: 'stale' })
     })
   })
 

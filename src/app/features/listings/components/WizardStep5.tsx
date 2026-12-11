@@ -41,7 +41,9 @@ import { isSwitchOn, readCapabilitySwitches } from '@/lib/capabilitySwitches'
 import {
   COMMAND_GATEWAY_SWITCH,
   EDIT_SAVE_FAILED,
+  EDIT_PARTLY_SAVED,
   descriptionToSend,
+  expectedFromListing,
   directListingFields,
   sendDescriptionFirst,
 } from '../editListingSave'
@@ -208,6 +210,8 @@ export default function WizardStep5() {
 
     setIsSubmitting(true)
     setSubmitError(null)
+    // Set once the gateway saved the description: a later failure must say so.
+    let descriptionSaved = false
 
     try {
       if (editPropertyId && editListingId) {
@@ -232,6 +236,11 @@ export default function WizardStep5() {
           expected,
           idempotencyKey,
           call: (req) => updateListingDescription({ listingId: editListingId, uid: user.id, ...req }),
+          refresh: async () => {
+            const fresh = await firestoreService.getListingById(editListingId)
+            return fresh ? expectedFromListing(fresh) : null
+          },
+          newKey: newIdempotencyKey,
         })
         if (first.kind === 'refused') {
           // A lost answer keeps its key: GUARDAR again is the same request.
@@ -250,10 +259,11 @@ export default function WizardStep5() {
           descriptionKey.current = null
           // A retry after a later step fails compares against what the server now holds.
           useListingFormStore.getState().setEditExpected({
-            ...(expected ?? { contactNotes: null }),
+            ...first.applied.expected,
             version: first.applied.version,
             description: first.applied.description,
           })
+          descriptionSaved = true
         }
 
         // Upload new photos if any
@@ -403,6 +413,8 @@ export default function WizardStep5() {
       } else {
         setSubmitError('Error al guardar. Intenta de nuevo.')
       }
+      // The description already went through the gateway: say so, whatever failed after it.
+      if (descriptionSaved) setSubmitError(EDIT_PARTLY_SAVED)
     } finally {
       setIsSubmitting(false)
       setUploadProgress(null)

@@ -15,6 +15,7 @@ vi.mock('@/components/ShareFormatModal', () => ({ default: () => null }))
 const m = vi.hoisted(() => ({
   updateProperty: vi.fn(async () => {}),
   updateListing: vi.fn(async () => {}),
+  getListingById: vi.fn(async () => null as unknown),
   switches: { current: {} as Record<string, boolean> },
   gateway: vi.fn(),
   toastError: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock('@/services/firestoreService', () => ({
   firestoreService: {
     updateProperty: (...a: unknown[]) => { m.order.push('property'); return (m.updateProperty as (...x: unknown[]) => Promise<void>)(...a) },
     updateListing: (...a: unknown[]) => { m.order.push('listing'); return (m.updateListing as (...x: unknown[]) => Promise<void>)(...a) },
+    getListingById: (...a: unknown[]) => (m.getListingById as (...x: unknown[]) => Promise<unknown>)(...a),
   },
 }))
 vi.mock('@/services/storageService', () => ({ storageService: { uploadMultiplePropertyPhotos: vi.fn(), deleteR2Photos: vi.fn() } }))
@@ -86,6 +88,8 @@ describe('WizardStep5 — editing the description (PUB-03/PUB-04)', () => {
     sessionStorage.clear()
     m.updateProperty.mockClear()
     m.updateListing.mockClear()
+    m.getListingById.mockReset()
+    m.getListingById.mockResolvedValue(null)
     m.gateway.mockReset()
     m.toastError.mockClear()
     m.order.length = 0
@@ -150,6 +154,19 @@ describe('WizardStep5 — editing the description (PUB-03/PUB-04)', () => {
     expect(useListingFormStore.getState().editReloadToken).toBe(before + 1)
   })
 
+  it('stale but only the version moved: sent again with the fresh version, and the save goes on', async () => {
+    m.switches.current = { commandGateway: true }
+    m.gateway.mockResolvedValueOnce({ ok: false, code: 'stale', message: STALE }).mockResolvedValueOnce({ ok: true, version: 7 })
+    m.getListingById.mockResolvedValue({ id: 'L1', description: OLD, version: 6 })
+    openEdit(NEW)
+    renderStep()
+    save()
+    await waitFor(() => expect(m.updateListing).toHaveBeenCalledTimes(1))
+    expect(m.gateway).toHaveBeenCalledTimes(2)
+    expect(m.gateway.mock.calls[1]![0]).toMatchObject({ expectedVersion: 6, expectedDescription: OLD })
+    expect(m.toastError).not.toHaveBeenCalled()
+  })
+
   it('another refusal: its sentence under the button, nothing else written, no reload', async () => {
     m.switches.current = { commandGateway: true }
     m.gateway.mockResolvedValue({ ok: false, code: 'rate_limited', message: 'Demasiados pedidos seguidos. Intenta en un momento.' })
@@ -199,7 +216,7 @@ describe('WizardStep5 — editing the description (PUB-03/PUB-04)', () => {
     openEdit(NEW)
     renderStep()
     save()
-    expect(await screen.findByText('Error al guardar. Intenta de nuevo.')).toBeTruthy()
+    expect(await screen.findByText('La descripción se guardó, pero el resto no. Intenta de nuevo.')).toBeTruthy()
     expect(useListingFormStore.getState().editExpected).toEqual({ version: 5, description: NEW, contactNotes: null })
     save()
     await waitFor(() => expect(m.updateListing).toHaveBeenCalledTimes(1))

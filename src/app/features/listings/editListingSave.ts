@@ -18,6 +18,9 @@ export const COMMAND_GATEWAY_SWITCH = 'commandGateway'
 /** A save whose answer was lost, or one the server did not explain. */
 export const EDIT_SAVE_FAILED = 'Error al guardar. Intenta de nuevo.'
 
+/** The description was saved through the gateway, then the rest of the save failed. */
+export const EDIT_PARTLY_SAVED = 'La descripción se guardó, pero el resto no. Intenta de nuevo.'
+
 /** What the person was looking at when they opened the edit: the gateway's stale-edit check. */
 export interface EditExpected {
   /** The listing's `version` (missing = 0, as on the server). */
@@ -75,7 +78,7 @@ export function directListingFields<T extends { description?: unknown; contactIn
 export type GatewayAnswer = { ok: true; version: number } | { ok: false; code: string; message: string }
 
 export type FirstStep =
-  | { kind: 'proceed'; gatewayUsed: boolean; applied?: { version: number; description: string } }
+  | { kind: 'proceed'; gatewayUsed: boolean; applied?: { version: number; description: string; expected: EditExpected } }
   | { kind: 'refused'; code: string; message: string }
 
 /**
@@ -83,25 +86,57 @@ export type FirstStep =
  * to send. `not_available` means the switch went off a moment ago and the
  * server wrote nothing at all (spec 10 §1), so today's direct write takes
  * over. Every other refusal — and a lost answer — stops the save.
+ *
+ * `stale` where only the version moved: the listing's version also goes up
+ * on its own after a direct write (the server's backstop records it a moment
+ * later), so a person who saves price + description and edits again soon can
+ * be holding a version that is just behind. When `refresh` shows the
+ * description is still exactly what the person loaded, the request is sent
+ * once more with the fresh version and a new key. Anything else stays stale.
  */
 export async function sendDescriptionFirst({
-  send, gatewayOn, expected, call, idempotencyKey,
+  send, gatewayOn, expected, call, idempotencyKey, refresh, newKey,
 }: {
   send: string | null
   gatewayOn: boolean
   expected: EditExpected | null
   call: (req: { description: string; expectedVersion: number; expectedDescription: string; idempotencyKey: string }) => Promise<GatewayAnswer>
   idempotencyKey?: string
+  /** Reads the listing again (fresh from the server). */
+  refresh?: () => Promise<EditExpected | null>
+  /** A new request key, for the one resend after a version-only `stale`. */
+  newKey?: () => string
 }): Promise<FirstStep> {
   if (send === null || !expected) return { kind: 'proceed', gatewayUsed: gatewayOn && !!expected }
   if (!idempotencyKey) throw new Error('sendDescriptionFirst: a request key is required to send')
-  const answer = await call({
+  const ask = (exp: EditExpected, key: string) => call({
     description: send,
-    expectedVersion: expected.version,
-    expectedDescription: expected.description,
-    idempotencyKey,
+    expectedVersion: exp.version,
+    expectedDescription: exp.description,
+    idempotencyKey: key,
   })
-  if (answer.ok) return { kind: 'proceed', gatewayUsed: true, applied: { version: answer.version, description: send.trim() } }
+  let used = expected
+  let answer = await ask(expected, idempotencyKey)
+  if (!answer.ok && answer.code === 'stale' && refresh && newKey) {
+    let fresh: EditExpected | null = null
+    try {
+      fresh = await refresh()
+    } catch {
+      fresh = null
+    }
+    if (fresh && fresh.description === expected.description && fresh.version !== expected.version
+        && send.trim() !== fresh.description.trim()) {
+      used = { ...fresh }
+      answer = await ask(used, newKey())
+    }
+  }
+  if (answer.ok) {
+    return {
+      kind: 'proceed',
+      gatewayUsed: true,
+      applied: { version: answer.version, description: send.trim(), expected: used },
+    }
+  }
   if (answer.code === 'not_available') return { kind: 'proceed', gatewayUsed: false }
   return { kind: 'refused', code: answer.code, message: answer.message || EDIT_SAVE_FAILED }
 }
