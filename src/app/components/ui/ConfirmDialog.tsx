@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertCircle } from 'lucide-react'
 import Button from './Button'
@@ -44,6 +44,15 @@ export default function ConfirmDialog({
   const cancelRef = useRef<HTMLButtonElement>(null)
   const savingRef = useRef(saving)
   savingRef.current = saving
+
+  const confirmRef = useRef<HTMLButtonElement>(null)
+
+  // Cancelar turns off while saving. Safari drops focus from a button that
+  // becomes disabled, out of the window: hand it to the busy action button,
+  // which stays focusable (aria-disabled), so focus never leaves.
+  useLayoutEffect(() => {
+    if (open && saving && document.activeElement === cancelRef.current) confirmRef.current?.focus()
+  }, [open, saving])
 
   useEffect(() => {
     if (!open || inline) return
@@ -103,6 +112,7 @@ export default function ConfirmDialog({
             {cancelLabel}
           </Button>
           <Button
+            ref={confirmRef}
             variant={tone}
             size="sm"
             isLoading={saving}
