@@ -33,7 +33,9 @@ import {
   fetchFile,
   fetchShareKit,
   fileNameFor,
+  isAppleMobile,
   messageFor,
+  openTab,
   printPdf,
   shareImageFile,
   shareKitErrorMessage,
@@ -67,13 +69,21 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
   const [highlight, setHighlight] = useState<number | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const attempt = useRef(0)
-  // A phone (coarse pointer) uses its share sheet and the phone's steps.
-  const [phone] = useState(
-    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches,
-  )
-  // Estado / Instagram on a phone: the image, fetched when the page opens so the
-  // share sheet can open inside the click (it needs the person's tap).
-  const [ready, setReady] = useState<{ url: string; file: File } | null>(null)
+  // A phone (coarse pointer) gets the phone's steps. On an iPhone/iPad the image
+  // goes through the share sheet («Guardar imagen» puts it in Fotos); Android's
+  // sheet has no such choice, so there it is downloaded (into the Galería).
+  const [device] = useState<'ios' | 'android' | 'computer'>(() => {
+    const coarse = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+    if (!coarse) return 'computer'
+    return isAppleMobile() ? 'ios' : 'android'
+  })
+  const phone = device !== 'computer'
+  // Estado / Instagram on iOS: the image, fetched when the page opens so the
+  // share sheet can open inside the tap (it needs the person's gesture).
+  // `file` null = the fetch failed; the button then downloads.
+  const [ready, setReady] = useState<{ url: string; file: File | null } | null>(null)
+  const currentView = useRef<View>('sheet')
+  currentView.current = view
   const cameFrom = useRef<string | null>(null)
   const viewRef = useRef<HTMLDivElement>(null)
   const recent = useRef(new Map<string, number>())
@@ -137,13 +147,20 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
     target?.focus()
   }, [view, kitReady])
 
-  /** Runs one button's work; ignored while that button's work is under way. Never left spinning. */
-  const run = async (key: string, work: () => Promise<void>) => {
+  type Say = (kind: 'done' | 'error', message: string) => void
+  /**
+   * Runs one button's work; ignored while that button's work is under way.
+   * Never left spinning. Its toast (`say`) is dropped if the person has left
+   * the page the work started on.
+   */
+  const run = async (key: string, work: (say: Say) => Promise<void>) => {
     if (busyRef.current.has(key)) return
     busyRef.current.add(key)
     setBusy(new Set(busyRef.current))
+    const startedOn = currentView.current
+    const say: Say = (kind, message) => { if (currentView.current === startedOn) showToast(kind, message) }
     try {
-      await work()
+      await work(say)
     } finally {
       busyRef.current.delete(key)
       setBusy(new Set(busyRef.current))
@@ -159,45 +176,60 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
     return true
   }
 
+  /**
+   * Opens a tab inside the click; a blocked tab says so and the next tap
+   * tries again at once (the double-click guard is released).
+   */
+  const openOrSay = (key: string, url: string, blockedMessage: string) => {
+    if (!firstClick(key)) return false
+    if (openTab(url)) return true
+    recent.current.delete(key)
+    showToast('error', blockedMessage)
+    return false
+  }
+
   const copy = (value: string, key = 'copy') =>
-    run(key, async () => {
+    run(key, async (say) => {
       const ok = await copyText(value)
-      showToast(ok ? 'done' : 'error', ok ? 'Texto copiado' : 'No se pudo copiar el texto.')
+      say(ok ? 'done' : 'error', ok ? 'Texto copiado' : 'No se pudo copiar el texto.')
       if (ok && key === 'copy') AnalyticsLogger.shareListing(listing.id, property.operationType, 'clipboard')
     })
 
-  const download = async (url: string, kind: string) => {
+  const download = async (url: string, kind: string, say: Say) => {
     const result = await downloadFile(url, fileNameFor(listing.id, kind, url))
-    if (result !== 'downloaded') showToast('error', 'No se pudo descargar. Inténtalo de nuevo.')
+    if (result !== 'downloaded') say('error', 'No se pudo descargar. Inténtalo de nuevo.')
   }
 
-  const save = (key: string, url: string, kind: string) => run(key, () => download(url, kind))
+  const save = (key: string, url: string, kind: string) => run(key, (say) => download(url, kind, say))
 
-  /** Estado / Instagram: the share sheet on a phone (the image goes to Fotos), a download otherwise. */
+  /** Estado / Instagram: the share sheet on iOS (the image goes to Fotos), a download elsewhere. */
   const saveImage = (key: string, url: string, kind: string) =>
-    run(key, async () => {
-      if (phone && ready?.url === url) {
+    run(key, async (say) => {
+      if (device === 'ios' && ready?.url === url && ready.file) {
         const shared = await shareImageFile(ready.file)
         if (shared !== 'unavailable') return
       }
-      await download(url, kind)
+      await download(url, kind, say)
     })
 
-  // On a phone, fetch the Estado / Instagram image as soon as its page opens.
+  // On iOS, fetch the Estado / Instagram image as soon as its page opens.
   const imageUrl =
     load.status === 'ready' && (view === 'estado' || view === 'instagram')
       ? (view === 'estado' ? load.kit.images.estado.url : load.kit.images.story.url)
       : null
   const imageKind = view === 'estado' ? 'estado' : 'historia'
   useEffect(() => {
-    if (!phone || !imageUrl) return
+    if (device !== 'ios' || !imageUrl) return
     let live = true
     fetchFile(imageUrl, fileNameFor(listing.id, imageKind, imageUrl)).then(
       (file) => { if (live) setReady({ url: imageUrl, file }) },
-      () => { /* not fetchable: the button downloads instead */ },
+      // Not fetchable: the button stops waiting and downloads instead.
+      () => { if (live) setReady({ url: imageUrl, file: null }) },
     )
     return () => { live = false }
-  }, [phone, imageUrl, imageKind, listing.id])
+  }, [device, imageUrl, imageKind, listing.id])
+  // The iOS button waits (loading) until its image is fetched or has failed.
+  const imageWaiting = device === 'ios' && imageUrl !== null && ready?.url !== imageUrl
 
   const typeWord = PROPERTY_TYPE_LABELS[property.propertyType] ?? 'Propiedad'
   const distrito = property.location?.distrito?.trim() ?? ''
@@ -313,8 +345,7 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
           variant="main"
           className="mt-[18px] w-full"
           onClick={() => {
-            if (!firstClick('whatsapp')) return
-            window.open(whatsAppShareUrl(message), '_blank', 'noopener')
+            if (!openOrSay('whatsapp', whatsAppShareUrl(message), 'No se pudo abrir WhatsApp. Inténtalo de nuevo.')) return
             AnalyticsLogger.shareListing(listing.id, property.operationType, 'whatsapp')
           }}
         >
@@ -339,9 +370,9 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
             <Steps
               rows={
                 phone
-                  ? // On the phone itself (the app sheet's steps, for a website).
+                  ? // On the phone itself: iOS saves through the share sheet, Android downloads.
                     [
-                      ['Guarda la imagen', 'Elige «Guardar imagen»'],
+                      device === 'ios' ? ['Guarda la imagen', 'Elige «Guardar imagen»'] : ['Descarga la imagen', 'Queda en tu galería'],
                       estado ? ['Abre WhatsApp', 'Y entra a Estado'] : ['Abre Instagram', 'Y crea una historia'],
                       ['Elige la imagen', 'Y publícala'],
                     ]
@@ -358,7 +389,7 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
         <Button
           variant="main"
           className="mt-[18px] w-full"
-          isLoading={busy.has(view)}
+          isLoading={busy.has(view) || imageWaiting}
           onClick={() => saveImage(view, url, estado ? 'estado' : 'historia')}
         >
           <Download aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} /> Guardar imagen
@@ -393,7 +424,11 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
               // Copied again on the way out (before the new tab takes focus),
               // so the paste in Facebook never finds an empty clipboard.
               void copyText(message)
-              window.open(facebookShareUrl(kit.destinations.facebook.link), '_blank', 'noopener')
+              if (!openTab(facebookShareUrl(kit.destinations.facebook.link))) {
+                recent.current.delete('facebook')
+                showToast('error', 'No se pudo abrir Facebook. Inténtalo de nuevo.')
+                return
+              }
               AnalyticsLogger.shareListing(listing.id, property.operationType, 'facebook')
             }}
           >
@@ -455,7 +490,10 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
                 onClick={() => {
                   // A new tab, opened inside the click: the browser's PDF viewer prints it.
                   if (!firstClick('print')) return
-                  if (printPdf(kit.ficha.url) === 'blocked') showToast('error', 'No se pudo abrir la ficha. Inténtalo de nuevo.')
+                  if (printPdf(kit.ficha.url) === 'blocked') {
+                    recent.current.delete('print') // so the next tap tries again
+                    showToast('error', 'No se pudo abrir la ficha. Inténtalo de nuevo.')
+                  }
                 }}
               >
                 <Printer aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} /> Imprimir

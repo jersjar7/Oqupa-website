@@ -21,9 +21,23 @@ import {
   whatsAppCardTitle,
   fileNameFor,
   copyText,
+  isAppleMobile,
   SHARE_KIT_MESSAGES,
   type ShareKit,
 } from '../shareKit'
+
+describe('isAppleMobile — only iOS has «Guardar imagen» in its share sheet', () => {
+  it.each([
+    ['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15', 5, true],
+    ['iPad (old UA)', 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15', 5, true],
+    ['iPad posing as a Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', 5, true],
+    ['a real Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', 0, false],
+    ['Android', 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131 Mobile', 5, false],
+    ['Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131', 0, false],
+  ])('%s', (_name, userAgent, maxTouchPoints, expected) => {
+    expect(isAppleMobile({ userAgent, maxTouchPoints })).toBe(expected)
+  })
+})
 
 const COPY_LINK = 'https://oqupa-staging.web.app/property/L1?utm_source=share&utm_medium=web&utm_content=copy'
 const WA_LINK = 'https://oqupa-staging.web.app/property/L1?utm_source=share&utm_medium=web&utm_content=whatsapp'

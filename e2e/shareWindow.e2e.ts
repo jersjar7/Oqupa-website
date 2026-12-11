@@ -246,12 +246,15 @@ test('Mis propiedades ⋯ → Compartir: WhatsApp, Facebook, images and the fich
     await win.getByRole('button', { name: new RegExp(`^${row}`) }).click()
     await expect(win).toHaveAttribute('data-view', view)
     await expect(win.getByRole('img', { name: new RegExp(row) })).toHaveJSProperty('complete', true)
+    // Drawn, not just finished: the screenshot shows the image itself.
+    await expect.poll(() => win.getByRole('img', { name: new RegExp(row) }).evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
     await shot(page, `05-${view}`, project)
     if (fetched) {
       await expect(win.getByText('Elige «Guardar imagen»')).toBeVisible()
       await expect(win.getByText(/Pásala a tu celular/)).toHaveCount(0)
       await fetched
-      await page.waitForTimeout(200)
+      // The button waits (loading) until its image is ready.
+      await expect(win.getByRole('button', { name: /Guardar imagen/i })).not.toHaveAttribute('aria-busy', 'true')
       await win.getByRole('button', { name: /Guardar imagen/i }).click()
       await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: string[] }).__shared)).toContainEqual(
         expect.stringMatching(new RegExp(`^oqupa-${file}-.+\\.(jpg|png)$`)),

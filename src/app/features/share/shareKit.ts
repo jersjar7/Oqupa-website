@@ -116,7 +116,10 @@ async function fetchBlob(url: string): Promise<Blob> {
  * origin, where a plain `download` attribute is ignored — so the file is
  * fetched (R2 answers with CORS for our sites) and saved from a blob. If that
  * fails, the file opens in a new tab, where the person can still save it
- * ('opened'), or — if the browser blocks that tab — 'failed'.
+ * ('opened'), or — if the browser blocks that tab — 'failed'. That tab opens
+ * after the fetch was awaited, outside the click, so a pop-up blocker may well
+ * refuse it; the caller then says the download failed. Accepted (review
+ * round 2): the fetch only fails when R2's CORS refuses the site.
  */
 export async function downloadFile(url: string, filename: string): Promise<'downloaded' | 'opened' | 'failed'> {
   try {
@@ -160,6 +163,16 @@ export function openTab(url: string): boolean {
  */
 export function printPdf(url: string): 'opened' | 'blocked' {
   return openTab(url) ? 'opened' : 'blocked'
+}
+
+/**
+ * iPhone or iPad. Only iOS's share sheet has «Guardar imagen» (to Fotos);
+ * Android's has none, so there the image is downloaded (it lands in the
+ * Galería). iPadOS reports itself as a Mac, told apart by its touch points.
+ */
+export function isAppleMobile(nav: { userAgent: string; maxTouchPoints?: number } = navigator): boolean {
+  if (/iPhone|iPad|iPod/.test(nav.userAgent)) return true
+  return /Macintosh/.test(nav.userAgent) && (nav.maxTouchPoints ?? 0) > 1
 }
 
 /** The kit image as a named file, for the phone's share sheet. */
