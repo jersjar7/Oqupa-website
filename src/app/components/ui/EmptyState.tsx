@@ -5,13 +5,22 @@ import { useDelayedFlag } from './states'
 
 const ICONS = { heart: Heart, house: House, lock: Lock, map: Map, search: Search, offline: WifiOff }
 
+type EmptyAction = { onClick: () => void; icon?: ReactNode } & (
+  | { label: string; variant?: 'main' | 'outline' }
+  | { label: 'Publicar' | 'PUBLICAR'; variant: 'publish' }
+)
+
+/** Orange is for PUBLICAR only: any other label falls back to green. */
+const actionVariant = (a: EmptyAction): 'main' | 'outline' | 'publish' =>
+  a.variant === 'publish' ? (/^publicar$/i.test(a.label.trim()) ? 'publish' : 'main') : a.variant ?? 'main'
+
 interface EmptyStateProps {
   icon: keyof typeof ICONS | ReactNode
   title: string
   /** At most one short line. */
   line?: string
-  /** Exactly one action. */
-  action?: { label: string; onClick: () => void; variant?: 'main' | 'outline' | 'publish'; icon?: ReactNode }
+  /** Exactly one action. Orange (`publish`) only for "Publicar" (ADR-038). */
+  action?: EmptyAction
   /** `green` for empty pages, `muted` for failed or locked ones. */
   tone?: 'green' | 'muted'
   className?: string
@@ -36,7 +45,7 @@ export default function EmptyState({ icon, title, line, action, tone = 'green', 
       <h2 className="max-w-[300px] font-serif text-[19px] font-normal leading-[25px] text-ink [text-wrap:balance]">{title}</h2>
       {line && <p className="max-w-[290px] text-[15px] leading-5 text-ink-secondary">{line}</p>}
       {action && (
-        <Button variant={action.variant ?? 'main'} className="mt-1" onClick={action.onClick}>
+        <Button variant={actionVariant(action)} className="mt-1" onClick={action.onClick}>
           {action.icon}
           {action.label}
         </Button>
