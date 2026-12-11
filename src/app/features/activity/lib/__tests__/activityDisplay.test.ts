@@ -129,6 +129,50 @@ describe('what changed', () => {
     const e = row({ before: { version: 1, description: '[oculto]' }, after: { version: 2, description: '[oculto]' } })
     expect(changesOf(e)[0]).toMatchObject({ hidden: true, before: '', after: '' })
   })
+  it('a hidden description gives the location as the reason', () => {
+    const e = row({ before: { version: 1, description: '[oculto]' }, after: { version: 2, description: '[oculto]' } })
+    expect(changesOf(e)[0]?.hiddenNote).toBe('Cambió. No se muestra porque la ubicación de esta publicación está oculta.')
+  })
+
+  // Found on staging 2026-12-11: every website edit re-copied the profile's
+  // contact block onto the listing (the server removes it again at once). The
+  // row then showed "Otro dato — Cambió. No se muestra porque la ubicación …
+  // está oculta" on a listing whose location was NOT hidden.
+  it('the contact copy on the listing (contactInfo) is never a line: the server removes it at once', () => {
+    const e = row({
+      via: 'legacy_app',
+      before: { version: 10, contactInfo: '[oculto]', description: 'Casa real' },
+      after: { version: 11, contactInfo: '[oculto]', description: 'Casa falsa' },
+    })
+    expect(changesOf(e)).toEqual([{ field: 'description', label: 'Descripción', before: 'Casa real', after: 'Casa falsa' }])
+  })
+  it('a row whose only change is that contact copy has no lines', () => {
+    expect(changesOf(row({ before: { version: 1, contactInfo: null }, after: { version: 2, contactInfo: '[oculto]' } }))).toEqual([])
+  })
+  it('a hidden phone has a Spanish name and says why it is not shown — never the location reason', () => {
+    const e = row({ before: { version: 1, whatsappPhoneNumber: '[oculto]' }, after: { version: 2, whatsappPhoneNumber: '[oculto]' } })
+    expect(changesOf(e)[0]).toMatchObject({
+      label: 'Teléfono de WhatsApp',
+      hidden: true,
+      hiddenNote: 'Cambió. No se muestra para proteger los datos de contacto.',
+    })
+  })
+  it('a phone added or removed is hidden too, never "[oculto]" on screen', () => {
+    const e = row({ before: { version: 1, assignedRealtorPhoneNumber: null }, after: { version: 2, assignedRealtorPhoneNumber: '[oculto]' } })
+    expect(changesOf(e)[0]).toMatchObject({ label: 'Teléfono del asesor', hidden: true, before: '', after: '' })
+  })
+  it('another value the server hid never claims the location as the reason', () => {
+    const e = row({ before: { version: 1, fooBar: '[oculto]' }, after: { version: 2, fooBar: '[oculto]' } })
+    expect(changesOf(e)[0]).toMatchObject({ hidden: true, hiddenNote: 'Cambió. Este dato no se muestra.' })
+  })
+  it('a price as the listing stores it ({amount, currency}) reads as money', () => {
+    const e = row({
+      before: { version: 1, price: { amount: 250000, currency: 'PEN' } },
+      after: { version: 2, price: { amount: 90000, currency: 'USD' } },
+    })
+    expect(changesOf(e)[0]).toEqual({ field: 'price', label: 'Precio', before: 'S/. 250,000', after: 'US$ 90,000' })
+  })
+
   it('cuts very long text', () => {
     const long = 'a'.repeat(400)
     expect(changesOf(row({ before: { version: 1, description: long }, after: { version: 2, description: 'b' } }))[0]?.before.length ?? Infinity).toBeLessThanOrEqual(241)

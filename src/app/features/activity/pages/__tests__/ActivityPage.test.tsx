@@ -106,6 +106,25 @@ describe('ActivityPage', () => {
     expect(screen.queryByText('[oculto]')).toBeNull()
   })
 
+  it('a website edit that re-copied the contact block shows no "Otro dato" and no location reason', () => {
+    state.query.data = [event({
+      via: 'legacy_app',
+      before: { version: 10, contactInfo: '[oculto]', description: 'Casa real' },
+      after: { version: 11, contactInfo: '[oculto]', description: 'Casa falsa' },
+    })]
+    renderPage()
+    expect(screen.queryByText('Otro dato')).toBeNull()
+    expect(screen.queryByText(/ubicación de esta publicación está oculta/)).toBeNull()
+    expect(screen.getByText('Casa falsa')).toBeTruthy()
+  })
+
+  it('a hidden phone says it is hidden to protect the contact details', () => {
+    state.query.data = [event({ before: { version: 1, whatsappPhoneNumber: '[oculto]' }, after: { version: 2, whatsappPhoneNumber: '[oculto]' } })]
+    renderPage()
+    expect(screen.getByText('Cambió. No se muestra para proteger los datos de contacto.')).toBeTruthy()
+    expect(screen.queryByText(/ubicación/)).toBeNull()
+  })
+
   it('a refused row is titled as an attempt', () => {
     state.query.data = [event({ result: 'refused', refusal: { code: 'stale', message: 'x' }, before: null, after: null })]
     renderPage()

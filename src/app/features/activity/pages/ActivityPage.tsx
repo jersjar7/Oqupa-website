@@ -255,9 +255,7 @@ function ActivityItem({ event, myUid, listing, onUndo }: { event: ActivityEvent;
             <div key={c.field}>
               <dt className="font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary">{c.label}</dt>
               {c.hidden ? (
-                <dd className="mt-1 text-sm text-ink-secondary">
-                  Cambió. No se muestra porque la ubicación de esta publicación está oculta.
-                </dd>
+                <dd className="mt-1 text-sm text-ink-secondary">{c.hiddenNote}</dd>
               ) : (
               <dd className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="rounded-lg bg-surface-muted px-3 py-2">
