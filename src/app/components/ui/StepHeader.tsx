@@ -21,16 +21,21 @@ export default function StepHeader({ current, total = 4, title = 'Publicar', onS
     <div className={`flex w-full flex-col gap-2 ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <span className="font-sans text-base font-medium text-ink">{title}</span>
-        <span className="font-sans text-[15px] leading-5 text-ink-secondary">{`Paso ${current} de ${total}`}</span>
+        {/* The progress for screen readers. The bars below hold buttons, and a
+            progressbar may not, so the role sits on the words instead. */}
+        <span
+          role="progressbar"
+          aria-label={`${title}: paso ${current} de ${total}`}
+          aria-valuemin={1}
+          aria-valuemax={total}
+          aria-valuenow={current}
+          aria-valuetext={`Paso ${current} de ${total}`}
+          className="font-sans text-[15px] leading-5 text-ink-secondary"
+        >
+          {`Paso ${current} de ${total}`}
+        </span>
       </div>
-      <div
-        role="progressbar"
-        aria-label={`${title}: paso ${current} de ${total}`}
-        aria-valuemin={1}
-        aria-valuemax={total}
-        aria-valuenow={current}
-        className="flex gap-1.5"
-      >
+      <div className="flex gap-1.5">
         {steps.map((s) => {
           const on = s <= current
           const bar = `block h-[5px] w-full rounded-[3px] ${on ? 'bg-secondary' : 'bg-surface-strong'}`
@@ -48,7 +53,7 @@ export default function StepHeader({ current, total = 4, title = 'Publicar', onS
               <span className={bar} />
             </button>
           ) : (
-            <span key={s} data-step={s} data-on={on ? 'true' : 'false'} className="flex-1">
+            <span key={s} aria-hidden="true" data-step={s} data-on={on ? 'true' : 'false'} className="flex-1">
               <span className={bar} />
             </span>
           )
