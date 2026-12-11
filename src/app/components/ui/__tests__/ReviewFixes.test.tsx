@@ -184,14 +184,19 @@ describe('CodeField (review)', () => {
     expect(onComplete).toHaveBeenCalledWith('482910')
   })
 
-  it('"Enviar otro" starts the one-minute wait again', async () => {
-    render(<CodeField status="idle" onComplete={vi.fn()} onResend={vi.fn()} />)
+  it('"Enviar otro" starts the one-minute wait again (Cambiar número stays)', async () => {
+    const onResend = vi.fn()
+    render(<CodeField status="idle" onComplete={vi.fn()} onResend={onResend} />)
     await advance(RESEND_AFTER_MS)
-    fireEvent.click(screen.getByRole('button', { name: '¿No te llegó el código?' }))
+    const help = () => screen.getByRole('button', { name: '¿No te llegó el código?' })
+    fireEvent.click(help())
     fireEvent.click(screen.getByRole('button', { name: 'Enviar otro' }))
-    expect(screen.queryByRole('button', { name: '¿No te llegó el código?' })).toBeNull()
+    fireEvent.click(help())
+    expect(screen.queryByRole('button', { name: 'Enviar otro' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cambiar número' })).toBeTruthy()
     await advance(RESEND_AFTER_MS)
-    expect(screen.getByRole('button', { name: '¿No te llegó el código?' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Enviar otro' })).toBeTruthy()
+    expect(onResend).toHaveBeenCalledTimes(1)
   })
 
   it('a digit typed during the 300 ms after a wrong code is not wiped', async () => {

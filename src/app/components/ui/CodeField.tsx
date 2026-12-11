@@ -47,8 +47,13 @@ export default function CodeField({
   const [pasted, setPasted] = useState(false)
   const [helpReady, setHelpReady] = useState(showHelpNow)
   const [helpOpen, setHelpOpen] = useState(false)
+  // "Enviar otro" waits a minute again after each new code (ADR-056).
+  const [sentAt, setSentAt] = useState(0)
+  const [resendReady, setResendReady] = useState(true)
   const successRef = useRef(onSuccessShown)
   successRef.current = onSuccessShown
+  const codeRef = useRef(code)
+  codeRef.current = code
 
   useEffect(() => {
     if (showHelpNow) return
@@ -57,8 +62,17 @@ export default function CodeField({
   }, [showHelpNow])
 
   useEffect(() => {
+    if (sentAt === 0) return
+    setResendReady(false)
+    const t = setTimeout(() => setResendReady(true), RESEND_AFTER_MS)
+    return () => clearTimeout(t)
+  }, [sentAt])
+
+  useEffect(() => {
     if (status === 'wrong') {
-      const t = setTimeout(() => setCode(''), WRONG_CLEAR_MS)
+      // Clear only the code that was wrong: digits typed since then stay.
+      const wrong = codeRef.current
+      const t = setTimeout(() => setCode((c) => (c === wrong ? '' : c)), WRONG_CLEAR_MS)
       return () => clearTimeout(t)
     }
     if (status === 'right') {
@@ -68,6 +82,15 @@ export default function CodeField({
   }, [status])
 
   const checking = status === 'checking' || status === 'right'
+
+  const accept = (raw: string) => {
+    const next = raw.replace(/\D/g, '').slice(0, CODE_LENGTH)
+    // Several digits at once is a paste or the SMS autofill.
+    setPasted(next.length - code.length > 1 && next.length === CODE_LENGTH)
+    setCode(next)
+    onInput?.(next)
+    if (next.length === CODE_LENGTH) onComplete(next)
+  }
   const msgId = `${id}-msg`
   const look =
     status === 'wrong'
@@ -95,13 +118,18 @@ export default function CodeField({
         readOnly={checking}
         aria-invalid={status === 'wrong' ? 'true' : undefined}
         aria-describedby={status !== 'idle' ? msgId : undefined}
-        onChange={(e) => {
-          const next = e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH)
-          // Several digits at once is a paste or the SMS autofill.
-          setPasted(next.length - code.length > 1 && next.length === CODE_LENGTH)
-          setCode(next)
-          onInput?.(next)
-          if (next.length === CODE_LENGTH) onComplete(next)
+        onChange={(e) => accept(e.target.value)}
+        // maxLength would cut "482 910" to "482 91" before the spaces are
+        // dropped, so a paste is read here, digits first.
+        onPaste={(e) => {
+          const text = e.clipboardData?.getData('text') ?? ''
+          if (!text) return
+          e.preventDefault()
+          if (checking) return
+          const el = e.currentTarget
+          const start = el.selectionStart ?? code.length
+          const end = el.selectionEnd ?? code.length
+          accept(code.slice(0, start) + text.replace(/\D/g, '') + code.slice(end))
         }}
         className={`h-[58px] w-full rounded-chip px-3.5 font-sans text-2xl font-medium tracking-[8px] text-ink outline-none transition-shadow placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-ink-tertiary ${look}`}
       />
@@ -139,11 +167,15 @@ export default function CodeField({
           </button>
           {helpOpen && (
             <div className="flex flex-wrap gap-2">
-              {[['Enviar otro', onResend], ['Cambiar número', onChangeNumber]].map(([label, fn]) => (
+              {[...(resendReady ? [['Enviar otro', onResend]] : []), ['Cambiar número', onChangeNumber]].map(([label, fn]) => (
                 <button
                   key={label as string}
                   type="button"
-                  onClick={() => { setHelpOpen(false); (fn as (() => void) | undefined)?.() }}
+                  onClick={() => {
+                    setHelpOpen(false)
+                    if (label === 'Enviar otro') setSentAt((n) => n + 1)
+                    ;(fn as (() => void) | undefined)?.()
+                  }}
                   className="h-10 cursor-pointer rounded-full bg-green-soft px-4 font-sans text-sm font-bold uppercase tracking-[1px] text-green-d hover:bg-green-soft2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
                 >
                   {label as string}
