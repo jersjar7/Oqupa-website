@@ -112,6 +112,10 @@ export default function BarChart({
       tabIndex={0}
       onPointerDown={() => { pointer.current = true }}
       onMouseDown={() => { pointer.current = true }}
+      // Focus from a press lands before the press ends; a press that did not
+      // focus the chart must not mark the next (keyboard) focus as a click.
+      onPointerUp={() => { pointer.current = false }}
+      onMouseUp={() => { pointer.current = false }}
       onFocus={() => {
         if (pointer.current) { pointer.current = false; return }
         setKeyboard(true)
