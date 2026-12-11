@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-const MARKERS = ['"live-loading"', '"live-code"', '"live-phone"']
+const MARKERS = ['"live-loading"', '"live-code"', '"live-phone"', '"live-photos"', '"live-status"']
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {

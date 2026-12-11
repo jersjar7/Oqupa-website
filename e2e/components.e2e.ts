@@ -146,3 +146,156 @@ test.describe('UI-03 components in a real browser', () => {
     await expect(box).toHaveValue('cast')
   })
 })
+
+// UI-03b — listing card, photos, paying, status and notifications,
+// opportunities. Clicks, the keyboard and what a screen reader is told.
+test.describe('UI-03b components in a real browser', () => {
+  test.beforeEach(async ({ page }) => { await openComponents(page) })
+
+  test('card: the heart saves without opening the listing; hover reaches the map pin', async ({ page, isMobile }) => {
+    const cell = page.getByTestId('live-card')
+    await cell.scrollIntoViewIfNeeded()
+    const heart = cell.getByRole('button', { name: 'Guardar' })
+    const url = page.url()
+    await expect(heart).toHaveAttribute('aria-pressed', 'false')
+    if (isMobile) await heart.tap()
+    else await heart.click()
+    await expect(heart).toHaveAttribute('aria-pressed', 'true')
+    expect(page.url()).toBe(url)
+    if (!isMobile) {
+      await cell.getByRole('link').hover()
+      await expect(page.getByTestId('live-card-pin')).toContainText('oscuro')
+      await page.mouse.move(0, 0)
+      await expect(page.getByTestId('live-card-pin')).toContainText('normal')
+    }
+  })
+
+  test('card: one link with the price and place, then the heart, in Tab order', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Safari does not Tab to links by default')
+    const cell = page.getByTestId('live-card')
+    const link = cell.getByRole('link')
+    await expect(link).toHaveAccessibleName(/US\$ 96,000.*Casa · 3 hab\. · 160 m².*Urb\. Miraflores, Castilla/)
+    await link.focus()
+    await page.keyboard.press('Tab')
+    await expect(cell.getByRole('button', { name: 'Guardar' })).toBeFocused()
+  })
+
+  test('photos: Enter on the zone opens the file chooser', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'file chooser events are Chrome-only here')
+    const zone = page.getByTestId('live-photos').getByRole('button', { name: /Arrastra fotos o elígelas/ })
+    await zone.focus()
+    const chooser = page.waitForEvent('filechooser')
+    await page.keyboard.press('Enter')
+    expect((await chooser).isMultiple()).toBe(true)
+  })
+
+  test('photos: a wrong file is refused with the reason; the photo with it is added and uploads', async ({ page }) => {
+    const cell = page.getByTestId('live-photos')
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+    await cell.locator('input[type=file]').setInputFiles([
+      { name: 'plano.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') },
+      { name: 'sala.png', mimeType: 'image/png', buffer: png },
+    ])
+    await expect(cell.getByRole('status').filter({ hasText: 'Solo fotos' })).toHaveText('Solo fotos JPG, PNG o HEIC')
+    await expect(cell.getByRole('listitem')).toHaveCount(4)
+    await expect(cell.getByRole('progressbar')).toHaveCount(0, { timeout: 5000 })
+    await expect(cell.getByRole('button', { name: /Foto 4 de 4/ })).toBeVisible()
+  })
+
+  test('photos: → moves a photo and keeps focus on it; Enter makes it the cover', async ({ page }) => {
+    const cell = page.getByTestId('live-photos')
+    const order = page.getByTestId('live-photos-order')
+    await cell.getByRole('button', { name: /Foto 1 de 3/ }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(order).toHaveText('p2,p1,p3')
+    await expect(cell.getByRole('button', { name: /Foto 2 de 3/ })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(order).toHaveText('p1,p2,p3')
+    await expect(cell.getByRole('button', { name: /Foto 1 de 3, portada/ })).toBeVisible()
+  })
+
+  test('photos: × removes a photo and Deshacer puts it back in its place', async ({ page }) => {
+    const cell = page.getByTestId('live-photos')
+    await cell.getByRole('button', { name: 'Quitar foto 2' }).click()
+    await expect(page.getByTestId('live-photos-order')).toHaveText('p1,p3')
+    await page.getByTestId('toast-region').getByTestId('toast').filter({ hasText: 'Foto quitada' }).getByRole('button', { name: 'Deshacer' }).click()
+    await expect(page.getByTestId('live-photos-order')).toHaveText('p1,p2,p3')
+  })
+
+  test('company: the right RUC shows the company; another turns red and stops the payment', async ({ page }) => {
+    const cell = page.getByTestId('live-company')
+    await cell.getByRole('checkbox', { name: 'Compro para mi empresa' }).click()
+    const ruc = cell.getByLabel('RUC', { exact: true })
+    await ruc.fill('20601234567')
+    await expect(cell.getByText('SOL DEL NORTE INMOBILIARIA S.A.C.')).toBeVisible()
+    await expect(cell.getByText(/Con tu RUC, sin IGV\./)).toBeVisible()
+    await ruc.fill('20609999999')
+    await expect(ruc).toHaveAttribute('aria-invalid', 'true')
+    const pay = cell.getByRole('button', { name: 'Continuar al pago' })
+    await expect(pay).toHaveAttribute('aria-disabled', 'true')
+    await expect(pay).toHaveAccessibleDescription('Revisa tu RUC para continuar')
+  })
+
+  test('pay: a double click is one charge; it says the secure payment is opening', async ({ page }) => {
+    const cell = page.getByTestId('live-pay')
+    await cell.getByRole('button', { name: 'Continuar al pago' }).dblclick()
+    await expect(cell.getByRole('status')).toHaveText('Abriendo el pago seguro…')
+    await expect(page.getByTestId('live-pay-count')).toHaveText('Clics que cobrarían: 1')
+  })
+
+  test('status: chosen with the keyboard, acts at once, Deshacer undoes', async ({ page }) => {
+    const cell = page.getByTestId('live-status')
+    const chip = cell.getByRole('button', { name: 'Estado: Disponible' })
+    await chip.focus()
+    await page.keyboard.press('ArrowDown')
+    const menu = cell.getByRole('menu', { name: 'Estado de la propiedad' })
+    await expect(menu).toBeVisible()
+    await expect(menu.getByRole('menuitemradio', { name: /Disponible/ })).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(menu).toBeHidden()
+    await expect(cell.getByRole('button', { name: 'Estado: Alquilada' })).toBeFocused()
+    const toast = page.getByTestId('toast-region').getByTestId('toast')
+    await expect(toast).toContainText('Marcada como alquilada')
+    await toast.getByRole('button', { name: 'Deshacer' }).click()
+    await expect(cell.getByRole('button', { name: 'Estado: Disponible' })).toBeVisible()
+  })
+
+  test('status: Esc closes the menu and gives focus back to the chip', async ({ page }) => {
+    const chip = page.getByTestId('live-status').getByRole('button', { name: /Estado/ })
+    await chip.click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('live-status').getByRole('menu')).toBeHidden()
+    await expect(chip).toBeFocused()
+  })
+
+  test('notifications: opening one reads it; "Marcar todo como leído" clears the rest and goes', async ({ page }) => {
+    const panel = page.getByTestId('live-notif').getByRole('region', { name: 'Notificaciones' })
+    const first = panel.getByRole('button', { name: /Sol del Norte publicó/ })
+    await expect(first).toHaveAccessibleName(/No leída/)
+    await first.click()
+    await expect(first).not.toHaveAccessibleName(/No leída/)
+    await panel.getByRole('button', { name: 'Marcar todo como leído' }).click()
+    await expect(panel.getByRole('button', { name: /No leída/ })).toHaveCount(0)
+    await expect(panel.getByRole('button', { name: 'Marcar todo como leído' })).toHaveCount(0)
+  })
+
+  test('opportunity: open it, write, Enviar — it moves to "Esperando al dueño"', async ({ page }) => {
+    // The page draws some menus open as examples; the first press anywhere
+    // closes them and the page gets shorter, which on a phone moves this item
+    // between press and release. Close them first (a page artefact only).
+    await page.locator('h1').click()
+    const cell = page.getByTestId('live-opportunity')
+    const item = cell.getByRole('button', { name: /Quiere vender/ })
+    await item.click()
+    await expect(item).toHaveAttribute('aria-current', 'true')
+    const send = cell.getByRole('button', { name: 'Enviar' })
+    await expect(send).toHaveAccessibleDescription('Escribe un mensaje')
+    await cell.getByLabel('Mensaje para el dueño').fill('Hola, soy Jorge de Sol del Norte.')
+    await expect(send).not.toHaveAttribute('aria-disabled', 'true')
+    await send.click()
+    await expect(page.getByTestId('toast-region').getByTestId('toast').filter({ hasText: 'Mensaje enviado al dueño' })).toBeVisible()
+    await expect(item).toContainText('Esperando al dueño')
+  })
+})
