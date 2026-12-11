@@ -59,7 +59,7 @@ export default function ActivityPage() {
 const TOAST_LIFT_PX = 64
 
 /** Server refusals that will not change by trying again: the row's button goes for this visit. */
-const FINAL_REFUSALS = new Set(['invalid', 'stale', 'not_found', 'forbidden', 'wrong_account'])
+const FINAL_REFUSALS = new Set(['invalid', 'stale', 'not_found', 'forbidden', 'wrong_account', 'not_available'])
 
 function ActivityList() {
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
@@ -291,7 +291,8 @@ function ActivityItem({ event, myUid, listing, onUndo }: { event: ActivityEvent;
  */
 function UndoSlot({ event, onUndo }: { event: ActivityEvent; onUndo?: () => void }) {
   return (
-    <span data-undo-slot={event.id} className="shrink-0">
+    // -mr-2: the ghost button's own padding, so its word lines up with the card's edge.
+    <span data-undo-slot={event.id} className="-mr-2 shrink-0">
       {onUndo && (
         <Button variant="ghost" size="sm" onClick={onUndo}>
           Deshacer

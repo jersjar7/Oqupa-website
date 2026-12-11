@@ -255,7 +255,9 @@ const WHEN = new Intl.DateTimeFormat('es-PE', {
 
 /** Lima date and time ("11 de diciembre de 2026, 3:45 p. m."). */
 export function whenLabel(at: Date | null): string {
-  return at ? WHEN.format(at) : 'Hace un momento'
+  if (!at) return 'Hace un momento'
+  // Keep "3:45 p. m." on one line: a break inside it reads as broken.
+  return WHEN.format(at).replace(/(\d{1,2}:\d{2})\s+([ap])\.\s*m\./, '$1\u00a0$2.\u00a0m.')
 }
 
 // ─── Deshacer (F-05, spec 05 §4) ────────────────────────────────────────

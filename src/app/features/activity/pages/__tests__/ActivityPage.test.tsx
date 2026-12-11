@@ -252,4 +252,15 @@ describe('ActivityPage', () => {
     renderPage()
     expect(screen.queryByRole('button', { name: /deshacer/i })).toBeNull()
   })
+
+  it('the command door switched off (not_available): the button goes for this visit, it will not pass on a retry', async () => {
+    undo.fn.mockResolvedValue({ ok: false, code: 'not_available', message: 'Esto todavía no está disponible.' })
+    state.query.data = [undoable()]
+    renderPage()
+    const dialog = openDialog()
+    fireEvent.click(within(dialog).getByRole('button', { name: /deshacer/i }))
+    await within(dialog).findByText('Esto todavía no está disponible.')
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancelar/i }))
+    expect(screen.queryByRole('button', { name: /deshacer/i })).toBeNull()
+  })
 })

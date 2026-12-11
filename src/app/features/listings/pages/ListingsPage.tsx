@@ -99,8 +99,9 @@ export default function ListingsPage() {
             counts={{ propias: propiasCount, asignadas: asignadasCount }}
           />
         ) : <div />}
-        <div className="flex flex-wrap items-center justify-end gap-2 self-end sm:ml-auto sm:self-auto">
-          {/* F-03b: phones have no tab for Actividad; this is the way there. */}
+        <div className="flex flex-wrap-reverse items-center justify-end gap-2 self-end sm:ml-auto sm:self-auto">
+          {/* F-03b: phones have no tab for Actividad; this is the way there. On a
+              phone the links wrap under PUBLICAR (wrap-reverse), which stays on top. */}
           <ActivityLink />
           {propiasCount > 0 && (
             <Link to="/app/analitica">

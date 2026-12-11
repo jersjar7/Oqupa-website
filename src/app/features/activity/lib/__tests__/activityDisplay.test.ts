@@ -161,6 +161,11 @@ describe('result and time', () => {
   it('a time not yet written by the server says "Hace un momento"', () => {
     expect(whenLabel(null)).toBe('Hace un momento')
   })
+
+  it('the time never breaks across lines ("3:45 p. m." stays together beside DESHACER)', () => {
+    const label = whenLabel(new Date('2026-12-11T20:45:00Z'))
+    expect(label).toMatch(/3:45\u00a0p\.\u00a0m\.$/)
+  })
 })
 
 describe('review round 1', () => {
