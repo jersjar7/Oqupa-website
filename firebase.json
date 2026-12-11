@@ -108,6 +108,16 @@
     ],
     "headers": [
       {
+        "//": "LST-13: Apple reads this file as JSON. Without the header Firebase sends text/plain and Cloudflare text/html (measured 2026-12-10). It claims /property/* only; see scripts/__tests__/appLinks.test.ts.",
+        "source": "/.well-known/apple-app-site-association",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      {
         "//": "The app's HTML must never be reused without asking the server first, or a browser keeps running the old release after a deploy and asks for files that no longer exist. The index.html rule below only matches a literal /index.html request; every route the SPA fallback serves (/, /explorar, /app/...) was getting Firebase's default max-age=3600. Excludes /assets/ (immutable) and the function-served paths, which set their own caching (/descargar's Vary header is a known landmine).",
         "source": "/",
         "headers": [
