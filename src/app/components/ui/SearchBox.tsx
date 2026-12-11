@@ -66,6 +66,8 @@ export default function SearchBox({
   const [active, setActive] = useState(-1)
   const [results, setResults] = useState<SearchResult[] | null>(null)
   const [waiting, setWaiting] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const wrapRef = useRef<HTMLDivElement>(null)
   const latest = useRef(0)
   const showSkeleton = useDelayedFlag(waiting)
@@ -74,29 +76,31 @@ export default function SearchBox({
   const searching = q !== '' && !offline
 
   useEffect(() => {
+    // A new text (or leaving) makes every answer still on its way stale at
+    // once — not only when the next request goes out 200 ms later.
+    const ticket = ++latest.current
+    setFailed(false)
     if (!searching) {
-      latest.current++
       setResults(null)
       setWaiting(false)
       return
     }
     setWaiting(true)
     const t = setTimeout(() => {
-      const ticket = ++latest.current
       search(q).then(
         (r) => { if (ticket === latest.current) { setResults(r); setWaiting(false) } },
-        () => { if (ticket === latest.current) { setResults([]); setWaiting(false) } },
+        () => { if (ticket === latest.current) { setResults(null); setFailed(true); setWaiting(false) } },
       )
     }, SEARCH_DEBOUNCE_MS)
-    return () => clearTimeout(t)
+    return () => { clearTimeout(t); latest.current++ }
     // `search` is the caller's function; a new identity must not re-ask.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, searching])
+  }, [q, searching, attempt])
 
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false)
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) close()
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
@@ -104,22 +108,26 @@ export default function SearchBox({
 
   const rows: SearchResult[] = !searching ? recents : waiting ? [] : results ?? []
   const showRecents = !searching
-  const choose = (r: SearchResult) => { setOpen(false); onOpen(r) }
+  // Nothing to show (no recents, nothing typed): the panel stays shut.
+  const hasPanel = offline || searching || recents.length > 0
+  const shown = open && hasPanel
+  const close = () => { setOpen(false); setActive(-1) }
+  const choose = (r: SearchResult) => { close(); onOpen(r) }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
-      if (!open) { setOpen(true); return }
+      if (!shown) { setOpen(true); return }
       if (!rows.length) return
       const step = e.key === 'ArrowDown' ? 1 : -1
       setActive((a) => (a < 0 && step < 0 ? rows.length - 1 : (a + step + rows.length) % rows.length))
     } else if (e.key === 'Enter') {
       e.preventDefault()
       const r = rows[active]
-      if (open && r) choose(r)
-      else if (q) { setOpen(false); onOpenAll(q) }
+      if (shown && r) choose(r)
+      else if (q) { close(); onOpenAll(q) }
     } else if (e.key === 'Escape') {
-      if (open) { e.preventDefault(); setOpen(false) }
+      if (shown) { e.preventDefault(); close() }
     }
   }
 
@@ -153,7 +161,7 @@ export default function SearchBox({
     <div ref={wrapRef} className={`relative w-full max-w-[520px] ${className}`}>
       <div
         className={`flex h-[46px] items-center gap-2.5 rounded-full px-4 transition-colors ${
-          open ? 'bg-white inset-ring-2 inset-ring-secondary' : 'bg-surface-muted'
+          shown ? 'bg-white inset-ring-2 inset-ring-secondary' : 'bg-surface-muted'
         }`}
       >
         <Search aria-hidden="true" className="h-[19px] w-[19px] shrink-0 text-secondary" strokeWidth={2} />
@@ -161,19 +169,23 @@ export default function SearchBox({
           type="search"
           role="combobox"
           aria-label="Buscar"
-          aria-expanded={open}
+          aria-expanded={shown}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={open && active >= 0 && rows[active] ? `${id}-opt-${active}` : undefined}
+          aria-activedescendant={shown && active >= 0 && rows[active] ? `${id}-opt-${active}` : undefined}
           placeholder="Zona, inmobiliaria o asesor"
           value={query}
           onFocus={() => setOpen(true)}
+          onBlur={(e) => {
+            // Tab (or anything) taking focus out of the search closes it.
+            if (!wrapRef.current?.contains(e.relatedTarget as Node | null)) close()
+          }}
           onChange={(e) => { setQuery(e.target.value); setActive(-1); setOpen(true) }}
           onKeyDown={onKeyDown}
           className="h-full min-w-0 flex-1 bg-transparent font-sans text-base text-ink outline-none placeholder:text-ink-tertiary [&::-webkit-search-cancel-button]:hidden"
         />
       </div>
-      {open && (
+      {shown && (
         <div className={`${inline ? 'relative' : 'absolute left-0 right-0 top-full z-50'} mt-2 rounded-[16px] bg-white p-2 shadow-float inset-ring-1 inset-ring-border`}>
           {offline && (
             <p className="flex items-center gap-2.5 px-2.5 py-1.5 text-[15px] leading-5 text-ink-secondary">
@@ -194,6 +206,18 @@ export default function SearchBox({
                   </span>
                 </div>
               ))}
+            </div>
+          )}
+          {searching && !waiting && failed && (
+            <div className="flex items-center justify-between gap-3 p-2.5">
+              <p className="text-[15px] leading-5 text-ink">No se pudo buscar</p>
+              <button
+                type="button"
+                onClick={() => setAttempt((n) => n + 1)}
+                className="shrink-0 cursor-pointer rounded font-sans text-[15px] font-medium text-secondary underline underline-offset-[3px] hover:text-green-d focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+              >
+                Reintentar
+              </button>
             </div>
           )}
           {searching && !waiting && results !== null && results.length === 0 && (
