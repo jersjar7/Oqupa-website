@@ -144,6 +144,11 @@ export const SOURCE_LABELS: Record<string, string> = {
   google: 'Google',
   share: 'Enlace compartido',
   other: 'Otros',
+  // AN-03 — the share kit's destinations.
+  whatsapp_estado: 'Estado de WhatsApp',
+  instagram_story: 'Historia de Instagram',
+  ficha_qr: 'QR de la ficha',
+  owner_report: 'Reporte del dueño',
   app: 'App',
   web: 'Web',
 }

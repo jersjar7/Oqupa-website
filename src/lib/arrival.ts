@@ -4,7 +4,24 @@
 // referrer is 'other': WhatsApp's own app often sends no referrer, so guessing
 // "direct" would be untrue.
 
-export type Via = 'direct' | 'whatsapp' | 'facebook' | 'google' | 'share' | 'other'
+export type Via =
+  | 'direct' | 'whatsapp' | 'facebook' | 'google' | 'share' | 'other'
+  // AN-03 — the share kit's destinations (owner_report is reserved: no link yet).
+  | 'whatsapp_estado' | 'instagram_story' | 'ficha_qr' | 'owner_report'
+
+/**
+ * AN-03 — a share-kit link's destination (utm_content) → arrival. Anything else
+ * falls back to the referrer, then "share": never a free-text bucket.
+ * KEEP EQUAL to the functions' SHARE_DESTINATION_VIA and the app's viaOfLink.
+ */
+const SHARE_DESTINATION_VIA: ReadonlyMap<string, Via> = new Map<string, Via>([
+  ['whatsapp', 'whatsapp'],
+  ['facebook', 'facebook'],
+  ['whatsapp_estado', 'whatsapp_estado'],
+  ['instagram_story', 'instagram_story'],
+  ['ficha_qr', 'ficha_qr'],
+  ['owner_report', 'owner_report'],
+])
 
 /** The path this tab first opened on — recorded before the router changes the address. */
 let landingPath: string | null = null
@@ -13,9 +30,11 @@ let landingVia: Via | null = null
 /** Our own hosts: a referrer from one of them is not an outside source. */
 const OWN_HOSTS = /(^|\.)oqupa\.com$|^oqupa-(production|staging)\.(web\.app|firebaseapp\.com)$|^localhost$/
 
-function viaFromSource(source: string | null, referrerHost: string | null): Via {
+function viaFromSource(source: string | null, referrerHost: string | null, content: string | null = null): Via {
   const tag = (source ?? '').toLowerCase()
   const ref = (referrerHost ?? '').toLowerCase()
+  // A share-kit link names its destination (AN-03); that beats the referrer.
+  if (tag === 'share' && content !== null && SHARE_DESTINATION_VIA.has(content)) return SHARE_DESTINATION_VIA.get(content)!
   // Oqupa's own share link: the referrer says where it was shared, when it says (web 4 #1).
   if (tag === 'share') return ref ? viaFromSource(null, ref) === 'other' ? 'share' : viaFromSource(null, ref) : 'share'
   const s = tag || ref
@@ -59,7 +78,7 @@ export function captureArrival(
   } catch {
     host = null
   }
-  landingVia = viaFromSource(params.get('utm_source'), host)
+  landingVia = viaFromSource(params.get('utm_source'), host, params.get('utm_content'))
   try {
     session?.setItem('oqupa_arrival_v1', JSON.stringify({ path: landingPath, via: landingVia }))
   } catch { /* fine */ }

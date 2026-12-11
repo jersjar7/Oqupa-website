@@ -2,7 +2,8 @@ import type { Sources as SourcesData } from '../types'
 import { moreDataText, SOURCE_LABELS } from '../words'
 import Section, { MoreData } from './Section'
 
-const VIA_ORDER = ['direct', 'whatsapp', 'facebook', 'google', 'share', 'other']
+// AN-03: the share kit's destinations follow the older ways in; "Otros" stays last.
+const VIA_ORDER = ['direct', 'whatsapp', 'facebook', 'google', 'share', 'whatsapp_estado', 'instagram_story', 'ficha_qr', 'owner_report', 'other']
 
 /** Desde dónde llegan — by arrival once it is recorded; App vs Web until then. */
 export default function Sources({ sources: given }: { sources: SourcesData | undefined }) {

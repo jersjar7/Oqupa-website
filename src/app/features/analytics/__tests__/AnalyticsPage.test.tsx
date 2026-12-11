@@ -119,6 +119,29 @@ describe('Analítica page (ADR-058)', () => {
     expect(within(s).getByText(/Todavía no registramos de dónde llega cada persona/)).toBeTruthy()
   })
 
+  it('share-kit arrivals show with their own Spanish names, after the old ones (AN-03)', () => {
+    const viaBlock = thinBlock({
+      sources: {
+        status: 'ok', kind: 'via', n: 20,
+        parts: { direct: 4, facebook: 2, share: 2, whatsapp_estado: 4, instagram_story: 4, ficha_qr: 2, owner_report: 2 },
+      },
+    })
+    const data = pageData()
+    data.periods = { '7': viaBlock, '30': viaBlock, '90': viaBlock }
+    hooks.owner = { status: 'ready', data, refreshing: false }
+    const l = listingData()
+    l.periods = { '7': { ...l.periods['7'], sources: viaBlock.sources }, '30': { ...l.periods['30'], sources: viaBlock.sources }, '90': { ...l.periods['90'], sources: viaBlock.sources } }
+    hooks.listing = { data: l, loading: false, missing: false }
+    renderPage()
+    const s = screen.getByTestId('analytics-sources')
+    const labels = within(s).getAllByRole('listitem').map((li) => li.querySelector('span')?.textContent)
+    expect(labels).toEqual([
+      'Directo en Oqupa', 'Facebook', 'Enlace compartido',
+      'Estado de WhatsApp', 'Historia de Instagram', 'QR de la ficha', 'Reporte del dueño',
+    ])
+    expect(within(s).queryByText('Otros')).toBeNull()
+  })
+
   it('"all" shows the most-opened listing in the comparisons and says which one', () => {
     renderPage()
     expect(hooks.listingCalls[hooks.listingCalls.length - 1]).toBe('L1')

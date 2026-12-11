@@ -43,6 +43,34 @@ describe('arrival (ADR-058 R1)', () => {
     expect(arrivalVia('/property/L1', true)).toBe('share')
   })
 
+  // AN-03 — the share kit (LST-06) tags each link with its destination in utm_content.
+  // KEEP EQUAL to the functions' SHARE_DESTINATION_VIA and the app's viaOfLink.
+  it('a share-kit link arrives under its destination, whatever the referrer (AN-03)', () => {
+    const cases: Array<[string, string, string]> = [
+      ['whatsapp_estado', 'android-app://com.whatsapp/', 'whatsapp_estado'],
+      ['instagram_story', 'https://l.instagram.com/', 'instagram_story'],
+      ['ficha_qr', '', 'ficha_qr'],
+      ['owner_report', '', 'owner_report'],
+      ['facebook', 'https://m.facebook.com/', 'facebook'],
+      ['whatsapp', '', 'whatsapp'],
+    ]
+    for (const [content, referrer, via] of cases) {
+      at(`https://oqupa.com/property/L1?utm_source=share&utm_medium=qr&utm_content=${content}`, referrer)
+      expect(arrivalVia('/property/L1', true)).toBe(via)
+    }
+  })
+
+  it('an unknown or made-up destination is never its own bucket: "share", or what the referrer says (AN-03)', () => {
+    for (const content of ['messenger', 'copy', 'post', 'square', 'tiktok', 'FICHA_QR', 'x'.repeat(300), '__proto__', 'toString']) {
+      at(`https://oqupa.com/property/L1?utm_source=share&utm_content=${content}`)
+      expect(arrivalVia('/property/L1', true)).toBe('share')
+    }
+    at('https://oqupa.com/property/L1?utm_source=share&utm_content=messenger', 'android-app://com.whatsapp/')
+    expect(arrivalVia('/property/L1', true)).toBe('whatsapp')
+    at('https://oqupa.com/property/L1?utm_source=newsletter&utm_content=ficha_qr') // not our share tag
+    expect(arrivalVia('/property/L1', true)).toBe('other')
+  })
+
   it('the Gmail app is not Google; our own hosts are not a source (web 4 #4)', () => {
     at('https://oqupa.com/property/L1', 'android-app://com.google.android.gm/')
     expect(arrivalVia('/property/L1', true)).toBe('other')
