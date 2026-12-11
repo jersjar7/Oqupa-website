@@ -17,14 +17,28 @@ interface NumberFieldProps extends Omit<TextFieldProps, 'value' | 'defaultValue'
  * (`useGroupedNumberBox`), so a number means the same everywhere.
  */
 const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(function NumberField(
-  { initialValue = null, onNumberChange, ...props },
+  { initialValue = null, onNumberChange, onSelect, onKeyDown, onFocus, onMouseUp, ...props },
   ref,
 ) {
   const { inputProps } = useGroupedNumberBox(formatSavedNumber(initialValue), (text) => {
     const n = parseLocaleNumber(text)
     onNumberChange?.(typeof n === 'number' ? n : null, text)
   })
-  return <TextField ref={ref} inputMode="decimal" autoComplete="off" {...props} {...inputProps} />
+  // The box needs these to remember the caret; the caller's still run.
+  const both = <E,>(mine: (e: E) => void, theirs?: (e: E) => void) => (e: E) => { mine(e); theirs?.(e) }
+  return (
+    <TextField
+      ref={ref}
+      inputMode="decimal"
+      autoComplete="off"
+      {...props}
+      {...inputProps}
+      onSelect={both(inputProps.onSelect, onSelect)}
+      onKeyDown={both(inputProps.onKeyDown, onKeyDown)}
+      onFocus={both(inputProps.onFocus, onFocus)}
+      onMouseUp={both(inputProps.onMouseUp, onMouseUp)}
+    />
+  )
 })
 
 export default NumberField
