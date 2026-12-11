@@ -78,7 +78,7 @@ export default function CodeField({
           ? 'bg-surface-muted text-ink-secondary'
           : pasted
             ? 'bg-green-soft inset-ring-2 inset-ring-secondary'
-            : 'inset-ring-1 inset-ring-separator focus:inset-ring-2 focus:inset-ring-secondary'
+            : 'bg-white inset-ring-1 inset-ring-separator focus:inset-ring-2 focus:inset-ring-secondary'
 
   return (
     <div className="flex w-full max-w-[326px] flex-col gap-2.5">
@@ -103,7 +103,7 @@ export default function CodeField({
           onInput?.(next)
           if (next.length === CODE_LENGTH) onComplete(next)
         }}
-        className={`h-[58px] w-full rounded-chip bg-white px-3.5 font-sans text-2xl font-medium tracking-[8px] text-ink outline-none transition-shadow placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-ink-tertiary ${look}`}
+        className={`h-[58px] w-full rounded-chip px-3.5 font-sans text-2xl font-medium tracking-[8px] text-ink outline-none transition-shadow placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-ink-tertiary ${look}`}
       />
       <div id={msgId} role="status" aria-live="polite">
         {status === 'checking' && (

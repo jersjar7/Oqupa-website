@@ -125,4 +125,11 @@ describe('ChoiceGroup', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Reservada/ }))
     expect(onChange).toHaveBeenCalledWith('reserved')
   })
+
+  it('with nothing chosen no card is checked, and the first one is the Tab stop', () => {
+    render(<ChoiceGroup label="Estado" options={options} value={'none' as 'available'} onChange={vi.fn()} />)
+    const radios = screen.getAllByRole('radio')
+    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'false'])
+    expect(radios[0]!.getAttribute('tabindex')).toBe('0')
+  })
 })

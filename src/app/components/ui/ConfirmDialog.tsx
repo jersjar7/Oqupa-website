@@ -20,6 +20,8 @@ interface ConfirmDialogProps {
   onCancel: () => void
   /** /components page: drawn inside its box, without taking focus. */
   inline?: boolean
+  /** /components page: draw Cancelar with the keyboard-focus ring. */
+  demoFocus?: boolean
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -35,7 +37,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
  */
 export default function ConfirmDialog({
   open, title, body, confirmLabel, cancelLabel = 'Cancelar', tone = 'destructive',
-  saving = false, error = null, onConfirm, onCancel, inline = false,
+  saving = false, error = null, onConfirm, onCancel, inline = false, demoFocus = false,
 }: ConfirmDialogProps) {
   const id = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -97,7 +99,7 @@ export default function ConfirmDialog({
           </p>
         )}
         <div className="mt-2 flex flex-wrap-reverse justify-end gap-2">
-          <Button ref={cancelRef} variant="outline" size="sm" disabled={saving} onClick={close}>
+          <Button ref={cancelRef} variant="outline" size="sm" disabled={saving} demo={demoFocus ? 'focus' : undefined} onClick={close}>
             {cancelLabel}
           </Button>
           <Button

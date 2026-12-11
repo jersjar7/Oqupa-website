@@ -29,9 +29,9 @@ const DOT = { green: 'bg-secondary', yellow: 'bg-accent', neutral: 'bg-ink-terti
  */
 export default function ChoiceGroup<T extends string>({ label, options, value, onChange, className = '', demoHover, demoFocus }: ChoiceGroupProps<T>) {
   const refs = useRef<(HTMLDivElement | null)[]>([])
-  const chosen = Math.max(0, options.findIndex((o) => o.value === value))
+  const chosen = options.findIndex((o) => o.value === value)
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
-  const tabStop = focusIndex ?? chosen
+  const tabStop = focusIndex ?? (chosen >= 0 ? chosen : 0)
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>, i: number) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowLeft') {

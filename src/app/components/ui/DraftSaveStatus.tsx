@@ -11,6 +11,8 @@ interface DraftSaveStatusProps {
   status: DraftStatus
   onRetry?: () => void
   className?: string
+  /** /components page: keep "Borrador guardado" on screen instead of fading it. */
+  keepVisible?: boolean
 }
 
 /**
@@ -19,14 +21,14 @@ interface DraftSaveStatusProps {
  * where that stands: Guardando…, Borrador guardado (fades after 2 s), Lo
  * guardamos al volver (offline), or No se pudo guardar · Reintentar.
  */
-export default function DraftSaveStatus({ status, onRetry, className = '' }: DraftSaveStatusProps) {
+export default function DraftSaveStatus({ status, onRetry, className = '', keepVisible = false }: DraftSaveStatusProps) {
   const [faded, setFaded] = useState(false)
   useEffect(() => {
     setFaded(false)
-    if (status !== 'saved') return
+    if (status !== 'saved' || keepVisible) return
     const t = setTimeout(() => setFaded(true), DRAFT_SAVED_FADE_MS)
     return () => clearTimeout(t)
-  }, [status])
+  }, [status, keepVisible])
 
   let content = null
   if (status === 'saving') content = <><InlineSpinner size={16} className="text-secondary" />Guardando…</>
@@ -36,7 +38,7 @@ export default function DraftSaveStatus({ status, onRetry, className = '' }: Dra
     content = (
       <>
         <AlertCircle aria-hidden="true" className="h-[18px] w-[18px]" />
-        <span>No se pudo guardar ·</span>
+        <span className="whitespace-nowrap">No se pudo guardar ·</span>
         <button
           type="button"
           onClick={onRetry}
@@ -53,7 +55,7 @@ export default function DraftSaveStatus({ status, onRetry, className = '' }: Dra
         <span
           data-draft={status}
           data-faded={faded ? 'true' : 'false'}
-          className={`inline-flex items-center gap-2 font-sans text-base transition-opacity duration-500 ${
+          className={`inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-base transition-opacity duration-500 ${
             status === 'error' ? 'text-error-strong' : 'text-ink-secondary'
           } ${faded ? 'opacity-0' : 'opacity-100'}`}
         >

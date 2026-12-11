@@ -54,7 +54,7 @@ export default function Switch({ label, checked, onChange, onError, disabledReas
   }`
 
   return (
-    <div className={`inline-flex flex-col ${hideLabel ? 'items-center' : 'items-start'} gap-2`}>
+    <div className={`inline-flex max-w-full flex-col ${hideLabel ? 'items-center' : 'items-start'} gap-2`}>
       <button
         type="button"
         role="switch"
@@ -64,7 +64,7 @@ export default function Switch({ label, checked, onChange, onError, disabledReas
         disabled={disabled}
         data-demo={demo}
         onClick={toggle}
-        className={`group inline-flex cursor-pointer items-center gap-2.5 rounded-[12px] text-left disabled:cursor-not-allowed ${
+        className={`group inline-flex max-w-full cursor-pointer items-center gap-2.5 rounded-[12px] text-left disabled:cursor-not-allowed ${
           hideLabel ? 'rounded-full' : 'px-2.5 py-2 hover:bg-surface-muted data-[demo=hover]:bg-surface-muted disabled:hover:bg-transparent'
         } ${FOCUS_RING}`}
       >
@@ -75,7 +75,7 @@ export default function Switch({ label, checked, onChange, onError, disabledReas
           />
         </span>
         {!hideLabel && (
-          <span className={`whitespace-nowrap font-sans text-base ${disabled ? 'text-ink-tertiary' : 'text-ink'}`}>{label}</span>
+          <span className={`min-w-0 font-sans text-base ${disabled ? 'text-ink-tertiary' : 'text-ink'}`}>{label}</span>
         )}
       </button>
       {disabledReason && (
