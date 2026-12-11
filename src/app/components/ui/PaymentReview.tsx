@@ -80,8 +80,8 @@ interface CompanyPurchaseProps {
 /**
  * "Compro para mi empresa": unticked, the price with "IGV incluido."; ticked,
  * the RUC field — found shows the company, the same total with "IGV
- * incluido." (ADR-077: companies pay the same IGV-included price) and that
- * the receipt counts for crédito fiscal; not found turns the field red.
+ * incluido." (ADR-077: companies pay the same IGV-included price); not found
+ * turns the field red. Nothing about crédito fiscal until invoicing is decided.
  */
 export function CompanyPurchase({
   usd, checked, onCheckedChange, ruc, onRucChange, rucStatus, companyName, className = '',
@@ -114,7 +114,6 @@ export function CompanyPurchase({
                 <br />
                 IGV incluido.
               </p>
-              <p className="text-[15px] leading-5 text-green-d">Tu comprobante sirve para tu crédito fiscal.</p>
             </>
           )}
         </>

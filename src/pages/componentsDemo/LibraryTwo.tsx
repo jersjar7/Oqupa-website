@@ -101,7 +101,7 @@ function PhotosBoard() {
         <Cell label="Archivo equivocado" note="Los que no son fotos no se agregan" cream minH="min-h-[190px]"><div className="w-[236px]"><PhotoDropZone count={0} onFiles={noop} demo="wrong" /></div></Cell>
         <Cell label="Subiendo" note="No bloquea el siguiente paso" cream minH="min-h-[190px]"><div className="w-[180px]"><PhotoTile src={i2} index={1} total={4} status="uploading" progress={0.45} /></div></Cell>
         <Cell label="Hover en una foto" cream minH="min-h-[190px]"><div className="w-[180px]"><PhotoTile src={i4} index={2} total={4} status="ready" demo="hover" onRemove={noop} /></div></Cell>
-        <Cell label="Falló" note="Se queda en su lugar hasta reintentar" cream minH="min-h-[190px]"><div className="w-[180px]"><PhotoTile src={i10} index={3} total={4} status="failed" onRetry={noop} /></div></Cell>
+        <Cell label="Falló" note="Se queda en su lugar: Reintentar, o × para quitarla" cream minH="min-h-[190px]"><div className="w-[180px]"><PhotoTile src={i10} index={3} total={4} status="failed" onRetry={noop} onRemove={noop} /></div></Cell>
         <Cell label="Moviéndose" note="Las demás se apartan en 200 ms" cream minH="min-h-[190px]">
           <div className="flex items-center gap-2.5"><div className="w-[100px]"><PhotoTile src={i18} index={1} total={4} status="ready" demo="moving" aspect="aspect-[5/6]" /></div><div className="w-[90px]"><PhotoSlot /></div></div>
         </Cell>

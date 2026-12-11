@@ -31,9 +31,9 @@ describe('photoDropNotice', () => {
   it('uses live Publicar\'s words for a photo that cannot be used', () => {
     expect(photoDropNotice({ chosen: 2, unusable: 1, room: 20, max: 20 })).toBe('1 foto no se puede usar y no la agregamos. Elige otra foto.')
   })
-  it('over the limit says how many were left out', () => {
-    expect(photoDropNotice({ chosen: 3, unusable: 0, room: 2, max: 20 })).toBe('Solo cabían 2 fotos más; agregamos las primeras 2. 1 foto quedó fuera.')
-    expect(photoDropNotice({ chosen: 5, unusable: 0, room: 1, max: 20 })).toBe('Solo cabía 1 foto más; agregamos la primera. 4 fotos quedaron fuera.')
+  it('over the limit: live Publicar\'s sentence only', () => {
+    expect(photoDropNotice({ chosen: 3, unusable: 0, room: 2, max: 20 })).toBe('Solo cabían 2 fotos más; agregamos las primeras 2.')
+    expect(photoDropNotice({ chosen: 5, unusable: 0, room: 1, max: 20 })).toBe('Solo cabía 1 foto más; agregamos la primera.')
   })
   it('nothing to say when every photo went in', () => {
     expect(photoDropNotice({ chosen: 2, unusable: 0, room: 20, max: 20 })).toBeNull()
@@ -111,12 +111,24 @@ describe('PhotoDropZone', () => {
     expect(onFiles).not.toHaveBeenCalled()
   })
 
-  it('takes only the room left (18 + 3 → 2) and says how many were left out', async () => {
+  it('takes only the room left (18 + 3 → 2) and says so in live Publicar\'s words', async () => {
     const onFiles = vi.fn()
     render(<PhotoDropZone count={18} onFiles={onFiles} />)
     drop(screen.getByTestId('photo-drop-zone'), [jpg, png, file('c.jpg', 'image/jpeg')])
     await waitFor(() => expect(onFiles).toHaveBeenCalledWith([jpg, png]))
-    expect(screen.getByRole('status').textContent).toBe('Solo cabían 2 fotos más; agregamos las primeras 2. 1 foto quedó fuera.')
+    expect(screen.getByRole('status').textContent).toBe('Solo cabían 2 fotos más; agregamos las primeras 2.')
+  })
+
+  it('the message clears when the photo count changes after it (a photo removed or added)', async () => {
+    const onFiles = vi.fn()
+    const { rerender } = render(<PhotoDropZone count={5} onFiles={onFiles} />)
+    drop(screen.getByTestId('photo-drop-zone'), [pdf, jpg])
+    await waitFor(() => expect(onFiles).toHaveBeenCalledWith([jpg]))
+    rerender(<PhotoDropZone count={6} onFiles={onFiles} />) // the photo just added
+    expect(screen.getByRole('status').textContent).toBe('1 foto no se puede usar y no la agregamos. Elige otra foto.')
+    rerender(<PhotoDropZone count={5} onFiles={onFiles} />) // then one removed
+    expect(screen.getByRole('status').textContent).toBe('')
+    expect(screen.getByTestId('photo-drop-zone').getAttribute('data-state')).toBe('idle')
   })
 
   it('demo states draw hover, dragging and wrong', () => {
@@ -175,6 +187,11 @@ describe('PhotoTile', () => {
     const { container } = render(<><PhotoTile src="a.jpg" index={0} total={2} status="ready" demo="moving" /><PhotoSlot /></>)
     expect(container.querySelector('[data-moving]')).toBeTruthy()
     expect(screen.getByTestId('photo-slot').className).toMatch(/inset-ring-secondary/)
+  })
+
+  it('× only when the caller can remove: ready and failed tiles without onRemove have none', () => {
+    render(<><PhotoTile src="a.jpg" index={1} total={3} status="ready" /><PhotoTile src="b.jpg" index={2} total={3} status="failed" onRetry={vi.fn()} /></>)
+    expect(screen.queryByRole('button', { name: /Quitar foto/ })).toBeNull()
   })
 
   it('a photo used in another listing: amber outline and the sentence', () => {

@@ -61,13 +61,13 @@ describe('CompanyPurchase', () => {
     expect(onCheckedChange).toHaveBeenCalledWith(true)
   })
 
-  it('RUC found: a check, the company name, the same total with IGV included, and the crédito fiscal line (ADR-077)', () => {
+  it('RUC found: a check, the company name, and the same total with IGV included (ADR-077) — nothing about crédito fiscal', () => {
     render(<CompanyPurchase usd={4.99} checked onCheckedChange={vi.fn()} ruc="20601234567" onRucChange={vi.fn()} rucStatus="found" companyName="SOL DEL NORTE INMOBILIARIA S.A.C." />)
     expect((screen.getByLabelText('RUC') as HTMLInputElement).value).toBe('20601234567')
     expect(screen.getByText('SOL DEL NORTE INMOBILIARIA S.A.C.')).toBeTruthy()
     expect(screen.getByText(/US\$ 4\.99 · aprox\. S\/ 18\.70/)).toBeTruthy()
     expect(screen.getByText(/IGV incluido\./)).toBeTruthy()
-    expect(screen.getByText('Tu comprobante sirve para tu crédito fiscal.')).toBeTruthy()
+    expect(screen.queryByText(/crédito fiscal/)).toBeNull()
     expect(screen.getByTestId('ruc-found')).toBeTruthy()
   })
 

@@ -106,7 +106,7 @@ const PhotoTile = forwardRef<HTMLButtonElement, PhotoTileProps>(function PhotoTi
               Portada
             </span>
           )}
-          {!isMoving && removeButton}
+          {!isMoving && onRemove && removeButton}
         </>
       )}
 
@@ -136,8 +136,8 @@ const PhotoTile = forwardRef<HTMLButtonElement, PhotoTileProps>(function PhotoTi
           Reintentar
         </button>
       )}
-      {/* A failed photo can be retried or removed. */}
-      {status === 'failed' && !isMoving && removeButton}
+      {/* A failed photo can be retried or, when the caller allows, removed. */}
+      {status === 'failed' && !isMoving && onRemove && removeButton}
     </div>
   )
 })

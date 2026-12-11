@@ -228,7 +228,7 @@ test.describe('UI-03b components in a real browser', () => {
     const ruc = cell.getByLabel('RUC', { exact: true })
     await ruc.fill('20601234567')
     await expect(cell.getByText('SOL DEL NORTE INMOBILIARIA S.A.C.')).toBeVisible()
-    await expect(cell.getByText('Tu comprobante sirve para tu crédito fiscal.')).toBeVisible()
+    await expect(cell.getByText(/IGV incluido\./)).toBeVisible()
     await expect(cell).not.toContainText('sin IGV')
     await ruc.fill('20609999999')
     await expect(ruc).toHaveAttribute('aria-invalid', 'true')

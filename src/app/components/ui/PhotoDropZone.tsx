@@ -6,17 +6,9 @@ import { FOCUS_RING } from './states'
 /** Up to 20 photos per listing (board b-w-dropzone). */
 export const PHOTO_MAX = 20
 
-/**
- * What to say after a drop or a choice, or null when every photo went in.
- * Live Publicar's words (photoIntake.ts), plus how many were left out when
- * there was no room for all of them.
- */
+/** What to say after a drop or a choice, or null when every photo went in — live Publicar's words. */
 export function photoDropNotice(p: { chosen: number; unusable: number; room: number; max: number }): string | null {
-  const base = photoIntakeNotice(p)
-  const left = Math.max(0, p.chosen - p.unusable - Math.max(0, p.room))
-  if (left === 0 || p.room <= 0) return base
-  const out = left === 1 ? '1 foto quedó fuera.' : `${left} fotos quedaron fuera.`
-  return base ? `${base} ${out}` : out
+  return photoIntakeNotice(p)
 }
 
 type ZoneState = 'idle' | 'hover' | 'dragging' | 'wrong'
@@ -42,7 +34,8 @@ const DEMO_WRONG = photoDropNotice({ chosen: 2, unusable: 1, room: PHOTO_MAX, ma
  * choose them. Dragging files anywhere on the page highlights the zone, and a
  * drop anywhere adds them. Which photos are usable (HEIC only where this
  * browser opens it) and the words for the rest are live Publicar's
- * (photoIntake.ts); photos that did not fit are counted. At the maximum the
+ * (photoIntake.ts); the message clears once the photo count changes again.
+ * At the maximum the
  * zone becomes a quiet box — a dropped file is still caught, so the browser
  * never opens it in place of the page. Keyboard: the zone is a button
  * (Enter/Space opens the file chooser).
@@ -52,6 +45,15 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<{ text: string; refused: boolean } | null>(null)
   const depth = useRef(0)
+  // The count the message was written for (with the photos it just added);
+  // any other count later means it no longer applies.
+  const noticeFor = useRef<number | null>(null)
+  useEffect(() => {
+    if (noticeFor.current !== null && count !== noticeFor.current) {
+      noticeFor.current = null
+      setNotice(null)
+    }
+  }, [count])
   const room = max - count
   const full = room <= 0
 
@@ -60,8 +62,9 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
     if (!files.length || room <= 0) return
     const { usable, unusable } = await sortChosenPhotos(files)
     const text = photoDropNotice({ chosen: files.length, unusable, room, max })
-    setNotice(text ? { text, refused: unusable > 0 } : null)
     const accepted = usable.slice(0, room)
+    noticeFor.current = text ? count + accepted.length : null
+    setNotice(text ? { text, refused: unusable > 0 } : null)
     if (accepted.length) onFiles(accepted)
   }
   const takeRef = useRef(take)
