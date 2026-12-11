@@ -1,4 +1,4 @@
-import { forwardRef, useId, type ButtonHTMLAttributes, type MouseEvent } from 'react'
+import { forwardRef, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type MouseEvent } from 'react'
 import { FOCUS_RING, InlineSpinner, useDelayedFlag, type DemoState } from './states'
 
 /**
@@ -61,6 +61,18 @@ const CONCEPT_BASE =
 
 const isConcept = (v: ButtonVariant): v is ConceptVariant => !(v in legacyStyles)
 
+// Classes that place or size the button in its parent. A concept button sits
+// in a wrapper (for the reason line), so these go on the wrapper and the
+// button fills it.
+const OUTER = /^(?:[a-z0-9-]+:)*!?(?:w-|min-w-|max-w-|flex-1$|flex-auto$|flex-none$|grow|shrink|basis-|self-|justify-self-|order-|col-|row-|m[trblxy]?-|-m[trblxy]?-)/
+
+function splitOuter(className: string): { outer: string; inner: string } {
+  const outer: string[] = []
+  const inner: string[] = []
+  for (const c of className.split(/\s+/).filter(Boolean)) (OUTER.test(c) ? outer : inner).push(c)
+  return { outer: outer.join(' '), inner: inner.join(' ') }
+}
+
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -79,6 +91,17 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const reasonId = useId()
     const showSpinner = useDelayedFlag(isLoading && isConcept(variant))
+    const own = useRef<HTMLButtonElement | null>(null)
+    const restWidth = useRef<number | null>(null)
+    // The width without the spinner, so the spinner never widens the button.
+    useLayoutEffect(() => {
+      if (!showSpinner && own.current) restWidth.current = own.current.getBoundingClientRect().width || null
+    })
+    const setRef = (el: HTMLButtonElement | null) => {
+      own.current = el
+      if (typeof ref === 'function') ref(el)
+      else if (ref) ref.current = el
+    }
 
     if (!isConcept(variant)) {
       const isDisabled = disabled || isLoading
@@ -133,10 +156,13 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const describedBy = [props['aria-describedby'], disabled && reason ? reasonId : null]
       .filter(Boolean)
       .join(' ') || undefined
+    const { outer, inner } = splitOuter(className)
+    const lockWidth = showSpinner && restWidth.current !== null && props.style?.width === undefined
+    const style = lockWidth ? { ...props.style, width: restWidth.current!, minWidth: 0 } : props.style
 
     const button = (
       <button
-        ref={ref}
+        ref={setRef}
         disabled={disabled}
         data-variant={variant}
         data-demo={disabled ? undefined : demo}
@@ -149,8 +175,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           }
           onClick?.(e)
         }}
-        className={`${CONCEPT_BASE} ${sizing} ${pad} ${FOCUS_RING} ${look} ${className}`}
+        className={`${CONCEPT_BASE} ${sizing} ${pad} ${FOCUS_RING} ${look} ${outer ? 'w-full' : ''} ${inner}`}
         {...props}
+        style={style}
         aria-describedby={describedBy}
       >
         {showSpinner && <InlineSpinner size={size === 'sm' ? 16 : 18} />}
@@ -158,13 +185,16 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       </button>
     )
 
-    if (!(disabled && reason)) return button
+    // Always the same wrapper, so turning disabled with a reason never
+    // remounts the button or changes its width.
     return (
-      <span className="inline-flex flex-col items-center">
+      <span data-button-wrap="" className={`inline-flex flex-col items-center ${outer}`}>
         {button}
-        <span id={reasonId} className="mt-2 text-center font-sans text-[15px] leading-5 text-ink-secondary">
-          {reason}
-        </span>
+        {disabled && reason && (
+          <span id={reasonId} className="mt-2 text-center font-sans text-[15px] leading-5 text-ink-secondary">
+            {reason}
+          </span>
+        )}
       </span>
     )
   }
