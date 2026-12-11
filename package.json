@@ -16,6 +16,7 @@
     "access:sync": "tsx scripts/syncAccessToRules.ts",
     "access:check": "tsx scripts/syncAccessToRules.ts --check",
     "plan:seed": "tsx scripts/seedGrowthPlan.ts",
+    "check:components-gate": "tsx scripts/checkComponentsGate.ts dist",
     "e2e": "playwright test"
   },
   "repository": {

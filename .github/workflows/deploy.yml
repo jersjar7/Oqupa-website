@@ -52,6 +52,10 @@ jobs:
         run: echo "${{ secrets.DOTENV_PRODUCTION }}" > .env
       - name: Build
         run: npm run build
+      # The staging-only /components page (UI-03) must not be in this
+      # production build. Seconds; reads the dist just built.
+      - name: No /components page in production
+        run: npm run check:components-gate
       # Blocking on purpose. Do NOT downgrade this to a warning — the next
       # advisory would slide through unnoticed, which is exactly how problems
       # here go unseen for months.
