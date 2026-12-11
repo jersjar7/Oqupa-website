@@ -148,7 +148,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   whatsapp_estado: 'Estado de WhatsApp',
   instagram_story: 'Historia de Instagram',
   ficha_qr: 'QR de la ficha',
-  owner_report: 'Reporte del dueño',
+  owner_report: 'Informe al dueño', // written by the server when an informe opens
   app: 'App',
   web: 'Web',
 }

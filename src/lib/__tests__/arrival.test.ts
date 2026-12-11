@@ -50,7 +50,6 @@ describe('arrival (ADR-058 R1)', () => {
       ['whatsapp_estado', 'android-app://com.whatsapp/', 'whatsapp_estado'],
       ['instagram_story', 'https://l.instagram.com/', 'instagram_story'],
       ['ficha_qr', '', 'ficha_qr'],
-      ['owner_report', '', 'owner_report'],
       ['facebook', 'https://m.facebook.com/', 'facebook'],
       ['whatsapp', '', 'whatsapp'],
     ]
@@ -61,7 +60,8 @@ describe('arrival (ADR-058 R1)', () => {
   })
 
   it('an unknown or made-up destination is never its own bucket: "share", or what the referrer says (AN-03)', () => {
-    for (const content of ['messenger', 'copy', 'post', 'square', 'tiktok', 'FICHA_QR', 'x'.repeat(300), '__proto__', 'toString']) {
+    // owner_report is recorded by the server when an informe opens; a tagged link must not add it twice.
+    for (const content of ['owner_report', 'messenger', 'copy', 'post', 'square', 'tiktok', 'FICHA_QR', 'x'.repeat(300), '__proto__', 'toString']) {
       at(`https://oqupa.com/property/L1?utm_source=share&utm_content=${content}`)
       expect(arrivalVia('/property/L1', true)).toBe('share')
     }
@@ -69,6 +69,11 @@ describe('arrival (ADR-058 R1)', () => {
     expect(arrivalVia('/property/L1', true)).toBe('whatsapp')
     at('https://oqupa.com/property/L1?utm_source=newsletter&utm_content=ficha_qr') // not our share tag
     expect(arrivalVia('/property/L1', true)).toBe('other')
+  })
+
+  it('a Messenger share is "share": Messenger has no bucket of its own, and its referrer is not Facebook (AN-03)', () => {
+    at('https://oqupa.com/property/L1?utm_source=share&utm_medium=app&utm_content=messenger', 'https://l.messenger.com/')
+    expect(arrivalVia('/property/L1', true)).toBe('share')
   })
 
   it('the Gmail app is not Google; our own hosts are not a source (web 4 #4)', () => {

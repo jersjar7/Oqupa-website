@@ -6,13 +6,21 @@
 
 export type Via =
   | 'direct' | 'whatsapp' | 'facebook' | 'google' | 'share' | 'other'
-  // AN-03 — the share kit's destinations (owner_report is reserved: no link yet).
-  | 'whatsapp_estado' | 'instagram_story' | 'ficha_qr' | 'owner_report'
+  // AN-03 — the share kit's destinations.
+  | 'whatsapp_estado' | 'instagram_story' | 'ficha_qr'
 
 /**
  * AN-03 — a share-kit link's destination (utm_content) → arrival. Anything else
  * falls back to the referrer, then "share": never a free-text bucket.
- * KEEP EQUAL to the functions' SHARE_DESTINATION_VIA and the app's viaOfLink.
+ * KEEP EQUAL to the functions' SHARE_DESTINATION_VIA and the app's viaOfLink;
+ * the platform's scripts/check-arrival-sources.mjs fails if `Via` holds a name
+ * the server's CLIENT_VIA does not.
+ *
+ * No owner_report, on purpose: that arrival is written server-side when an
+ * informe at oqupa.com/informe/<reportId> is opened (platform spec
+ * docs/platform-spec/04-leads-visits-owner-reports.md §4.1–4.2). The report
+ * page's link to the listing must carry no owner_report tag, otherwise one
+ * person is counted twice.
  */
 const SHARE_DESTINATION_VIA: ReadonlyMap<string, Via> = new Map<string, Via>([
   ['whatsapp', 'whatsapp'],
@@ -20,7 +28,6 @@ const SHARE_DESTINATION_VIA: ReadonlyMap<string, Via> = new Map<string, Via>([
   ['whatsapp_estado', 'whatsapp_estado'],
   ['instagram_story', 'instagram_story'],
   ['ficha_qr', 'ficha_qr'],
-  ['owner_report', 'owner_report'],
 ])
 
 /** The path this tab first opened on — recorded before the router changes the address. */

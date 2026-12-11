@@ -137,7 +137,7 @@ describe('Analítica page (ADR-058)', () => {
     const labels = within(s).getAllByRole('listitem').map((li) => li.querySelector('span')?.textContent)
     expect(labels).toEqual([
       'Directo en Oqupa', 'Facebook', 'Enlace compartido',
-      'Estado de WhatsApp', 'Historia de Instagram', 'QR de la ficha', 'Reporte del dueño',
+      'Estado de WhatsApp', 'Historia de Instagram', 'QR de la ficha', 'Informe al dueño',
     ])
     expect(within(s).queryByText('Otros')).toBeNull()
   })
