@@ -65,13 +65,14 @@ export default function ConfirmDialog({
       return
     }
     if (e.key === 'Tab') {
+      // Always moved by hand: Safari's own Tab order (buttons skipped unless
+      // "Tab highlights each item" is on) would otherwise leave the window.
+      e.preventDefault()
       const list = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])
       if (!list.length) return
-      const first = list[0]!
-      const last = list[list.length - 1]!
       const i = list.indexOf(document.activeElement as HTMLElement)
-      if (e.shiftKey && (i <= 0)) { e.preventDefault(); last.focus() }
-      else if (!e.shiftKey && (i === list.length - 1 || i < 0)) { e.preventDefault(); first.focus() }
+      const next = i < 0 ? (e.shiftKey ? list.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + list.length) % list.length
+      list[next]!.focus()
     }
   }
 
