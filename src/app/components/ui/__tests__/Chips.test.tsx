@@ -29,7 +29,13 @@ describe('FilterChip', () => {
     const onToggle = vi.fn()
     render(<FilterChip selected={false} onToggle={onToggle} unavailableReason="No hay locales aquí">Locales</FilterChip>)
     const c = screen.getByRole('button', { name: 'Locales' }) as HTMLButtonElement
-    expect(c.disabled).toBe(true)
+    // Focusable (aria-disabled, not disabled), so the reason is announced.
+    expect(c.disabled).toBe(false)
+    expect(c.getAttribute('aria-disabled')).toBe('true')
+    c.focus()
+    expect(document.activeElement).toBe(c)
+    fireEvent.click(c)
+    expect(onToggle).not.toHaveBeenCalled()
     expect(c.getAttribute('aria-describedby')).toBe(screen.getByText('No hay locales aquí').id)
   })
 })

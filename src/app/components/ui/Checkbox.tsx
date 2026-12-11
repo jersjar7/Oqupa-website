@@ -36,10 +36,11 @@ export default function Checkbox({ label, checked, onChange, disabledReason, hid
         aria-checked={checked}
         aria-label={hideLabel ? label : undefined}
         aria-describedby={disabledReason ? `${id}-why` : undefined}
-        disabled={disabled}
-        data-demo={demo}
-        onClick={() => onChange(checked !== true)}
-        className={`group inline-flex cursor-pointer items-center gap-2.5 rounded-[9px] text-left disabled:cursor-not-allowed ${hideLabel ? '' : 'px-1 py-1'} ${FOCUS_RING}`}
+        // Not native disabled: it stays focusable, so the reason is read out.
+        aria-disabled={disabled ? 'true' : undefined}
+        data-demo={disabled ? undefined : demo}
+        onClick={() => { if (!disabled) onChange(checked !== true) }}
+        className={`group inline-flex cursor-pointer items-center gap-2.5 rounded-[9px] text-left aria-disabled:cursor-not-allowed ${hideLabel ? '' : 'px-1 py-1'} ${FOCUS_RING}`}
       >
         <span aria-hidden="true" className={box}>
           {checked === 'mixed' ? <Minus className="h-4 w-4" strokeWidth={3} /> : checked ? <Check className="h-4 w-4" strokeWidth={3} /> : null}

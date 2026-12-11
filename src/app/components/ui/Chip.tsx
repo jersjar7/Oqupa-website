@@ -27,10 +27,11 @@ export function FilterChip({ selected, onToggle, children, unavailableReason, de
     <button
       type="button"
       aria-pressed={selected}
-      disabled={!!unavailableReason}
+      // Not native disabled: it stays focusable, so the reason is read out.
+      aria-disabled={unavailableReason ? 'true' : undefined}
       aria-describedby={unavailableReason ? reasonId : undefined}
-      data-demo={demo}
-      onClick={onToggle}
+      data-demo={unavailableReason ? undefined : demo}
+      onClick={() => { if (!unavailableReason) onToggle() }}
       className={`${CHIP} ${FOCUS_RING} ${
         unavailableReason ? 'cursor-not-allowed bg-surface-muted text-ink-tertiary' : selected ? CHIP_ON : CHIP_IDLE
       }`}

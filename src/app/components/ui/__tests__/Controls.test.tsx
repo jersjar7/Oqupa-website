@@ -44,10 +44,17 @@ describe('Switch', () => {
     expect(onError).toHaveBeenCalled()
   })
 
-  it('disabled is muted and says why', () => {
-    render(<Switch label="Avisos en el navegador" checked={false} onChange={vi.fn()} disabledReason="Actívalos en tu navegador" />)
+  it('disabled is muted, stays focusable so the reason is read, and does nothing', () => {
+    const onChange = vi.fn()
+    render(<Switch label="Avisos en el navegador" checked={false} onChange={onChange} disabledReason="Actívalos en tu navegador" />)
     const s = screen.getByRole('switch') as HTMLButtonElement
-    expect(s.disabled).toBe(true)
+    expect(s.disabled).toBe(false)
+    expect(s.getAttribute('aria-disabled')).toBe('true')
+    s.focus()
+    expect(document.activeElement).toBe(s)
+    fireEvent.click(s)
+    expect(onChange).not.toHaveBeenCalled()
+    expect(s.getAttribute('aria-checked')).toBe('false')
     expect(s.getAttribute('aria-describedby')).toBe(screen.getByText('Actívalos en tu navegador').id)
   })
 
@@ -80,10 +87,16 @@ describe('Checkbox', () => {
     expect(onChange).toHaveBeenCalledWith(true)
   })
 
-  it('disabled says why', () => {
-    render(<Checkbox label="Casa en Castilla" checked={false} onChange={vi.fn()} disabledReason="Ya está en el grupo" />)
+  it('disabled stays focusable so the reason is read, and does nothing', () => {
+    const onChange = vi.fn()
+    render(<Checkbox label="Casa en Castilla" checked={false} onChange={onChange} disabledReason="Ya está en el grupo" />)
     const c = screen.getByRole('checkbox') as HTMLButtonElement
-    expect(c.disabled).toBe(true)
+    expect(c.disabled).toBe(false)
+    expect(c.getAttribute('aria-disabled')).toBe('true')
+    c.focus()
+    expect(document.activeElement).toBe(c)
+    fireEvent.click(c)
+    expect(onChange).not.toHaveBeenCalled()
     expect(c.getAttribute('aria-describedby')).toBe(screen.getByText('Ya está en el grupo').id)
   })
 })

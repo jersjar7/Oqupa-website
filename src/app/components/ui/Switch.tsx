@@ -82,11 +82,12 @@ export default function Switch({ label, checked, onChange, onError, disabledReas
         aria-label={hideLabel ? label : undefined}
         aria-describedby={describedBy}
         aria-busy={pending ? 'true' : undefined}
-        disabled={disabled}
-        data-demo={demo}
-        onClick={toggle}
-        className={`group inline-flex max-w-full cursor-pointer items-center gap-2.5 rounded-[12px] text-left disabled:cursor-not-allowed ${
-          hideLabel ? 'rounded-full' : 'px-2.5 py-2 hover:bg-surface-muted data-[demo=hover]:bg-surface-muted disabled:hover:bg-transparent'
+        // Not native disabled: it stays focusable, so the reason is read out.
+        aria-disabled={disabled ? 'true' : undefined}
+        data-demo={disabled ? undefined : demo}
+        onClick={() => { if (!disabled) void toggle() }}
+        className={`group inline-flex max-w-full cursor-pointer items-center gap-2.5 rounded-[12px] text-left aria-disabled:cursor-not-allowed ${
+          hideLabel ? 'rounded-full' : 'px-2.5 py-2 hover:bg-surface-muted data-[demo=hover]:bg-surface-muted aria-disabled:hover:bg-transparent'
         } ${FOCUS_RING}`}
       >
         <span className={track} aria-hidden="true">
