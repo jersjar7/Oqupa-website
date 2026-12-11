@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AlertCircle, Check, X } from 'lucide-react'
 
 export interface ToastSpec {
@@ -11,7 +11,7 @@ export interface ToastSpec {
 export const TOAST_MS = 4000
 export const TOAST_WITH_ACTION_MS = 6000
 
-const ToastContext = createContext<{ show: (t: ToastSpec) => void; dismiss: () => void } | null>(null)
+const ToastContext = createContext<{ show: (t: ToastSpec) => void; dismiss: () => void; lift: (px: number) => () => void } | null>(null)
 
 /** The page's single toast (one at a time). Use inside <ToastProvider>. */
 export function useToast() {
@@ -20,20 +20,33 @@ export function useToast() {
   return ctx
 }
 
+/**
+ * A page with a main button fixed at the bottom (Publicar's Siguiente, a
+ * phone's bottom bar) lifts the toast this many px, so it never covers it.
+ */
+export function useToastLift(px: number) {
+  const ctx = useContext(ToastContext)
+  useEffect(() => ctx?.lift(px), [ctx, px])
+}
+
 interface ToastViewProps extends ToastSpec {
   onClose?: () => void
   onMouseEnter?: () => void
   onMouseLeave?: () => void
+  onFocus?: () => void
+  onBlur?: () => void
   className?: string
 }
 
 /** One toast, drawn: ink, white text, bold underlined action, × only on failure. */
-export function ToastView({ kind, message, action, onClose, onMouseEnter, onMouseLeave, className = '' }: ToastViewProps) {
+export function ToastView({ kind, message, action, onClose, onMouseEnter, onMouseLeave, onFocus, onBlur, className = '' }: ToastViewProps) {
   return (
     <div
       data-testid="toast"
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
+      onFocus={onFocus}
+      onBlur={onBlur}
       className={`flex w-full max-w-[380px] items-center gap-3 rounded-[16px] bg-ink px-4 py-3.5 font-sans text-[15px] leading-5 text-white shadow-float ${className}`}
     >
       {kind === 'done'
@@ -72,24 +85,35 @@ export function ToastView({ kind, message, action, onClose, onMouseEnter, onMous
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<(ToastSpec & { id: number }) | null>(null)
   const [hovered, setHovered] = useState(false)
+  // Deshacer reached with the keyboard keeps it, like hover does.
+  const [focused, setFocused] = useState(false)
+  const [lifts, setLifts] = useState<number[]>([])
   const seq = useRef(0)
 
-  const show = useCallback((t: ToastSpec) => { setHovered(false); setToast({ ...t, id: ++seq.current }) }, [])
+  const show = useCallback((t: ToastSpec) => { setHovered(false); setFocused(false); setToast({ ...t, id: ++seq.current }) }, [])
   const dismiss = useCallback(() => setToast(null), [])
+  const lift = useCallback((px: number) => {
+    setLifts((l) => [...l, px])
+    return () => setLifts((l) => { const i = l.indexOf(px); return i < 0 ? l : [...l.slice(0, i), ...l.slice(i + 1)] })
+  }, [])
+  const liftPx = Math.max(0, ...lifts)
+  // Stable, so a page's useToastLift does not re-run on every toast.
+  const value = useMemo(() => ({ show, dismiss, lift }), [show, dismiss, lift])
 
   useEffect(() => {
-    if (!toast || toast.kind === 'error' || hovered) return
+    if (!toast || toast.kind === 'error' || hovered || focused) return
     const t = setTimeout(() => setToast(null), toast.action ? TOAST_WITH_ACTION_MS : TOAST_MS)
     return () => clearTimeout(t)
-  }, [toast, hovered])
+  }, [toast, hovered, focused])
 
   return (
-    <ToastContext.Provider value={{ show, dismiss }}>
+    <ToastContext.Provider value={value}>
       {children}
       <div
         data-testid="toast-region"
         aria-live="polite"
         role="status"
+        style={liftPx ? { bottom: `calc(1rem + ${liftPx}px)` } : undefined}
         className="pointer-events-none fixed bottom-4 left-4 right-4 z-[200] flex sm:bottom-6 sm:left-6 sm:right-auto"
       >
         {toast && (
@@ -100,6 +124,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             onClose={dismiss}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
           />
         )}
       </div>
