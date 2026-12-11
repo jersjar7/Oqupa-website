@@ -62,13 +62,13 @@ function Grid({ cols = 'sm:grid-cols-2 lg:grid-cols-4', children }: { cols?: str
   return <div className={`grid grid-cols-1 gap-4 ${cols}`}>{children}</div>
 }
 
-function Cell({ label, note, cream = false, minH = 'min-h-[96px]', align = 'items-center justify-center', children }: {
-  label: string; note?: string; cream?: boolean; minH?: string; align?: string; children: ReactNode
+function Cell({ label, note, cream = false, minH = 'min-h-[96px]', align = 'items-center justify-center', testId, children }: {
+  label: string; note?: string; cream?: boolean; minH?: string; align?: string; testId?: string; children: ReactNode
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <p className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">{label}</p>
-      <div className={`relative flex ${align} ${minH} rounded-[18px] p-4 inset-ring-1 inset-ring-border ${cream ? 'bg-cream' : 'bg-white'}`}>
+      <div data-testid={testId} className={`relative flex ${align} ${minH} rounded-[18px] p-4 inset-ring-1 inset-ring-border ${cream ? 'bg-cream' : 'bg-white'}`}>
         {children}
       </div>
       {note && <p className="text-[15px] leading-5 text-ink-secondary">{note}</p>}
@@ -123,8 +123,20 @@ function ButtonsBoard() {
             </div>
           </div>
         ))}
+        <div className="max-w-[340px]">
+          <Cell label="Cargando · en vivo" note="Ancho al contenido: no crece con el círculo" testId="live-loading"><LiveLoading /></Cell>
+        </div>
       </div>
     </Board>
+  )
+}
+
+function LiveLoading() {
+  const [busy, setBusy] = useState(false)
+  return (
+    <Button variant="main" isLoading={busy} onClick={() => { setBusy(true); setTimeout(() => setBusy(false), 2500) }}>
+      Enviar
+    </Button>
   )
 }
 
@@ -207,7 +219,7 @@ function InputsBoard() {
       </Group>
       <Group title="Celular y bloqueados">
         <Grid>
-          <Cell label="Celular · escribiendo" align="items-start"><PhoneField label="Celular" value={phone} onValueChange={setPhone} demo="focus" /></Cell>
+          <Cell label="Celular · escribiendo" align="items-start" testId="live-phone"><PhoneField label="Celular" value={phone} onValueChange={setPhone} demo="focus" /></Cell>
           <Cell label="Celular · error" align="items-start"><PhoneField label="Celular" value={phoneShort} onValueChange={setPhoneShort} showErrors /></Cell>
           <Cell label="Solo lectura" align="items-start"><TextField label="Recibo a nombre de" value="Sol del Norte S.A.C." readOnly hint="Viene de tu RUC." /></Cell>
           <Cell label="Desactivado" align="items-start"><TextField label="Correo" value="tu@example.com" disabled hint="Se cambia desde Ajustes." /></Cell>
@@ -267,7 +279,7 @@ function CodeBoard() {
         <Cell label="Google bloquea (ADR-056)">{W('blocked')}</Cell>
         <Cell label="Después de 1 min (ADR-056)" note="Abre: Enviar otro · Cambiar número">{W('idle', '', { showHelpNow: true })}</Cell>
         <Cell label="Enviado de nuevo" cream><ToastView kind="done" message="Te enviamos otro código" /></Cell>
-        <Cell label="En vivo · pruébalo">{<LiveCode />}</Cell>
+        <Cell label="En vivo · pruébalo" testId="live-code">{<LiveCode />}</Cell>
       </Grid>
     </Board>
   )
@@ -685,7 +697,7 @@ function ChartBoard() {
       ]}
     >
       <Grid cols="sm:grid-cols-2 lg:grid-cols-3">
-        <Cell label="Barras · normal"><BarChart label="Veces que se mostró" data={BARS} /></Cell>
+        <Cell label="Barras · normal" testId="live-chart"><BarChart label="Veces que se mostró" data={BARS} /></Cell>
         <Cell label="Hover en una barra" note="Ayuda: el día y el número"><BarChart label="Veces que se mostró" data={BARS} demoActive={9} /></Cell>
         <Cell label="Foco del teclado" note="← → día por día"><BarChart label="Veces que se mostró" data={BARS} demoActive={9} demoKeyboard /></Cell>
         <Cell label="Cargando"><BarChart label="Veces que se mostró" data={[]} loading /></Cell>
