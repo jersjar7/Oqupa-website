@@ -143,7 +143,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       )
     }
 
-    // Concept buttons. Loading is NOT native-disabled: a disabled button drops
+    // Concept buttons. Loading and disabled are NOT native-disabled: a disabled button drops
     // keyboard focus. It stays focusable, says it is busy, and ignores clicks.
     const sizing =
       size === 'sm' ? 'h-[46px] px-[18px] text-button-sm' : 'h-[52px] px-[22px] text-button'
@@ -163,13 +163,16 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const button = (
       <button
         ref={setRef}
-        disabled={disabled}
+        // Never a form submit unless the caller says type="submit".
+        type="button"
         data-variant={variant}
         data-demo={disabled ? undefined : demo}
         aria-busy={isLoading ? 'true' : undefined}
-        aria-disabled={isLoading ? 'true' : undefined}
+        // Disabled is aria-disabled, not native: the button stays focusable,
+        // so its reason line is read out; clicks (and a form submit) are blocked.
+        aria-disabled={isLoading || disabled ? 'true' : undefined}
         onClick={(e: MouseEvent<HTMLButtonElement>) => {
-          if (isLoading) {
+          if (isLoading || disabled) {
             e.preventDefault()
             return
           }

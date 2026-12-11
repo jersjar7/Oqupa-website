@@ -97,7 +97,8 @@ describe('disabled', () => {
   it('is a muted fill and says what is missing in one linked line', () => {
     render(<Button variant="main" disabled reason="Escribe un mensaje">Enviar</Button>)
     const b = screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement
-    expect(b.disabled).toBe(true)
+    // aria-disabled, not native: it stays focusable so the reason is read.
+    expect(b.getAttribute('aria-disabled')).toBe('true')
     expect(b.className).toMatch(/\bbg-surface-strong\b/)
     expect(b.className).not.toMatch(/opacity-/)
     const why = screen.getByText('Escribe un mensaje')

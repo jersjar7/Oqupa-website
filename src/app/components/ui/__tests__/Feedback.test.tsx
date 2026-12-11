@@ -87,7 +87,8 @@ describe('ConfirmDialog', () => {
     fireEvent.mouseDown(screen.getByTestId('dialog-backdrop'))
     fireEvent.click(screen.getByTestId('dialog-backdrop'))
     expect(onClose).not.toHaveBeenCalled()
-    expect((screen.getByRole('button', { name: 'Cancelar' }) as HTMLButtonElement).disabled).toBe(true)
+    // Off, but still focusable (aria-disabled), so focus never drops out.
+    expect(screen.getByRole('button', { name: 'Cancelar' }).getAttribute('aria-disabled')).toBe('true')
     expect(screen.getByRole('button', { name: /^Quitar$/ }).getAttribute('aria-busy')).toBe('true')
   })
 
