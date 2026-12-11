@@ -15,13 +15,14 @@ export const GOOGLE_BLOCKED_LINE =
   'Google está bloqueando los códigos desde tu conexión de internet. Prueba con los datos móviles de tu celular o desde la app de Oqupa.'
 
 /**
- * The code in a pasted SMS: a lone run of six digits, allowing one space or
- * dash in the middle ("482 910"). "Tu código de 6 dígitos es 482910" is
- * 482910, not 648291. Null when the text holds no such run.
+ * The code in a pasted SMS: the ONE run of six digits in it, allowing one
+ * space or dash in the middle ("482 910"). "Tu código de 6 dígitos es 482910"
+ * is 482910, not 648291. A run that is part of a longer group ("+51 987 654
+ * 321", "987-654-321") is not a code, and two candidates are no answer: null.
  */
 export function codeFromPaste(text: string): string | null {
-  const m = text.match(/(?<!\d)(\d{3})[ -]?(\d{3})(?!\d)/)
-  return m ? m[1]! + m[2]! : null
+  const runs = [...text.matchAll(/(?<!\d[ -]?)(\d{3})[ -]?(\d{3})(?![ -]?\d)/g)]
+  return runs.length === 1 ? runs[0]![1]! + runs[0]![2]! : null
 }
 
 export type CodeStatus = 'idle' | 'checking' | 'wrong' | 'right' | 'blocked'
