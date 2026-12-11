@@ -7,6 +7,7 @@ import {
   KanbanSquare,
   LineChart,
   CalendarDays,
+  History,
   type LucideIcon,
 } from 'lucide-react'
 import type { Capabilities } from './capabilities'
@@ -28,6 +29,7 @@ export type NavGroup = {
 const ITEMS = {
   dashboard:          { id: 'dashboard',          label: 'Mi panel',      to: '/app',                          icon: Home } as NavItem,
   misAnuncios:        { id: 'misAnuncios',        label: 'Mis propiedades', to: '/app/listings',               icon: Briefcase } as NavItem,
+  actividad:          { id: 'actividad',          label: 'Actividad',     to: '/app/actividad',                icon: History } as NavItem,
   analitica:          { id: 'analitica',          label: 'Analítica',     to: '/app/analitica',                icon: LineChart, beta: true } as NavItem,
   misListas:          { id: 'misListas',          label: 'Guardados',     to: '/app/lists',                    icon: Heart } as NavItem,
   pagos:              { id: 'pagos',              label: 'Pagos',         to: '/app/payments',                 icon: CreditCard } as NavItem,
@@ -57,6 +59,16 @@ function internalItems(caps: Capabilities): NavItem[] {
  * Single-role users get a flat list (no section headers); dual-role users get grouped.
  */
 export function getNavGroups(caps: Capabilities): NavGroup[] {
+  const groups = navGroupsByRole(caps)
+  // F-03b: Actividad right after Mis propiedades, only while its switch is on.
+  if (!caps.showActivity) return groups
+  return groups.map((g) => {
+    const i = g.items.findIndex((it) => it.id === 'misAnuncios')
+    return i === -1 ? g : { ...g, items: [...g.items.slice(0, i + 1), ITEMS.actividad, ...g.items.slice(i + 1)] }
+  })
+}
+
+function navGroupsByRole(caps: Capabilities): NavGroup[] {
   const { dashboard, misAnuncios, analitica, misListas, pagos, miPerfil, oportunidades, miRegistroAgente, aplicaciones } = ITEMS
 
   // "Ing. de Software" (the internal dev board) and "Números" (internal metrics) are

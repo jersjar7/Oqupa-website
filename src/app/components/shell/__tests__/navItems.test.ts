@@ -223,3 +223,26 @@ describe('getMobileNavItems', () => {
     expect(ids).toContain('miPerfil')
   })
 })
+
+// F-03b: Actividad appears in the sidebar only when the `activityList`
+// website switch is on (off on production: missing = off).
+describe('Actividad (F-03b, behind the activityList switch)', () => {
+  it('is not in the sidebar while the switch is off', () => {
+    expect(itemIds(flatItems(noCaps))).not.toContain('actividad')
+    expect(itemIds(flatItems({ ...adminAndRealtor, showActivity: false }))).not.toContain('actividad')
+  })
+  it('follows Mis propiedades for every role when the switch is on', () => {
+    for (const caps of [noCaps, realtorOnly, adminOnly, adminAndRealtor]) {
+      const ids = itemIds(flatItems({ ...caps, showActivity: true }))
+      expect(ids.indexOf('actividad')).toBe(ids.indexOf('misAnuncios') + 1)
+    }
+  })
+  it('points at /app/actividad', () => {
+    const item = flatItems({ ...noCaps, showActivity: true }).find((i) => i.id === 'actividad')
+    expect(item?.to).toBe('/app/actividad')
+    expect(item?.label).toBe('Actividad')
+  })
+  it('stays out of the five phone tabs', () => {
+    expect(itemIds(getMobileNavItems({ ...noCaps, showActivity: true }))).not.toContain('actividad')
+  })
+})
