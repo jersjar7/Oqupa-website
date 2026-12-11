@@ -14,7 +14,7 @@ vi.mock('../../services/activityService', () => ({ fetchMyActivity: vi.fn() }))
 import { useListingNames } from '../useMyActivity'
 
 const ev = (id: string, targetId: string | null): ActivityEvent => ({
-  id, at: null, actor: { kind: 'person', uid: 'me', client: null }, via: 'web', command: 'listing.update',
+  id, at: null, actor: { kind: 'person', uid: 'me', client: null }, via: 'web', accountKey: 'me', command: 'listing.update',
   target: targetId ? { kind: 'listing', id: targetId } : null, before: null, after: null, result: 'applied', refusal: null, undo: null,
 })
 

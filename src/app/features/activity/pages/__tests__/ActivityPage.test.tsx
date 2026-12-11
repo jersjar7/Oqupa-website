@@ -22,6 +22,7 @@ vi.mock('../../services/undoService', () => ({
   undoActivityEvent: (...a: unknown[]) => undo.fn(...a),
   newIdempotencyKey: () => `key-0000000000000${++undo.keys}`,
 }))
+vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => false }))
 vi.mock('../../hooks/useMyActivity', () => ({
   useMyActivity: () => state.query,
   useListingNames: () => state.names,
@@ -39,6 +40,7 @@ const event = (over: Partial<ActivityEvent> = {}): ActivityEvent => ({
   before: { version: 3, description: 'Casa amplia' },
   after: { version: 4, description: 'Casa amplia con jardín' },
   result: 'applied',
+  accountKey: 'me',
   refusal: null,
   undo: { possible: false },
   ...over,
@@ -218,5 +220,36 @@ describe('ActivityPage', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     const [first, second] = undo.fn.mock.calls.map((c) => (c[0] as { idempotencyKey: string }).idempotencyKey)
     expect(first).toBe(second)
+  })
+
+  it('a failure that may have reached the server: closing the window still reads the list again', async () => {
+    undo.fn.mockResolvedValue({ ok: false, code: 'error', message: 'No pudimos deshacer el cambio. Vuelve a intentarlo.' })
+    state.query.data = [undoable()]
+    renderPage()
+    const dialog = openDialog()
+    fireEvent.click(within(dialog).getByRole('button', { name: /deshacer/i }))
+    await within(dialog).findByText('No pudimos deshacer el cambio. Vuelve a intentarlo.')
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancelar/i }))
+    expect(state.query.refetch).toHaveBeenCalled()
+  })
+
+  it('a double tap sends one request', async () => {
+    let finish: (v: unknown) => void = () => {}
+    undo.fn.mockReturnValue(new Promise((r) => { finish = r }))
+    state.query.data = [undoable()]
+    renderPage()
+    const dialog = openDialog()
+    const confirm = within(dialog).getByRole('button', { name: /deshacer/i })
+    fireEvent.click(confirm)
+    fireEvent.click(confirm)
+    finish({ ok: true })
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(undo.fn).toHaveBeenCalledTimes(1)
+  })
+
+  it("the owner's change seen by the asesor has no DESHACER (the server would refuse it)", () => {
+    state.query.data = [event({ accountKey: 'owner', actor: { kind: 'person', uid: 'owner', client: null }, undo: { possible: true, until: new Date('2099-01-01T00:00:00Z') } })]
+    renderPage()
+    expect(screen.queryByRole('button', { name: /deshacer/i })).toBeNull()
   })
 })

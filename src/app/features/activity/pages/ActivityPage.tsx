@@ -16,6 +16,7 @@ import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { Button, ConfirmDialog, EmptyState, PageSkeleton, ToastProvider, useToast } from '@/app/components/ui'
 import { useToastLift } from '@/app/components/ui/Toast'
+import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { useListingNames, useMyActivity, type ListingName } from '../hooks/useMyActivity'
 import { newIdempotencyKey, undoActivityEvent } from '../services/undoService'
 import { ACTIVITY_SWITCH } from '../activitySwitch'
@@ -130,17 +131,22 @@ function ActivityList() {
  */
 function useUndo(uid: string | null, refetch: () => unknown) {
   const toast = useToast()
-  useToastLift(TOAST_LIFT_PX)
+  // Phones only: the bottom tabs are not there on a computer.
+  useToastLift(useIsDesktop() ? 0 : TOAST_LIFT_PX)
   const [target, setTarget] = useState<ActivityEvent | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [blocked, setBlocked] = useState<ReadonlySet<string>>(() => new Set())
   const key = useRef('')
-  const answered = useRef(false)
+  // A request went out from this window: closing it reads the list again
+  // (a refusal is a new row; a lost answer may have undone it after all).
+  const tried = useRef(false)
+  // State is a render late; a double tap must not send twice.
+  const inFlight = useRef(false)
 
   const open = useCallback((e: ActivityEvent) => {
     key.current = newIdempotencyKey()
-    answered.current = false
+    tried.current = false
     setError(null)
     setTarget(e)
   }, [])
@@ -148,15 +154,17 @@ function useUndo(uid: string | null, refetch: () => unknown) {
   const close = useCallback(() => {
     setTarget(null)
     setError(null)
-    // A refusal is itself a new row; show it.
-    if (answered.current) void refetch()
+    if (tried.current) void refetch()
   }, [refetch])
 
   const confirm = useCallback(async () => {
-    if (!target || !uid || saving) return
+    if (!target || !uid || inFlight.current) return
+    inFlight.current = true
+    tried.current = true
     setSaving(true)
     setError(null)
     const r = await undoActivityEvent({ eventId: target.id, uid, idempotencyKey: key.current })
+    inFlight.current = false
     setSaving(false)
     if (r.ok) {
       setTarget(null)
@@ -165,12 +173,10 @@ function useUndo(uid: string | null, refetch: () => unknown) {
       return
     }
     setError(r.message)
-    if (r.code !== 'error') {
-      answered.current = true
-      key.current = newIdempotencyKey()
-    }
+    // Answered by the server: the next try is a new request.
+    if (r.code !== 'error') key.current = newIdempotencyKey()
     if (FINAL_REFUSALS.has(r.code)) setBlocked((b) => new Set(b).add(target.id))
-  }, [target, uid, saving, toast, refetch])
+  }, [target, uid, toast, refetch])
 
   return { target, saving, error, blocked, open, close, confirm }
 }
@@ -194,7 +200,7 @@ export function ActivityRows({ events, names, myUid, onUndo, blocked }: {
           event={e}
           myUid={myUid}
           listing={e.target ? names[e.target.id] : undefined}
-          onUndo={onUndo && canUndo(e, now) && !blocked?.has(e.id) ? () => onUndo(e) : undefined}
+          onUndo={onUndo && canUndo(e, myUid, now) && !blocked?.has(e.id) ? () => onUndo(e) : undefined}
         />
       ))}
     </ul>

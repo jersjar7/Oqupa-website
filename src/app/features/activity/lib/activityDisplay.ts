@@ -17,6 +17,8 @@ export interface ActivityEvent {
   at: Date | null
   actor: { kind: string; uid: string | null; client: string | null }
   via: string
+  /** The account the change belongs to (the listing owner's uid for a personal listing); null if absent. */
+  accountKey: string | null
   command: string
   /** Omitted by the server when a refusal concerned someone else's item. */
   target: { kind: string; id: string } | null
@@ -69,6 +71,7 @@ export function activityFromDoc(id: string, data: unknown): ActivityEvent | null
     at: toDate(data.at),
     actor: { kind: str(actor.kind) ?? '', uid: str(actor.uid), client: str(actor.client) },
     via: str(data.via) ?? '',
+    accountKey: str(data.accountKey),
     command: str(data.command) ?? '',
     target,
     before: isObj(data.before) ? data.before : null,
@@ -263,12 +266,18 @@ const UNDOABLE_COMMANDS = new Set(['listing.update'])
 const UNDOABLE_FIELDS = new Set(['description'])
 
 /**
- * Whether the row offers DESHACER: everything the server checks on the row
- * itself (applied, possible, not undone, inside its window, a kind it can
- * reverse, a version to compare). Whether someone edited the listing since is
- * known only to the server; it refuses with its own sentence.
+ * Whether the row offers DESHACER to `myUid`: everything the server checks on
+ * the row itself (applied, possible, not undone, inside its window, a kind it
+ * can reverse, a version to compare), and who may ask (permissions/decide.js,
+ * `undo` in a personal account: the row is in my account, or it is my own
+ * change made as a person — an installed-app row is never "a person"). Whether
+ * someone edited the listing since is known only to the server; it refuses
+ * with its own sentence.
  */
-export function canUndo(e: ActivityEvent, now: Date = new Date()): boolean {
+export function canUndo(e: ActivityEvent, myUid: string | null | undefined, now: Date = new Date()): boolean {
+  if (!myUid || !e.accountKey || e.accountKey.startsWith('inm_')) return false
+  const mine = e.accountKey === myUid || (e.actor.kind === 'person' && e.actor.uid === myUid)
+  if (!mine) return false
   const u = e.undo
   if (e.result !== 'applied' || !u || u.possible !== true || u.undoneByEventId) return false
   if (!u.until || now.getTime() > u.until.getTime()) return false
