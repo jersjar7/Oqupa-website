@@ -24,6 +24,13 @@ interface FillingButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
    * one — for a page's single main action, beside an outlined ATRÁS.
    */
   solid?: boolean
+  /**
+   * `publish` (UI-03, board b-w-progress): the orange PUBLICAR button. A
+   * deeper orange grows over the orange left to right; the label stays white
+   * throughout (white on both oranges, ADR-038). On error it is the orange
+   * REINTENTAR with a retry arrow; done shows a check.
+   */
+  tone?: 'green' | 'publish'
 }
 
 /**
@@ -52,6 +59,7 @@ export default function FillingButton({
   errorAnnouncement = 'No pudimos publicar',
   onDone,
   solid = false,
+  tone = 'green',
   className = '',
   disabled,
   onClick,
@@ -66,7 +74,14 @@ export default function FillingButton({
     'relative inline-flex h-12 items-center justify-center overflow-hidden rounded-full border-[1.5px] px-6 font-sans text-base font-bold uppercase tracking-[1px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2'
 
   const off = !busy && disabled
-  const look = busy
+  const publish = tone === 'publish'
+  const look = publish
+    ? off
+      ? 'pointer-events-none border-surface-strong bg-surface-strong text-ink-tertiary'
+      : busy
+        ? 'cursor-default border-primary bg-primary text-white'
+        : 'border-primary bg-primary text-white hover:border-[color-mix(in_srgb,var(--color-primary)_82%,var(--color-ink))] hover:bg-[color-mix(in_srgb,var(--color-primary)_82%,var(--color-ink))] active:scale-[0.98]'
+    : busy
     ? 'cursor-default border-secondary bg-secondary-pale text-secondary'
     : off
       ? 'pointer-events-none border-border text-text-tertiary'
@@ -82,7 +97,15 @@ export default function FillingButton({
       <span>{doneLabel}</span>
     </>
   ) : (
-    <span>{busy ? fillingLabel : status === 'error' ? retryLabel : children}</span>
+    <>
+      {publish && status === 'error' && (
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+      )}
+      <span>{busy ? fillingLabel : status === 'error' ? retryLabel : children}</span>
+    </>
   )
 
   const pct = `${(fill * 100).toFixed(2)}%`
@@ -118,12 +141,12 @@ export default function FillingButton({
           <span
             aria-hidden="true"
             data-testid="filling-bar"
-            className="absolute inset-y-0 left-0 bg-secondary"
+            className={`absolute inset-y-0 left-0 ${publish ? 'bg-[color-mix(in_srgb,var(--color-primary)_82%,var(--color-ink))]' : 'bg-secondary'}`}
             style={{ width: pct, transition }}
           />
         )}
         <span className="relative inline-flex items-center gap-2">{label}</span>
-        {busy && (
+        {busy && !publish && (
           <span
             aria-hidden="true"
             className="absolute inset-0 inline-flex items-center justify-center gap-2 text-white"
