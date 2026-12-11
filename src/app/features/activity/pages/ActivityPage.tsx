@@ -7,6 +7,7 @@
 // themselves are behind the `activityRead` RULES flag (config/rulesFlags):
 // with that flag off the read is refused and the page says the list is not
 // available yet.
+import { useEffect } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { History } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
@@ -46,6 +47,12 @@ export default function ActivityPage() {
 function ActivityList() {
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const { data, isLoading, error, refetch } = useMyActivity(uid, true)
+  // A missing composite index looks to the person exactly like the rules flag
+  // being off; say which one it is in the console so it never hides.
+  const code = (error as { code?: string } | null)?.code
+  useEffect(() => {
+    if (code === 'failed-precondition') console.warn('Actividad: the activity composite index is missing on this project (inmId, visibleTo, at desc).', error)
+  }, [code, error])
   const names = useListingNames(data)
 
   return (
@@ -145,6 +152,11 @@ function ActivityItem({ event, myUid, listing }: { event: ActivityEvent; myUid: 
           {changes.map((c) => (
             <div key={c.field}>
               <dt className="font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary">{c.label}</dt>
+              {c.hidden ? (
+                <dd className="mt-1 text-sm text-ink-secondary">
+                  Cambió. No se muestra porque la ubicación de esta publicación está oculta.
+                </dd>
+              ) : (
               <dd className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="rounded-lg bg-surface-muted px-3 py-2">
                   <span className="block font-sans text-[11px] font-medium uppercase tracking-wide text-ink-tertiary">Antes</span>
@@ -155,6 +167,7 @@ function ActivityItem({ event, myUid, listing }: { event: ActivityEvent; myUid: 
                   <span className="block break-words text-sm text-ink">{c.after}</span>
                 </div>
               </dd>
+              )}
             </div>
           ))}
         </dl>

@@ -125,9 +125,9 @@ describe('what changed', () => {
   it('a field it does not know is "Otro dato", never an English field name', () => {
     expect(changesOf(row({ before: { version: 1, fooBar: 1 }, after: { version: 2, fooBar: 2 } }))[0]?.label).toBe('Otro dato')
   })
-  it('keeps the server\'s hidden markers as they are', () => {
+  it('a description hidden on both sides (hidden location) says it changed, once, no before/after', () => {
     const e = row({ before: { version: 1, description: '[oculto]' }, after: { version: 2, description: '[oculto]' } })
-    expect(changesOf(e)[0]).toMatchObject({ before: '[oculto]', after: '[oculto]' })
+    expect(changesOf(e)[0]).toMatchObject({ hidden: true, before: '', after: '' })
   })
   it('cuts very long text', () => {
     const long = 'a'.repeat(400)

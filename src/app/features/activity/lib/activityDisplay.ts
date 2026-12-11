@@ -163,6 +163,8 @@ const FIELD_LABELS: Record<string, string> = {
 }
 
 const TEXT_MAX = 240
+/** The server's marker for a hidden value (functions/lib/redact.js). */
+const HIDDEN = '[oculto]'
 
 function valueText(field: string, v: unknown, side: Record<string, unknown>): string {
   if (v === null || v === undefined || v === '') return 'Vacío'
@@ -181,6 +183,8 @@ function valueText(field: string, v: unknown, side: Record<string, unknown>): st
 }
 
 export interface FieldChange {
+  /** True when the server hid both sides (a hidden-location listing's text). */
+  hidden?: boolean
   field: string
   label: string
   before: string
@@ -192,12 +196,13 @@ export function changesOf(e: Pick<ActivityEvent, 'before' | 'after'>): FieldChan
   const before = e.before ?? {}
   const after = e.after ?? {}
   const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((f) => f !== 'version')
-  return fields.map((field) => ({
-    field,
-    label: FIELD_LABELS[field] ?? 'Otro dato',
-    before: valueText(field, before[field], before),
-    after: valueText(field, after[field], after),
-  }))
+  return fields.map((field) => {
+    const label = FIELD_LABELS[field] ?? 'Otro dato'
+    // The gateway hides a hidden-location listing's description on both sides
+    // (it may carry the street). "[oculto] → [oculto]" looks broken; say it once.
+    if (before[field] === HIDDEN && after[field] === HIDDEN) return { field, label, hidden: true, before: '', after: '' }
+    return { field, label, before: valueText(field, before[field], before), after: valueText(field, after[field], after) }
+  })
 }
 
 export type ResultTone = 'success' | 'danger' | 'pending' | 'muted'

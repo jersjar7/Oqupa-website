@@ -91,6 +91,13 @@ describe('ActivityPage', () => {
     expect(screen.getByRole('heading', { name: 'Tu actividad todavía no está disponible' })).toBeTruthy()
   })
 
+  it('a hidden description says it changed without showing it', () => {
+    state.query.data = [event({ before: { version: 1, description: '[oculto]' }, after: { version: 2, description: '[oculto]' } })]
+    renderPage()
+    expect(screen.getByText('Cambió. No se muestra porque la ubicación de esta publicación está oculta.')).toBeTruthy()
+    expect(screen.queryByText('[oculto]')).toBeNull()
+  })
+
   it('a refused row is titled as an attempt', () => {
     state.query.data = [event({ result: 'refused', refusal: { code: 'stale', message: 'x' }, before: null, after: null })]
     renderPage()
