@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { InlineSpinner } from './states'
 
 export interface BarDatum {
@@ -39,9 +39,32 @@ export default function BarChart({
   const [keyboard, setKeyboard] = useState(false)
   // Focus that came from a click is not keyboard focus: no ring, no tooltip.
   const pointer = useRef(false)
+  const groupRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const tipRef = useRef<HTMLDivElement>(null)
+  // Where the tooltip sits: centred over its bar, then pushed back inside the
+  // chart's width, measured (null until measured, drawn invisible).
+  const [tipLeft, setTipLeft] = useState<number | null>(null)
   const shown = active ?? demoActive ?? null
   const kbd = keyboard || (active === null && demoKeyboard)
   const max = Math.max(1, ...data.map((d) => d.value))
+
+  const shownForTip = active ?? demoActive ?? null
+  useLayoutEffect(() => {
+    if (shownForTip === null) { setTipLeft(null); return }
+    const place = () => {
+      const group = groupRef.current
+      const bar = listRef.current?.children[shownForTip] as HTMLElement | undefined
+      const tip = tipRef.current
+      if (!group || !bar || !tip) return
+      const centre = bar.offsetLeft + bar.offsetWidth / 2
+      const max = Math.max(0, group.clientWidth - tip.offsetWidth)
+      setTipLeft(Math.min(max, Math.max(0, centre - tip.offsetWidth / 2)))
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [shownForTip, data])
 
   if (notEnoughData) {
     return (
@@ -78,9 +101,12 @@ export default function BarChart({
     setActive(next)
   }
 
-  const step = 24 // 16 px bar + 8 px gap
+  // Bars are 16 px with 8 px gaps, and narrow (to 2 px, 1 px gaps) when a
+  // long period (30 / 90 days) would not fit the width.
+  const gap = data.length > 60 ? 1 : data.length > 30 ? 2 : 8
   return (
     <div
+      ref={groupRef}
       role="group"
       aria-label={label}
       tabIndex={0}
@@ -93,27 +119,25 @@ export default function BarChart({
       }}
       onBlur={() => { setKeyboard(false); setActive(null) }}
       onKeyDown={onKeyDown}
-      className="relative rounded-[8px] pt-[38px] outline-none focus-visible:inset-ring-0"
+      className="relative w-full min-w-0 rounded-[8px] pt-[38px] outline-none focus-visible:inset-ring-0"
     >
       {shown !== null && data[shown] && (
         <div
           id={tipId}
           role="tooltip"
-          // Centred over its bar, except at the ends: the first two start at
-          // their bar and the last two end at it, so it never leaves the chart.
-          className={`pointer-events-none absolute top-[-6px] z-10 whitespace-nowrap rounded-[10px] bg-ink px-2.5 py-1.5 text-[15px] leading-5 text-white ${
-            shown <= 1 ? '' : shown >= data.length - 2 ? '-translate-x-full' : '-translate-x-1/2'
-          }`}
-          style={{ left: shown <= 1 ? shown * step : shown >= data.length - 2 ? shown * step + 16 : shown * step + 8 }}
+          ref={tipRef}
+          className="pointer-events-none absolute top-[-6px] z-10 whitespace-nowrap rounded-[10px] bg-ink px-2.5 py-1.5 text-[15px] leading-5 text-white"
+          style={{ left: tipLeft ?? 0, visibility: tipLeft === null ? 'hidden' : undefined }}
         >
           {data[shown].label} · <b className="font-bold">{count(data[shown].value)}</b>
         </div>
       )}
       <ul
+        ref={listRef}
         data-bars=""
         aria-describedby={shown !== null ? tipId : undefined}
-        className={`flex items-end gap-2 transition-opacity ${updating ? 'opacity-70' : ''}`}
-        style={{ height }}
+        className={`flex min-w-0 items-end transition-opacity ${updating ? 'opacity-70' : ''}`}
+        style={{ height, gap }}
       >
         {data.map((d, i) => {
           const on = i === shown
@@ -124,7 +148,7 @@ export default function BarChart({
               data-active={on ? 'true' : 'false'}
               onMouseEnter={() => { setKeyboard(false); setActive(i) }}
               onMouseLeave={() => setActive(null)}
-              className={`w-4 shrink-0 cursor-default rounded-t-[5px] rounded-b-[2px] transition-colors ${
+              className={`min-w-[2px] max-w-4 flex-[1_1_0] cursor-default rounded-t-[5px] rounded-b-[2px] transition-colors ${
                 on ? 'bg-green-d' : 'bg-green-soft2'
               } ${on && kbd ? 'ring-2 ring-secondary ring-offset-3 ring-offset-white' : ''}`}
               style={{ height: Math.max(3, Math.round((d.value / max) * height)) }}
