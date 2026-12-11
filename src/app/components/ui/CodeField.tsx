@@ -14,6 +14,16 @@ export const RIGHT_HOLD_MS = 400
 export const GOOGLE_BLOCKED_LINE =
   'Google está bloqueando los códigos desde tu conexión de internet. Prueba con los datos móviles de tu celular o desde la app de Oqupa.'
 
+/**
+ * The code in a pasted SMS: a lone run of six digits, allowing one space or
+ * dash in the middle ("482 910"). "Tu código de 6 dígitos es 482910" is
+ * 482910, not 648291. Null when the text holds no such run.
+ */
+export function codeFromPaste(text: string): string | null {
+  const m = text.match(/(?<!\d)(\d{3})[ -]?(\d{3})(?!\d)/)
+  return m ? m[1]! + m[2]! : null
+}
+
 export type CodeStatus = 'idle' | 'checking' | 'wrong' | 'right' | 'blocked'
 
 interface CodeFieldProps {
@@ -126,6 +136,9 @@ export default function CodeField({
           if (!text) return
           e.preventDefault()
           if (checking) return
+          // A whole code replaces whatever was in the field.
+          const whole = codeFromPaste(text)
+          if (whole) { accept(whole); return }
           const el = e.currentTarget
           const start = el.selectionStart ?? code.length
           const end = el.selectionEnd ?? code.length
