@@ -69,6 +69,7 @@ export default function SearchBox({
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const latest = useRef(0)
   const showSkeleton = useDelayedFlag(waiting)
   // Any answer still on its way is for a text no longer in the box.
@@ -163,7 +164,13 @@ export default function SearchBox({
   }
 
   return (
-    <div ref={wrapRef} className={`relative w-full max-w-[520px] ${className}`}>
+    <div
+      ref={wrapRef}
+      // Focus leaving the whole search (from the box or from Reintentar)
+      // closes it; moving inside it does not.
+      onBlur={(e) => { if (!wrapRef.current?.contains(e.relatedTarget as Node | null)) close() }}
+      className={`relative w-full max-w-[520px] ${className}`}
+    >
       <div
         className={`flex h-[46px] items-center gap-2.5 rounded-full px-4 transition-colors ${
           shown ? 'bg-white inset-ring-2 inset-ring-secondary' : 'bg-surface-muted'
@@ -180,11 +187,8 @@ export default function SearchBox({
           aria-activedescendant={shown && active >= 0 && rows[active] ? `${id}-opt-${active}` : undefined}
           placeholder="Zona, inmobiliaria o asesor"
           value={query}
+          ref={inputRef}
           onFocus={() => setOpen(true)}
-          onBlur={(e) => {
-            // Tab (or anything) taking focus out of the search closes it.
-            if (!wrapRef.current?.contains(e.relatedTarget as Node | null)) close()
-          }}
           onChange={(e) => { setQuery(e.target.value); setActive(-1); setOpen(true) }}
           onKeyDown={onKeyDown}
           className="h-full min-w-0 flex-1 bg-transparent font-sans text-base text-ink outline-none placeholder:text-ink-tertiary [&::-webkit-search-cancel-button]:hidden"
@@ -223,7 +227,7 @@ export default function SearchBox({
               <p className="text-[15px] leading-5 text-ink">No se pudo buscar</p>
               <button
                 type="button"
-                onClick={() => setAttempt((n) => n + 1)}
+                onClick={() => { setAttempt((n) => n + 1); inputRef.current?.focus() }}
                 className="shrink-0 cursor-pointer rounded font-sans text-[15px] font-medium text-secondary underline underline-offset-[3px] hover:text-green-d focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
               >
                 Reintentar
