@@ -30,7 +30,9 @@ interface AgencySwitcherProps {
  * inmobiliaria. Choosing one reloads the side menu in place (the caller).
  */
 export default function AgencySwitcher({ accounts, currentId, onSwitch, onCreateAgency, demo, defaultOpen, inline }: AgencySwitcherProps) {
-  const current = accounts.find((a) => a.id === currentId) ?? accounts[0]!
+  const current = accounts.find((a) => a.id === currentId) ?? accounts[0]
+  // No account to show or switch to (still loading, or none): draw nothing.
+  if (!current) return null
   const entries: MenuEntry[] = [
     { kind: 'heading', id: 'h', label: 'Trabajas como' },
     ...accounts.map((a) => ({
