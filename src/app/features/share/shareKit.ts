@@ -42,6 +42,7 @@ export const SHARE_KIT_MESSAGES = {
   failed: 'No pudimos preparar las imágenes. Inténtalo de nuevo.',
   tooSoon: 'Ya preparamos tus imágenes hace un momento. Inténtalo en un minuto.',
   dailyLimit: 'Preparaste muchas imágenes hoy. Inténtalo mañana.',
+  busyElsewhere: 'Estamos preparando otras imágenes de esta propiedad. Inténtalo en un minuto.',
 } as const
 
 const KNOWN = new Set<string>(Object.values(SHARE_KIT_MESSAGES))

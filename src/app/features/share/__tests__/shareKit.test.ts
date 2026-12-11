@@ -60,6 +60,11 @@ describe('shareKitErrorMessage — the server words, never English', () => {
     }
   })
 
+  it('another device drawing this listing’s pictures: the server’s own words, as is', () => {
+    const m = 'Estamos preparando otras imágenes de esta propiedad. Inténtalo en un minuto.'
+    expect(shareKitErrorMessage({ code: 'functions/resource-exhausted', message: m })).toBe(m)
+  })
+
   it('anything else (internal, a network failure, a raw error) reads as the server failure line', () => {
     const fallback = 'No pudimos preparar las imágenes. Inténtalo de nuevo.'
     expect(shareKitErrorMessage({ code: 'functions/internal', message: 'internal' })).toBe(fallback)

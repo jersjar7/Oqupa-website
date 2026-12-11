@@ -124,7 +124,7 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
   const facts = { name, price, distrito, photo }
 
   const kit = load.status === 'ready' ? load.kit : null
-  const back = <BackLink onClick={() => setView('sheet')}>Compartir</BackLink>
+  const back = <BackLink onClick={() => { setToast(null); setView('sheet') }}>Compartir</BackLink>
 
   let body: ReactNode
   if (!kit) {
@@ -172,8 +172,8 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
             id="share-message"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            rows={6}
-            className="mt-3 min-h-[140px] w-full resize-y rounded-[14px] bg-white px-4 py-3.5 font-sans text-[15px] leading-[22px] text-ink inset-ring-[1.5px] inset-ring-separator outline-none focus:inset-ring-2 focus:inset-ring-secondary"
+            rows={7}
+            className="mt-3 min-h-[180px] w-full resize-y rounded-[14px] bg-white px-4 py-3.5 font-sans text-[15px] leading-[22px] text-ink inset-ring-[1.5px] inset-ring-separator outline-none focus:inset-ring-2 focus:inset-ring-secondary"
           />
           <p className="mt-2.5 font-sans text-sm text-ink-secondary">Puedes cambiar el texto</p>
         </div>
