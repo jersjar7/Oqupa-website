@@ -186,7 +186,7 @@ function RealtorKpis({ userId, isVerified }: { userId: string | undefined; isVer
       />
       <StatCard
         label="Estado de agente"
-        value={isVerified ? 'Verificado' : 'Pendiente'}
+        value={isVerified ? 'Aprobado' : 'Pendiente'}
         sub={isVerified ? 'Acceso completo a oportunidades' : 'Revisa tu registro'}
         icon={<CheckCircle className="h-6 w-6 text-secondary" />}
       />

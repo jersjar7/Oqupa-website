@@ -32,6 +32,8 @@ describe('Homepage claims', () => {
     'ubicación exacta',
     'miles de personas',
     'fotos reales',
+    'la mejor experiencia',
+    'Filtra por ubicación',
   ])('does not claim "%s"', (claim) => {
     expect(homepage).not.toContain(claim)
   })
@@ -45,6 +47,12 @@ describe('Homepage claims', () => {
     const description =
       'Oqupa reúne los avisos de Piura en un mapa y te conecta por WhatsApp con dueños que confirmaron su teléfono y correo.'
     expect(homepage.split(description).length - 1).toBe(2) // page meta + JSON-LD
+  })
+
+  // Copy fixes 2026-12-10: the filters sheet has Venta/Alquiler, the rental
+  // term, the property type and the price — no location filter.
+  it('names only filters that exist', () => {
+    expect(homepage).toContain('Filtra por venta o alquiler, tipo de propiedad y precio.')
   })
 
   it('the location promise allows a hidden address', () => {

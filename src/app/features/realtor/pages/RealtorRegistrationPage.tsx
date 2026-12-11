@@ -169,7 +169,7 @@ export default function RealtorRegistrationPage() {
             <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-success" />
             <div>
               <p className="text-sm font-medium text-text-primary">
-                Ya eres un agente verificado
+                Ya eres un agente aprobado
               </p>
               <p className="mt-1 text-sm text-text-secondary">
                 Tu cuenta ya tiene acceso a las funciones de agente inmobiliario.
@@ -229,7 +229,7 @@ export default function RealtorRegistrationPage() {
               Así funciona ser agente en Oqupa
             </h2>
             <p className="mt-2 text-sm text-text-secondary">
-              Conectamos a dueños que quieren ayuda con agentes verificados como tú. En 4 pasos:
+              Conectamos a dueños que quieren ayuda con agentes aprobados por el equipo de Oqupa. En 4 pasos:
             </p>
             <ol className="mt-4 space-y-3">
               {[

@@ -648,7 +648,7 @@ export default function PrivacyPage() {
           <ul className="mt-3 list-disc space-y-2 pl-6 text-text-secondary leading-relaxed">
             <li>
               <strong>Desde la aplicación:</strong> ingresa a tu perfil y
-              selecciona la opción <strong>"Eliminar mi cuenta"</strong>. La
+              selecciona la opción <strong>"Eliminar cuenta"</strong>. La
               eliminación se realiza de forma inmediata y borra tus datos
               personales, anuncios, fotos y tokens de notificación.
             </li>
