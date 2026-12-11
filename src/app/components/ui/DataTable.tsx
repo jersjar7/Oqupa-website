@@ -61,7 +61,12 @@ export function DataRow({ label, onOpen, children, demo }: DataRowProps) {
       tabIndex={0}
       aria-label={label}
       data-demo={demo}
-      onClick={(e: MouseEvent<HTMLTableRowElement>) => { if (!fromControl(e)) onOpen() }}
+      onClick={(e: MouseEvent<HTMLTableRowElement>) => {
+        // React bubbles events out of portals (a window opened from the row's
+        // ⋯ menu) to the row; only clicks really on the row open it.
+        if (!e.currentTarget.contains(e.target as Node)) return
+        if (!fromControl(e)) onOpen()
+      }}
       onKeyDown={(e: KeyboardEvent<HTMLTableRowElement>) => {
         if (e.key === 'Enter' && e.target === e.currentTarget) { e.preventDefault(); onOpen() }
       }}
