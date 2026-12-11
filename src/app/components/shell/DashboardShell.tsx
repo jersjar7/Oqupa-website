@@ -9,6 +9,7 @@ import BottomTabs from './BottomTabs'
 import { capabilitiesFor, effectiveCapabilities } from './capabilities'
 import { useViewAs, ViewAsProvider } from './viewAsContext'
 import { PageMetaProvider, usePageMeta } from './pageMetaContext'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -25,6 +26,7 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
   if (pathname === '/app/verify')                       return { title: 'Verificación',  subtitle: 'Completa la verificación de tu cuenta.' }
   if (pathname === '/app/lists')                        return { title: 'Guardados' }
   if (pathname === '/app/analitica')                    return { title: 'Analítica' }
+  if (pathname === '/app/actividad')                    return { title: 'Actividad',     subtitle: 'Los cambios en tus publicaciones.' }
   return { title: 'Oqupa' }
 }
 
@@ -39,7 +41,9 @@ function DashboardShellInner() {
   const { user } = useAuthStore()
   const rawCaps = capabilitiesFor(user)
   const { viewAs } = useViewAs()
-  const effective = effectiveCapabilities(rawCaps, viewAs)
+  // F-03b: the Actividad tab follows its website switch (off on production).
+  const activityOn = useCapabilitySwitch('activityList')
+  const effective = { ...effectiveCapabilities(rawCaps, viewAs), showActivity: activityOn }
 
   const meta = usePageMeta()
 

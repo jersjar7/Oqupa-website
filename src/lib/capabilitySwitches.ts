@@ -20,6 +20,9 @@ const CACHE_MS = 60 * 1000
 
 let cached: Switches = {}
 let cachedAt = 0
+// True once a read has finished, well or badly — what tells "still reading"
+// from "off" (useCapabilitySwitchState).
+let settled = false
 let inFlight: Promise<Switches> | null = null
 const listeners = new Set<() => void>()
 
@@ -51,9 +54,12 @@ export async function readCapabilitySwitches(): Promise<Switches> {
       const snap = await getDoc(doc(db, 'config', 'capabilities'))
       cached = parseSwitches(snap.exists() ? snap.data() : undefined)
       cachedAt = Date.now()
+      settled = true
       listeners.forEach((l) => l())
       return cached
     } catch {
+      settled = true
+      listeners.forEach((l) => l())
       return {}
     } finally {
       inFlight = null
@@ -77,9 +83,24 @@ export function useCapabilitySwitch(name: string): boolean {
   return useSyncExternalStore(subscribe, () => isSwitchOn(cached, name), () => false)
 }
 
+/**
+ * Whether one capability is on, or `'loading'` until the first read has
+ * finished. For a page that exists only behind a switch: it must neither
+ * show nor send the person away while the document is still on its way.
+ * A failed read settles as off, like every other answer here.
+ */
+export function useCapabilitySwitchState(name: string): boolean | 'loading' {
+  return useSyncExternalStore(
+    subscribe,
+    () => (settled ? isSwitchOn(cached, name) : 'loading'),
+    () => 'loading' as const,
+  )
+}
+
 /** Tests only: forget the remembered document. */
 export function __resetCapabilitySwitchesForTests() {
   cached = {}
   cachedAt = 0
+  settled = false
   inFlight = null
 }

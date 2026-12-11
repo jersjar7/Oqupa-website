@@ -14,6 +14,12 @@ export type Capabilities = {
   isMetricsViewer: boolean
   isTeamMember: boolean
   isMarketingMember: boolean
+  /**
+   * F-03b: the plain Actividad list is shown (website switch `activityList`,
+   * read in DashboardShell; off on production). Not a permission — the rows
+   * are protected by the `activityRead` rules flag.
+   */
+  showActivity?: boolean
   // everyone is implicitly a property owner
 }
 

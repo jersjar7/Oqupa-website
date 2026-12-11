@@ -1,0 +1,238 @@
+// F-03b — words for the plain Actividad list (platform spec 05 §1).
+//
+// `activity/{eventId}` rows are written only by the server (the command
+// gateway, oqupa/functions/lib/activity.js). This file turns one row into
+// what a person reads: who did it and through what, what was done, which
+// fields changed (before → after), when, and whether it happened. Nothing
+// here shows a code name, a field name or an English word: anything it does
+// not know yet reads as a plain Spanish fallback.
+//
+// Personal rows only (`inmId == null`); company rows come with the designed
+// Actividad screens (IA-32/IA-35) and are dropped here.
+import { CURRENCY_SYMBOLS, LISTING_STATUS_LABELS, OPERATION_TYPE_LABELS } from '@/types/enums'
+
+export interface ActivityEvent {
+  id: string
+  /** Server time; null while the server timestamp is still pending. */
+  at: Date | null
+  actor: { kind: string; uid: string | null; client: string | null }
+  via: string
+  command: string
+  /** Omitted by the server when a refusal concerned someone else's item. */
+  target: { kind: string; id: string } | null
+  before: Record<string, unknown> | null
+  after: Record<string, unknown> | null
+  result: string
+  refusal: { code: string; message: string } | null
+  /** Deshacer (F-05) reads this; the list does not act on it yet. */
+  undo: { possible: boolean } | null
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const str = (v: unknown): string | null => (typeof v === 'string' ? v : null)
+
+function toDate(v: unknown): Date | null {
+  if (v instanceof Date) return v
+  if (isObj(v) && typeof (v as { toDate?: unknown }).toDate === 'function') {
+    const d = (v as { toDate: () => unknown }).toDate()
+    return d instanceof Date && !Number.isNaN(d.getTime()) ? d : null
+  }
+  return null
+}
+
+/** One Firestore row → an event, or null for anything that is not a personal row. */
+export function activityFromDoc(id: string, data: unknown): ActivityEvent | null {
+  if (!isObj(data)) return null
+  if (data.inmId !== null && data.inmId !== undefined) return null
+  // The gateway also records refused READS (session.*). They are not changes
+  // to anything, and this list is "los cambios en tus publicaciones".
+  if (typeof data.command === 'string' && data.command.startsWith('session.')) return null
+  const actor = isObj(data.actor) ? data.actor : {}
+  const target = isObj(data.target) && typeof data.target.id === 'string'
+    ? { kind: str(data.target.kind) ?? 'listing', id: data.target.id }
+    : null
+  const refusal = isObj(data.refusal)
+    ? { code: str(data.refusal.code) ?? '', message: str(data.refusal.message) ?? '' }
+    : null
+  return {
+    id,
+    at: toDate(data.at),
+    actor: { kind: str(actor.kind) ?? '', uid: str(actor.uid), client: str(actor.client) },
+    via: str(data.via) ?? '',
+    command: str(data.command) ?? '',
+    target,
+    before: isObj(data.before) ? data.before : null,
+    after: isObj(data.after) ? data.after : null,
+    result: str(data.result) ?? '',
+    refusal,
+    undo: isObj(data.undo) ? { possible: data.undo.possible === true } : null,
+  }
+}
+
+const AI_NAMES: Record<string, string> = { claude: 'Claude', chatgpt: 'ChatGPT' }
+
+/** Who made the change, as the reader sees it. */
+export function whoLabel(e: Pick<ActivityEvent, 'actor'>, myUid: string | null | undefined): string {
+  const { kind, uid, client } = e.actor
+  switch (kind) {
+    case 'person':
+    case 'legacy_app':
+      return uid && uid === myUid ? 'Tú' : 'Otra persona'
+    case 'asistente':
+      return 'Tu asistente'
+    case 'ai':
+      return (client && AI_NAMES[client.toLowerCase()]) || 'Una IA conectada'
+    case 'team':
+      return 'Equipo de Oqupa'
+    case 'stripe':
+      return 'Pago con tarjeta'
+    default:
+      return 'Oqupa'
+  }
+}
+
+const VIA: Record<string, string> = {
+  app: 'desde la app',
+  web: 'desde la web',
+  mcp: 'desde una IA conectada',
+  asistente: 'desde la asistente',
+  legacy_app: 'desde una versión anterior de la app',
+  server: 'automático',
+  webhook: 'automático',
+  team_console: 'desde el equipo de Oqupa',
+}
+
+/** Through what (lower case, to follow "Tú · "). Unknown → empty. */
+export function viaLabel(via: string): string {
+  return VIA[via] ?? ''
+}
+
+const ACTIONS: Record<string, string> = {
+  'listing.create': 'Publicación creada',
+  'listing.update': 'Publicación editada',
+  'listing.setStatus': 'Estado cambiado',
+  'listing.setAvailability': 'Disponibilidad cambiada',
+  'listing.setHelp': 'Ayuda de asesor cambiada',
+  'listing.delete': 'Publicación eliminada',
+  'listing.restore': 'Publicación recuperada',
+  'listing.setGroup': 'Publicación movida de grupo',
+  'representation.invite': 'Asesor invitado',
+  'representation.accept': 'Representación aceptada',
+  'representation.decline': 'Representación rechazada',
+  'representation.stop': 'Representación terminada',
+  'representation.assign': 'Asesor asignado',
+  undo: 'Cambio deshecho',
+}
+
+/** What was done. A command it does not know yet is "Cambio". */
+export function actionLabel(command: string): string {
+  return ACTIONS[command] ?? 'Cambio'
+}
+
+const ATTEMPTS: Record<string, string> = {
+  'listing.create': 'Intento de publicar',
+  'listing.update': 'Intento de editar la publicación',
+  'listing.setStatus': 'Intento de cambiar el estado',
+  'listing.setAvailability': 'Intento de cambiar la disponibilidad',
+  'listing.delete': 'Intento de eliminar la publicación',
+  'listing.restore': 'Intento de recuperar la publicación',
+  undo: 'Intento de deshacer un cambio',
+}
+
+/**
+ * The row's title. A refused row never reads as if it happened ("Publicación
+ * editada" beside NO SE HIZO); a pending one is "Cambio por aprobar".
+ */
+export function titleFor(e: Pick<ActivityEvent, 'command' | 'result'>): string {
+  if (e.result === 'refused') return ATTEMPTS[e.command] ?? 'Intento de cambio'
+  if (e.result === 'pending_approval') return 'Cambio por aprobar'
+  return actionLabel(e.command)
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  description: 'Descripción',
+  title: 'Título',
+  price: 'Precio',
+  currency: 'Moneda',
+  status: 'Estado',
+  availability: 'Disponibilidad',
+  operationType: 'Operación',
+  rentalDurationType: 'Tipo de alquiler',
+  showExactLocation: 'Ubicación exacta visible',
+  agentHelpWanted: 'Ayuda de un asesor',
+}
+
+const TEXT_MAX = 240
+/** The server's marker for a hidden value (functions/lib/redact.js). */
+const HIDDEN = '[oculto]'
+
+function valueText(field: string, v: unknown, side: Record<string, unknown>): string {
+  if (v === null || v === undefined || v === '') return 'Vacío'
+  if (typeof v === 'boolean') return v ? 'Sí' : 'No'
+  if (typeof v === 'number') {
+    // A price with its currency when the row carries one (as the listing cards).
+    const cur = field === 'price' && typeof side.currency === 'string' ? CURRENCY_SYMBOLS[side.currency as keyof typeof CURRENCY_SYMBOLS] : undefined
+    return cur ? `${cur} ${v.toLocaleString('en-US')}` : v.toLocaleString('en-US')
+  }
+  if (typeof v === 'string') {
+    if (field === 'status' && v in LISTING_STATUS_LABELS) return LISTING_STATUS_LABELS[v as keyof typeof LISTING_STATUS_LABELS]
+    if (field === 'operationType' && v in OPERATION_TYPE_LABELS) return OPERATION_TYPE_LABELS[v as keyof typeof OPERATION_TYPE_LABELS]
+    return v.length > TEXT_MAX ? `${v.slice(0, TEXT_MAX)}…` : v
+  }
+  return 'Varios datos'
+}
+
+export interface FieldChange {
+  /** True when the server hid both sides (a hidden-location listing's text). */
+  hidden?: boolean
+  field: string
+  label: string
+  before: string
+  after: string
+}
+
+/** The changed fields, before → after. `version` is bookkeeping, never shown. */
+export function changesOf(e: Pick<ActivityEvent, 'before' | 'after'>): FieldChange[] {
+  const before = e.before ?? {}
+  const after = e.after ?? {}
+  const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((f) => f !== 'version')
+  return fields.map((field) => {
+    const label = FIELD_LABELS[field] ?? 'Otro dato'
+    // The gateway hides a hidden-location listing's description on both sides
+    // (it may carry the street). "[oculto] → [oculto]" looks broken; say it once.
+    if (before[field] === HIDDEN && after[field] === HIDDEN) return { field, label, hidden: true, before: '', after: '' }
+    return { field, label, before: valueText(field, before[field], before), after: valueText(field, after[field], after) }
+  })
+}
+
+export type ResultTone = 'success' | 'danger' | 'pending' | 'muted'
+
+/** Whether it happened. A refusal carries the server's Spanish reason. */
+export function resultDisplay(e: Pick<ActivityEvent, 'result' | 'refusal'>): { label: string; tone: ResultTone; detail?: string } {
+  switch (e.result) {
+    case 'applied':
+      return { label: 'Hecho', tone: 'success' }
+    case 'refused':
+      return { label: 'No se hizo', tone: 'danger', detail: e.refusal?.message || 'No se pudo hacer este cambio.' }
+    case 'pending_approval':
+      return { label: 'Por aprobar', tone: 'pending' }
+    case 'undone':
+      return { label: 'Deshecho', tone: 'muted' }
+    default:
+      return { label: 'Sin estado', tone: 'muted' }
+  }
+}
+
+const WHEN = new Intl.DateTimeFormat('es-PE', {
+  timeZone: 'America/Lima',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
+/** Lima date and time ("11 de diciembre de 2026, 3:45 p. m."). */
+export function whenLabel(at: Date | null): string {
+  return at ? WHEN.format(at) : 'Hace un momento'
+}
