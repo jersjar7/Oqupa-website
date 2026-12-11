@@ -34,6 +34,12 @@ export default function ChoiceGroup<T extends string>({ label, options, value, o
   // comes back to it (roving tabindex). Not reset on blur: blur fires during
   // the arrow's own .focus() and would undo the move.
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
+  // New options: the remembered card may not exist any more; back to the chosen one.
+  const [seenOptions, setSeenOptions] = useState(options)
+  if (seenOptions !== options && options.map((o) => o.value).join('\u0000') !== seenOptions.map((o) => o.value).join('\u0000')) {
+    setSeenOptions(options)
+    setFocusIndex(null)
+  }
   const tabStop = focusIndex ?? (chosen >= 0 ? chosen : 0)
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>, i: number) => {
