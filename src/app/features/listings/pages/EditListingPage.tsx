@@ -133,8 +133,9 @@ export default function EditListingPage() {
     // As loaded: new limits apply only to what the owner changes (review #6).
     useListingFormStore.getState().markEditBaseline()
     // The version and description the gateway's stale-edit check compares
-    // (PUB-03/PUB-04), and the contact note the listing already has.
-    useListingFormStore.getState().setEditExpected(expectedFromListing(listing))
+    // (PUB-03/PUB-04), the contact note the listing already has, and a
+    // fingerprint of everything else this form writes.
+    useListingFormStore.getState().setEditExpected(expectedFromListing(listing, property))
     setStep(1)
     setInitialized(true)
     }

@@ -7,6 +7,7 @@ import {
   EDIT_SAVE_FAILED,
   descriptionToSend,
   directListingFields,
+  editFingerprint,
   expectedFromListing,
   sendDescriptionFirst,
 } from '../editListingSave'
@@ -29,6 +30,14 @@ describe('the switch', () => {
 })
 
 describe('expectedFromListing — what the person was looking at', () => {
+  it('with the property: a fingerprint of everything else the form writes, blind to key order and to counters', () => {
+    const a = expectedFromListing({ version: 3, description: 'x', price: { amount: 1, currency: 'PEN' }, viewCount: 5 } as never, { specs: { a: 1, b: 2 } })
+    const b = expectedFromListing({ version: 4, description: 'x', price: { currency: 'PEN', amount: 1 }, viewCount: 9 } as never, { specs: { b: 2, a: 1 } })
+    const c = expectedFromListing({ version: 4, description: 'x', price: { currency: 'PEN', amount: 2 } } as never, { specs: { b: 2, a: 1 } })
+    expect(a.fingerprint).toBeDefined()
+    expect(a.fingerprint).toBe(b.fingerprint)
+    expect(c.fingerprint).not.toBe(a.fingerprint)
+  })
   it('a listing with no version is version 0, as on the server', () => {
     expect(expectedFromListing({ description: 'x' })).toEqual({ version: 0, description: 'x', contactNotes: null })
   })
@@ -132,12 +141,14 @@ describe('sendDescriptionFirst', () => {
 
   describe('stale because only the version moved (the backstop bumps it after a direct write)', () => {
     const STALE = { ok: false as const, code: 'stale', message: 'Alguien cambió esto mientras lo editabas. Vuelve a abrirlo.' }
+    const fp = editFingerprint({ description: expected.description, price: { amount: 1, currency: 'PEN' } }, { specs: { bedroomCount: 2 } })
+    const loaded = { ...expected, fingerprint: fp }
 
     it('same description on the server: sent once more with the fresh version and a NEW key', async () => {
       const call = vi.fn().mockResolvedValueOnce(STALE).mockResolvedValueOnce({ ok: true, version: 7 })
-      const fresh = { ...expected, version: 6 }
+      const fresh = { ...loaded, version: 6 }
       const out = await sendDescriptionFirst({
-        send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key,
+        send: fields.description, gatewayOn: true, expected: loaded, call, idempotencyKey: key,
         refresh: async () => fresh, newKey: () => 'k-new-1234567890abcd',
       })
       expect(call).toHaveBeenCalledTimes(2)
@@ -151,7 +162,7 @@ describe('sendDescriptionFirst', () => {
       const call = vi.fn().mockResolvedValue(STALE)
       const out = await sendDescriptionFirst({
         send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key,
-        refresh: async () => ({ ...expected, version: 6, description: 'Otra persona escribió esto.' }), newKey: () => 'k-new-1234567890abcd',
+        refresh: async () => ({ ...loaded, version: 6, description: 'Otra persona escribió esto.' }), newKey: () => 'k-new-1234567890abcd',
       })
       expect(call).toHaveBeenCalledTimes(1)
       expect(out).toMatchObject({ kind: 'refused', code: 'stale' })
@@ -160,17 +171,47 @@ describe('sendDescriptionFirst', () => {
     it('the resend is refused stale again: stale, never a third send', async () => {
       const call = vi.fn().mockResolvedValue(STALE)
       const out = await sendDescriptionFirst({
-        send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key,
-        refresh: async () => ({ ...expected, version: 6 }), newKey: () => 'k-new-1234567890abcd',
+        send: fields.description, gatewayOn: true, expected: loaded, call, idempotencyKey: key,
+        refresh: async () => ({ ...loaded, version: 6 }), newKey: () => 'k-new-1234567890abcd',
       })
       expect(call).toHaveBeenCalledTimes(2)
       expect(out).toMatchObject({ kind: 'refused', code: 'stale' })
     })
 
-    it('the listing cannot be read again: stale', async () => {
+    it('someone changed another field (price, specs…): stays stale — the direct write would undo it', async () => {
+      const call = vi.fn().mockResolvedValue(STALE)
+      const other = editFingerprint({ description: expected.description, price: { amount: 2, currency: 'PEN' } }, { specs: { bedroomCount: 2 } })
+      const out = await sendDescriptionFirst({
+        send: fields.description, gatewayOn: true, expected: loaded, call, idempotencyKey: key,
+        refresh: async () => ({ ...loaded, version: 6, fingerprint: other }), newKey: () => 'k-new-1234567890abcd',
+      })
+      expect(call).toHaveBeenCalledTimes(1)
+      expect(out).toMatchObject({ kind: 'refused', code: 'stale' })
+    })
+
+    it('nothing known about the other fields (no fingerprint): stays stale', async () => {
       const call = vi.fn().mockResolvedValue(STALE)
       const out = await sendDescriptionFirst({
         send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key,
+        refresh: async () => ({ ...expected, version: 6 }), newKey: () => 'k-new-1234567890abcd',
+      })
+      expect(call).toHaveBeenCalledTimes(1)
+      expect(out).toMatchObject({ kind: 'refused', code: 'stale' })
+    })
+
+    it('the resend\'s answer is lost: the refusal names the resend\'s key and fresh values, for the retry', async () => {
+      const call = vi.fn().mockResolvedValueOnce(STALE).mockResolvedValueOnce({ ok: false, code: 'error', message: EDIT_SAVE_FAILED })
+      const out = await sendDescriptionFirst({
+        send: fields.description, gatewayOn: true, expected: loaded, call, idempotencyKey: key,
+        refresh: async () => ({ ...loaded, version: 6 }), newKey: () => 'k-new-1234567890abcd',
+      })
+      expect(out).toEqual({ kind: 'refused', code: 'error', message: EDIT_SAVE_FAILED, sent: { key: 'k-new-1234567890abcd', expected: { ...loaded, version: 6 } } })
+    })
+
+    it('the listing cannot be read again: stale', async () => {
+      const call = vi.fn().mockResolvedValue(STALE)
+      const out = await sendDescriptionFirst({
+        send: fields.description, gatewayOn: true, expected: loaded, call, idempotencyKey: key,
         refresh: async () => { throw new Error('offline') }, newKey: () => 'k-new-1234567890abcd',
       })
       expect(call).toHaveBeenCalledTimes(1)
@@ -188,19 +229,19 @@ describe('sendDescriptionFirst', () => {
     const message = 'Alguien cambió esto mientras lo editabas. Vuelve a abrirlo.'
     const call = vi.fn().mockResolvedValue({ ok: false, code: 'stale', message })
     await expect(sendDescriptionFirst({ send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key }))
-      .resolves.toEqual({ kind: 'refused', code: 'stale', message })
+      .resolves.toMatchObject({ kind: 'refused', code: 'stale', message })
   })
 
   it('any other refusal carries its sentence', async () => {
     const message = 'Escribe un poco más: la descripción necesita al menos 20 letras.'
     const call = vi.fn().mockResolvedValue({ ok: false, code: 'invalid', message })
     await expect(sendDescriptionFirst({ send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key }))
-      .resolves.toEqual({ kind: 'refused', code: 'invalid', message })
+      .resolves.toMatchObject({ kind: 'refused', code: 'invalid', message })
   })
 
   it('a lost answer is "try again", never a direct write of the same change', async () => {
     const call = vi.fn().mockResolvedValue({ ok: false, code: 'error', message: EDIT_SAVE_FAILED })
     await expect(sendDescriptionFirst({ send: fields.description, gatewayOn: true, expected, call, idempotencyKey: key }))
-      .resolves.toEqual({ kind: 'refused', code: 'error', message: EDIT_SAVE_FAILED })
+      .resolves.toEqual({ kind: 'refused', code: 'error', message: EDIT_SAVE_FAILED, sent: { key, expected } })
   })
 })

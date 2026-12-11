@@ -19,7 +19,7 @@ export const COMMAND_GATEWAY_SWITCH = 'commandGateway'
 export const EDIT_SAVE_FAILED = 'Error al guardar. Intenta de nuevo.'
 
 /** The description was saved through the gateway, then the rest of the save failed. */
-export const EDIT_PARTLY_SAVED = 'La descripción se guardó, pero el resto no. Intenta de nuevo.'
+export const EDIT_PARTLY_SAVED = 'La descripción se guardó, pero el resto no.'
 
 /** What the person was looking at when they opened the edit: the gateway's stale-edit check. */
 export interface EditExpected {
@@ -29,14 +29,49 @@ export interface EditExpected {
   description: string
   /** The contact note already on the listing (`contactNotes`), if any. */
   contactNotes: string | null
+  /**
+   * Everything else this form writes, as loaded (listing + property). Present
+   * only when both documents were read. A version-only `stale` is resent
+   * only when this still matches: then the bump was the server's own
+   * bookkeeping, not someone else's change the direct write would undo.
+   */
+  fingerprint?: string
 }
 
-export function expectedFromListing(listing: { version?: unknown; description?: unknown; contactNotes?: unknown }): EditExpected {
-  return {
+const LISTING_CONTENT = ['description', 'price', 'operationType', 'role', 'media', 'showExactLocation', 'contactNotes'] as const
+const PROPERTY_CONTENT = ['propertyType', 'operationType', 'rentalDurationType', 'specs', 'location', 'currentPrice', 'media', 'normalizedAddress'] as const
+
+/** JSON with object keys sorted and undefined dropped, so equal content compares equal. */
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`
+  if (v instanceof Date) return JSON.stringify(v.toISOString())
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>
+    return `{${Object.keys(o).sort().filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}:${stable(o[k])}`).join(',')}}`
+  }
+  return JSON.stringify(v === undefined ? null : v)
+}
+
+function pick(doc: object, keys: readonly string[]): Record<string, unknown> {
+  const d = doc as Record<string, unknown>
+  return Object.fromEntries(keys.map((k) => [k, d[k]]))
+}
+
+export function editFingerprint(listing: object, property: object): string {
+  return stable({ listing: pick(listing, LISTING_CONTENT), property: pick(property, PROPERTY_CONTENT) })
+}
+
+export function expectedFromListing(
+  listing: { version?: unknown; description?: unknown; contactNotes?: unknown },
+  property?: object | null,
+): EditExpected {
+  const out: EditExpected = {
     version: Number.isInteger(listing.version) ? (listing.version as number) : 0,
     description: typeof listing.description === 'string' ? listing.description : '',
     contactNotes: typeof listing.contactNotes === 'string' ? listing.contactNotes : null,
   }
+  if (property) out.fingerprint = editFingerprint(listing, property)
+  return out
 }
 
 /**
@@ -79,7 +114,13 @@ export type GatewayAnswer = { ok: true; version: number } | { ok: false; code: s
 
 export type FirstStep =
   | { kind: 'proceed'; gatewayUsed: boolean; applied?: { version: number; description: string; expected: EditExpected } }
-  | { kind: 'refused'; code: string; message: string }
+  | {
+      kind: 'refused'
+      code: string
+      message: string
+      /** The request last sent (key and the values it carried), so a lost answer is retried as itself. */
+      sent?: { key: string; expected: EditExpected }
+    }
 
 /**
  * Step one of a save: the description through the gateway, when there is one
@@ -91,8 +132,9 @@ export type FirstStep =
  * on its own after a direct write (the server's backstop records it a moment
  * later), so a person who saves price + description and edits again soon can
  * be holding a version that is just behind. When `refresh` shows the
- * description is still exactly what the person loaded, the request is sent
- * once more with the fresh version and a new key. Anything else stays stale.
+ * description AND everything else this form writes are still exactly what
+ * the person loaded (`fingerprint`), the request is sent once more with the
+ * fresh version and a new key. Anything else stays stale.
  */
 export async function sendDescriptionFirst({
   send, gatewayOn, expected, call, idempotencyKey, refresh, newKey,
@@ -116,6 +158,7 @@ export async function sendDescriptionFirst({
     idempotencyKey: key,
   })
   let used = expected
+  let usedKey = idempotencyKey
   let answer = await ask(expected, idempotencyKey)
   if (!answer.ok && answer.code === 'stale' && refresh && newKey) {
     let fresh: EditExpected | null = null
@@ -125,9 +168,11 @@ export async function sendDescriptionFirst({
       fresh = null
     }
     if (fresh && fresh.description === expected.description && fresh.version !== expected.version
+        && expected.fingerprint !== undefined && fresh.fingerprint === expected.fingerprint
         && send.trim() !== fresh.description.trim()) {
       used = { ...fresh }
-      answer = await ask(used, newKey())
+      usedKey = newKey()
+      answer = await ask(used, usedKey)
     }
   }
   if (answer.ok) {
@@ -138,5 +183,5 @@ export async function sendDescriptionFirst({
     }
   }
   if (answer.code === 'not_available') return { kind: 'proceed', gatewayUsed: false }
-  return { kind: 'refused', code: answer.code, message: answer.message || EDIT_SAVE_FAILED }
+  return { kind: 'refused', code: answer.code, message: answer.message || EDIT_SAVE_FAILED, sent: { key: usedKey, expected: used } }
 }

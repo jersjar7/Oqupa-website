@@ -15,7 +15,7 @@ vi.mock('@/components/ShareFormatModal', () => ({ default: () => null }))
 const m = vi.hoisted(() => ({
   updateProperty: vi.fn(async () => {}),
   updateListing: vi.fn(async () => {}),
-  getListingById: vi.fn(async () => null as unknown),
+  getListingWithProperty: vi.fn(async () => null as unknown),
   switches: { current: {} as Record<string, boolean> },
   gateway: vi.fn(),
   toastError: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock('@/services/firestoreService', () => ({
   firestoreService: {
     updateProperty: (...a: unknown[]) => { m.order.push('property'); return (m.updateProperty as (...x: unknown[]) => Promise<void>)(...a) },
     updateListing: (...a: unknown[]) => { m.order.push('listing'); return (m.updateListing as (...x: unknown[]) => Promise<void>)(...a) },
-    getListingById: (...a: unknown[]) => (m.getListingById as (...x: unknown[]) => Promise<unknown>)(...a),
+    getListingWithProperty: (...a: unknown[]) => (m.getListingWithProperty as (...x: unknown[]) => Promise<unknown>)(...a),
   },
 }))
 vi.mock('@/services/storageService', () => ({ storageService: { uploadMultiplePropertyPhotos: vi.fn(), deleteR2Photos: vi.fn() } }))
@@ -41,6 +41,12 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: m.toastError, 
 import WizardStep5 from '../WizardStep5'
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { useAuthStore } from '@/stores/authStore'
+import { editFingerprint } from '../../editListingSave'
+
+// The listing and property as loaded; the fresh read returns the same content at a later version.
+const LOADED_LISTING = { id: 'L1', description: 'Casa amplia con jardín, cerca del centro de Piura.', price: { amount: 250000, currency: 'PEN' } }
+const LOADED_PROPERTY = { id: 'P1', specs: { totalAreaInSquareMeters: 120 } }
+const FP = editFingerprint(LOADED_LISTING, LOADED_PROPERTY)
 
 const OLD = 'Casa amplia con jardín, cerca del centro de Piura.'
 const NEW = 'Casa amplia con jardín y cochera, cerca del centro de Piura.'
@@ -65,7 +71,7 @@ function openEdit(description: string) {
     originalCoverMicroThumb: '', photos: [], amount: 250000, currency: 'PEN', wantsRealtorHelp: false, maxRealtors: 3,
   })
   s.markEditBaseline()
-  s.setEditExpected({ version: 4, description: OLD, contactNotes: null })
+  s.setEditExpected({ version: 4, description: OLD, contactNotes: null, fingerprint: FP })
   s.updateData({ description })
   s.setStep(5)
 }
@@ -88,8 +94,8 @@ describe('WizardStep5 — editing the description (PUB-03/PUB-04)', () => {
     sessionStorage.clear()
     m.updateProperty.mockClear()
     m.updateListing.mockClear()
-    m.getListingById.mockReset()
-    m.getListingById.mockResolvedValue(null)
+    m.getListingWithProperty.mockReset()
+    m.getListingWithProperty.mockResolvedValue(null)
     m.gateway.mockReset()
     m.toastError.mockClear()
     m.order.length = 0
@@ -157,7 +163,7 @@ describe('WizardStep5 — editing the description (PUB-03/PUB-04)', () => {
   it('stale but only the version moved: sent again with the fresh version, and the save goes on', async () => {
     m.switches.current = { commandGateway: true }
     m.gateway.mockResolvedValueOnce({ ok: false, code: 'stale', message: STALE }).mockResolvedValueOnce({ ok: true, version: 7 })
-    m.getListingById.mockResolvedValue({ id: 'L1', description: OLD, version: 6 })
+    m.getListingWithProperty.mockResolvedValue({ listing: { ...LOADED_LISTING, version: 6 }, property: LOADED_PROPERTY })
     openEdit(NEW)
     renderStep()
     save()
@@ -165,6 +171,26 @@ describe('WizardStep5 — editing the description (PUB-03/PUB-04)', () => {
     expect(m.gateway).toHaveBeenCalledTimes(2)
     expect(m.gateway.mock.calls[1]![0]).toMatchObject({ expectedVersion: 6, expectedDescription: OLD })
     expect(m.toastError).not.toHaveBeenCalled()
+  })
+
+  it('the resend\'s answer is lost: GUARDAR again repeats the resend itself (its key, the fresh version)', async () => {
+    m.switches.current = { commandGateway: true }
+    m.gateway
+      .mockResolvedValueOnce({ ok: false, code: 'stale', message: STALE })
+      .mockResolvedValueOnce({ ok: false, code: 'error', message: 'Error al guardar. Intenta de nuevo.' })
+      .mockResolvedValueOnce({ ok: true, version: 7 })
+    m.getListingWithProperty.mockResolvedValue({ listing: { ...LOADED_LISTING, version: 6 }, property: LOADED_PROPERTY })
+    openEdit(NEW)
+    renderStep()
+    save()
+    expect(await screen.findByText('Error al guardar. Intenta de nuevo.')).toBeTruthy()
+    save()
+    await waitFor(() => expect(m.updateListing).toHaveBeenCalledTimes(1))
+    expect(m.gateway).toHaveBeenCalledTimes(3)
+    const second = m.gateway.mock.calls[1]![0] as { idempotencyKey: string; expectedVersion: number }
+    const third = m.gateway.mock.calls[2]![0] as { idempotencyKey: string; expectedVersion: number }
+    expect(third.idempotencyKey).toBe(second.idempotencyKey)
+    expect(third.expectedVersion).toBe(6)
   })
 
   it('another refusal: its sentence under the button, nothing else written, no reload', async () => {
@@ -216,8 +242,8 @@ describe('WizardStep5 — editing the description (PUB-03/PUB-04)', () => {
     openEdit(NEW)
     renderStep()
     save()
-    expect(await screen.findByText('La descripción se guardó, pero el resto no. Intenta de nuevo.')).toBeTruthy()
-    expect(useListingFormStore.getState().editExpected).toEqual({ version: 5, description: NEW, contactNotes: null })
+    expect(await screen.findByText('La descripción se guardó, pero el resto no. Error al guardar. Intenta de nuevo.')).toBeTruthy()
+    expect(useListingFormStore.getState().editExpected).toEqual({ version: 5, description: NEW, contactNotes: null, fingerprint: FP })
     save()
     await waitFor(() => expect(m.updateListing).toHaveBeenCalledTimes(1))
     expect(m.gateway).toHaveBeenCalledTimes(1)

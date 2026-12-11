@@ -50,6 +50,11 @@ import {
 import { updateListingDescription } from '../services/listingUpdateService'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
 
+/** What makes two description requests "the same request" (one gateway key). */
+function descriptionRequest(listingId: string, send: string, expected: { version: number; description: string }): string {
+  return JSON.stringify([listingId, send, expected.version, expected.description])
+}
+
 /** Shown when the draft was changed after an earlier attempt had already landed. */
 export const ALREADY_PUBLISHED_NOTICE = 'Tu anuncio ya se había publicado. Puedes editarlo aquí.'
 
@@ -225,7 +230,7 @@ export default function WizardStep5() {
         const send = descriptionToSend(data.description, expected, gatewayOn)
         let idempotencyKey: string | undefined
         if (send !== null && expected) {
-          const request = JSON.stringify([editListingId, send, expected.version, expected.description])
+          const request = descriptionRequest(editListingId, send, expected)
           if (descriptionKey.current?.request !== request) descriptionKey.current = { key: newIdempotencyKey(), request }
           idempotencyKey = descriptionKey.current.key
           setUploadProgress('Guardando descripción...')
@@ -237,14 +242,20 @@ export default function WizardStep5() {
           idempotencyKey,
           call: (req) => updateListingDescription({ listingId: editListingId, uid: user.id, ...req }),
           refresh: async () => {
-            const fresh = await firestoreService.getListingById(editListingId)
-            return fresh ? expectedFromListing(fresh) : null
+            const fresh = await firestoreService.getListingWithProperty(editListingId)
+            return fresh ? expectedFromListing(fresh.listing, fresh.property) : null
           },
           newKey: newIdempotencyKey,
         })
         if (first.kind === 'refused') {
-          // A lost answer keeps its key: GUARDAR again is the same request.
-          if (first.code !== 'error') descriptionKey.current = null
+          // A lost answer keeps its key: GUARDAR again is the same request —
+          // the resend's own, with the fresh version, when it was the resend.
+          if (first.code === 'error' && first.sent && send !== null) {
+            useListingFormStore.getState().setEditExpected(first.sent.expected)
+            descriptionKey.current = { key: first.sent.key, request: descriptionRequest(editListingId, send, first.sent.expected) }
+          } else {
+            descriptionKey.current = null
+          }
           if (first.code === 'stale') {
             // "Alguien cambió esto mientras lo editabas. Vuelve a abrirlo."
             // The form loads the listing again (EditListingPage).
@@ -400,21 +411,22 @@ export default function WizardStep5() {
       await invalidateListingQueries(queryClient, editListingId ?? undefined)
 
       const message = err instanceof Error ? err.message : ''
+      let shown: string
       if (message.includes('permission-denied') || message.includes('PERMISSION_DENIED')) {
-        setSubmitError('No tienes permisos para realizar esta acción.')
+        shown = 'No tienes permisos para realizar esta acción.'
       } else if (message.includes('not-found')) {
-        setSubmitError('No se encontró la publicación. Puede haber sido eliminada.')
+        shown = 'No se encontró la publicación. Puede haber sido eliminada.'
       } else if (/storage|upload/i.test(message)) {
         // Case-insensitive: the upload error says "Upload failed", which the
         // old lowercase check never matched.
-        setSubmitError('Error al subir las fotos. Verifica tu conexión e intenta de nuevo.')
+        shown = 'Error al subir las fotos. Verifica tu conexión e intenta de nuevo.'
       } else if (!navigator.onLine) {
-        setSubmitError('Sin conexión a internet. Verifica tu conexión e intenta de nuevo.')
+        shown = 'Sin conexión a internet. Verifica tu conexión e intenta de nuevo.'
       } else {
-        setSubmitError('Error al guardar. Intenta de nuevo.')
+        shown = 'Error al guardar. Intenta de nuevo.'
       }
-      // The description already went through the gateway: say so, whatever failed after it.
-      if (descriptionSaved) setSubmitError(EDIT_PARTLY_SAVED)
+      // The description already went through the gateway: say so first.
+      setSubmitError(descriptionSaved ? `${EDIT_PARTLY_SAVED} ${shown}` : shown)
     } finally {
       setIsSubmitting(false)
       setUploadProgress(null)

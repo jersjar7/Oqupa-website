@@ -50,7 +50,7 @@ describe('EditListingPage — the version the person is editing', () => {
   it('remembers the loaded version, description and contact note', async () => {
     h.details.current = fixture(7, 'Casa de prueba', 'Solo tardes')
     render(<EditListingPage />)
-    await waitFor(() => expect(useListingFormStore.getState().editExpected).toEqual({ version: 7, description: 'Casa de prueba', contactNotes: 'Solo tardes' }))
+    await waitFor(() => expect(useListingFormStore.getState().editExpected).toMatchObject({ version: 7, description: 'Casa de prueba', contactNotes: 'Solo tardes', fingerprint: expect.any(String) }))
   })
 
   it('a listing with no version yet is version 0', async () => {
