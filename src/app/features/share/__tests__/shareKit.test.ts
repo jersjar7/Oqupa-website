@@ -15,6 +15,10 @@ import {
   whatsAppShareUrl,
   facebookShareUrl,
   downloadFile,
+  printPdf,
+  shareImageFile,
+  fetchFile,
+  whatsAppCardTitle,
   fileNameFor,
   copyText,
   SHARE_KIT_MESSAGES,
@@ -144,20 +148,105 @@ describe('downloadFile — works across origins', () => {
     expect(clicks).toEqual([{ href: 'blob:1', download: 'oqupa-historia-L1.jpg' }])
   })
 
-  it('when the fetch fails, opens the file in a new tab instead of failing silently', async () => {
+  it('when the fetch fails, opens the file in a new tab (cut off from this page) instead of failing silently', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-    const open = vi.fn()
+    const tab = { opener: 'x' as unknown }
+    const open = vi.fn(() => tab)
     vi.stubGlobal('open', open)
     const result = await downloadFile('https://images-staging.oqupa.com/k.jpg', 'a.jpg')
     expect(result).toBe('opened')
-    expect(open).toHaveBeenCalledWith('https://images-staging.oqupa.com/k.jpg', '_blank', 'noopener')
+    expect(open).toHaveBeenCalledWith('https://images-staging.oqupa.com/k.jpg', '_blank')
+    expect(tab.opener).toBeNull()
   })
 
   it('a non-200 answer also falls back to opening the file', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403 }))
-    const open = vi.fn()
-    vi.stubGlobal('open', open)
+    vi.stubGlobal('open', vi.fn(() => ({ opener: null })))
     expect(await downloadFile('https://x/k.pdf', 'a.pdf')).toBe('opened')
+  })
+
+  it('a blocked tab after a failed fetch says failed', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    vi.stubGlobal('open', vi.fn(() => null))
+    expect(await downloadFile('https://x/k.jpg', 'a.jpg')).toBe('failed')
+  })
+})
+
+describe('printPdf — the browser’s own PDF viewer prints it', () => {
+  it('opens the ficha in a new tab at once, inside the click, with no fetch and no frame', () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const tab = { opener: 'x' as unknown }
+    const open = vi.fn(() => tab)
+    vi.stubGlobal('open', open)
+    expect(printPdf('https://images-staging.oqupa.com/f.pdf')).toBe('opened')
+    expect(open).toHaveBeenCalledWith('https://images-staging.oqupa.com/f.pdf', '_blank')
+    expect(tab.opener).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(document.querySelector('iframe')).toBeNull()
+  })
+
+  it('a blocked tab says blocked', () => {
+    vi.stubGlobal('open', vi.fn(() => null))
+    expect(printPdf('https://x/f.pdf')).toBe('blocked')
+  })
+})
+
+describe('shareImageFile — the phone’s share sheet, so the image lands in Fotos', () => {
+  const file = new File(['x'], 'oqupa-estado-L1.jpg', { type: 'image/jpeg' })
+
+  it('shares the file when the browser can', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { share, canShare: vi.fn(() => true) })
+    expect(await shareImageFile(file)).toBe('shared')
+    expect(share).toHaveBeenCalledWith({ files: [file] })
+  })
+
+  it('the person closing the sheet is a cancel, not a failure', async () => {
+    const abort = Object.assign(new Error('cancel'), { name: 'AbortError' })
+    vi.stubGlobal('navigator', { share: vi.fn().mockRejectedValue(abort), canShare: () => true })
+    expect(await shareImageFile(file)).toBe('cancelled')
+  })
+
+  it('no share, or files not allowed: unavailable (the caller downloads instead)', async () => {
+    vi.stubGlobal('navigator', {})
+    expect(await shareImageFile(file)).toBe('unavailable')
+    vi.stubGlobal('navigator', { share: vi.fn(), canShare: () => false })
+    expect(await shareImageFile(file)).toBe('unavailable')
+  })
+
+  it('any other refusal is unavailable too', async () => {
+    vi.stubGlobal('navigator', { share: vi.fn().mockRejectedValue(new Error('NotAllowedError')), canShare: () => true })
+    expect(await shareImageFile(file)).toBe('unavailable')
+  })
+})
+
+describe('fetchFile', () => {
+  it('fetches the image as a named file, ready for the share sheet', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob(['x'], { type: 'image/jpeg' })) }))
+    const f = await fetchFile('https://x/k.jpg', 'oqupa-estado-L1.jpg')
+    expect(f.name).toBe('oqupa-estado-L1.jpg')
+    expect(f.type).toBe('image/jpeg')
+  })
+})
+
+describe('whatsAppCardTitle — the link card’s title, as renderListingMeta writes it', () => {
+  const t = (p: Record<string, unknown>) =>
+    whatsAppCardTitle({ propertyType: 'casa', operationType: 'venta', distrito: 'Castilla', price: { amount: 700000, currency: 'PEN' }, ...p })
+  it('type, operation, price and distrito', () => {
+    expect(t({})).toBe('Casa en venta · S/. 700,000 · Castilla')
+  })
+  it('rentals say al mes / la noche; card type words', () => {
+    expect(t({ propertyType: 'departamento', operationType: 'alquiler', price: { amount: 1200, currency: 'PEN' } })).toBe(
+      'Departamento en alquiler · S/. 1,200 al mes · Castilla',
+    )
+    expect(t({ propertyType: 'habitacion', operationType: 'alquiler', rentalDurationType: 'shortTerm', price: { amount: 80, currency: 'USD' } })).toBe(
+      'Cuarto en alquiler · US$ 80 la noche · Castilla',
+    )
+    expect(t({ propertyType: 'local' })).toBe('Local en venta · S/. 700,000 · Castilla')
+  })
+  it('no price and no distrito are left out', () => {
+    expect(t({ price: { amount: 0, currency: 'PEN' }, distrito: '' })).toBe('Casa en venta')
   })
 })
 

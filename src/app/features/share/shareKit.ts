@@ -115,9 +115,10 @@ async function fetchBlob(url: string): Promise<Blob> {
  * Saves a kit file. The files live on images(-staging).oqupa.com, another
  * origin, where a plain `download` attribute is ignored — so the file is
  * fetched (R2 answers with CORS for our sites) and saved from a blob. If that
- * fails, the file opens in a new tab, where the person can still save it.
+ * fails, the file opens in a new tab, where the person can still save it
+ * ('opened'), or — if the browser blocks that tab — 'failed'.
  */
-export async function downloadFile(url: string, filename: string): Promise<'downloaded' | 'opened'> {
+export async function downloadFile(url: string, filename: string): Promise<'downloaded' | 'opened' | 'failed'> {
   try {
     const blob = await fetchBlob(url)
     const href = URL.createObjectURL(blob)
@@ -131,48 +132,97 @@ export async function downloadFile(url: string, filename: string): Promise<'down
     setTimeout(() => URL.revokeObjectURL(href), 10_000)
     return 'downloaded'
   } catch {
-    window.open(url, '_blank', 'noopener')
-    return 'opened'
+    return openTab(url) ? 'opened' : 'failed'
   }
 }
 
 /**
- * Prints the ficha. On a computer the PDF is fetched, put in a hidden frame
- * of this page (same origin through a blob, which a cross-origin frame could
- * not be) and printed there. On a phone, or if that fails, the PDF opens in a
- * new tab, whose viewer prints it.
+ * Opens a URL in a new tab and cuts it off from this page (`opener = null`).
+ * Not with the 'noopener' feature, which makes window.open return null always
+ * and would hide a blocked tab. False when the browser blocked it.
  */
-export async function printPdf(url: string, { phone = false }: { phone?: boolean } = {}): Promise<'printed' | 'opened'> {
-  if (phone) {
-    window.open(url, '_blank', 'noopener')
-    return 'opened'
+export function openTab(url: string): boolean {
+  const tab = window.open(url, '_blank')
+  if (!tab) return false
+  try {
+    tab.opener = null
+  } catch {
+    // A browser that refuses the write has already cut it off.
+  }
+  return true
+}
+
+/**
+ * Prints the ficha: opens the server's PDF in a new tab, inside the click,
+ * where the browser's own PDF viewer prints it (computer and phone alike).
+ * A hidden frame would print blank under the site's CSP (object-src 'none'),
+ * and Safari does not print a PDF from a hidden frame at all.
+ */
+export function printPdf(url: string): 'opened' | 'blocked' {
+  return openTab(url) ? 'opened' : 'blocked'
+}
+
+/** The kit image as a named file, for the phone's share sheet. */
+export async function fetchFile(url: string, name: string): Promise<File> {
+  const blob = await fetchBlob(url)
+  return new File([blob], name, { type: blob.type || 'image/jpeg' })
+}
+
+/**
+ * Hands an image to the phone's share sheet, where "Guardar imagen" puts it in
+ * Fotos (a download lands in Archivos on an iPhone). 'unavailable' when the
+ * browser cannot share files, or refuses (the caller downloads instead);
+ * 'cancelled' when the person closes the sheet.
+ */
+export async function shareImageFile(file: File): Promise<'shared' | 'cancelled' | 'unavailable'> {
+  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
+  if (typeof nav.share !== 'function' || typeof nav.canShare !== 'function' || !nav.canShare({ files: [file] })) {
+    return 'unavailable'
   }
   try {
-    const blob = await fetchBlob(url)
-    const href = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
-    document.querySelectorAll('iframe[data-ficha-print]').forEach((f) => f.remove())
-    const frame = document.createElement('iframe')
-    frame.dataset.fichaPrint = ''
-    frame.title = 'Ficha en PDF'
-    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'
-    await new Promise<void>((resolve, reject) => {
-      frame.onload = () => {
-        try {
-          frame.contentWindow?.focus()
-          frame.contentWindow?.print()
-          resolve()
-        } catch (e) {
-          reject(e)
-        }
-      }
-      frame.src = href
-      document.body.appendChild(frame)
-    })
-    return 'printed'
-  } catch {
-    window.open(url, '_blank', 'noopener')
-    return 'opened'
+    await nav.share({ files: [file] })
+    return 'shared'
+  } catch (err) {
+    return (err as { name?: string } | null)?.name === 'AbortError' ? 'cancelled' : 'unavailable'
   }
+}
+
+// The link card's type words (functions lib/listing-page.js PREVIEW_TYPE_WORDS).
+const CARD_TYPE_WORDS: Record<string, string> = {
+  casa: 'Casa',
+  departamento: 'Departamento',
+  terreno: 'Terreno',
+  oficina: 'Oficina',
+  local: 'Local',
+  hospedaje: 'Alojamiento',
+  habitacion: 'Cuarto',
+}
+const CARD_CURRENCY: Record<string, string> = { PEN: 'S/.', USD: 'US$' }
+
+/**
+ * The title WhatsApp's link card will show — KEEP EQUAL to previewTitle in
+ * oqupa/functions/lib/listing-page.js (what renderListingMeta serves):
+ * "Casa en venta · S/. 700,000 · Castilla".
+ */
+export function whatsAppCardTitle(p: {
+  propertyType?: string
+  operationType?: string
+  rentalDurationType?: string
+  distrito?: string
+  price?: { amount?: number; currency?: string }
+}): string {
+  const word = CARD_TYPE_WORDS[p.propertyType ?? ''] ?? 'Propiedad'
+  const op = p.operationType === 'alquiler' ? 'alquiler' : 'venta'
+  const parts = [`${word} en ${op}`]
+  const amount = Math.round(Number(p.price?.amount))
+  const symbol = CARD_CURRENCY[p.price?.currency || 'PEN']
+  if (symbol && Number.isFinite(amount) && amount > 0 && amount < 1e15) {
+    let line = `${symbol} ${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`
+    if (op === 'alquiler') line += p.rentalDurationType === 'shortTerm' ? ' la noche' : ' al mes'
+    parts.push(line)
+  }
+  if (typeof p.distrito === 'string' && p.distrito.trim()) parts.push(p.distrito.trim())
+  return parts.join(' · ')
 }
 
 /** Copies text; true when it reached the clipboard. */

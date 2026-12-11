@@ -25,14 +25,18 @@ const fetchShareKit = vi.fn()
 const downloadFile = vi.fn()
 const printPdf = vi.fn()
 const copyText = vi.fn()
+const fetchFile = vi.fn()
+const shareImageFile = vi.fn()
 vi.mock('../shareKit', async (importActual) => {
   const actual = await importActual<typeof import('../shareKit')>()
   return {
     ...actual,
     fetchShareKit: (id: string) => fetchShareKit(id),
     downloadFile: (url: string, name: string) => downloadFile(url, name),
-    printPdf: (url: string, o: unknown) => printPdf(url, o),
+    printPdf: (url: string) => printPdf(url),
     copyText: (t: string) => copyText(t),
+    fetchFile: (url: string, name: string) => fetchFile(url, name),
+    shareImageFile: (f: File) => shareImageFile(f),
   }
 })
 vi.mock('@/lib/analytics', () => ({ AnalyticsLogger: { shareListing: vi.fn() } }))
@@ -83,8 +87,10 @@ let open: ReturnType<typeof vi.fn>
 beforeEach(() => {
   fetchShareKit.mockReset().mockResolvedValue(KIT)
   downloadFile.mockReset().mockResolvedValue('downloaded')
-  printPdf.mockReset().mockResolvedValue('printed')
+  printPdf.mockReset().mockReturnValue('opened')
   copyText.mockReset().mockResolvedValue(true)
+  fetchFile.mockReset().mockImplementation((_u: string, name: string) => Promise.resolve(new File(['x'], name, { type: 'image/jpeg' })))
+  shareImageFile.mockReset().mockResolvedValue('shared')
   open = vi.fn()
   vi.stubGlobal('open', open)
 })
@@ -243,8 +249,183 @@ describe('Ficha en PDF', () => {
     expect(screen.getByText('Una hoja con la foto, los datos y un código QR que lleva a la propiedad en Oqupa.')).toBeTruthy()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Descargar PDF/i })) })
     expect(downloadFile).toHaveBeenCalledWith(KIT.ficha.url, 'oqupa-ficha-L1.pdf')
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Imprimir/i })) })
-    expect(printPdf).toHaveBeenCalledWith(KIT.ficha.url, expect.objectContaining({ phone: expect.any(Boolean) }))
+    // Opened inside the click, before anything is awaited.
+    fireEvent.click(screen.getByRole('button', { name: /Imprimir/i }))
+    expect(printPdf).toHaveBeenCalledWith(KIT.ficha.url)
+    expect(screen.getByRole('button', { name: /Imprimir/i }).getAttribute('aria-busy')).not.toBe('true')
+  })
+
+  it('a blocked tab says so in Spanish', async () => {
+    printPdf.mockReturnValue('blocked')
+    await setup()
+    fireEvent.click(row(/^Ficha en PDF/))
+    fireEvent.click(screen.getByRole('button', { name: /Imprimir/i }))
+    expect(await screen.findByText('No se pudo abrir la ficha. Inténtalo de nuevo.')).toBeTruthy()
+  })
+})
+
+describe('a download that did not save says so', () => {
+  for (const result of ['opened', 'failed']) {
+    it(`${result}: "No se pudo descargar. Inténtalo de nuevo."`, async () => {
+      downloadFile.mockResolvedValue(result)
+      await setup()
+      fireEvent.click(row(/^Ficha en PDF/))
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Descargar PDF/i })) })
+      expect(await screen.findByText('No se pudo descargar. Inténtalo de nuevo.')).toBeTruthy()
+    })
+  }
+
+  it('a saved file says nothing', async () => {
+    await setup()
+    fireEvent.click(row(/^Ficha en PDF/))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Descargar PDF/i })) })
+    expect(screen.queryByTestId('toast')).toBeNull()
+  })
+
+  it('two downloads at once both run (busy is per button)', async () => {
+    let finish!: () => void
+    downloadFile.mockImplementation(() => new Promise((r) => { finish = () => r('downloaded') }))
+    await setup()
+    fireEvent.click(row(/^Imágenes para redes/))
+    const [a, b] = screen.getAllByRole('button', { name: /Descargar/i })
+    fireEvent.click(a!)
+    fireEvent.click(b!)
+    fireEvent.click(a!)
+    expect(downloadFile).toHaveBeenCalledTimes(2)
+    await act(async () => { finish() })
+  })
+})
+
+describe('on a phone (coarse pointer)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('coarse'), addEventListener() {}, removeEventListener() {} }))
+  })
+
+  it('Estado: the phone steps, never "pásala a tu celular"', async () => {
+    await setup()
+    fireEvent.click(row(/^Estado de WhatsApp/))
+    for (const t of ['Guarda la imagen', 'Elige «Guardar imagen»', 'Abre WhatsApp', 'Y entra a Estado', 'Elige la imagen', 'Y publícala']) {
+      expect(screen.getByText(t)).toBeTruthy()
+    }
+    expect(screen.queryByText(/Pásala a tu celular/)).toBeNull()
+    expect(screen.queryByText('Súbela desde tu celular')).toBeNull()
+  })
+
+  it('Instagram: the phone steps', async () => {
+    await setup()
+    fireEvent.click(row(/^Instagram historia/))
+    for (const t of ['Guarda la imagen', 'Elige «Guardar imagen»', 'Abre Instagram', 'Y crea una historia', 'Elige la imagen', 'Y publícala']) {
+      expect(screen.getByText(t)).toBeTruthy()
+    }
+    expect(screen.queryByText(/Pásala a tu celular/)).toBeNull()
+  })
+
+  it('Guardar imagen opens the share sheet with the file (so it can go to Fotos), no download', async () => {
+    await setup()
+    fireEvent.click(row(/^Estado de WhatsApp/))
+    await waitFor(() => expect(fetchFile).toHaveBeenCalledWith(KIT.images.estado.url, 'oqupa-estado-L1.jpg'))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Guardar imagen/i })) })
+    expect(shareImageFile).toHaveBeenCalledTimes(1)
+    expect((shareImageFile.mock.calls[0]?.[0] as File).name).toBe('oqupa-estado-L1.jpg')
+    expect(downloadFile).not.toHaveBeenCalled()
+  })
+
+  it('closing the sheet does nothing more', async () => {
+    shareImageFile.mockResolvedValue('cancelled')
+    await setup()
+    fireEvent.click(row(/^Instagram historia/))
+    await waitFor(() => expect(fetchFile).toHaveBeenCalled())
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Guardar imagen/i })) })
+    expect(downloadFile).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('toast')).toBeNull()
+  })
+
+  it('no share sheet: the image downloads instead', async () => {
+    shareImageFile.mockResolvedValue('unavailable')
+    await setup()
+    fireEvent.click(row(/^Estado de WhatsApp/))
+    await waitFor(() => expect(fetchFile).toHaveBeenCalled())
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Guardar imagen/i })) })
+    expect(downloadFile).toHaveBeenCalledWith(KIT.images.estado.url, 'oqupa-estado-L1.jpg')
+  })
+
+  it('the image not fetched yet (or not fetchable): downloads', async () => {
+    fetchFile.mockRejectedValue(new Error('cors'))
+    await setup()
+    fireEvent.click(row(/^Estado de WhatsApp/))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Guardar imagen/i })) })
+    expect(shareImageFile).not.toHaveBeenCalled()
+    expect(downloadFile).toHaveBeenCalledWith(KIT.images.estado.url, 'oqupa-estado-L1.jpg')
+  })
+})
+
+describe('on a computer', () => {
+  it('Estado keeps the board’s computer steps and never fetches for a share sheet', async () => {
+    await setup()
+    fireEvent.click(row(/^Estado de WhatsApp/))
+    for (const t of ['Súbela desde tu celular', 'Pásala a tu celular y ábrela desde ahí']) expect(screen.getByText(t)).toBeTruthy()
+    expect(fetchFile).not.toHaveBeenCalled()
+  })
+})
+
+describe('double clicks', () => {
+  it('Abrir WhatsApp opens one tab', async () => {
+    await setup()
+    fireEvent.click(row(/^WhatsApp/))
+    const b = screen.getByRole('button', { name: /Abrir WhatsApp/i })
+    fireEvent.click(b)
+    fireEvent.click(b)
+    expect(open).toHaveBeenCalledTimes(1)
+  })
+
+  it('Abrir Facebook opens one tab', async () => {
+    await setup()
+    fireEvent.click(row(/^Facebook/))
+    const b = screen.getByRole('button', { name: /Abrir Facebook/i })
+    fireEvent.click(b)
+    fireEvent.click(b)
+    expect(open).toHaveBeenCalledTimes(1)
+  })
+
+  it('Copiar texto copies once while the first copy is under way', async () => {
+    let done!: (v: boolean) => void
+    copyText.mockImplementation(() => new Promise((r) => { done = r }))
+    await setup()
+    fireEvent.click(row(/^Copiar texto/))
+    fireEvent.click(row(/^Copiar texto/))
+    expect(copyText).toHaveBeenCalledTimes(1)
+    await act(async () => { done(true) })
+  })
+})
+
+describe('WhatsApp preview card', () => {
+  it('its title is built like the real link card: type, operation, price, distrito', async () => {
+    await setup()
+    fireEvent.click(row(/^WhatsApp/))
+    expect(screen.getByText('Casa en venta · US$ 96,000 · Castilla')).toBeTruthy()
+  })
+})
+
+describe('focus and toast on each page change', () => {
+  it('a page’s heading takes focus; back on Compartir, the row you came from does', async () => {
+    await setup()
+    fireEvent.click(row(/^Facebook/))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Compartir en Facebook' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Compartir' }))
+    expect(document.activeElement).toBe(row(/^Facebook/))
+  })
+
+  it('the toast does not follow you to the next page', async () => {
+    await setup()
+    await act(async () => { fireEvent.click(row(/^Copiar texto/)) })
+    expect(await screen.findByText('Texto copiado')).toBeTruthy()
+    fireEvent.click(row(/^WhatsApp/))
+    expect(screen.queryByText('Texto copiado')).toBeNull()
+  })
+
+  it('the listing’s name shows once on the Compartir page', async () => {
+    await setup()
+    expect(screen.getAllByText('Casa en Castilla')).toHaveLength(1)
   })
 })
 

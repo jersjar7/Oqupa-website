@@ -48,7 +48,7 @@ import ListingCard from '../ListingCard'
 import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
 
-function openShare() {
+function openShare(): ReturnType<typeof render> {
   const listing = {
     id: 'L1', propertyId: 'P1', status: 'active', viewCount: 0, isBoosted: false,
     price: { amount: 100, currency: 'PEN' }, description: '', wantsRealtorHelp: false, currentClaimsCount: 0,
@@ -57,9 +57,10 @@ function openShare() {
     operationType: 'venta', propertyType: 'casa', location: { distrito: 'Castilla' },
     specs: { totalAreaInSquareMeters: 0 }, media: { photoKeys: [] },
   } as unknown as Property
-  render(<ListingCard listing={listing} property={property} />)
+  const r = render(<ListingCard listing={listing} property={property} />)
   fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
   fireEvent.click(within(screen.getByTestId('listing-actions-menu')).getByRole('button', { name: 'Compartir' }))
+  return r
 }
 
 beforeEach(() => { asked.length = 0 })
@@ -70,6 +71,16 @@ describe('ListingCard — Compartir follows the shareKit switch', () => {
     openShare()
     expect(asked).toContain('shareKit')
     expect((await screen.findByTestId('share-window')).getAttribute('data-listing')).toBe('L1')
+    expect(screen.queryByTestId('old-share')).toBeNull()
+  })
+
+  it('the switch flipping while the window is open does not swap windows under the person', async () => {
+    switchOn = true
+    const { rerender } = openShare()
+    await screen.findByTestId('share-window')
+    switchOn = false
+    rerender(<ListingCard listing={{ id: 'L1', propertyId: 'P1', status: 'active', viewCount: 0, isBoosted: false, price: { amount: 100, currency: 'PEN' }, description: '', wantsRealtorHelp: false, currentClaimsCount: 0 } as unknown as Listing} property={{ operationType: 'venta', propertyType: 'casa', location: { distrito: 'Castilla' }, specs: { totalAreaInSquareMeters: 0 }, media: { photoKeys: [] } } as unknown as Property} />)
+    expect(screen.getByTestId('share-window')).toBeTruthy()
     expect(screen.queryByTestId('old-share')).toBeNull()
   })
 

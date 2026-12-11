@@ -139,6 +139,19 @@ test('Mis propiedades ⋯ → Compartir: WhatsApp, Facebook, images and the fich
   const project = testInfo.project.name === 'desktop' ? 'computer-1280' : 'phone-390'
   if (testInfo.project.name === 'desktop') await page.setViewportSize({ width: 1280, height: 860 })
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const phone = testInfo.project.name === 'phone'
+  if (phone) {
+    // The phone's share sheet, recorded: headless Chrome has none to show.
+    await context.addInitScript(() => {
+      const w = window as unknown as { __shared: string[] }
+      w.__shared = []
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: (d: { files?: File[] }) => !!d.files?.length })
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: async (d: { files: File[] }) => { w.__shared.push(d.files[0]!.name) },
+      })
+    })
+  }
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   const opened: string[] = []
@@ -222,15 +235,32 @@ test('Mis propiedades ⋯ → Compartir: WhatsApp, Facebook, images and the fich
   }
   await fb.close()
 
-  // Estado / Instagram: the 9:16 image saved.
+  // Estado / Instagram: the 9:16 image saved — through the share sheet on a
+  // phone (so it lands in Fotos), downloaded on a computer.
   for (const [row, view, file] of [['Estado de WhatsApp', 'estado', 'estado'], ['Instagram historia', 'instagram', 'historia']] as const) {
     await win.getByRole('button', { name: 'Compartir' }).click()
+    // On a phone the image is fetched when its page opens, for the share sheet.
+    const fetched = phone
+      ? page.waitForResponse((r) => r.url().includes(view === 'estado' ? '-estado.' : '-story.') && r.request().resourceType() === 'fetch')
+      : null
     await win.getByRole('button', { name: new RegExp(`^${row}`) }).click()
     await expect(win).toHaveAttribute('data-view', view)
     await expect(win.getByRole('img', { name: new RegExp(row) })).toHaveJSProperty('complete', true)
     await shot(page, `05-${view}`, project)
-    const [d] = await Promise.all([page.waitForEvent('download'), win.getByRole('button', { name: /Guardar imagen/i }).click()])
-    expect(await saveDownload(d, project)).toMatch(new RegExp(`^oqupa-${file}-.+\\.(jpg|png)$`))
+    if (fetched) {
+      await expect(win.getByText('Elige «Guardar imagen»')).toBeVisible()
+      await expect(win.getByText(/Pásala a tu celular/)).toHaveCount(0)
+      await fetched
+      await page.waitForTimeout(200)
+      await win.getByRole('button', { name: /Guardar imagen/i }).click()
+      await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: string[] }).__shared)).toContainEqual(
+        expect.stringMatching(new RegExp(`^oqupa-${file}-.+\\.(jpg|png)$`)),
+      )
+    } else {
+      await expect(win.getByText('Pásala a tu celular y ábrela desde ahí')).toBeVisible()
+      const [d] = await Promise.all([page.waitForEvent('download'), win.getByRole('button', { name: /Guardar imagen/i }).click()])
+      expect(await saveDownload(d, project)).toMatch(new RegExp(`^oqupa-${file}-.+\\.(jpg|png)$`))
+    }
   }
 
   // Imágenes para redes: three Descargar.
@@ -253,19 +283,12 @@ test('Mis propiedades ⋯ → Compartir: WhatsApp, Facebook, images and the fich
   await shot(page, '07-ficha', project)
   const [pdf] = await Promise.all([page.waitForEvent('download'), win.getByRole('button', { name: /Descargar PDF/i }).click()])
   expect(await saveDownload(pdf, project)).toMatch(/^oqupa-ficha-.+\.pdf$/)
-  if (testInfo.project.name === 'phone') {
-    // A phone opens the PDF itself; its viewer prints.
-    const [tab] = await Promise.all([context.waitForEvent('page'), win.getByRole('button', { name: /Imprimir/i }).click()])
-    expect(tab.url()).toBe(k.ficha.url)
-    await tab.close()
-  } else {
-    // A computer prints from a hidden frame of this page.
-    await page.evaluate(() => { (window as unknown as { __printed: number }).__printed = 0 })
-    await win.getByRole('button', { name: /Imprimir/i }).click()
-    const frame = page.locator('iframe[data-ficha-print]')
-    await expect(frame).toHaveCount(1)
-    expect(await frame.getAttribute('src')).toMatch(/^blob:/)
-  }
+  // Imprimir opens the PDF itself in a new tab, where the browser's viewer prints it.
+  const [tab] = await Promise.all([context.waitForEvent('page'), win.getByRole('button', { name: /Imprimir/i }).click()])
+  await expect.poll(() => tab.url()).toBe(k.ficha.url)
+  expect(await tab.evaluate(() => window.opener)).toBeNull()
+  await tab.close()
+  await expect(page.locator('iframe[data-ficha-print], iframe[src^="blob:"]')).toHaveCount(0)
 
   // The QR links in the kit open this listing.
   for (const l of [k.ficha.link, ...Object.values(k.images).map((i) => i.link)]) {

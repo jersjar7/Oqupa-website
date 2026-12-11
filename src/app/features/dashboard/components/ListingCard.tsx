@@ -61,7 +61,10 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
   const [showShareModal, setShowShareModal] = useState(false)
   // IA-02: the COMPARTIR window behind the `shareKit` server switch (F-07);
   // off, or not read yet, keeps today's ShareFormatModal.
-  const shareKitOn = useCapabilitySwitch('shareKit')
+  const shareKitSwitch = useCapabilitySwitch('shareKit')
+  // Taken when Compartir is opened, so a switch flip never swaps the window
+  // under the person while it is open.
+  const [shareKitOn, setShareKitOn] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const markClosed = useMarkListingClosed()
   const [showCloseConfirm, setShowCloseConfirm] = useState(false)
@@ -284,7 +287,7 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
                 </Link>
               )}
               {listing.status === 'active' && (
-                <button type="button" className={MENU_ITEM} onClick={() => { closeMenu(); setShowShareModal(true) }}>
+                <button type="button" className={MENU_ITEM} onClick={() => { closeMenu(); setShareKitOn(shareKitSwitch); setShowShareModal(true) }}>
                   Compartir
                 </button>
               )}

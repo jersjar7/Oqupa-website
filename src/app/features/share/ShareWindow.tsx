@@ -6,7 +6,8 @@
 // a website:
 //   - WhatsApp: wa.me with the text written and no number; the person picks the chat.
 //   - Estado de WhatsApp / Instagram historia: a website cannot fill either in,
-//     so the 9:16 image is saved and uploaded from the phone.
+//     so the 9:16 image is saved and uploaded from the phone. On a phone the
+//     share sheet saves it to Fotos; on a computer it downloads.
 //   - Facebook: its share window takes only the link, so the text is copied
 //     first and pasted there — three steps.
 //   - Copiar texto, Ficha en PDF (Descargar / Imprimir), Imágenes para redes.
@@ -29,11 +30,14 @@ import {
   copyText,
   downloadFile,
   facebookShareUrl,
+  fetchFile,
   fetchShareKit,
   fileNameFor,
   messageFor,
   printPdf,
+  shareImageFile,
   shareKitErrorMessage,
+  whatsAppCardTitle,
   whatsAppShareUrl,
   type ShareKit,
 } from './shareKit'
@@ -56,10 +60,23 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
   const [view, setView] = useState<View>('sheet')
   const [text, setText] = useState('')
   const [toast, setToast] = useState<{ kind: 'done' | 'error'; message: string } | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
+  // What is under way, per button: a second click on the same one is ignored,
+  // another button still works.
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
+  const busyRef = useRef(new Set<string>())
   const [highlight, setHighlight] = useState<number | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const attempt = useRef(0)
+  // A phone (coarse pointer) uses its share sheet and the phone's steps.
+  const [phone] = useState(
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches,
+  )
+  // Estado / Instagram on a phone: the image, fetched when the page opens so the
+  // share sheet can open inside the click (it needs the person's tap).
+  const [ready, setReady] = useState<{ url: string; file: File } | null>(null)
+  const cameFrom = useRef<string | null>(null)
+  const viewRef = useRef<HTMLDivElement>(null)
+  const recent = useRef(new Map<string, number>())
 
   const loadKit = useCallback(() => {
     const mine = ++attempt.current
@@ -87,6 +104,7 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
     setView('sheet')
     setHighlight(null)
     setToast(null)
+    cameFrom.current = null
     loadKit()
   }, [isOpen, loadKit])
 
@@ -98,20 +116,88 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
     toastTimer.current = setTimeout(() => setToast(null), TOAST_MS)
   }
 
-  const copy = async (value: string) => {
-    const ok = await copyText(value)
-    showToast(ok ? 'done' : 'error', ok ? 'Texto copiado' : 'No se pudo copiar el texto.')
-    return ok
+  /** Every page change: no toast follows, and focus moves (see the effect below). */
+  const go = (next: View, from?: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    setToast(null)
+    if (from) cameFrom.current = from
+    setView(next)
   }
 
-  const save = async (key: string, url: string, kind: string) => {
-    setBusy(key)
+  const kitReady = load.status === 'ready'
+  // A page's heading takes focus; back on Compartir, the row you came from does.
+  useEffect(() => {
+    if (!kitReady) return
+    const root = viewRef.current
+    if (!root) return
+    const target =
+      view === 'sheet'
+        ? cameFrom.current ? root.querySelector<HTMLElement>(`[data-row="${cameFrom.current}"]`) : null
+        : root.querySelector<HTMLElement>('[data-view-heading]')
+    target?.focus()
+  }, [view, kitReady])
+
+  /** Runs one button's work; ignored while that button's work is under way. Never left spinning. */
+  const run = async (key: string, work: () => Promise<void>) => {
+    if (busyRef.current.has(key)) return
+    busyRef.current.add(key)
+    setBusy(new Set(busyRef.current))
     try {
-      await downloadFile(url, fileNameFor(listing.id, kind, url))
+      await work()
     } finally {
-      setBusy(null)
+      busyRef.current.delete(key)
+      setBusy(new Set(busyRef.current))
     }
   }
+
+  /** For buttons that open a tab at once: a second click within a moment is ignored. */
+  const firstClick = (key: string) => {
+    const now = Date.now()
+    const last = recent.current.get(key)
+    if (last !== undefined && now - last < 1500) return false
+    recent.current.set(key, now)
+    return true
+  }
+
+  const copy = (value: string, key = 'copy') =>
+    run(key, async () => {
+      const ok = await copyText(value)
+      showToast(ok ? 'done' : 'error', ok ? 'Texto copiado' : 'No se pudo copiar el texto.')
+      if (ok && key === 'copy') AnalyticsLogger.shareListing(listing.id, property.operationType, 'clipboard')
+    })
+
+  const download = async (url: string, kind: string) => {
+    const result = await downloadFile(url, fileNameFor(listing.id, kind, url))
+    if (result !== 'downloaded') showToast('error', 'No se pudo descargar. Inténtalo de nuevo.')
+  }
+
+  const save = (key: string, url: string, kind: string) => run(key, () => download(url, kind))
+
+  /** Estado / Instagram: the share sheet on a phone (the image goes to Fotos), a download otherwise. */
+  const saveImage = (key: string, url: string, kind: string) =>
+    run(key, async () => {
+      if (phone && ready?.url === url) {
+        const shared = await shareImageFile(ready.file)
+        if (shared !== 'unavailable') return
+      }
+      await download(url, kind)
+    })
+
+  // On a phone, fetch the Estado / Instagram image as soon as its page opens.
+  const imageUrl =
+    load.status === 'ready' && (view === 'estado' || view === 'instagram')
+      ? (view === 'estado' ? load.kit.images.estado.url : load.kit.images.story.url)
+      : null
+  const imageKind = view === 'estado' ? 'estado' : 'historia'
+  useEffect(() => {
+    if (!phone || !imageUrl) return
+    let live = true
+    fetchFile(imageUrl, fileNameFor(listing.id, imageKind, imageUrl)).then(
+      (file) => { if (live) setReady({ url: imageUrl, file }) },
+      () => { /* not fetchable: the button downloads instead */ },
+    )
+    return () => { live = false }
+  }, [phone, imageUrl, imageKind, listing.id])
 
   const typeWord = PROPERTY_TYPE_LABELS[property.propertyType] ?? 'Propiedad'
   const distrito = property.location?.distrito?.trim() ?? ''
@@ -124,7 +210,12 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
   const facts = { name, price, distrito, photo }
 
   const kit = load.status === 'ready' ? load.kit : null
-  const back = <BackLink onClick={() => { setToast(null); setView('sheet') }}>Compartir</BackLink>
+  const back = <BackLink onClick={() => go('sheet')}>Compartir</BackLink>
+  const heading = (title: string, className = 'mt-2') => (
+    <h3 tabIndex={-1} data-view-heading="" className={`${className} font-serif text-[22px] font-normal leading-7 text-ink outline-none`}>
+      {title}
+    </h3>
+  )
 
   let body: ReactNode
   if (!kit) {
@@ -145,23 +236,22 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
       </div>
     )
   } else if (view === 'sheet') {
-    const rows: { icon: ReactNode; title: string; sub: string; go: () => void }[] = [
-      { icon: <WhatsAppGlyph />, title: 'WhatsApp', sub: 'Con tu mensaje y el enlace', go: () => setView('whatsapp') },
-      { icon: <EstadoGlyph />, title: 'Estado de WhatsApp', sub: 'Guarda la imagen y súbela desde tu celular', go: () => setView('estado') },
-      { icon: <Instagram aria-hidden="true" className="h-[22px] w-[22px]" strokeWidth={1.8} />, title: 'Instagram historia', sub: 'Guarda la imagen y súbela desde tu celular', go: () => setView('instagram') },
-      { icon: <Facebook aria-hidden="true" className="h-[22px] w-[22px]" strokeWidth={1.8} />, title: 'Facebook', sub: 'Copia el texto y abre Facebook', go: () => setView('facebook') },
+    const rows: { key: string; icon: ReactNode; title: string; sub: string; go: () => void }[] = [
+      { key: 'whatsapp', icon: <WhatsAppGlyph />, title: 'WhatsApp', sub: 'Con tu mensaje y el enlace', go: () => go('whatsapp', 'whatsapp') },
+      { key: 'estado', icon: <EstadoGlyph />, title: 'Estado de WhatsApp', sub: 'Guarda la imagen y súbela desde tu celular', go: () => go('estado', 'estado') },
+      { key: 'instagram', icon: <Instagram aria-hidden="true" className="h-[22px] w-[22px]" strokeWidth={1.8} />, title: 'Instagram historia', sub: 'Guarda la imagen y súbela desde tu celular', go: () => go('instagram', 'instagram') },
+      { key: 'facebook', icon: <Facebook aria-hidden="true" className="h-[22px] w-[22px]" strokeWidth={1.8} />, title: 'Facebook', sub: 'Copia el texto y abre Facebook', go: () => go('facebook', 'facebook') },
       {
+        key: 'copy',
         icon: <Copy aria-hidden="true" className="h-[22px] w-[22px]" strokeWidth={1.8} />,
         title: 'Copiar texto',
         sub: 'Mensaje y enlace',
         go: () => {
           setHighlight(4)
-          void copy(messageFor('copy', text, kit)).then((ok) => {
-            if (ok) AnalyticsLogger.shareListing(listing.id, property.operationType, 'clipboard')
-          })
+          void copy(messageFor('copy', text, kit))
         },
       },
-      { icon: <FileText aria-hidden="true" className="h-[22px] w-[22px]" strokeWidth={1.8} />, title: 'Ficha en PDF', sub: 'Para imprimir o enviar', go: () => setView('pdf') },
+      { key: 'pdf', icon: <FileText aria-hidden="true" className="h-[22px] w-[22px]" strokeWidth={1.8} />, title: 'Ficha en PDF', sub: 'Para imprimir o enviar', go: () => go('pdf', 'pdf') },
     ]
     body = (
       <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-6">
@@ -179,25 +269,33 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
         </div>
         <div data-testid="share-destinations" className="flex min-w-0 grow flex-col">
           {rows.map((r, i) => (
-            <DestinationRow key={r.title} icon={r.icon} title={r.title} sub={r.sub} onClick={r.go} selected={highlight === i} />
+            <DestinationRow key={r.key} rowKey={r.key} icon={r.icon} title={r.title} sub={r.sub} onClick={r.go} selected={highlight === i} />
           ))}
           <div className="mx-3.5 my-1.5 h-px bg-border" />
           <DestinationRow
+            rowKey="images"
             icon={<Images aria-hidden="true" className="h-[22px] w-[22px]" strokeWidth={1.8} />}
             title="Imágenes para redes"
             sub="Historia, publicación y cuadrada"
-            onClick={() => setView('images')}
+            onClick={() => go('images', 'images')}
           />
         </div>
       </div>
     )
   } else if (view === 'whatsapp') {
     const message = messageFor('whatsapp', text, kit)
-    const headline = message.split('\n')[0]
+    // The card WhatsApp draws from the link: the server's preview title.
+    const headline = whatsAppCardTitle({
+      propertyType: property.propertyType,
+      operationType: property.operationType,
+      rentalDurationType: property.rentalDurationType,
+      distrito: property.location?.distrito,
+      price: listing.price,
+    })
     body = (
       <div className="flex flex-col">
         {back}
-        <h3 className="mt-2 font-serif text-[22px] font-normal leading-7 text-ink">Enviar por WhatsApp</h3>
+        {heading('Enviar por WhatsApp')}
         <div className="mt-3.5 rounded-2xl bg-cream-strong p-4">
           <div className="ml-auto max-w-[380px] rounded-[14px_14px_4px_14px] bg-[color-mix(in_srgb,var(--color-green-soft)_70%,white)] p-1.5 shadow-light">
             <div className="overflow-hidden rounded-[10px] bg-white/60">
@@ -215,6 +313,7 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
           variant="main"
           className="mt-[18px] w-full"
           onClick={() => {
+            if (!firstClick('whatsapp')) return
             window.open(whatsAppShareUrl(message), '_blank', 'noopener')
             AnalyticsLogger.shareListing(listing.id, property.operationType, 'whatsapp')
           }}
@@ -236,21 +335,31 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
         <div className="mt-2.5 flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
           <KitImage src={url} alt={`Imagen para ${title}`} ratio="9 / 16" className="mx-auto w-[190px] sm:mx-0" />
           <div className="grow">
-            <h3 className="font-serif text-[22px] font-normal leading-7 text-ink">{title}</h3>
+            {heading(title, '')}
             <Steps
-              rows={[
-                ['Guarda la imagen', 'La hacemos con tus fotos y los datos'],
-                ['Súbela desde tu celular', 'Pásala a tu celular y ábrela desde ahí'],
-                [estado ? 'En WhatsApp, Estado' : 'En Instagram, Historia', 'Elige la imagen y publícala'],
-              ]}
+              rows={
+                phone
+                  ? // On the phone itself (the app sheet's steps, for a website).
+                    [
+                      ['Guarda la imagen', 'Elige «Guardar imagen»'],
+                      estado ? ['Abre WhatsApp', 'Y entra a Estado'] : ['Abre Instagram', 'Y crea una historia'],
+                      ['Elige la imagen', 'Y publícala'],
+                    ]
+                  : // On a computer (board w15).
+                    [
+                      ['Guarda la imagen', 'La hacemos con tus fotos y los datos'],
+                      ['Súbela desde tu celular', 'Pásala a tu celular y ábrela desde ahí'],
+                      [estado ? 'En WhatsApp, Estado' : 'En Instagram, Historia', 'Elige la imagen y publícala'],
+                    ]
+              }
             />
           </div>
         </div>
         <Button
           variant="main"
           className="mt-[18px] w-full"
-          isLoading={busy === view}
-          onClick={() => save(view, url, estado ? 'estado' : 'historia')}
+          isLoading={busy.has(view)}
+          onClick={() => saveImage(view, url, estado ? 'estado' : 'historia')}
         >
           <Download aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} /> Guardar imagen
         </Button>
@@ -261,7 +370,7 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
     body = (
       <div className="flex flex-col">
         {back}
-        <h3 className="mt-2 font-serif text-[22px] font-normal leading-7 text-ink">Compartir en Facebook</h3>
+        {heading('Compartir en Facebook')}
         <Steps
           rows={[
             ['Copia el texto', 'Facebook solo recibe el enlace, no el texto'],
@@ -273,13 +382,14 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
           {message}
         </p>
         <div className="mt-[18px] flex flex-col gap-2.5 sm:flex-row">
-          <Button variant="main" className="flex-1" onClick={() => { void copy(message) }}>
+          <Button variant="main" className="flex-1" onClick={() => { void copy(message, 'copy-facebook') }}>
             <Copy aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} /> Copiar texto
           </Button>
           <Button
             variant="outline"
             className="flex-1"
             onClick={() => {
+              if (!firstClick('facebook')) return
               // Copied again on the way out (before the new tab takes focus),
               // so the paste in Facebook never finds an empty clipboard.
               void copyText(message)
@@ -301,7 +411,7 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
     body = (
       <div className="flex flex-col">
         {back}
-        <h3 className="mt-2 font-serif text-[22px] font-normal leading-7 text-ink">Imágenes para redes</h3>
+        {heading('Imágenes para redes')}
         <p className="mt-0.5 font-sans text-sm text-ink-secondary">Hechas con tus fotos y los datos de la propiedad.</p>
         <div className="mt-4 flex flex-col items-center gap-6 md:flex-row md:items-start md:justify-between md:gap-5">
           {items.map((it) => (
@@ -314,7 +424,7 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
               <Button
                 variant="outline"
                 size="sm"
-                isLoading={busy === it.kind}
+                isLoading={busy.has(it.kind)}
                 onClick={() => save(it.kind, kit.images[it.kind].url, it.file)}
               >
                 <Download aria-hidden="true" className="h-4 w-4" strokeWidth={2} /> Descargar
@@ -331,26 +441,21 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
         <div className="mt-2.5 flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
           <FichaPreview {...facts} />
           <div className="grow">
-            <h3 className="font-serif text-[22px] font-normal leading-7 text-ink">Ficha en PDF</h3>
+            {heading('Ficha en PDF', '')}
             <p className="mt-1.5 font-sans text-base text-ink">
               Una hoja con la foto, los datos y un código QR que lleva a la propiedad en Oqupa.
             </p>
             <div className="mt-[18px] flex flex-col gap-2.5">
-              <Button variant="main" className="w-full" isLoading={busy === 'ficha'} onClick={() => save('ficha', kit.ficha.url, 'ficha')}>
+              <Button variant="main" className="w-full" isLoading={busy.has('ficha')} onClick={() => save('ficha', kit.ficha.url, 'ficha')}>
                 <Download aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} /> Descargar PDF
               </Button>
               <Button
                 variant="outline"
                 className="w-full"
-                isLoading={busy === 'print'}
-                onClick={async () => {
-                  const phone = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
-                  setBusy('print')
-                  try {
-                    await printPdf(kit.ficha.url, { phone })
-                  } finally {
-                    setBusy(null)
-                  }
+                onClick={() => {
+                  // A new tab, opened inside the click: the browser's PDF viewer prints it.
+                  if (!firstClick('print')) return
+                  if (printPdf(kit.ficha.url) === 'blocked') showToast('error', 'No se pudo abrir la ficha. Inténtalo de nuevo.')
                 }}
               >
                 <Printer aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} /> Imprimir
@@ -364,8 +469,14 @@ export default function ShareWindow({ isOpen, onClose, listing, property }: Shar
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={view === 'sheet' || !kit ? 'Compartir' : undefined} ariaLabel="Compartir" size="wide">
-      <div data-share-window="" data-view={kit ? view : load.status}>
-        {(view === 'sheet' || !kit) && <p className="-mt-3 mb-4 font-sans text-sm text-ink-secondary">{name}</p>}
+      {/* The window scrolls inside its white panel: on a short phone screen the
+          dialog itself used to scroll, drawing text over the dark backdrop. */}
+      <div
+        ref={viewRef}
+        data-share-window=""
+        data-view={kit ? view : load.status}
+        className="-mx-6 max-h-[calc(100dvh-9rem)] overflow-y-auto px-6 pt-1 pb-1"
+      >
         {body}
         {toast && (
           <div className="pointer-events-none sticky bottom-0 mt-4 flex justify-center" role="status" aria-live="polite">
@@ -395,10 +506,11 @@ function ListingSummary({ name, price, distrito, photo }: Facts) {
   )
 }
 
-function DestinationRow({ icon, title, sub, onClick, selected = false }: { icon: ReactNode; title: string; sub: string; onClick: () => void; selected?: boolean }) {
+function DestinationRow({ rowKey, icon, title, sub, onClick, selected = false }: { rowKey: string; icon: ReactNode; title: string; sub: string; onClick: () => void; selected?: boolean }) {
   return (
     <button
       type="button"
+      data-row={rowKey}
       onClick={onClick}
       className={`flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] px-3.5 py-[11px] text-left transition-colors hover:bg-green-soft ${selected ? 'bg-green-soft' : ''} ${FOCUS_RING}`}
     >
