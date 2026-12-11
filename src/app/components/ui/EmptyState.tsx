@@ -1,0 +1,71 @@
+import type { ReactNode } from 'react'
+import { Heart, House, Lock, Map, Search, WifiOff } from 'lucide-react'
+import Button from './Button'
+import { useDelayedFlag } from './states'
+
+const ICONS = { heart: Heart, house: House, lock: Lock, map: Map, search: Search, offline: WifiOff }
+
+interface EmptyStateProps {
+  icon: keyof typeof ICONS | ReactNode
+  title: string
+  /** At most one short line. */
+  line?: string
+  /** Exactly one action. */
+  action?: { label: string; onClick: () => void; variant?: 'main' | 'outline' | 'publish'; icon?: ReactNode }
+  /** `green` for empty pages, `muted` for failed or locked ones. */
+  tone?: 'green' | 'muted'
+  className?: string
+}
+
+/**
+ * What a page or panel shows when there is nothing yet, or it cannot load
+ * (UI-03, boards b-w-empty-loading and b-w-table): one title, at most one
+ * short line, one action. Old links to closed listings lead to the zone,
+ * never to a dead end (the caller's action).
+ */
+export default function EmptyState({ icon, title, line, action, tone = 'green', className = '' }: EmptyStateProps) {
+  const Icon = typeof icon === 'string' && icon in ICONS ? ICONS[icon as keyof typeof ICONS] : null
+  return (
+    <div className={`flex flex-col items-center gap-2 text-center ${className}`}>
+      <span
+        aria-hidden="true"
+        className={`mb-1.5 flex size-[60px] items-center justify-center rounded-full ${tone === 'green' ? 'bg-green-soft text-secondary' : 'bg-surface-muted text-ink-secondary'}`}
+      >
+        {Icon ? <Icon className="h-[26px] w-[26px]" strokeWidth={2} /> : (icon as ReactNode)}
+      </span>
+      <h2 className="max-w-[300px] font-serif text-[19px] font-normal leading-[25px] text-ink [text-wrap:balance]">{title}</h2>
+      {line && <p className="max-w-[290px] text-[15px] leading-5 text-ink-secondary">{line}</p>}
+      {action && (
+        <Button variant={action.variant ?? 'main'} className="mt-1" onClick={action.onClick}>
+          {action.icon}
+          {action.label}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * A page loading: grey shapes the size of the real content, only after
+ * 300 ms (none if it loads sooner). Never a spinner in the middle.
+ */
+export function PageSkeleton({ rows = 2, className = '' }: { rows?: number; className?: string }) {
+  const show = useDelayedFlag(true)
+  return (
+    <div role="status" aria-busy="true" aria-label="Cargando" className={`w-full ${className}`}>
+      {show && (
+        <div data-skeleton="" aria-hidden="true" className="flex w-full flex-col gap-2.5">
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} className="flex items-center gap-2.5 rounded-[14px] bg-white p-2.5">
+              <span className="h-[62px] w-[84px] shrink-0 rounded-[10px] bg-surface-strong" />
+              <span className="flex flex-1 flex-col gap-2">
+                <span className="h-3.5 w-[55%] rounded-md bg-surface-strong" />
+                <span className="h-2.5 w-[80%] rounded-md bg-surface-strong opacity-60" />
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
