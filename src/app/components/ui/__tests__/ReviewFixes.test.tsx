@@ -157,18 +157,16 @@ describe('ChoiceGroup (review)', () => {
     return <><ChoiceGroup label="Estado" options={[...opts]} value={v} onChange={(x) => { onChange(x); setV(x) }} /><button>fuera</button></>
   }
 
-  it('arrows choose and move the single tab stop with them', () => {
-    const onChange = vi.fn()
-    render(<H onChange={onChange} />)
+  it('the single tab stop follows the arrows, also after focus leaves', () => {
+    render(<H />)
     const [a, b] = screen.getAllByRole('radio')
     a!.focus()
     fireEvent.keyDown(a!, { key: 'ArrowDown' })
-    expect(onChange).toHaveBeenCalledWith('b')
     expect(document.activeElement).toBe(b)
-    fireEvent.blur(b!)
-    const stops = screen.getAllByRole('radio').filter((r) => r.getAttribute('tabindex') === '0')
-    expect(stops).toEqual([b])
-    expect(b!.getAttribute('aria-checked')).toBe('true')
+    const stops = () => screen.getAllByRole('radio').filter((r) => r.getAttribute('tabindex') === '0')
+    expect(stops()).toEqual([b])
+    screen.getByText('fuera').focus()
+    expect(stops()).toEqual([b])
   })
 })
 

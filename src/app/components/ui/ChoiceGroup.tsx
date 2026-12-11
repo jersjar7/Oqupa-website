@@ -30,6 +30,9 @@ const DOT = { green: 'bg-secondary', yellow: 'bg-accent', neutral: 'bg-ink-terti
 export default function ChoiceGroup<T extends string>({ label, options, value, onChange, className = '', demoHover, demoFocus }: ChoiceGroupProps<T>) {
   const refs = useRef<(HTMLDivElement | null)[]>([])
   const chosen = options.findIndex((o) => o.value === value)
+  // The card last reached with the arrows keeps the one tab stop, so Tab
+  // comes back to it (roving tabindex). Not reset on blur: blur fires during
+  // the arrow's own .focus() and would undo the move.
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
   const tabStop = focusIndex ?? (chosen >= 0 ? chosen : 0)
 
@@ -60,7 +63,6 @@ export default function ChoiceGroup<T extends string>({ label, options, value, o
             data-demo={o.value === demoHover ? 'hover' : o.value === demoFocus ? 'focus' : undefined}
             onClick={() => { setFocusIndex(i); onChange(o.value) }}
             onKeyDown={(e) => onKey(e, i)}
-            onBlur={() => setFocusIndex(null)}
             className={`flex w-full max-w-[300px] cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2.5 transition-colors ${
               on
                 ? 'bg-green-soft inset-ring-2 inset-ring-secondary'
