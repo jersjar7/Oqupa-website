@@ -1,0 +1,122 @@
+import { useEffect, useRef } from 'react'
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import PhotoTile, { type PhotoStatus } from './PhotoTile'
+
+// Screen readers hear Spanish while a photo is dragged with the mouse
+// (the keyboard uses ← →, so there are no pick-up instructions).
+const A11Y = {
+  screenReaderInstructions: { draggable: 'Usa las flechas izquierda y derecha para mover la foto.' },
+  announcements: {
+    onDragStart: () => 'Moviendo la foto.',
+    onDragOver: () => undefined,
+    onDragEnd: ({ over }: { over: unknown }) => (over ? 'Foto movida.' : 'La foto quedó en su lugar.'),
+    onDragCancel: () => 'La foto quedó en su lugar.',
+  },
+}
+
+export interface GridPhoto {
+  id: string
+  src: string
+  status: PhotoStatus
+  progress?: number
+}
+
+interface PhotoGridProps {
+  photos: GridPhoto[]
+  /** The new order (the first photo is the cover). */
+  onChange: (photos: GridPhoto[]) => void
+  /** A photo was removed with × — offer Deshacer with its old place. */
+  onRemoved?: (photo: GridPhoto, index: number) => void
+  onRetry?: (id: string) => void
+  className?: string
+}
+
+function SortablePhoto({ photo, index, total, onCover, onMove, onRemove, onRetry, focusRef }: {
+  photo: GridPhoto; index: number; total: number
+  onCover: () => void; onMove: (d: -1 | 1) => void; onRemove: () => void; onRetry: () => void
+  focusRef: (el: HTMLButtonElement | null) => void
+}) {
+  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: photo.id })
+  // Pointer drag only: the keyboard has its own ← → (no "pick up" mode to learn).
+  const { role: _role, tabIndex: _tab, 'aria-roledescription': _rd, 'aria-describedby': _db, ...dragAttrs } = attributes
+  void _role; void _tab; void _rd; void _db
+  return (
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition: transition ?? 'transform 200ms ease' }} className={isDragging ? 'relative z-10' : ''}>
+      <PhotoTile
+        ref={focusRef}
+        src={photo.src}
+        index={index}
+        total={total}
+        status={photo.status}
+        progress={photo.progress}
+        moving={isDragging}
+        onMakeCover={onCover}
+        onMove={onMove}
+        onRemove={onRemove}
+        onRetry={onRetry}
+        dragProps={{ ...dragAttrs, ...listeners }}
+      />
+    </div>
+  )
+}
+
+/**
+ * The listing's photos in Publicar (UI-03b, board b-w-dropzone). Click a
+ * photo to make it the cover (it moves first); drag to reorder (the others
+ * slide aside in 200 ms); × removes it — the caller shows a toast with
+ * Deshacer. Keyboard: Enter makes it the cover, ← → move it, and focus stays
+ * on the photo that moved.
+ */
+export default function PhotoGrid({ photos, onChange, onRemoved, onRetry, className = '' }: PhotoGridProps) {
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  const buttons = useRef(new Map<string, HTMLButtonElement>())
+  const refocus = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!refocus.current) return
+    buttons.current.get(refocus.current)?.focus()
+    refocus.current = null
+  })
+
+  const move = (from: number, to: number) => {
+    const photo = photos[from]
+    if (!photo || to < 0 || to >= photos.length || from === to) return
+    refocus.current = photo.id
+    onChange(arrayMove(photos, from, to))
+  }
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
+    const from = photos.findIndex((p) => p.id === active.id)
+    const to = photos.findIndex((p) => p.id === over.id)
+    if (from >= 0 && to >= 0) onChange(arrayMove(photos, from, to))
+  }
+
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={A11Y}>
+      <SortableContext items={photos.map((p) => p.id)} strategy={rectSortingStrategy}>
+        <ul aria-label="Fotos" className={`grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] ${className}`}>
+          {photos.map((p, i) => (
+            <li key={p.id}>
+              <SortablePhoto
+                photo={p}
+                index={i}
+                total={photos.length}
+                focusRef={(el) => { if (el) buttons.current.set(p.id, el); else buttons.current.delete(p.id) }}
+                onCover={() => move(i, 0)}
+                onMove={(d) => move(i, i + d)}
+                onRemove={() => {
+                  onChange(photos.filter((x) => x.id !== p.id))
+                  onRemoved?.(p, i)
+                }}
+                onRetry={() => onRetry?.(p.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      </SortableContext>
+    </DndContext>
+  )
+}

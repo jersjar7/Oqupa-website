@@ -46,3 +46,14 @@ export { default as Tooltip } from './Tooltip'
 export { default as StepHeader } from './StepHeader'
 export { default as DraftSaveStatus } from './DraftSaveStatus'
 export { default as EmptyState, PageSkeleton } from './EmptyState'
+
+// UI-03b — component library II (boards b-w-card, b-w-dropzone, b-w-payment,
+// b-w-status-notif, b-w-opportunity). Also on the /components page.
+export { default as ListingTile, ListingTileSkeleton, listingFacts } from './ListingTile'
+export { default as PhotoDropZone } from './PhotoDropZone'
+export { default as PhotoTile, PhotoSlot, PhotoDuplicateNotice } from './PhotoTile'
+export { default as PhotoGrid } from './PhotoGrid'
+export { PriceCard, CompanyPurchase, PayButton, PaymentResult, formatUsd, approxSoles, usdWithSoles } from './PaymentReview'
+export { default as StatusChip, statusLabel, statusDoneMessage } from './StatusChip'
+export { NotificationRow, NotificationPanel } from './Notifications'
+export { OpportunityItem, OpportunityMessage } from './Opportunity'

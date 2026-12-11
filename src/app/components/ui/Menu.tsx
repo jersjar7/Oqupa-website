@@ -50,6 +50,12 @@ interface MenuProps {
   demoFocusId?: string
   /** Draw the panel in the flow (no overlay) — the /components page. */
   inline?: boolean
+  /**
+   * How a checked row looks. 'tick' (default): a green tick on the right.
+   * 'fill': outlined green on soft green, label medium, no tick — the status
+   * menu (UI-03b, board b-w-status-notif).
+   */
+  checkedLook?: 'tick' | 'fill'
 }
 
 /**
@@ -61,7 +67,7 @@ interface MenuProps {
  */
 export default function Menu({
   label, entries, renderTrigger, header, align = 'left', panelClassName = 'w-[250px]',
-  className = '', defaultOpen = false, demoHoverId, demoFocusId, inline = false,
+  className = '', defaultOpen = false, demoHoverId, demoFocusId, inline = false, checkedLook = 'tick',
 }: MenuProps) {
   const [open, setOpen] = useState(defaultOpen)
   const menuId = useId()
@@ -153,6 +159,7 @@ export default function Menu({
               )
             if (e.kind === 'custom') return <div key={e.id} role="presentation">{e.node}</div>
             const radio = e.checked !== undefined
+            const filled = radio && e.checked && checkedLook === 'fill'
             const tone =
               e.tone === 'danger' ? 'text-error-strong' : e.tone === 'accent' ? 'font-medium text-secondary' : e.tone === 'quiet' ? 'text-ink-secondary' : 'text-ink'
             return (
@@ -165,15 +172,15 @@ export default function Menu({
                 data-demo={e.id === demoHoverId ? 'hover' : e.id === demoFocusId ? 'focus' : undefined}
                 tabIndex={-1}
                 onClick={() => { close(true); e.onSelect() }}
-                className={`flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-[12px] px-3 py-1.5 text-left font-sans text-base outline-none hover:bg-surface-muted data-[demo=hover]:bg-surface-muted focus-visible:inset-ring-2 focus-visible:inset-ring-secondary data-[demo=focus]:inset-ring-2 data-[demo=focus]:inset-ring-secondary ${tone}`}
+                className={`flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-[12px] px-3 py-1.5 text-left font-sans text-base outline-none ${filled ? 'bg-green-soft inset-ring-2 inset-ring-secondary' : 'hover:bg-surface-muted data-[demo=hover]:bg-surface-muted'} focus-visible:inset-ring-2 focus-visible:inset-ring-secondary data-[demo=focus]:inset-ring-2 data-[demo=focus]:inset-ring-secondary ${tone}`}
               >
                 {e.icon && <span aria-hidden="true" className="flex shrink-0 items-center">{e.icon}</span>}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">{e.label}</span>
+                  <span className={`block truncate ${checkedLook === 'fill' ? 'font-medium' : ''}`}>{e.label}</span>
                   {e.description && <span className="block truncate text-[15px] leading-5 text-ink-secondary">{e.description}</span>}
                 </span>
                 {e.trailing && <span className="shrink-0 text-[15px] text-ink-secondary">{e.trailing}</span>}
-                {radio && e.checked && <Check aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-secondary" strokeWidth={2.4} />}
+                {radio && e.checked && checkedLook === 'tick' && <Check aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-secondary" strokeWidth={2.4} />}
               </button>
             )
           })}
