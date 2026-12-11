@@ -187,7 +187,7 @@ export default function ExploreFilters({
                       : 'bg-background-secondary text-text-secondary hover:bg-border'
                   }`}
                 >
-                  {c === 'USD' ? 'Dólares (US$)' : 'Soles (S/)'}
+                  {c === 'USD' ? 'Dólares (US$)' : 'Soles (S/.)'}
                 </button>
               )
             })}

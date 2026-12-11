@@ -402,8 +402,8 @@ export default function ProfilePage() {
           {user.isVerifiedRealtor ? (
             <div className="flex items-center gap-2">
               <CheckCircle className="h-4 w-4 text-success" />
-              <span className="text-sm text-text-secondary">Agente verificado</span>
-              <Badge variant="success">Verificado</Badge>
+              <span className="text-sm text-text-secondary">Agente aprobado</span>
+              <Badge variant="success">Aprobado</Badge>
             </div>
           ) : user.realtorApplicationStatus === 'pending' ? (
             <div className="flex items-start gap-2">

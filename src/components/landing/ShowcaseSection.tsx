@@ -6,7 +6,7 @@ const FEATURES = [
   {
     title: 'Búsqueda inteligente',
     description:
-      'Filtra por ubicación, precio, tipo de propiedad y más para encontrar exactamente lo que necesitas.',
+      'Filtra por venta o alquiler, tipo de propiedad y precio.',
     icon: (
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -99,8 +99,8 @@ export default function ShowcaseSection() {
             </h2>
 
             <p className="font-sans font-normal text-lg leading-relaxed text-text-secondary">
-              Oqupa combina tecnología moderna con un enfoque local para
-              ofrecerte la mejor experiencia de búsqueda de propiedades en Piura.
+              Oqupa reúne en un mapa las propiedades en venta y alquiler de
+              Piura, y te conecta por WhatsApp con quien las publica.
             </p>
 
             <div className="flex flex-col gap-6">

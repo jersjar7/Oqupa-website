@@ -215,7 +215,7 @@ export default function InterestedAgentsPage() {
               Aún no hay agentes interesados.
             </p>
             <p className="mt-1 text-sm text-text-tertiary">
-              Los agentes inmobiliarios verificados podrán reclamar esta oportunidad.
+              Los agentes aprobados por el equipo de Oqupa podrán reclamar esta oportunidad.
             </p>
           </div>
         )}

@@ -38,7 +38,7 @@ describe('MapFilterBar', () => {
     fireEvent.click(screen.getByRole('button', { name: /filtros/i }))
     expect(screen.getByRole('radio', { name: 'Dólares (US$)' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.getByLabelText('Precio mínimo').getAttribute('placeholder')).toBe('Mín US$')
-    fireEvent.click(screen.getByRole('radio', { name: 'Soles (S/)' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Soles (S/.)' }))
     expect(screen.getByLabelText('Precio máximo').getAttribute('placeholder')).toBe('Máx S/')
   })
   it('Limpiar turns every filter off (audit 2026-11-02)', () => {

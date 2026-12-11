@@ -317,7 +317,7 @@ export default function AdminApplicationsPage() {
       >
         <p className="text-text-secondary">
           {confirmAction?.type === 'approve'
-            ? `Vas a aprobar la solicitud de ${confirmAction.application.fullName}. Se le otorgará el rol de agente inmobiliario verificado.`
+            ? `Vas a aprobar la solicitud de ${confirmAction.application.fullName}. Se le otorgará el rol de agente inmobiliario aprobado.`
             : `Vas a rechazar la solicitud de ${confirmAction?.application.fullName}.`}
         </p>
         {actionError && (

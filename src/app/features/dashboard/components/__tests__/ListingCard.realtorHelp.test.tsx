@@ -57,7 +57,7 @@ describe('ListingCard — agent help after publishing (D10)', () => {
     setup({})
     expect(screen.getByText('AYUDA DE AGENTES')).toBeTruthy()
     expect(
-      screen.getByText('Agentes verificados por Oqupa podrán ofrecerte ayuda para vender tu propiedad. Hasta 3 agentes podrán contactarte y tú siempre eliges con quién trabajar. Oqupa no cobra comisiones por este servicio.'),
+      screen.getByText('Agentes aprobados por el equipo de Oqupa podrán ofrecerte ayuda para vender tu propiedad. Hasta 3 agentes podrán contactarte y tú siempre eliges con quién trabajar. Oqupa no cobra comisiones por este servicio.'),
     ).toBeTruthy()
     expect(setHelp.mutate).not.toHaveBeenCalled()
     fireEvent.click(btn('Sí, activar'))
