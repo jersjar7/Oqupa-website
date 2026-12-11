@@ -15,8 +15,8 @@ import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { EmptyState, PageSkeleton } from '@/app/components/ui'
 import { useListingNames, useMyActivity, type ListingName } from '../hooks/useMyActivity'
 import {
-  actionLabel,
   changesOf,
+  titleFor,
   resultDisplay,
   viaLabel,
   whenLabel,
@@ -26,6 +26,7 @@ import {
 } from '../lib/activityDisplay'
 
 export const ACTIVITY_SWITCH = 'activityList'
+const NOT_YET = new Set(['permission-denied', 'failed-precondition'])
 
 export default function ActivityPage() {
   const on = useCapabilitySwitchState(ACTIVITY_SWITCH)
@@ -52,7 +53,9 @@ function ActivityList() {
       {isLoading ? (
         <PageSkeleton rows={3} />
       ) : error ? (
-        (error as { code?: string }).code === 'permission-denied' ? (
+        // Rules flag off (permission-denied) or index not built yet
+        // (failed-precondition): nothing the person can fix by retrying.
+        NOT_YET.has((error as { code?: string }).code ?? '') ? (
           <EmptyState
             className="mt-12"
             icon="lock"
@@ -114,7 +117,7 @@ function ActivityItem({ event, myUid, listing }: { event: ActivityEvent; myUid: 
     <li className="rounded-2xl border border-border bg-white p-4 shadow-card sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-serif text-lg font-normal leading-6 text-ink">{actionLabel(event.command)}</h2>
+          <h2 className="font-serif text-lg font-normal leading-6 text-ink">{titleFor(event)}</h2>
           {event.target?.kind === 'listing' && (
             listing?.found ? (
               <Link

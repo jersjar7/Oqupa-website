@@ -9,7 +9,7 @@
 //
 // Personal rows only (`inmId == null`); company rows come with the designed
 // Actividad screens (IA-32/IA-35) and are dropped here.
-import { LISTING_STATUS_LABELS, OPERATION_TYPE_LABELS } from '@/types/enums'
+import { CURRENCY_SYMBOLS, LISTING_STATUS_LABELS, OPERATION_TYPE_LABELS } from '@/types/enums'
 
 export interface ActivityEvent {
   id: string
@@ -44,6 +44,9 @@ function toDate(v: unknown): Date | null {
 export function activityFromDoc(id: string, data: unknown): ActivityEvent | null {
   if (!isObj(data)) return null
   if (data.inmId !== null && data.inmId !== undefined) return null
+  // The gateway also records refused READS (session.*). They are not changes
+  // to anything, and this list is "los cambios en tus publicaciones".
+  if (typeof data.command === 'string' && data.command.startsWith('session.')) return null
   const actor = isObj(data.actor) ? data.actor : {}
   const target = isObj(data.target) && typeof data.target.id === 'string'
     ? { kind: str(data.target.kind) ?? 'listing', id: data.target.id }
@@ -126,6 +129,26 @@ export function actionLabel(command: string): string {
   return ACTIONS[command] ?? 'Cambio'
 }
 
+const ATTEMPTS: Record<string, string> = {
+  'listing.create': 'Intento de publicar',
+  'listing.update': 'Intento de editar la publicación',
+  'listing.setStatus': 'Intento de cambiar el estado',
+  'listing.setAvailability': 'Intento de cambiar la disponibilidad',
+  'listing.delete': 'Intento de eliminar la publicación',
+  'listing.restore': 'Intento de recuperar la publicación',
+  undo: 'Intento de deshacer un cambio',
+}
+
+/**
+ * The row's title. A refused row never reads as if it happened ("Publicación
+ * editada" beside NO SE HIZO); a pending one is "Cambio por aprobar".
+ */
+export function titleFor(e: Pick<ActivityEvent, 'command' | 'result'>): string {
+  if (e.result === 'refused') return ATTEMPTS[e.command] ?? 'Intento de cambio'
+  if (e.result === 'pending_approval') return 'Cambio por aprobar'
+  return actionLabel(e.command)
+}
+
 const FIELD_LABELS: Record<string, string> = {
   description: 'Descripción',
   title: 'Título',
@@ -141,10 +164,14 @@ const FIELD_LABELS: Record<string, string> = {
 
 const TEXT_MAX = 240
 
-function valueText(field: string, v: unknown): string {
+function valueText(field: string, v: unknown, side: Record<string, unknown>): string {
   if (v === null || v === undefined || v === '') return 'Vacío'
   if (typeof v === 'boolean') return v ? 'Sí' : 'No'
-  if (typeof v === 'number') return v.toLocaleString('en-US')
+  if (typeof v === 'number') {
+    // A price with its currency when the row carries one (as the listing cards).
+    const cur = field === 'price' && typeof side.currency === 'string' ? CURRENCY_SYMBOLS[side.currency as keyof typeof CURRENCY_SYMBOLS] : undefined
+    return cur ? `${cur} ${v.toLocaleString('en-US')}` : v.toLocaleString('en-US')
+  }
   if (typeof v === 'string') {
     if (field === 'status' && v in LISTING_STATUS_LABELS) return LISTING_STATUS_LABELS[v as keyof typeof LISTING_STATUS_LABELS]
     if (field === 'operationType' && v in OPERATION_TYPE_LABELS) return OPERATION_TYPE_LABELS[v as keyof typeof OPERATION_TYPE_LABELS]
@@ -168,8 +195,8 @@ export function changesOf(e: Pick<ActivityEvent, 'before' | 'after'>): FieldChan
   return fields.map((field) => ({
     field,
     label: FIELD_LABELS[field] ?? 'Otro dato',
-    before: valueText(field, before[field]),
-    after: valueText(field, after[field]),
+    before: valueText(field, before[field], before),
+    after: valueText(field, after[field], after),
   }))
 }
 

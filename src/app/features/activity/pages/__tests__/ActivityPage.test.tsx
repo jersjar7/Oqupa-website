@@ -85,6 +85,18 @@ describe('ActivityPage', () => {
     expect(screen.getByRole('heading', { name: 'Tu actividad todavía no está disponible' })).toBeTruthy()
   })
 
+  it('a missing index (failed-precondition) also says not available yet, not "check your internet"', () => {
+    state.query = { data: undefined, isLoading: false, error: Object.assign(new Error('x'), { code: 'failed-precondition' }), refetch: vi.fn() }
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'Tu actividad todavía no está disponible' })).toBeTruthy()
+  })
+
+  it('a refused row is titled as an attempt', () => {
+    state.query.data = [event({ result: 'refused', refusal: { code: 'stale', message: 'x' }, before: null, after: null })]
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'Intento de editar la publicación' })).toBeTruthy()
+  })
+
   it('a failed read offers REINTENTAR', () => {
     state.query = { data: undefined, isLoading: false, error: new Error('offline'), refetch: vi.fn() }
     renderPage()

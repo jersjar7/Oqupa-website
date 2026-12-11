@@ -12,7 +12,7 @@ export function useMyActivity(uid: string | null | undefined, enabled: boolean) 
     queryFn: () => fetchMyActivity(uid!),
     enabled: enabled && !!uid,
     // A refusal by the rules will not change on its own; do not hammer them.
-    retry: (count, err) => (err as { code?: string } | null)?.code !== 'permission-denied' && count < 2,
+    retry: (count, err) => !['permission-denied', 'failed-precondition'].includes((err as { code?: string } | null)?.code ?? '') && count < 2,
     staleTime: 30 * 1000,
   })
 }
@@ -26,7 +26,7 @@ export interface ListingName {
 /**
  * "Casa en Castilla" for each listing the rows mention. Listings and
  * properties are world-readable, so this reads them like any visitor. While
- * loading, or if a read fails, the row just says "Publicación".
+ * loading the row says "Cargando…"; if a read fails, just "Publicación".
  */
 export function useListingNames(events: ActivityEvent[] | undefined): Record<string, ListingName> {
   const ids = [...new Set((events ?? []).filter((e) => e.target?.kind === 'listing').map((e) => e.target!.id))]
@@ -41,7 +41,9 @@ export function useListingNames(events: ActivityEvent[] | undefined): Record<str
   const out: Record<string, ListingName> = {}
   ids.forEach((id, i) => {
     const r = results[i]
-    if (!r || r.isLoading || r.isError) {
+    if (!r || r.isPending) {
+      out[id] = { label: 'Cargando…', found: false }
+    } else if (r.isError) {
       out[id] = { label: 'Publicación', found: false }
     } else if (!r.data) {
       out[id] = { label: 'Publicación que ya no existe', found: false }

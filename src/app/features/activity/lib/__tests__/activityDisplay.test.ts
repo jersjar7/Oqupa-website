@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   activityFromDoc,
+  titleFor,
   actionLabel,
   changesOf,
   resultDisplay,
@@ -159,5 +160,22 @@ describe('result and time', () => {
   })
   it('a time not yet written by the server says "Hace un momento"', () => {
     expect(whenLabel(null)).toBe('Hace un momento')
+  })
+})
+
+describe('review round 1', () => {
+  it('a refused row is titled as an attempt, never as if it happened', () => {
+    expect(titleFor(row({ result: 'refused' }))).toBe('Intento de editar la publicación')
+    expect(titleFor(row({ result: 'refused', command: 'listing.delete' }))).toBe('Intento de eliminar la publicación')
+    expect(titleFor(row({ result: 'refused', command: 'house.answerCheck' }))).toBe('Intento de cambio')
+    expect(titleFor(row({ result: 'pending_approval' }))).toBe('Cambio por aprobar')
+    expect(titleFor(row())).toBe('Publicación editada')
+  })
+  it('reads the gateway records (session.*) are not changes and are left out', () => {
+    expect(activityFromDoc('s', { inmId: null, command: 'session.capabilities', result: 'refused', actor: { kind: 'person', uid: 'me' } })).toBeNull()
+  })
+  it('a price carries its currency when the row has it', () => {
+    const e = row({ before: { version: 1, price: 85000, currency: 'USD' }, after: { version: 2, price: 82000, currency: 'USD' } })
+    expect(changesOf(e).find((c) => c.field === 'price')).toMatchObject({ before: 'US$ 85,000', after: 'US$ 82,000' })
   })
 })
