@@ -2,7 +2,8 @@ import type { Sources as SourcesData } from '../types'
 import { moreDataText, SOURCE_LABELS } from '../words'
 import Section, { MoreData } from './Section'
 
-const VIA_ORDER = ['direct', 'whatsapp', 'facebook', 'google', 'share', 'other']
+// AN-03: the share kit's destinations follow the older ways in; "Otros" stays last.
+const VIA_ORDER = ['direct', 'whatsapp', 'facebook', 'google', 'share', 'whatsapp_estado', 'instagram_story', 'ficha_qr', 'owner_report', 'other']
 
 /** Desde dónde llegan — by arrival once it is recorded; App vs Web until then. */
 export default function Sources({ sources: given }: { sources: SourcesData | undefined }) {
@@ -24,7 +25,7 @@ export default function Sources({ sources: given }: { sources: SourcesData | und
     <Section title="Desde dónde llegan" testId="analytics-sources">
       <ul className="space-y-3">
         {rows.map((r) => (
-          <li key={r.key} className="grid grid-cols-[7.5rem_1fr_3rem] items-center gap-3 text-sm">
+          <li key={r.key} className="grid grid-cols-[10.5rem_1fr_2.75rem] items-center gap-3 text-sm">
             <span className="text-text-primary">{r.label}</span>
             <span className="h-2.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
               <span className="block h-full rounded-full bg-primary" style={{ width: `${(r.pct / topPct) * 100}%` }} />
