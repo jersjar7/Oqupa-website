@@ -37,6 +37,23 @@ import { storeWayBackFor } from '@/lib/returnPath'
 import { authService } from '@/services/authService'
 import { AGENTS_WHEN_TURNED_ON } from '@/lib/agentHelp'
 import { invalidateListingQueries } from '@/lib/listingQueries'
+import { isSwitchOn, readCapabilitySwitches } from '@/lib/capabilitySwitches'
+import {
+  COMMAND_GATEWAY_SWITCH,
+  EDIT_SAVE_FAILED,
+  EDIT_PARTLY_SAVED,
+  descriptionToSend,
+  expectedFromListing,
+  directListingFields,
+  sendDescriptionFirst,
+} from '../editListingSave'
+import { updateListingDescription } from '../services/listingUpdateService'
+import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
+
+/** What makes two description requests "the same request" (one gateway key). */
+function descriptionRequest(listingId: string, send: string, expected: { version: number; description: string }): string {
+  return JSON.stringify([listingId, send, expected.version, expected.description])
+}
 
 /** Shown when the draft was changed after an earlier attempt had already landed. */
 export const ALREADY_PUBLISHED_NOTICE = 'Tu anuncio ya se había publicado. Puedes editarlo aquí.'
@@ -72,6 +89,10 @@ export default function WizardStep5() {
   // Set synchronously on the first click, so a second click that lands
   // before React re-renders cannot start a second publish.
   const publishingRef = useRef(false)
+  // The gateway request key of an edit's description (PUB-03/PUB-04). Kept
+  // while the same request may be sent again (a lost answer), so the server
+  // never applies it twice; a different request gets a new key.
+  const descriptionKey = useRef<{ key: string; request: string } | null>(null)
 
   // Leaving while photos and the listing are on their way would lose them.
   //
@@ -194,10 +215,68 @@ export default function WizardStep5() {
 
     setIsSubmitting(true)
     setSubmitError(null)
+    // Set once the gateway saved the description: a later failure must say so.
+    let descriptionSaved = false
 
     try {
       if (editPropertyId && editListingId) {
         // UPDATE FLOW
+        // PUB-03/PUB-04: with the server's commandGateway switch on, the
+        // description goes through the gateway FIRST — before any upload or
+        // direct write — so a refusal leaves the listing as it was. Switch
+        // off (production): skipped, and the save below is today's.
+        const expected = useListingFormStore.getState().editExpected
+        const gatewayOn = isSwitchOn(await readCapabilitySwitches(), COMMAND_GATEWAY_SWITCH)
+        const send = descriptionToSend(data.description, expected, gatewayOn)
+        let idempotencyKey: string | undefined
+        if (send !== null && expected) {
+          const request = descriptionRequest(editListingId, send, expected)
+          if (descriptionKey.current?.request !== request) descriptionKey.current = { key: newIdempotencyKey(), request }
+          idempotencyKey = descriptionKey.current.key
+          setUploadProgress('Guardando descripción...')
+        }
+        const first = await sendDescriptionFirst({
+          send,
+          gatewayOn,
+          expected,
+          idempotencyKey,
+          call: (req) => updateListingDescription({ listingId: editListingId, uid: user.id, ...req }),
+          refresh: async () => {
+            const fresh = await firestoreService.getListingWithProperty(editListingId)
+            return fresh ? expectedFromListing(fresh.listing, fresh.property) : null
+          },
+          newKey: newIdempotencyKey,
+        })
+        if (first.kind === 'refused') {
+          // A lost answer keeps its key: GUARDAR again is the same request —
+          // the resend's own, with the fresh version, when it was the resend.
+          if (first.code === 'error' && first.sent && send !== null) {
+            useListingFormStore.getState().setEditExpected(first.sent.expected)
+            descriptionKey.current = { key: first.sent.key, request: descriptionRequest(editListingId, send, first.sent.expected) }
+          } else {
+            descriptionKey.current = null
+          }
+          if (first.code === 'stale') {
+            // "Alguien cambió esto mientras lo editabas. Vuelve a abrirlo."
+            // The form loads the listing again (EditListingPage).
+            toast.error(first.message)
+            useListingFormStore.getState().requestEditReload()
+          } else {
+            setSubmitError(first.message || EDIT_SAVE_FAILED)
+          }
+          return
+        }
+        if (first.applied) {
+          descriptionKey.current = null
+          // A retry after a later step fails compares against what the server now holds.
+          useListingFormStore.getState().setEditExpected({
+            ...first.applied.expected,
+            version: first.applied.version,
+            description: first.applied.description,
+          })
+          descriptionSaved = true
+        }
+
         // Upload new photos if any
         let newPhotoKeys: string[] = []
         let newBlurHashes: string[] = []
@@ -292,7 +371,7 @@ export default function WizardStep5() {
           media: editedMedia,
         })
 
-        await firestoreService.updateListing(editListingId, {
+        await firestoreService.updateListing(editListingId, directListingFields({
           // operationType is denormalized from Property → Listing so Firestore
           // can filter without joining. Must be re-written on edit, otherwise
           // the listing's tab assignment goes stale (see Phase 1 fix in
@@ -308,7 +387,7 @@ export default function WizardStep5() {
           media: editedMedia,
           contactInfo: user.contactInfo,
           showExactLocation: data.showExactLocation,
-        })
+        }, { gatewayUsed: first.gatewayUsed, expected: useListingFormStore.getState().editExpected }))
 
         // Best-effort R2 cleanup. Failure here does not roll back the
         // listing update — the orphaned objects can be reaped later.
@@ -332,19 +411,22 @@ export default function WizardStep5() {
       await invalidateListingQueries(queryClient, editListingId ?? undefined)
 
       const message = err instanceof Error ? err.message : ''
+      let shown: string
       if (message.includes('permission-denied') || message.includes('PERMISSION_DENIED')) {
-        setSubmitError('No tienes permisos para realizar esta acción.')
+        shown = 'No tienes permisos para realizar esta acción.'
       } else if (message.includes('not-found')) {
-        setSubmitError('No se encontró la publicación. Puede haber sido eliminada.')
+        shown = 'No se encontró la publicación. Puede haber sido eliminada.'
       } else if (/storage|upload/i.test(message)) {
         // Case-insensitive: the upload error says "Upload failed", which the
         // old lowercase check never matched.
-        setSubmitError('Error al subir las fotos. Verifica tu conexión e intenta de nuevo.')
+        shown = 'Error al subir las fotos. Verifica tu conexión e intenta de nuevo.'
       } else if (!navigator.onLine) {
-        setSubmitError('Sin conexión a internet. Verifica tu conexión e intenta de nuevo.')
+        shown = 'Sin conexión a internet. Verifica tu conexión e intenta de nuevo.'
       } else {
-        setSubmitError('Error al guardar. Intenta de nuevo.')
+        shown = 'Error al guardar. Intenta de nuevo.'
       }
+      // The description already went through the gateway: say so first.
+      setSubmitError(descriptionSaved ? `${EDIT_PARTLY_SAVED} ${shown}` : shown)
     } finally {
       setIsSubmitting(false)
       setUploadProgress(null)

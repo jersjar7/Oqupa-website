@@ -180,7 +180,28 @@ const FIELD_LABELS: Record<string, string> = {
   rentalDurationType: 'Tipo de alquiler',
   showExactLocation: 'Ubicación exacta visible',
   agentHelpWanted: 'Ayuda de un asesor',
+  whatsappPhoneNumber: 'Teléfono de WhatsApp',
+  assignedRealtorPhoneNumber: 'Teléfono del asesor',
 }
+
+/**
+ * Never a line. `contactInfo` on a listing is a copy of the owner's profile
+ * contact that older apps and the website write on every save; the server
+ * removes it from the listing at once (ADR-015 Phase 5) and Actividad hides
+ * its value. As a line it read "Otro dato — Cambió. No se muestra porque la
+ * ubicación … está oculta" on listings whose location was not hidden
+ * (staging, 2026-12-11).
+ */
+const NOT_SHOWN = new Set(['version', 'contactInfo'])
+
+/** Fields the server always hides (functions/lib/backstop.js LISTING_CONTACT_FIELDS). */
+const CONTACT_FIELDS = new Set(['whatsappPhoneNumber', 'assignedRealtorPhoneNumber'])
+
+const HIDDEN_NOTES = {
+  location: 'Cambió. No se muestra porque la ubicación de esta publicación está oculta.',
+  contact: 'Cambió. No se muestra para proteger los datos de contacto.',
+  other: 'Cambió. Este dato no se muestra.',
+} as const
 
 const TEXT_MAX = 240
 /** The server's marker for a hidden value (functions/lib/redact.js). */
@@ -194,6 +215,11 @@ function valueText(field: string, v: unknown, side: Record<string, unknown>): st
     const cur = field === 'price' && typeof side.currency === 'string' ? CURRENCY_SYMBOLS[side.currency as keyof typeof CURRENCY_SYMBOLS] : undefined
     return cur ? `${cur} ${v.toLocaleString('en-US')}` : v.toLocaleString('en-US')
   }
+  // A price as the listing stores it: {amount, currency}.
+  if (field === 'price' && isObj(v) && typeof v.amount === 'number') {
+    const cur = typeof v.currency === 'string' ? CURRENCY_SYMBOLS[v.currency as keyof typeof CURRENCY_SYMBOLS] : undefined
+    return cur ? `${cur} ${v.amount.toLocaleString('en-US')}` : v.amount.toLocaleString('en-US')
+  }
   if (typeof v === 'string') {
     if (field === 'status' && v in LISTING_STATUS_LABELS) return LISTING_STATUS_LABELS[v as keyof typeof LISTING_STATUS_LABELS]
     if (field === 'operationType' && v in OPERATION_TYPE_LABELS) return OPERATION_TYPE_LABELS[v as keyof typeof OPERATION_TYPE_LABELS]
@@ -203,24 +229,36 @@ function valueText(field: string, v: unknown, side: Record<string, unknown>): st
 }
 
 export interface FieldChange {
-  /** True when the server hid both sides (a hidden-location listing's text). */
+  /** True when the server hid the value (a hidden-location listing's text, a phone). */
   hidden?: boolean
+  /** With `hidden`: the sentence that says it changed, and why it is not shown. */
+  hiddenNote?: string
   field: string
   label: string
   before: string
   after: string
 }
 
-/** The changed fields, before → after. `version` is bookkeeping, never shown. */
+/**
+ * The changed fields, before → after. `version` is bookkeeping and
+ * `contactInfo` a copy the server removes at once: neither is shown.
+ */
 export function changesOf(e: Pick<ActivityEvent, 'before' | 'after'>): FieldChange[] {
   const before = e.before ?? {}
   const after = e.after ?? {}
-  const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((f) => f !== 'version')
+  const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((f) => !NOT_SHOWN.has(f))
   return fields.map((field) => {
     const label = FIELD_LABELS[field] ?? 'Otro dato'
-    // The gateway hides a hidden-location listing's description on both sides
+    // A phone is hidden whenever it is there (added, changed or removed):
+    // "[oculto]" on screen looks broken; say it changed, once.
+    if (CONTACT_FIELDS.has(field) && (before[field] === HIDDEN || after[field] === HIDDEN)) {
+      return { field, label, hidden: true, hiddenNote: HIDDEN_NOTES.contact, before: '', after: '' }
+    }
+    // The server hides a hidden-location listing's description on both sides
     // (it may carry the street). "[oculto] → [oculto]" looks broken; say it once.
-    if (before[field] === HIDDEN && after[field] === HIDDEN) return { field, label, hidden: true, before: '', after: '' }
+    if (before[field] === HIDDEN && after[field] === HIDDEN) {
+      return { field, label, hidden: true, hiddenNote: field === 'description' ? HIDDEN_NOTES.location : HIDDEN_NOTES.other, before: '', after: '' }
+    }
     return { field, label, before: valueText(field, before[field], before), after: valueText(field, after[field], after) }
   })
 }

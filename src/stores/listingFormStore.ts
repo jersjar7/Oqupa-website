@@ -3,6 +3,7 @@ import type { PropertyType, OperationType, ListingRole, Currency, RentalDuration
 import type { PhotoUploadResult } from '@/services/storageService'
 import { newPublishId } from '@/lib/publishIdentity'
 import { clearDraftPhotos, loadDraftPhotos, saveDraftPhotos, DRAFT_MAX_AGE_MS } from './draftPhotos'
+import type { EditExpected } from '@/app/features/listings/editListingSave'
 
 export interface ListingFormData {
   // Step 1: Basics
@@ -105,6 +106,19 @@ interface ListingFormState {
    */
   editBaseline: Partial<ListingFormData> | null
   markEditBaseline: () => void
+  /**
+   * Editing: the listing's version and the values the command gateway checks
+   * (PUB-03/PUB-04), as loaded — or as the gateway last answered.
+   */
+  editExpected: EditExpected | null
+  setEditExpected: (expected: EditExpected | null) => void
+  /**
+   * Bumped when the server says the listing changed meanwhile ("Alguien
+   * cambió esto…"): the edit page reads the listing again and reloads the form.
+   * Only ever goes up.
+   */
+  editReloadToken: number
+  requestEditReload: () => void
   setStep: (step: number) => void
   nextStep: () => void
   prevStep: () => void
@@ -420,6 +434,11 @@ export const useListingFormStore = create<ListingFormState>((set, get) => {
     editBaseline: null,
     markEditBaseline: () => set({ editBaseline: { ...get().data } }),
 
+    editExpected: null,
+    setEditExpected: (expected) => set({ editExpected: expected }),
+    editReloadToken: 0,
+    requestEditReload: () => set({ editReloadToken: get().editReloadToken + 1 }),
+
     setNavigationLocked: (locked) => set({ navigationLocked: locked }),
 
     setStep: (step) => {
@@ -470,6 +489,7 @@ export const useListingFormStore = create<ListingFormState>((set, get) => {
         publishedListingId: null,
         navigationLocked: false,
         editBaseline: null,
+        editExpected: null,
       })
     },
 
@@ -483,6 +503,7 @@ export const useListingFormStore = create<ListingFormState>((set, get) => {
         publishedListingId: null,
         navigationLocked: false,
         editBaseline: null,
+        editExpected: null,
       })
       if (currentAccount) get().adoptDraftFor(currentAccount)
     },
@@ -505,6 +526,7 @@ export const useListingFormStore = create<ListingFormState>((set, get) => {
         // A fresh draft belongs to whoever is signed in on this tab.
         draftOwnerId: currentAccount,
         editBaseline: null,
+        editExpected: null,
       })
     },
 

@@ -67,6 +67,15 @@ export interface Listing {
   showExactLocation: boolean
   displayLatitude?: number
   displayLongitude?: number
+
+  /**
+   * Counts every change (platform spec 01 §2; missing = 0). The command
+   * gateway compares it to refuse an edit made over someone else's
+   * ("Alguien cambió esto…"). Server-written only.
+   */
+  version?: number
+  /** The seller's contact note, kept by the server when it strips `contactInfo` (ADR-015 Phase 5). */
+  contactNotes?: string
 }
 
 // Firestore document shape
