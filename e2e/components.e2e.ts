@@ -126,6 +126,17 @@ test.describe('UI-03 components in a real browser', () => {
     await expect(cell.getByRole('listbox')).toBeVisible()
   })
 
+  test('the confirm window keeps Tab inside, both ways (Safari included)', async ({ page }) => {
+    await page.locator('#ventanas').getByRole('button', { name: 'Quitar a Jorge' }).click()
+    // The live one is drawn on top of the page (a portal into <body>).
+    const dialog = page.locator('body > div > [role="alertdialog"]')
+    await expect(dialog).toBeVisible()
+    for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key)
+      expect(await dialog.evaluate((d) => d.contains(document.activeElement)), `after ${key}`).toBe(true)
+    }
+  })
+
   test('search: Esc twice keeps the text', async ({ page }) => {
     const box = page.getByTestId('live-search').getByRole('combobox', { name: 'Buscar' })
     await box.click()
