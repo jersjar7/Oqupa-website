@@ -98,7 +98,7 @@ describe('TextField (review)', () => {
     const input = screen.getByLabelText('Nombre')
     fireEvent.blur(input)
     expect(screen.getByText('Escribe tu nombre')).toBeTruthy()
-    fireEvent.focus(input)
+    input.focus() // real focus: only typing in a focused box counts
     fireEvent.change(input, { target: { value: 'C' } })
     fireEvent.change(input, { target: { value: '' } })
     expect(screen.queryByText('Escribe tu nombre')).toBeNull()

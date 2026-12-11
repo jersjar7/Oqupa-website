@@ -8,6 +8,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   validate?: (value: string) => string | null
   /** Show errors now, touched or not — the form's Siguiente was pressed. */
   showErrors?: boolean
+  /** Bump on every Siguiente / submit: shows the error again even while typing. */
+  submitCount?: number
   /** An error from outside (the server, the form). Shown at once. */
   error?: string | null
   /** One line of help under the field; for read-only/disabled, why. */
@@ -34,7 +36,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  */
 const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
   {
-    label, validate, showErrors = false, error, hint, warning, prefix, suffix, demo,
+    label, validate, showErrors = false, submitCount = 0, error, hint, warning, prefix, suffix, demo,
     fieldClassName = '', id, value, defaultValue, onChange, onBlur, readOnly, disabled,
     className = '', ...props
   },
@@ -45,7 +47,15 @@ const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextFiel
   const [inner, setInner] = useState(String(defaultValue ?? ''))
   const [touched, setTouched] = useState(false)
   // Typing since the field took focus: its own check waits until it is left.
+  // Only a change while the box has focus counts (autofill does not), and a
+  // new Siguiente (showErrors turning on, or another submit) ends it, since
+  // Enter submits without leaving the box.
   const [editing, setEditing] = useState(false)
+  const [seenSubmit, setSeenSubmit] = useState({ showErrors, submitCount })
+  if (seenSubmit.showErrors !== showErrors || seenSubmit.submitCount !== submitCount) {
+    setSeenSubmit({ showErrors, submitCount })
+    if (editing && ((showErrors && !seenSubmit.showErrors) || submitCount !== seenSubmit.submitCount)) setEditing(false)
+  }
   const text = value !== undefined ? String(value ?? '') : inner
 
   const validation = validate ? validate(text) : null
@@ -90,7 +100,7 @@ const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextFiel
           aria-invalid={shownError ? 'true' : undefined}
           onChange={(e: ChangeEvent<HTMLInputElement>) => {
             if (value === undefined) setInner(e.target.value)
-            setEditing(true)
+            if (e.target.ownerDocument.activeElement === e.target) setEditing(true)
             onChange?.(e)
           }}
           onBlur={(e: FocusEvent<HTMLInputElement>) => {
