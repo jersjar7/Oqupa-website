@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { legalLastUpdated } from './scripts/legalLastUpdated'
+import { wellKnownForMode } from './scripts/wellKnownForMode'
 
 export default defineConfig({
   // "Última actualización" on the privacy and terms pages comes from git, not
@@ -14,6 +15,9 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // LST-13: staging serves well-known-staging/ (debug signing keys) over
+    // the production link files. See scripts/wellKnownForMode.ts.
+    wellKnownForMode(),
     // Bundle analyzer — opt-in via ANALYZE=1 npm run build to avoid emitting
     // stats files in CI / production deploys.
     ...(process.env.ANALYZE
