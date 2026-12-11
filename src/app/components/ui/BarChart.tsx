@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { InlineSpinner } from './states'
 
 export interface BarDatum {
@@ -37,6 +37,8 @@ export default function BarChart({
   const tipId = useId()
   const [active, setActive] = useState<number | null>(null)
   const [keyboard, setKeyboard] = useState(false)
+  // Focus that came from a click is not keyboard focus: no ring, no tooltip.
+  const pointer = useRef(false)
   const shown = active ?? demoActive ?? null
   const kbd = keyboard || (active === null && demoKeyboard)
   const max = Math.max(1, ...data.map((d) => d.value))
@@ -82,7 +84,13 @@ export default function BarChart({
       role="group"
       aria-label={label}
       tabIndex={0}
-      onFocus={() => { setKeyboard(true); setActive((a) => a ?? data.length - 1) }}
+      onPointerDown={() => { pointer.current = true }}
+      onMouseDown={() => { pointer.current = true }}
+      onFocus={() => {
+        if (pointer.current) { pointer.current = false; return }
+        setKeyboard(true)
+        setActive((a) => a ?? data.length - 1)
+      }}
       onBlur={() => { setKeyboard(false); setActive(null) }}
       onKeyDown={onKeyDown}
       className="relative rounded-[8px] pt-[38px] outline-none focus-visible:inset-ring-0"
@@ -91,8 +99,12 @@ export default function BarChart({
         <div
           id={tipId}
           role="tooltip"
-          className="pointer-events-none absolute top-[-6px] z-10 -translate-x-1/2 whitespace-nowrap rounded-[10px] bg-ink px-2.5 py-1.5 text-[15px] leading-5 text-white"
-          style={{ left: shown * step + 8 }}
+          // Centred over its bar, except at the ends: the first two start at
+          // their bar and the last two end at it, so it never leaves the chart.
+          className={`pointer-events-none absolute top-[-6px] z-10 whitespace-nowrap rounded-[10px] bg-ink px-2.5 py-1.5 text-[15px] leading-5 text-white ${
+            shown <= 1 ? '' : shown >= data.length - 2 ? '-translate-x-full' : '-translate-x-1/2'
+          }`}
+          style={{ left: shown <= 1 ? shown * step : shown >= data.length - 2 ? shown * step + 16 : shown * step + 8 }}
         >
           {data[shown].label} · <b className="font-bold">{count(data[shown].value)}</b>
         </div>
