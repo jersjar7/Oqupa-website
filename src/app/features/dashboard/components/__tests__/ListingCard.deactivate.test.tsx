@@ -63,14 +63,14 @@ describe('ListingCard — Desactivar a boosted listing', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('asks first, saying the paid days keep running', () => {
+  it('asks first, saying the boost days are kept (ADR-080: deactivating pauses the boost)', () => {
     setup('active', { isBoosted: true, boostedUntil: new Date('2026-11-05T12:00:00Z') })
     openMenu()
     fireEvent.click(screen.getByRole('button', { name: /^Desactivar$/ }))
     expect(toggleMutate).not.toHaveBeenCalled()
     expect(screen.getByText('¿Desactivar esta publicación?')).toBeTruthy()
     expect(
-      screen.getByText('Te quedan 5 días de destacado. Siguen corriendo mientras esté desactivada.'),
+      screen.getByText('Te quedan 5 días de destacado. Se guardan y continúan cuando la vuelvas a activar.'),
     ).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Sí, desactivar' }))
@@ -85,7 +85,7 @@ describe('ListingCard — Desactivar a boosted listing', () => {
     openMenu()
     fireEvent.click(screen.getByRole('button', { name: /^Desactivar$/ }))
     expect(
-      screen.getByText('Te queda 1 día de destacado. Sigue corriendo mientras esté desactivada.'),
+      screen.getByText('Te queda 1 día de destacado. Se guarda y continúa cuando la vuelvas a activar.'),
     ).toBeTruthy()
   })
 
@@ -94,7 +94,7 @@ describe('ListingCard — Desactivar a boosted listing', () => {
     openMenu()
     fireEvent.click(screen.getByRole('button', { name: /^Desactivar$/ }))
     expect(
-      screen.getByText('Los días de tu destacado siguen corriendo mientras esté desactivada.'),
+      screen.getByText('Los días de tu destacado se guardan y continúan cuando la vuelvas a activar.'),
     ).toBeTruthy()
   })
 

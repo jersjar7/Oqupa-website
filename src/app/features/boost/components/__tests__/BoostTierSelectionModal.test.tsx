@@ -44,6 +44,23 @@ beforeEach(() => {
   tiersState.data = [THIRTY]
 })
 
+describe('BoostTierSelectionModal — refund terms (ADR-080)', () => {
+  it('says a full refund within the first 24 hours, never 48', () => {
+    setup()
+    expect(screen.getByText(/Reembolso completo dentro de las primeras 24 horas\./)).toBeTruthy()
+    expect(screen.queryByText(/48 horas/)).toBeNull()
+  })
+
+  it('states the full rules in small print', () => {
+    setup()
+    const text = screen.getByTestId('boost-rules').textContent ?? ''
+    expect(text).toContain('El destacado es solo para esta publicación')
+    expect(text).toContain('Si la desactivas, los días que no usaste se guardan')
+    expect(text).toContain('Si eliminas la publicación, no hay reembolso')
+    expect(text).toContain('Reembolso completo solo dentro de las primeras 24 horas desde que empieza el destacado')
+  })
+})
+
 describe('BoostTierSelectionModal — one boost, a single confirmation', () => {
   it('shows the one boost as "30 días · S/ 29.90"', () => {
     setup()

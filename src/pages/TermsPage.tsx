@@ -7,8 +7,10 @@ import { termsLastUpdated } from '@/lib/legalLastUpdated'
 // to how other companies do it, with their wording and style"), on the pattern
 // of large marketplaces (Airbnb's terms, Mercado Libre's): broad, "podemos",
 // examples rather than exhaustive lists, no commitment the team would have to
-// operate. Every fact stays true: publishing is free (ADR-052), refunds within
-// 48 hours from the payment history (ADR-049), Oqupa is a neutral catálogo
+// operate. Every fact stays true: publishing is free (ADR-052), a full refund
+// within 24 hours of the boost starting, from the payment history (ADR-049,
+// ADR-080 — 48 kept for purchases made while 48 was shown; the boost belongs
+// to its listing, pauses when deactivated, no refund on removal), Oqupa is a neutral catálogo
 // (ADR-022), listings do not expire (ADR-014). Mandatory Peruvian consumer and
 // data-protection rights are preserved in every limiting clause.
 
@@ -212,10 +214,16 @@ export default function TermsPage() {
 
         <Section title="9. Reembolsos">
           <P>
-            Puedes solicitar el reembolso de un destacado dentro de las <strong>48 horas</strong>{' '}
-            posteriores a la compra, desde tu historial de pagos en la aplicación o en el sitio web.
-            Pasado ese plazo, los pagos no son reembolsables, salvo que la ley aplicable disponga otra
-            cosa. Los reembolsos se acreditan al método de pago original; el plazo de acreditación
+            Un destacado pertenece solo a la publicación para la que lo compraste: no se puede pasar a
+            otra. Si la desactivas, los días que no usaste se guardan y continúan cuando la vuelvas a
+            activar. Si eliminas una publicación destacada, no corresponde reembolso.
+          </P>
+          <P>
+            Puedes solicitar el <strong>reembolso completo</strong> de un destacado dentro de las{' '}
+            <strong>primeras 24 horas</strong> desde que empieza, desde tu historial de pagos en la
+            aplicación o en el sitio web. Las compras hechas cuando la aplicación indicaba un plazo de
+            48 horas conservan ese plazo de 48 horas. Pasado el plazo, los pagos no son reembolsables,
+            salvo que la ley aplicable disponga otra cosa. Los reembolsos se acreditan al método de pago original; el plazo de acreditación
             depende del emisor. Un destacado reembolsado deja de estar activo. Podemos negar
             reembolsos cuando detectemos un uso abusivo. Si cerramos tu cuenta por incumplir estos
             Términos, o si la eliminas, no corresponde reembolso fuera del plazo anterior, salvo que

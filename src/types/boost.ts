@@ -43,6 +43,12 @@ export interface Payment {
   /** Set when the payer disputed the charge with their bank. */
   disputeId?: string
   disputeStatus?: string
+  /**
+   * The refund window stamped by the server at purchase (ADR-080): 24, or 48
+   * for purchases made from an app that showed "48 horas". Absent on payments
+   * made before the stamp existed (held to 48).
+   */
+  refundWindowHours?: number
 }
 
 export type PaymentDocStatus =
@@ -65,6 +71,13 @@ export const ON_SALE_BOOST_TIER: BoostTier = 'thirtyDays'
  * boost. Must match ONE_BOOST_OFFER in the functions' lib/boost-tiers.js.
  */
 export const ONE_BOOST_OFFER = 'one-boost' as const
+
+/**
+ * Sent as `refundTerms` with createBoostPaymentIntent: this page shows the
+ * 24-hour refund rule, so the server holds the purchase to 24 hours (ADR-080).
+ * Must match REFUND_TERMS_FULL_24H in the functions' lib/boost-refund-window.js.
+ */
+export const REFUND_TERMS_FULL_24H = 'full-24h' as const
 
 /** What a new purchase may choose (fallback when Firestore config/pricing is unavailable). */
 export const DEFAULT_BOOST_TIERS: BoostTierConfiguration[] = [

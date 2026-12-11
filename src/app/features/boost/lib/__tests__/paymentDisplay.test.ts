@@ -2,7 +2,7 @@
 // Spanish only, a dispute is not a "failed" payment, a partial refund says so,
 // and the refund button appears only where the server will accept it.
 import { describe, it, expect } from 'vitest'
-import { paymentStatusDisplay, isRefundEligible, refundErrorMessage } from '../paymentDisplay'
+import { paymentStatusDisplay, isRefundEligible, refundErrorMessage, refundWindowHoursOf } from '../paymentDisplay'
 import type { Payment } from '@/types/boost'
 
 const HOUR = 60 * 60 * 1000
@@ -47,6 +47,21 @@ describe('isRefundEligible', () => {
   })
   it('not after 48 hours', () => {
     expect(isRefundEligible(pay({ completedAt: new Date(now - 49 * HOUR) }), now)).toBe(false)
+  })
+  // ADR-080: 24 hours for purchases made with the 24-hour terms (stamped by
+  // the server); 48 for older purchases, which were promised 48.
+  it('a purchase stamped 24 hours: yes at 23 hours, not at 25', () => {
+    expect(isRefundEligible(pay({ refundWindowHours: 24, completedAt: new Date(now - 23 * HOUR) }), now)).toBe(true)
+    expect(isRefundEligible(pay({ refundWindowHours: 24, completedAt: new Date(now - 25 * HOUR) }), now)).toBe(false)
+  })
+  it('a purchase without a stamp keeps its 48 hours', () => {
+    expect(isRefundEligible(pay({ completedAt: new Date(now - 30 * HOUR) }), now)).toBe(true)
+  })
+  it('the window is 24 or 48 hours, never anything else', () => {
+    expect(refundWindowHoursOf(pay({ refundWindowHours: 24 }))).toBe(24)
+    expect(refundWindowHoursOf(pay({ refundWindowHours: 48 }))).toBe(48)
+    expect(refundWindowHoursOf(pay())).toBe(48)
+    expect(refundWindowHoursOf(pay({ refundWindowHours: 999 }))).toBe(48)
   })
   it('not once part of it was refunded', () => {
     expect(isRefundEligible(pay({ partiallyRefunded: true, refundedAmount: 4 }), now)).toBe(false)

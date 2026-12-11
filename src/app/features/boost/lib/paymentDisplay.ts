@@ -13,7 +13,7 @@ export interface StatusDisplay {
   detail?: string
 }
 
-const REFUND_WINDOW_MS = 48 * 60 * 60 * 1000
+const HOUR_MS = 60 * 60 * 1000
 
 const soles = (n: number) => `S/. ${n.toFixed(2)}`
 
@@ -37,11 +37,20 @@ export function paymentStatusDisplay(payment: Payment): StatusDisplay {
   return label ? { label, tone: tones[payment.status] ?? 'muted' } : { label: 'Procesando', tone: 'pending' }
 }
 
-/** The same rule the server applies: this payment's own completion, 48 hours. */
+/**
+ * The refund window this payment is held to, as the server decides it
+ * (ADR-080): 24 hours when stamped 24, otherwise 48 (older purchases were
+ * promised 48). Never longer.
+ */
+export function refundWindowHoursOf(payment: Payment): 24 | 48 {
+  return payment.refundWindowHours === 24 ? 24 : 48
+}
+
+/** The same rule the server applies: this payment's own completion, within its window. */
 export function isRefundEligible(payment: Payment, now: number = Date.now()): boolean {
   if (payment.status !== 'completed' || payment.partiallyRefunded || payment.disputeId) return false
   if (!payment.completedAt) return false
-  return now - payment.completedAt.getTime() < REFUND_WINDOW_MS
+  return now - payment.completedAt.getTime() < refundWindowHoursOf(payment) * HOUR_MS
 }
 
 /** Spanish message for a refused refund, read from the error's code. */

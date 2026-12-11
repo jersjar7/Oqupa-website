@@ -102,10 +102,16 @@ export default function BoostTierSelectionModal({
         )}
       </button>
 
-      {/* Terms */}
+      {/* Terms — the short line, then the full boost rules in small print (ADR-080) */}
       <p className="mt-3 text-center font-serif text-xs font-light text-text-tertiary">
         Al continuar, aceptas los Términos de Servicio y la Política de Reembolso de Oqupa.
-        Reembolsos disponibles dentro de 48 horas.
+        Reembolso completo dentro de las primeras 24 horas.
+      </p>
+      <p data-testid="boost-rules" className="mt-2 text-center font-serif text-[11px] font-light italic leading-snug text-text-tertiary">
+        El destacado es solo para esta publicación y no se puede pasar a otra. Si la desactivas,
+        los días que no usaste se guardan y continúan cuando la vuelvas a activar. Si eliminas la
+        publicación, no hay reembolso. Reembolso completo solo dentro de las primeras 24 horas desde
+        que empieza el destacado.
       </p>
     </Modal>
   )
