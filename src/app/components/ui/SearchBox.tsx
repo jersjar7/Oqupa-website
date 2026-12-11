@@ -129,7 +129,10 @@ export default function SearchBox({
       if (shown && r) choose(r)
       else if (q) { close(); onOpenAll(q) }
     } else if (e.key === 'Escape') {
-      if (shown) { e.preventDefault(); close() }
+      // Esc keeps the text: without this a type=search box clears itself
+      // on the second Esc.
+      e.preventDefault()
+      if (shown) close()
     }
   }
 
@@ -188,7 +191,12 @@ export default function SearchBox({
         />
       </div>
       {shown && (
-        <div className={`${inline ? 'relative' : 'absolute left-0 right-0 top-full z-50'} mt-2 rounded-[16px] bg-white p-2 shadow-float inset-ring-1 inset-ring-border`}>
+        <div
+          // A press anywhere in the panel (padding, headings, Reintentar) keeps
+          // focus in the box. Safari does not focus a tapped button, so the
+          // box would blur with nowhere to go and close the panel first.
+          onMouseDown={(e) => e.preventDefault()}
+          className={`${inline ? 'relative' : 'absolute left-0 right-0 top-full z-50'} mt-2 rounded-[16px] bg-white p-2 shadow-float inset-ring-1 inset-ring-border`}>
           {offline && (
             <p className="flex items-center gap-2.5 px-2.5 py-1.5 text-[15px] leading-5 text-ink-secondary">
               <WifiOff aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />Sin conexión. Estos son tus recientes.
