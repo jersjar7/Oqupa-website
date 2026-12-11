@@ -17,6 +17,8 @@ export interface ActivityEvent {
   at: Date | null
   actor: { kind: string; uid: string | null; client: string | null }
   via: string
+  /** The account the change belongs to (the listing owner's uid for a personal listing); null if absent. */
+  accountKey: string | null
   command: string
   /** Omitted by the server when a refusal concerned someone else's item. */
   target: { kind: string; id: string } | null
@@ -24,8 +26,18 @@ export interface ActivityEvent {
   after: Record<string, unknown> | null
   result: string
   refusal: { code: string; message: string } | null
-  /** Deshacer (F-05) reads this; the list does not act on it yet. */
-  undo: { possible: boolean } | null
+  /** Deshacer (F-05, spec 05 §1.1): what the server says about undoing this row. */
+  undo: ActivityUndo | null
+}
+
+export interface ActivityUndo {
+  possible: boolean
+  /** End of the undo window; null when the row has none. */
+  until?: Date | null
+  /** Set on a row that was undone, by the undo's own row. */
+  undoneByEventId?: string | null
+  /** Set on an undo's own row: the row it reversed. */
+  undoOfEventId?: string | null
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -59,13 +71,21 @@ export function activityFromDoc(id: string, data: unknown): ActivityEvent | null
     at: toDate(data.at),
     actor: { kind: str(actor.kind) ?? '', uid: str(actor.uid), client: str(actor.client) },
     via: str(data.via) ?? '',
+    accountKey: str(data.accountKey),
     command: str(data.command) ?? '',
     target,
     before: isObj(data.before) ? data.before : null,
     after: isObj(data.after) ? data.after : null,
     result: str(data.result) ?? '',
     refusal,
-    undo: isObj(data.undo) ? { possible: data.undo.possible === true } : null,
+    undo: isObj(data.undo)
+      ? {
+          possible: data.undo.possible === true,
+          until: toDate(data.undo.until),
+          undoneByEventId: str(data.undo.undoneByEventId),
+          undoOfEventId: str(data.undo.undoOfEventId),
+        }
+      : null,
   }
 }
 
@@ -208,10 +228,11 @@ export function changesOf(e: Pick<ActivityEvent, 'before' | 'after'>): FieldChan
 export type ResultTone = 'success' | 'danger' | 'pending' | 'muted'
 
 /** Whether it happened. A refusal carries the server's Spanish reason. */
-export function resultDisplay(e: Pick<ActivityEvent, 'result' | 'refusal'>): { label: string; tone: ResultTone; detail?: string } {
+export function resultDisplay(e: Pick<ActivityEvent, 'result' | 'refusal'> & { undo?: ActivityUndo | null }): { label: string; tone: ResultTone; detail?: string } {
   switch (e.result) {
     case 'applied':
-      return { label: 'Hecho', tone: 'success' }
+      // The server leaves an undone row `applied` and marks it with the undo's id (05 §1.1).
+      return e.undo?.undoneByEventId ? { label: 'Deshecho', tone: 'muted' } : { label: 'Hecho', tone: 'success' }
     case 'refused':
       return { label: 'No se hizo', tone: 'danger', detail: e.refusal?.message || 'No se pudo hacer este cambio.' }
     case 'pending_approval':
@@ -234,5 +255,46 @@ const WHEN = new Intl.DateTimeFormat('es-PE', {
 
 /** Lima date and time ("11 de diciembre de 2026, 3:45 p. m."). */
 export function whenLabel(at: Date | null): string {
-  return at ? WHEN.format(at) : 'Hace un momento'
+  if (!at) return 'Hace un momento'
+  // Keep "3:45 p. m." on one line: a break inside it reads as broken.
+  return WHEN.format(at).replace(/(\d{1,2}:\d{2})\s+([ap])\.\s*m\./, '$1\u00a0$2.\u00a0m.')
+}
+
+// ─── Deshacer (F-05, spec 05 §4) ────────────────────────────────────────
+// The server's `undo` command (oqupa/functions/lib/gateway/commands/undo.js)
+// reverses only what `listing.update` accepts today: the description
+// (lib/backstop.js UNDOABLE_LISTING_FIELDS). KEEP EQUAL to those two lists.
+const UNDOABLE_COMMANDS = new Set(['listing.update'])
+const UNDOABLE_FIELDS = new Set(['description'])
+
+/**
+ * Whether the row offers DESHACER to `myUid`: everything the server checks on
+ * the row itself (applied, possible, not undone, inside its window, a kind it
+ * can reverse, a version to compare), and who may ask (permissions/decide.js,
+ * `undo` in a personal account: the row is in my account, or it is my own
+ * change made as a person — an installed-app row is never "a person"). Whether
+ * someone edited the listing since is known only to the server; it refuses
+ * with its own sentence.
+ */
+export function canUndo(e: ActivityEvent, myUid: string | null | undefined, now: Date = new Date()): boolean {
+  if (!myUid || !e.accountKey || e.accountKey.startsWith('inm_')) return false
+  const mine = e.accountKey === myUid || (e.actor.kind === 'person' && e.actor.uid === myUid)
+  if (!mine) return false
+  const u = e.undo
+  if (e.result !== 'applied' || !u || u.possible !== true || u.undoneByEventId) return false
+  if (!u.until || now.getTime() > u.until.getTime()) return false
+  if (!UNDOABLE_COMMANDS.has(e.command) || e.target?.kind !== 'listing') return false
+  if (!Number.isInteger(e.after?.version)) return false
+  const fields = Object.keys(e.after ?? {}).filter((f) => f !== 'version')
+  return fields.length > 0 && fields.every((f) => UNDOABLE_FIELDS.has(f))
+}
+
+const UNDO_SUMMARY: Record<string, string> = {
+  description: 'La descripción vuelve a como estaba antes de este cambio.',
+}
+
+/** The confirm window's line: what comes back. */
+export function undoSummary(e: Pick<ActivityEvent, 'after'>): string {
+  const fields = Object.keys(e.after ?? {}).filter((f) => f !== 'version')
+  return fields.length === 1 && UNDO_SUMMARY[fields[0]!] ? UNDO_SUMMARY[fields[0]!]! : 'Lo que cambió vuelve a como estaba antes.'
 }

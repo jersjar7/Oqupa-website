@@ -10,6 +10,7 @@ import { capabilitiesFor, effectiveCapabilities } from './capabilities'
 import { useViewAs, ViewAsProvider } from './viewAsContext'
 import { PageMetaProvider, usePageMeta } from './pageMetaContext'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { ACTIVITY_SWITCH } from '@/app/features/activity/activitySwitch'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -42,7 +43,7 @@ function DashboardShellInner() {
   const rawCaps = capabilitiesFor(user)
   const { viewAs } = useViewAs()
   // F-03b: the Actividad tab follows its website switch (off on production).
-  const activityOn = useCapabilitySwitch('activityList')
+  const activityOn = useCapabilitySwitch(ACTIVITY_SWITCH)
   const effective = { ...effectiveCapabilities(rawCaps, viewAs), showActivity: activityOn }
 
   const meta = usePageMeta()

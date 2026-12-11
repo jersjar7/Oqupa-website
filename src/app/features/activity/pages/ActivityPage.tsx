@@ -1,32 +1,39 @@
 // F-03b — a plain Actividad list on the website (platform spec 05 §1), so the
 // command spine can be tried before the designed Actividad screens
-// (IA-32/IA-35). Read-only for now: Deshacer (F-05) plugs into <UndoSlot>.
+// (IA-32/IA-35). Deshacer (F-05): rows the server can undo carry DESHACER,
+// which asks first and then sends the `undo` command (services/undoService).
 //
 // Behind the website switch `activityList` (config/capabilities; missing =
 // off, so production never shows it until someone turns it on). The rows
 // themselves are behind the `activityRead` RULES flag (config/rulesFlags):
 // with that flag off the read is refused and the page says the list is not
 // available yet.
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { History } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
-import { EmptyState, PageSkeleton } from '@/app/components/ui'
+import { Button, ConfirmDialog, EmptyState, PageSkeleton, ToastProvider, useToast } from '@/app/components/ui'
+import { useToastLift } from '@/app/components/ui/Toast'
+import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { useListingNames, useMyActivity, type ListingName } from '../hooks/useMyActivity'
+import { newIdempotencyKey, undoActivityEvent } from '../services/undoService'
+import { ACTIVITY_SWITCH } from '../activitySwitch'
 import {
+  canUndo,
   changesOf,
   titleFor,
   resultDisplay,
   viaLabel,
   whenLabel,
   whoLabel,
+  undoSummary,
   type ActivityEvent,
   type ResultTone,
 } from '../lib/activityDisplay'
 
-export const ACTIVITY_SWITCH = 'activityList'
+export { ACTIVITY_SWITCH }
 const NOT_YET = new Set(['permission-denied', 'failed-precondition'])
 
 export default function ActivityPage() {
@@ -41,8 +48,18 @@ export default function ActivityPage() {
     )
   }
   if (!on) return <Navigate to="/app" replace />
-  return <ActivityList />
+  return (
+    <ToastProvider>
+      <ActivityList />
+    </ToastProvider>
+  )
 }
+
+// Above the phone's bottom tabs (56 px + the home line).
+const TOAST_LIFT_PX = 64
+
+/** Server refusals that will not change by trying again: the row's button goes for this visit. */
+const FINAL_REFUSALS = new Set(['invalid', 'stale', 'not_found', 'forbidden', 'wrong_account', 'not_available'])
 
 function ActivityList() {
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
@@ -54,6 +71,7 @@ function ActivityList() {
     if (code === 'failed-precondition') console.warn('Actividad: the activity composite index is missing on this project (inmId, visibleTo, at desc).', error)
   }, [code, error])
   const names = useListingNames(data)
+  const undo = useUndo(uid, refetch)
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
@@ -88,18 +106,102 @@ function ActivityList() {
           line="Aquí verás cada cambio en tus publicaciones: quién lo hizo, cuándo y qué cambió."
         />
       ) : (
-        <ActivityRows events={data} names={names} myUid={uid} />
+        <ActivityRows events={data} names={names} myUid={uid} onUndo={undo.open} blocked={undo.blocked} />
       )}
+      <ConfirmDialog
+        open={undo.target !== null}
+        title="¿Deshacer este cambio?"
+        body={undo.target ? undoSummary(undo.target) : undefined}
+        confirmLabel="Deshacer"
+        tone="main"
+        saving={undo.saving}
+        error={undo.error}
+        onConfirm={() => void undo.confirm()}
+        onCancel={undo.close}
+      />
     </div>
   )
 }
 
+/**
+ * DESHACER: one confirm window for the page. The request key is made when the
+ * window opens and kept for a retry after a failure that may not have reached
+ * the server (the same key never undoes twice); a server refusal gets a new
+ * key for the next try. Success is a toast; the list is read again either way.
+ */
+function useUndo(uid: string | null, refetch: () => unknown) {
+  const toast = useToast()
+  // Phones only: the bottom tabs are not there on a computer.
+  useToastLift(useIsDesktop() ? 0 : TOAST_LIFT_PX)
+  const [target, setTarget] = useState<ActivityEvent | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [blocked, setBlocked] = useState<ReadonlySet<string>>(() => new Set())
+  const key = useRef('')
+  // A request went out from this window: closing it reads the list again
+  // (a refusal is a new row; a lost answer may have undone it after all).
+  const tried = useRef(false)
+  // State is a render late; a double tap must not send twice.
+  const inFlight = useRef(false)
+
+  const open = useCallback((e: ActivityEvent) => {
+    key.current = newIdempotencyKey()
+    tried.current = false
+    setError(null)
+    setTarget(e)
+  }, [])
+
+  const close = useCallback(() => {
+    setTarget(null)
+    setError(null)
+    if (tried.current) void refetch()
+  }, [refetch])
+
+  const confirm = useCallback(async () => {
+    if (!target || !uid || inFlight.current) return
+    inFlight.current = true
+    tried.current = true
+    setSaving(true)
+    setError(null)
+    const r = await undoActivityEvent({ eventId: target.id, uid, idempotencyKey: key.current })
+    inFlight.current = false
+    setSaving(false)
+    if (r.ok) {
+      setTarget(null)
+      toast.show({ kind: 'done', message: 'Cambio deshecho.' })
+      void refetch()
+      return
+    }
+    setError(r.message)
+    // Answered by the server: the next try is a new request.
+    if (r.code !== 'error') key.current = newIdempotencyKey()
+    if (FINAL_REFUSALS.has(r.code)) setBlocked((b) => new Set(b).add(target.id))
+  }, [target, uid, toast, refetch])
+
+  return { target, saving, error, blocked, open, close, confirm }
+}
+
 /** The rows themselves — no data fetching, so it can be drawn from any source. */
-export function ActivityRows({ events, names, myUid }: { events: ActivityEvent[]; names: Record<string, ListingName>; myUid: string | null }) {
+export function ActivityRows({ events, names, myUid, onUndo, blocked }: {
+  events: ActivityEvent[]
+  names: Record<string, ListingName>
+  myUid: string | null
+  /** Without it the rows have no DESHACER. */
+  onUndo?: (e: ActivityEvent) => void
+  /** Rows the server already refused to undo during this visit. */
+  blocked?: ReadonlySet<string>
+}) {
+  const now = new Date()
   return (
     <ul className="flex flex-col gap-3" aria-label="Actividad">
       {events.map((e) => (
-        <ActivityItem key={e.id} event={e} myUid={myUid} listing={e.target ? names[e.target.id] : undefined} />
+        <ActivityItem
+          key={e.id}
+          event={e}
+          myUid={myUid}
+          listing={e.target ? names[e.target.id] : undefined}
+          onUndo={onUndo && canUndo(e, myUid, now) && !blocked?.has(e.id) ? () => onUndo(e) : undefined}
+        />
       ))}
     </ul>
   )
@@ -114,7 +216,7 @@ const TONE: Record<ResultTone, string> = {
   muted: 'bg-surface-muted text-text-secondary',
 }
 
-function ActivityItem({ event, myUid, listing }: { event: ActivityEvent; myUid: string | null; listing?: ListingName }) {
+function ActivityItem({ event, myUid, listing, onUndo }: { event: ActivityEvent; myUid: string | null; listing?: ListingName; onUndo?: () => void }) {
   const result = resultDisplay(event)
   const changes = changesOf(event)
   const via = viaLabel(event.via)
@@ -175,21 +277,27 @@ function ActivityItem({ event, myUid, listing }: { event: ActivityEvent; myUid: 
 
       <div className="mt-3 flex items-center justify-between gap-3">
         <p className="font-serif text-xs font-light italic text-ink-tertiary">{whenLabel(event.at)}</p>
-        <UndoSlot event={event} />
+        <UndoSlot event={event} onUndo={onUndo} />
       </div>
     </li>
   )
 }
 
 /**
- * ─── DESHACER SLOT (F-05) ───────────────────────────────────────────────
- * F-05 (undo through the command gateway) is being built separately. When it
- * lands, this renders the DESHACER button for rows where `event.undo.possible`
- * is true and the window is open, calling the gateway's `undo` command with
- * `event.id`, and shows the gateway's Spanish refusal ("editado desde otro
- * dispositivo") when it is refused (spec 05 §4). Until then it renders an
- * empty marker so the layout and the tests already have its place.
+ * DESHACER (F-05, spec 05 §4) — only on rows the server can undo (canUndo:
+ * applied, possible, not undone, inside the window, a kind it reverses
+ * today). Whether someone edited the listing since is the server's to say; it
+ * answers with its own Spanish sentence in the confirm window.
  */
-function UndoSlot({ event }: { event: ActivityEvent }) {
-  return <span data-undo-slot={event.id} />
+function UndoSlot({ event, onUndo }: { event: ActivityEvent; onUndo?: () => void }) {
+  return (
+    // -mr-2: the ghost button's own padding, so its word lines up with the card's edge.
+    <span data-undo-slot={event.id} className="-mr-2 shrink-0">
+      {onUndo && (
+        <Button variant="ghost" size="sm" onClick={onUndo}>
+          Deshacer
+        </Button>
+      )}
+    </span>
+  )
 }

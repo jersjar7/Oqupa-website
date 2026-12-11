@@ -30,6 +30,7 @@ import ListingCard from '@/app/features/dashboard/components/ListingCard'
 import ListingCardSkeleton from '@/app/features/dashboard/components/ListingCardSkeleton'
 import EmptyState from '@/app/features/dashboard/components/EmptyState'
 import AgentAssignmentCard from '@/app/features/dashboard/components/AgentAssignmentCard'
+import ActivityLink from '@/app/features/activity/components/ActivityLink'
 import { isValidTab, filterAsignadasAccepted, type Tab } from './listingsHelpers'
 
 export type { Tab }
@@ -98,7 +99,10 @@ export default function ListingsPage() {
             counts={{ propias: propiasCount, asignadas: asignadasCount }}
           />
         ) : <div />}
-        <div className="flex items-center gap-2 self-end sm:ml-auto sm:self-auto">
+        <div className="flex flex-wrap-reverse items-center justify-end gap-2 self-end sm:ml-auto sm:self-auto">
+          {/* F-03b: phones have no tab for Actividad; this is the way there. On a
+              phone the links wrap under PUBLICAR (wrap-reverse), which stays on top. */}
+          <ActivityLink />
           {propiasCount > 0 && (
             <Link to="/app/analitica">
               <Button variant="text" className="h-12 whitespace-nowrap px-3">Ver analítica</Button>

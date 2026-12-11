@@ -2,9 +2,9 @@
 // F-03b — the plain Actividad list. Behind the website switch `activityList`
 // (off on production: missing = off). Shows the person's own rows: who,
 // through what, which listing, what changed, when, result. Deshacer (F-05)
-// has a marked slot and no button yet.
+// (F-05) is a DESHACER button on rows that can be undone.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { ActivityEvent } from '../../lib/activityDisplay'
 
@@ -17,6 +17,12 @@ const state = vi.hoisted(() => ({
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: () => state.switchState }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: (m: unknown) => { state.meta = m } }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'me' } }) }))
+const undo = vi.hoisted(() => ({ fn: vi.fn(), keys: 0 }))
+vi.mock('../../services/undoService', () => ({
+  undoActivityEvent: (...a: unknown[]) => undo.fn(...a),
+  newIdempotencyKey: () => `key-0000000000000${++undo.keys}`,
+}))
+vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => false }))
 vi.mock('../../hooks/useMyActivity', () => ({
   useMyActivity: () => state.query,
   useListingNames: () => state.names,
@@ -34,6 +40,7 @@ const event = (over: Partial<ActivityEvent> = {}): ActivityEvent => ({
   before: { version: 3, description: 'Casa amplia' },
   after: { version: 4, description: 'Casa amplia con jardín' },
   result: 'applied',
+  accountKey: 'me',
   refusal: null,
   undo: { possible: false },
   ...over,
@@ -53,6 +60,7 @@ beforeEach(() => {
   state.switchState = true
   state.query = { data: [], isLoading: false, error: null, refetch: vi.fn() }
   state.names = {}
+  undo.fn.mockReset()
 })
 
 describe('ActivityPage', () => {
@@ -141,10 +149,118 @@ describe('ActivityPage', () => {
     expect(screen.queryByRole('link', { name: 'Publicación que ya no existe' })).toBeNull()
   })
 
-  it('every row carries the Deshacer slot (F-05), with no button yet', () => {
-    state.query.data = [event(), event({ id: 'ev2' })]
+  it('DESHACER only on rows that can be undone: not on refused, already-undone, expired or other kinds', () => {
+    const until = new Date('2099-01-01T00:00:00Z')
+    state.query.data = [
+      event({ id: 'ok', undo: { possible: true, until } }),
+      event({ id: 'refused', result: 'refused', refusal: { code: 'stale', message: 'x' }, undo: { possible: true, until } }),
+      event({ id: 'undone', undo: { possible: false, until, undoneByEventId: 'ev9' } }),
+      event({ id: 'expired', undo: { possible: true, until: new Date('2020-01-01T00:00:00Z') } }),
+      event({ id: 'status', command: 'listing.setStatus', undo: { possible: true, until } }),
+      event({ id: 'never', undo: { possible: false } }),
+    ]
     renderPage()
-    expect(document.querySelectorAll('[data-undo-slot]').length).toBe(2)
+    expect(screen.getAllByRole('button', { name: /deshacer/i })).toHaveLength(1)
+    expect(document.querySelectorAll('[data-undo-slot]').length).toBe(6)
+    expect(within(document.querySelector('[data-undo-slot="ok"]') as HTMLElement).getByRole('button', { name: /deshacer/i })).toBeTruthy()
+    expect(screen.getByText('Deshecho')).toBeTruthy()
+  })
+
+  const undoable = () => event({ id: 'ev1', undo: { possible: true, until: new Date('2099-01-01T00:00:00Z') } })
+  const openDialog = () => {
+    fireEvent.click(screen.getByRole('button', { name: /deshacer/i }))
+    return screen.getByRole('alertdialog')
+  }
+
+  it('DESHACER asks first, in the site\'s confirm window; Cancelar changes nothing', () => {
+    state.query.data = [undoable()]
+    renderPage()
+    const dialog = openDialog()
+    expect(within(dialog).getByRole('heading', { name: '¿Deshacer este cambio?' })).toBeTruthy()
+    expect(within(dialog).getByText('La descripción vuelve a como estaba antes de este cambio.')).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancelar/i }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(undo.fn).not.toHaveBeenCalled()
+  })
+
+  it('confirmed: calls undo for that row as me, says it is done and refreshes the list', async () => {
+    undo.fn.mockResolvedValue({ ok: true })
+    state.query.data = [undoable()]
+    renderPage()
+    const dialog = openDialog()
+    fireEvent.click(within(dialog).getByRole('button', { name: /deshacer/i }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(undo.fn).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'ev1', uid: 'me' }))
+    expect(screen.getByText('Cambio deshecho.')).toBeTruthy()
+    expect(state.query.refetch).toHaveBeenCalled()
+  })
+
+  it('refused: the window stays open with the server\'s Spanish reason; closing it refreshes and the button goes', async () => {
+    undo.fn.mockResolvedValue({ ok: false, code: 'stale', message: 'No se puede deshacer: se editó después desde otro dispositivo.' })
+    state.query.data = [undoable()]
+    renderPage()
+    const dialog = openDialog()
+    fireEvent.click(within(dialog).getByRole('button', { name: /deshacer/i }))
+    expect(await within(dialog).findByText('No se puede deshacer: se editó después desde otro dispositivo.')).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancelar/i }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(state.query.refetch).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /deshacer/i })).toBeNull()
+  })
+
+  it('a failure that may pass (network) keeps the button, and a second try reuses the same request key', async () => {
+    undo.fn.mockResolvedValueOnce({ ok: false, code: 'error', message: 'No pudimos deshacer el cambio. Vuelve a intentarlo.' })
+    undo.fn.mockResolvedValueOnce({ ok: true })
+    state.query.data = [undoable()]
+    renderPage()
+    const dialog = openDialog()
+    fireEvent.click(within(dialog).getByRole('button', { name: /deshacer/i }))
+    expect(await within(dialog).findByText('No pudimos deshacer el cambio. Vuelve a intentarlo.')).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: /deshacer/i }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    const [first, second] = undo.fn.mock.calls.map((c) => (c[0] as { idempotencyKey: string }).idempotencyKey)
+    expect(first).toBe(second)
+  })
+
+  it('a failure that may have reached the server: closing the window still reads the list again', async () => {
+    undo.fn.mockResolvedValue({ ok: false, code: 'error', message: 'No pudimos deshacer el cambio. Vuelve a intentarlo.' })
+    state.query.data = [undoable()]
+    renderPage()
+    const dialog = openDialog()
+    fireEvent.click(within(dialog).getByRole('button', { name: /deshacer/i }))
+    await within(dialog).findByText('No pudimos deshacer el cambio. Vuelve a intentarlo.')
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancelar/i }))
+    expect(state.query.refetch).toHaveBeenCalled()
+  })
+
+  it('a double tap sends one request', async () => {
+    let finish: (v: unknown) => void = () => {}
+    undo.fn.mockReturnValue(new Promise((r) => { finish = r }))
+    state.query.data = [undoable()]
+    renderPage()
+    const dialog = openDialog()
+    const confirm = within(dialog).getByRole('button', { name: /deshacer/i })
+    fireEvent.click(confirm)
+    fireEvent.click(confirm)
+    finish({ ok: true })
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(undo.fn).toHaveBeenCalledTimes(1)
+  })
+
+  it("the owner's change seen by the asesor has no DESHACER (the server would refuse it)", () => {
+    state.query.data = [event({ accountKey: 'owner', actor: { kind: 'person', uid: 'owner', client: null }, undo: { possible: true, until: new Date('2099-01-01T00:00:00Z') } })]
+    renderPage()
+    expect(screen.queryByRole('button', { name: /deshacer/i })).toBeNull()
+  })
+
+  it('the command door switched off (not_available): the button goes for this visit, it will not pass on a retry', async () => {
+    undo.fn.mockResolvedValue({ ok: false, code: 'not_available', message: 'Esto todavía no está disponible.' })
+    state.query.data = [undoable()]
+    renderPage()
+    const dialog = openDialog()
+    fireEvent.click(within(dialog).getByRole('button', { name: /deshacer/i }))
+    await within(dialog).findByText('Esto todavía no está disponible.')
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancelar/i }))
     expect(screen.queryByRole('button', { name: /deshacer/i })).toBeNull()
   })
 })
