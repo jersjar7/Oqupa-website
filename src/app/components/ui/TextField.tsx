@@ -44,10 +44,12 @@ const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextFiel
   const inputId = id ?? autoId
   const [inner, setInner] = useState(String(defaultValue ?? ''))
   const [touched, setTouched] = useState(false)
+  // Typing since the field took focus: its own check waits until it is left.
+  const [editing, setEditing] = useState(false)
   const text = value !== undefined ? String(value ?? '') : inner
 
   const validation = validate ? validate(text) : null
-  const shownError = error || ((touched || showErrors) && validation) || null
+  const shownError = error || ((touched || showErrors) && !editing && validation) || null
   const muted = readOnly || disabled
 
   const errorId = `${inputId}-error`
@@ -88,10 +90,12 @@ const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextFiel
           aria-invalid={shownError ? 'true' : undefined}
           onChange={(e: ChangeEvent<HTMLInputElement>) => {
             if (value === undefined) setInner(e.target.value)
+            setEditing(true)
             onChange?.(e)
           }}
           onBlur={(e: FocusEvent<HTMLInputElement>) => {
             setTouched(true)
+            setEditing(false)
             onBlur?.(e)
           }}
           className={`h-full min-w-0 flex-1 truncate bg-transparent font-sans text-base outline-none placeholder:text-ink-tertiary ${
