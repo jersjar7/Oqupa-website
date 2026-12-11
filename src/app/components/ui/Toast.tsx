@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { AlertCircle, Check, X } from 'lucide-react'
 
 export interface ToastSpec {
@@ -31,20 +31,20 @@ export function useToastLift(px: number) {
 
 interface ToastViewProps extends ToastSpec {
   onClose?: () => void
-  onMouseEnter?: () => void
-  onMouseLeave?: () => void
+  onPointerEnter?: (e: PointerEvent<HTMLDivElement>) => void
+  onPointerLeave?: (e: PointerEvent<HTMLDivElement>) => void
   onFocus?: () => void
   onBlur?: () => void
   className?: string
 }
 
 /** One toast, drawn: ink, white text, bold underlined action, × only on failure. */
-export function ToastView({ kind, message, action, onClose, onMouseEnter, onMouseLeave, onFocus, onBlur, className = '' }: ToastViewProps) {
+export function ToastView({ kind, message, action, onClose, onPointerEnter, onPointerLeave, onFocus, onBlur, className = '' }: ToastViewProps) {
   return (
     <div
       data-testid="toast"
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
       onFocus={onFocus}
       onBlur={onBlur}
       className={`flex w-full max-w-[380px] items-center gap-3 rounded-[16px] bg-ink px-4 py-3.5 font-sans text-[15px] leading-5 text-white shadow-float ${className}`}
@@ -122,8 +122,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {...toast}
             className="pointer-events-auto animate-[slide-up_0.2s_ease-out_both]"
             onClose={dismiss}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
+            // Only a real mouse pauses it: a tap also sends a mouse-enter,
+            // which would keep the toast on a phone until the next tap.
+            onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(true) }}
+            onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHovered(false) }}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
           />
