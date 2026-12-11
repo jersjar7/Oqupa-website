@@ -43,7 +43,8 @@ interface ListingTileProps {
  * The listing card on the web (UI-03b, board b-w-card): the list beside the
  * map, Guardados and agency pages. The whole card is one link; the heart is a
  * separate button laid over it and never opens the listing. Hover lifts the
- * card 3 px. Price in brand green; Destacado is the gold badge, nothing louder.
+ * card 3 px. Price in ink Gotham Bold, the brand rule for dense list cards;
+ * Destacado is the gold badge, nothing louder.
  *
  * New on purpose: the live dashboard ListingCard and the explore cards keep
  * their own look until a page moves to this one.
@@ -94,7 +95,7 @@ export default function ListingTile({
         </div>
         <div className="flex flex-col gap-0.5 px-3.5 pb-3 pt-2.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className={`font-sans text-[18px] font-bold leading-[23px] ${closed ? 'text-ink-secondary' : 'text-secondary'}`}>{l.price}</span>
+            <span className={`font-sans text-[18px] font-bold leading-[23px] ${closed ? 'text-ink-secondary' : 'text-ink'}`}>{l.price}</span>
             <span className="shrink-0 font-sans text-label font-medium uppercase tracking-[0.6px] text-ink-secondary">
               {l.operation === 'venta' ? 'Venta' : 'Alquiler'}
             </span>

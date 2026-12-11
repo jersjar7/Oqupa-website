@@ -61,12 +61,13 @@ describe('CompanyPurchase', () => {
     expect(onCheckedChange).toHaveBeenCalledWith(true)
   })
 
-  it('RUC found: a check, the company name, and the same total "Con tu RUC, sin IGV."', () => {
+  it('RUC found: a check, the company name, the same total with IGV included, and the crédito fiscal line (ADR-077)', () => {
     render(<CompanyPurchase usd={4.99} checked onCheckedChange={vi.fn()} ruc="20601234567" onRucChange={vi.fn()} rucStatus="found" companyName="SOL DEL NORTE INMOBILIARIA S.A.C." />)
     expect((screen.getByLabelText('RUC') as HTMLInputElement).value).toBe('20601234567')
     expect(screen.getByText('SOL DEL NORTE INMOBILIARIA S.A.C.')).toBeTruthy()
     expect(screen.getByText(/US\$ 4\.99 · aprox\. S\/ 18\.70/)).toBeTruthy()
-    expect(screen.getByText(/Con tu RUC, sin IGV\./)).toBeTruthy()
+    expect(screen.getByText(/IGV incluido\./)).toBeTruthy()
+    expect(screen.getByText('Tu comprobante sirve para tu crédito fiscal.')).toBeTruthy()
     expect(screen.getByTestId('ruc-found')).toBeTruthy()
   })
 
@@ -82,6 +83,26 @@ describe('CompanyPurchase', () => {
     render(<CompanyPurchase usd={4.99} checked onCheckedChange={vi.fn()} ruc="" onRucChange={onRucChange} rucStatus="idle" />)
     fireEvent.change(screen.getByLabelText('RUC'), { target: { value: '20-6012 345678 99' } })
     expect(onRucChange).toHaveBeenLastCalledWith('20601234567')
+  })
+})
+
+describe('no price ever claims IGV is left out (ADR-077: every price includes it)', () => {
+  it('in any state of the block', () => {
+    const { container } = render(<>
+      <PriceCard usd={4.99} note="IGV incluido" />
+      <PriceCard usd={29.95} period="al mes" today={28.98} />
+      <CompanyPurchase usd={4.99} checked={false} onCheckedChange={vi.fn()} ruc="" onRucChange={vi.fn()} rucStatus="idle" />
+      <CompanyPurchase usd={4.99} checked onCheckedChange={vi.fn()} ruc="20601234567" onRucChange={vi.fn()} rucStatus="found" companyName="SOL DEL NORTE INMOBILIARIA S.A.C." />
+      <CompanyPurchase usd={4.99} checked onCheckedChange={vi.fn()} ruc="20609999999" onRucChange={vi.fn()} rucStatus="not-found" />
+    </>)
+    expect(container.textContent).not.toMatch(/sin IGV|no se suma IGV/i)
+  })
+
+  it('nor on the /components page\'s examples', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const page = readFileSync(resolve(__dirname, '../../../../pages/componentsDemo/LibraryTwo.tsx'), 'utf8')
+    expect(page).not.toMatch(/sin IGV|no se suma IGV/i)
   })
 })
 

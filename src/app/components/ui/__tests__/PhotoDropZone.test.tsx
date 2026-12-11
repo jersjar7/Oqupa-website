@@ -1,61 +1,63 @@
 // @vitest-environment jsdom
 //
 // UI-03b photo drop zone (board b-w-dropzone): adding photos in Publicar on
-// the web — drag them in or choose them, up to 20.
+// the web — drag them in or choose them, up to 20. Which photos are usable
+// and the words for the rest are live Publicar's (photoIntake.ts).
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
-import PhotoDropZone, { splitPhotoFiles, PHOTO_MAX } from '../PhotoDropZone'
+import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react'
+import PhotoDropZone, { photoDropNotice, PHOTO_MAX } from '../PhotoDropZone'
 import PhotoTile, { PhotoSlot, PhotoDuplicateNotice } from '../PhotoTile'
 import PhotoGrid, { type GridPhoto } from '../PhotoGrid'
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 const file = (name: string, type: string) => new File(['x'], name, { type })
 const jpg = file('casa.jpg', 'image/jpeg')
 const png = file('sala.png', 'image/png')
-const heic = file('IMG_0001.HEIC', '') // Safari often gives HEIC no type
+const heic = file('IMG_0001.HEIC', 'image/heic')
 const pdf = file('plano.pdf', 'application/pdf')
 
-function drop(target: Element, files: File[]) {
-  fireEvent.drop(target, { dataTransfer: { files, types: ['Files'] } })
+function drop(target: Element | Window, files: File[]) {
+  const ev = new Event('drop', { bubbles: true, cancelable: true })
+  Object.defineProperty(ev, 'dataTransfer', { value: { files, types: ['Files'] } })
+  act(() => { target.dispatchEvent(ev) })
+  return ev
 }
 
-describe('splitPhotoFiles', () => {
-  it('keeps JPG, PNG and HEIC (by type or by name) and refuses the rest', () => {
-    const r = splitPhotoFiles([jpg, pdf, heic, png], 20)
-    expect(r.accepted).toEqual([jpg, heic, png])
-    expect(r.rejected).toEqual([pdf])
-    expect(r.overLimit).toBe(0)
-  })
-  it('never goes past the room left', () => {
-    const r = splitPhotoFiles([jpg, png, heic], 2)
-    expect(r.accepted).toEqual([jpg, png])
-    expect(r.overLimit).toBe(1)
-  })
+describe('photoDropNotice', () => {
   it('the maximum is 20', () => {
     expect(PHOTO_MAX).toBe(20)
+  })
+  it('uses live Publicar\'s words for a photo that cannot be used', () => {
+    expect(photoDropNotice({ chosen: 2, unusable: 1, room: 20, max: 20 })).toBe('1 foto no se puede usar y no la agregamos. Elige otra foto.')
+  })
+  it('over the limit says how many were left out', () => {
+    expect(photoDropNotice({ chosen: 3, unusable: 0, room: 2, max: 20 })).toBe('Solo cabían 2 fotos más; agregamos las primeras 2. 1 foto quedó fuera.')
+    expect(photoDropNotice({ chosen: 5, unusable: 0, room: 1, max: 20 })).toBe('Solo cabía 1 foto más; agregamos la primera. 4 fotos quedaron fuera.')
+  })
+  it('nothing to say when every photo went in', () => {
+    expect(photoDropNotice({ chosen: 2, unusable: 0, room: 20, max: 20 })).toBeNull()
   })
 })
 
 describe('PhotoDropZone', () => {
-  it('idle: one button that says what to do and opens the file chooser', () => {
+  it('idle: one button that says what to do and opens the file chooser (any image, like live Publicar)', () => {
     render(<PhotoDropZone count={0} onFiles={vi.fn()} />)
     const zone = screen.getByRole('button', { name: /Arrastra fotos o elígelas/ })
     const input = document.querySelector('input[type=file]') as HTMLInputElement
     expect(input.multiple).toBe(true)
-    expect(input.accept).toMatch(/image\/jpeg/)
-    expect(input.accept).toMatch(/heic/)
+    expect(input.accept).toBe('image/*')
     const click = vi.spyOn(input, 'click')
     fireEvent.click(zone)
     expect(click).toHaveBeenCalled()
   })
 
-  it('choosing files hands over the photos', () => {
+  it('choosing files hands over the photos', async () => {
     const onFiles = vi.fn()
     render(<PhotoDropZone count={0} onFiles={onFiles} />)
     const input = document.querySelector('input[type=file]') as HTMLInputElement
     fireEvent.change(input, { target: { files: [jpg, png] } })
-    expect(onFiles).toHaveBeenCalledWith([jpg, png])
+    await waitFor(() => expect(onFiles).toHaveBeenCalledWith([jpg, png]))
   })
 
   it('dragging files over the page highlights the zone: "Suelta para agregar"', () => {
@@ -67,22 +69,28 @@ describe('PhotoDropZone', () => {
     expect(screen.getByTestId('photo-drop-zone').getAttribute('data-state')).toBe('idle')
   })
 
-  it('a wrong file is refused with the reason; the photos with it are still added', () => {
+  it('a file that cannot be used is refused in live Publicar\'s words; the photo with it is added', async () => {
     const onFiles = vi.fn()
     render(<PhotoDropZone count={0} onFiles={onFiles} />)
     drop(screen.getByTestId('photo-drop-zone'), [pdf, jpg])
-    expect(onFiles).toHaveBeenCalledWith([jpg])
+    await waitFor(() => expect(onFiles).toHaveBeenCalledWith([jpg]))
     expect(screen.getByTestId('photo-drop-zone').getAttribute('data-state')).toBe('wrong')
-    expect(screen.getByTestId('photo-drop-zone').textContent).toBe('Solo fotos JPG, PNG o HEIC')
-    // read out to screen readers
-    expect(screen.getByRole('status').textContent).toMatch(/Solo fotos JPG, PNG o HEIC/)
+    expect(screen.getByRole('status').textContent).toBe('1 foto no se puede usar y no la agregamos. Elige otra foto.')
   })
 
-  it('only wrong files: nothing is handed over', () => {
+  it('HEIC: added where this browser can open it, refused where it cannot', async () => {
     const onFiles = vi.fn()
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ close() {} })))
     render(<PhotoDropZone count={0} onFiles={onFiles} />)
-    drop(screen.getByTestId('photo-drop-zone'), [pdf])
-    expect(onFiles).not.toHaveBeenCalled()
+    drop(screen.getByTestId('photo-drop-zone'), [heic])
+    await waitFor(() => expect(onFiles).toHaveBeenCalledWith([heic]))
+    cleanup()
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => { throw new Error('no') }))
+    const onFiles2 = vi.fn()
+    render(<PhotoDropZone count={0} onFiles={onFiles2} />)
+    drop(screen.getByTestId('photo-drop-zone'), [heic])
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Esta foto no se puede usar. Elige otra foto.'))
+    expect(onFiles2).not.toHaveBeenCalled()
   })
 
   it('full at 20: a quiet box, no button, says how to add another', () => {
@@ -92,18 +100,31 @@ describe('PhotoDropZone', () => {
     expect(screen.getByText('Quita una para agregar otra.')).toBeTruthy()
   })
 
-  it('takes only the room left (18 + 3 → 2)', () => {
+  it('full: a file dropped on the page is still caught, so the browser never opens it', () => {
+    const onFiles = vi.fn()
+    render(<PhotoDropZone count={20} onFiles={onFiles} />)
+    const over = new Event('dragover', { bubbles: true, cancelable: true })
+    Object.defineProperty(over, 'dataTransfer', { value: { types: ['Files'] } })
+    act(() => { window.dispatchEvent(over) })
+    expect(over.defaultPrevented).toBe(true)
+    expect(drop(window, [jpg]).defaultPrevented).toBe(true)
+    expect(onFiles).not.toHaveBeenCalled()
+  })
+
+  it('takes only the room left (18 + 3 → 2) and says how many were left out', async () => {
     const onFiles = vi.fn()
     render(<PhotoDropZone count={18} onFiles={onFiles} />)
-    drop(screen.getByTestId('photo-drop-zone'), [jpg, png, heic])
-    expect(onFiles).toHaveBeenCalledWith([jpg, png])
+    drop(screen.getByTestId('photo-drop-zone'), [jpg, png, file('c.jpg', 'image/jpeg')])
+    await waitFor(() => expect(onFiles).toHaveBeenCalledWith([jpg, png]))
+    expect(screen.getByRole('status').textContent).toBe('Solo cabían 2 fotos más; agregamos las primeras 2. 1 foto quedó fuera.')
   })
 
   it('demo states draw hover, dragging and wrong', () => {
     const { rerender } = render(<PhotoDropZone count={0} onFiles={vi.fn()} demo="hover" />)
     expect(screen.getByTestId('photo-drop-zone').getAttribute('data-state')).toBe('hover')
     rerender(<PhotoDropZone count={0} onFiles={vi.fn()} demo="wrong" />)
-    expect(screen.getByTestId('photo-drop-zone').textContent).toBe('Solo fotos JPG, PNG o HEIC')
+    expect(screen.getByTestId('photo-drop-zone').getAttribute('data-state')).toBe('wrong')
+    expect(screen.getByRole('status').textContent).toBe('1 foto no se puede usar y no la agregamos. Elige otra foto.')
   })
 })
 
@@ -138,9 +159,12 @@ describe('PhotoTile', () => {
     expect(bar.getAttribute('aria-valuenow')).toBe('45')
   })
 
-  it('failed: red, stays in place, Reintentar retries', () => {
+  it('failed: red, stays in place, Reintentar retries, × still removes it', () => {
     const onRetry = vi.fn()
-    render(<PhotoTile src="a.jpg" index={1} total={3} status="failed" onRetry={onRetry} />)
+    const onRemove = vi.fn()
+    render(<PhotoTile src="a.jpg" index={1} total={3} status="failed" onRetry={onRetry} onRemove={onRemove} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar foto 2' }))
+    expect(onRemove).toHaveBeenCalled()
     const retry = screen.getByRole('button', { name: /Reintentar/ })
     expect(retry.className).toMatch(/bg-error\/70/)
     fireEvent.click(retry)

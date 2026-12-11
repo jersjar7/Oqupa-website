@@ -56,6 +56,16 @@ const PhotoTile = forwardRef<HTMLButtonElement, PhotoTileProps>(function PhotoTi
   const n = index + 1
   const cover = index === 0
   const isMoving = moving || demo === 'moving'
+  const removeButton = (
+    <button
+      type="button"
+      aria-label={`Quitar foto ${n}`}
+      onClick={onRemove}
+      className={`absolute right-1.5 top-1.5 z-10 inline-flex size-[34px] cursor-pointer items-center justify-center rounded-full bg-white text-ink shadow-card ${FOCUS_RING}`}
+    >
+      <X aria-hidden="true" className="h-[17px] w-[17px]" strokeWidth={2.2} />
+    </button>
+  )
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === 'ArrowLeft') { e.preventDefault(); onMove?.(-1) }
     else if (e.key === 'ArrowRight') { e.preventDefault(); onMove?.(1) }
@@ -96,14 +106,7 @@ const PhotoTile = forwardRef<HTMLButtonElement, PhotoTileProps>(function PhotoTi
               Portada
             </span>
           )}
-          {!isMoving && <button
-            type="button"
-            aria-label={`Quitar foto ${n}`}
-            onClick={onRemove}
-            className={`absolute right-1.5 top-1.5 inline-flex size-[34px] cursor-pointer items-center justify-center rounded-full bg-white text-ink shadow-card ${FOCUS_RING}`}
-          >
-            <X aria-hidden="true" className="h-[17px] w-[17px]" strokeWidth={2.2} />
-          </button>}
+          {!isMoving && removeButton}
         </>
       )}
 
@@ -133,6 +136,8 @@ const PhotoTile = forwardRef<HTMLButtonElement, PhotoTileProps>(function PhotoTi
           Reintentar
         </button>
       )}
+      {/* A failed photo can be retried or removed. */}
+      {status === 'failed' && !isMoving && removeButton}
     </div>
   )
 })

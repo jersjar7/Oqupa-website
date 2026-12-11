@@ -1,25 +1,22 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { ImagePlus } from 'lucide-react'
+import { photoIntakeNotice, sortChosenPhotos } from '@/app/features/listings/components/photos/photoIntake'
 import { FOCUS_RING } from './states'
 
 /** Up to 20 photos per listing (board b-w-dropzone). */
 export const PHOTO_MAX = 20
 
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/heic', 'image/heif']
-const PHOTO_NAME = /\.(jpe?g|png|heic|heif)$/i
-export const PHOTO_ACCEPT = [...PHOTO_TYPES, '.jpg', '.jpeg', '.png', '.heic', '.heif'].join(',')
-
-/** JPG, PNG or HEIC, by type — or by name, since Safari often gives HEIC no type. */
-export function isPhotoFile(f: File): boolean {
-  return f.type ? PHOTO_TYPES.includes(f.type.toLowerCase()) : PHOTO_NAME.test(f.name)
-}
-
-/** Which files are photos, cut to the room left. */
-export function splitPhotoFiles(files: File[], room: number) {
-  const photos = files.filter(isPhotoFile)
-  const rejected = files.filter((f) => !isPhotoFile(f))
-  const take = Math.max(0, room)
-  return { accepted: photos.slice(0, take), rejected, overLimit: Math.max(0, photos.length - take) }
+/**
+ * What to say after a drop or a choice, or null when every photo went in.
+ * Live Publicar's words (photoIntake.ts), plus how many were left out when
+ * there was no room for all of them.
+ */
+export function photoDropNotice(p: { chosen: number; unusable: number; room: number; max: number }): string | null {
+  const base = photoIntakeNotice(p)
+  const left = Math.max(0, p.chosen - p.unusable - Math.max(0, p.room))
+  if (left === 0 || p.room <= 0) return base
+  const out = left === 1 ? '1 foto quedó fuera.' : `${left} fotos quedaron fuera.`
+  return base ? `${base} ${out}` : out
 }
 
 type ZoneState = 'idle' | 'hover' | 'dragging' | 'wrong'
@@ -28,7 +25,7 @@ interface PhotoDropZoneProps {
   /** Photos already in the listing. */
   count: number
   max?: number
-  /** The photos to add (never more than the room left, never a wrong file). */
+  /** The photos to add: usable in this browser, never more than the room left. */
   onFiles: (files: File[]) => void
   /** /components page only: draw a state. */
   demo?: Exclude<ZoneState, 'idle'>
@@ -38,37 +35,42 @@ interface PhotoDropZoneProps {
 const hasFiles = (e: { dataTransfer?: DataTransfer | null }) =>
   !!e.dataTransfer && Array.from(e.dataTransfer.types ?? []).includes('Files')
 
-const WRONG = 'Solo fotos JPG, PNG o HEIC'
+const DEMO_WRONG = photoDropNotice({ chosen: 2, unusable: 1, room: PHOTO_MAX, max: PHOTO_MAX })
 
 /**
  * Adding photos in Publicar (UI-03b, board b-w-dropzone): drag them in or
  * choose them. Dragging files anywhere on the page highlights the zone, and a
- * drop anywhere adds them. A wrong file is refused with the reason; the photos
- * dropped with it are still added. At the maximum the zone becomes a quiet
- * box saying how to make room. Keyboard: the zone is a button (Enter/Space
- * opens the file chooser).
+ * drop anywhere adds them. Which photos are usable (HEIC only where this
+ * browser opens it) and the words for the rest are live Publicar's
+ * (photoIntake.ts); photos that did not fit are counted. At the maximum the
+ * zone becomes a quiet box — a dropped file is still caught, so the browser
+ * never opens it in place of the page. Keyboard: the zone is a button
+ * (Enter/Space opens the file chooser).
  */
 export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, className = '' }: PhotoDropZoneProps) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
-  const [wrong, setWrong] = useState(false)
+  const [notice, setNotice] = useState<{ text: string; refused: boolean } | null>(null)
   const depth = useRef(0)
   const room = max - count
   const full = room <= 0
 
-  const take = (list: FileList | File[] | null | undefined) => {
+  const take = async (list: FileList | File[] | null | undefined) => {
     const files = Array.from(list ?? [])
-    if (!files.length) return
-    const { accepted, rejected } = splitPhotoFiles(files, room)
-    setWrong(rejected.length > 0)
+    if (!files.length || room <= 0) return
+    const { usable, unusable } = await sortChosenPhotos(files)
+    const text = photoDropNotice({ chosen: files.length, unusable, room, max })
+    setNotice(text ? { text, refused: unusable > 0 } : null)
+    const accepted = usable.slice(0, room)
     if (accepted.length) onFiles(accepted)
   }
   const takeRef = useRef(take)
   takeRef.current = take
 
-  // Files dragged anywhere on the page light the zone; a drop anywhere adds them.
+  // Files dragged anywhere on the page light the zone; a drop anywhere adds
+  // them. Always listening — when full too — so a dropped photo never makes
+  // the browser leave the page to show it.
   useEffect(() => {
-    if (full) return
     const enter = (e: globalThis.DragEvent) => {
       if (!hasFiles(e)) return
       depth.current += 1
@@ -82,10 +84,10 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
     const over = (e: globalThis.DragEvent) => { if (hasFiles(e)) e.preventDefault() }
     const dropAnywhere = (e: globalThis.DragEvent) => {
       if (!hasFiles(e)) return
-      e.preventDefault() // never let the browser open the photo instead
+      e.preventDefault()
       depth.current = 0
       setDragging(false)
-      takeRef.current(e.dataTransfer?.files)
+      void takeRef.current(e.dataTransfer?.files)
     }
     window.addEventListener('dragenter', enter)
     window.addEventListener('dragleave', leave)
@@ -97,7 +99,7 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
       window.removeEventListener('dragover', over)
       window.removeEventListener('drop', dropAnywhere)
     }
-  }, [full])
+  }, [])
 
   if (full) {
     return (
@@ -112,7 +114,8 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
     )
   }
 
-  const state: ZoneState = demo ?? (dragging ? 'dragging' : wrong ? 'wrong' : 'idle')
+  const shown = demo === 'wrong' ? { text: DEMO_WRONG ?? '', refused: true } : demo ? null : notice
+  const state: ZoneState = demo ?? (dragging ? 'dragging' : notice?.refused ? 'wrong' : 'idle')
   const look =
     state === 'dragging'
       ? 'bg-green-soft border-2 border-solid border-secondary scale-[1.02]'
@@ -122,15 +125,15 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
           ? 'bg-white border-2 border-dashed border-error hover:bg-green-soft hover:border-secondary'
           : 'bg-white border-2 border-dashed border-separator hover:bg-green-soft hover:border-secondary'
   const tone = state === 'wrong' ? 'text-error-strong' : state === 'dragging' ? 'text-green-d' : 'text-secondary'
-  const label = state === 'dragging' ? 'Suelta para agregar' : state === 'wrong' ? WRONG : 'Arrastra fotos o elígelas'
+  const label = state === 'dragging' ? 'Suelta para agregar' : 'Arrastra fotos o elígelas'
 
   return (
-    <div className={`w-full ${className}`}>
+    <div className={`flex w-full flex-col gap-2 ${className}`}>
       <button
         type="button"
         data-testid="photo-drop-zone"
         data-state={state}
-        aria-label={state === 'wrong' ? `Arrastra fotos o elígelas. ${WRONG}` : 'Arrastra fotos o elígelas'}
+        aria-label="Arrastra fotos o elígelas"
         onClick={() => input.current?.click()}
         onDragOver={(e: DragEvent) => { if (hasFiles(e)) e.preventDefault() }}
         onDrop={(e: DragEvent) => {
@@ -138,23 +141,26 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
           e.stopPropagation()
           depth.current = 0
           setDragging(false)
-          take(e.dataTransfer.files)
+          void take(e.dataTransfer.files)
         }}
         className={`flex h-[150px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[16px] px-3.5 text-center transition-[transform,background-color,border-color] duration-150 motion-reduce:transition-none ${look} ${FOCUS_RING}`}
       >
         <ImagePlus aria-hidden="true" className={`h-7 w-7 ${tone}`} strokeWidth={1.9} />
         <span className={`font-sans text-base font-medium text-balance ${tone}`}>{label}</span>
       </button>
-      <span role="status" className="sr-only">{state === 'wrong' ? WRONG : ''}</span>
+      {/* Read out, and shown under the zone: what happened to the photos not added. */}
+      <p role="status" className={`text-[15px] leading-5 ${shown?.refused ? 'text-error-strong' : 'text-ink-secondary'} ${shown ? '' : 'sr-only'}`}>
+        {shown?.text ?? ''}
+      </p>
       <input
         ref={input}
         type="file"
         multiple
-        accept={PHOTO_ACCEPT}
+        accept="image/*"
         tabIndex={-1}
         aria-hidden="true"
         className="hidden"
-        onChange={(e) => { take(e.target.files); e.target.value = '' }}
+        onChange={(e) => { void take(e.target.files); e.target.value = '' }}
       />
     </div>
   )

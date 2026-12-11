@@ -55,7 +55,7 @@ export function OpportunityItem({
         : <span aria-hidden="true" className="h-16 w-[76px] shrink-0 rounded-[10px] bg-surface-strong" />}
       <span className="min-w-0 flex-1">
         <span className="block font-sans text-[13.5px] font-medium uppercase leading-[17px] tracking-[0.6px] text-ink-secondary">{kicker}</span>
-        <span className="block font-sans text-base font-medium text-secondary">{price}</span>
+        <span className="block font-sans text-base font-medium text-ink">{price}</span>
         <span className="block text-[15px] leading-5 text-ink-secondary">{place}</span>
         <span className="mt-0.5 flex items-center gap-1.5 text-[15px] leading-5 text-ink">
           <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />

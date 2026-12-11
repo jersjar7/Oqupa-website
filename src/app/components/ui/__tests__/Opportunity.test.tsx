@@ -16,13 +16,14 @@ const base = {
 }
 
 describe('OpportunityItem', () => {
-  it('shows what the owner wants, the price in green, the place and the state', () => {
+  it('shows what the owner wants, the price in ink, the place and the state', () => {
     render(<OpportunityItem {...base} state="new" onOpen={vi.fn()} />)
     const item = screen.getByRole('button', { name: /Quiere vender/ })
     expect(item.textContent).toContain('US$ 96,000')
     expect(item.textContent).toContain('Casa · Castilla')
     expect(item.textContent).toContain('Nadie ofreció todavía')
-    expect(screen.getByText('US$ 96,000').className).toMatch(/\btext-secondary\b/)
+    expect(screen.getByText('US$ 96,000').className).toMatch(/\btext-ink\b/)
+    expect(screen.getByText('US$ 96,000').className).not.toMatch(/text-secondary|text-primary\b/)
   })
 
   it('each state has its words and dot — closed is grey, never red', () => {

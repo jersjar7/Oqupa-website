@@ -33,7 +33,7 @@ interface PriceCardProps {
   usd: number
   /** "al mes" for a plan; nothing for a one-off (Destacar). */
   period?: string
-  /** Green line under the soles: "IGV incluido", "Con tu RUC, no se suma IGV". */
+  /** Green line under the soles, e.g. "IGV incluido". Never "sin IGV": every price includes it (ADR-077). */
   note?: string
   /** What is paid today when it differs (a plan starting mid-month). */
   today?: number
@@ -79,8 +79,9 @@ interface CompanyPurchaseProps {
 
 /**
  * "Compro para mi empresa": unticked, the price with "IGV incluido."; ticked,
- * the RUC field — found shows the company and "Con tu RUC, sin IGV.", the
- * same total; not found turns the field red.
+ * the RUC field — found shows the company, the same total with "IGV
+ * incluido." (ADR-077: companies pay the same IGV-included price) and that
+ * the receipt counts for crédito fiscal; not found turns the field red.
  */
 export function CompanyPurchase({
   usd, checked, onCheckedChange, ruc, onRucChange, rucStatus, companyName, className = '',
@@ -108,11 +109,12 @@ export function CompanyPurchase({
           {rucStatus === 'found' && (
             <>
               {companyName && <p className="text-[15px] leading-5 text-ink">{companyName}</p>}
-              <p className="text-[15px] leading-5 text-green-d">
+              <p className="text-[15px] leading-5 text-ink-secondary">
                 {usdWithSoles(usd)}
                 <br />
-                Con tu RUC, sin IGV.
+                IGV incluido.
               </p>
+              <p className="text-[15px] leading-5 text-green-d">Tu comprobante sirve para tu crédito fiscal.</p>
             </>
           )}
         </>

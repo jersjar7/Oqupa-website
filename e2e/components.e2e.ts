@@ -189,14 +189,14 @@ test.describe('UI-03b components in a real browser', () => {
     expect((await chooser).isMultiple()).toBe(true)
   })
 
-  test('photos: a wrong file is refused with the reason; the photo with it is added and uploads', async ({ page }) => {
+  test('photos: a file that cannot be used is refused in live Publicar\'s words; the photo with it is added and uploads', async ({ page }) => {
     const cell = page.getByTestId('live-photos')
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
     await cell.locator('input[type=file]').setInputFiles([
       { name: 'plano.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') },
       { name: 'sala.png', mimeType: 'image/png', buffer: png },
     ])
-    await expect(cell.getByRole('status').filter({ hasText: 'Solo fotos' })).toHaveText('Solo fotos JPG, PNG o HEIC')
+    await expect(cell.getByRole('status').filter({ hasText: 'no se puede usar' })).toHaveText('1 foto no se puede usar y no la agregamos. Elige otra foto.')
     await expect(cell.getByRole('listitem')).toHaveCount(4)
     await expect(cell.getByRole('progressbar')).toHaveCount(0, { timeout: 5000 })
     await expect(cell.getByRole('button', { name: /Foto 4 de 4/ })).toBeVisible()
@@ -228,7 +228,8 @@ test.describe('UI-03b components in a real browser', () => {
     const ruc = cell.getByLabel('RUC', { exact: true })
     await ruc.fill('20601234567')
     await expect(cell.getByText('SOL DEL NORTE INMOBILIARIA S.A.C.')).toBeVisible()
-    await expect(cell.getByText(/Con tu RUC, sin IGV\./)).toBeVisible()
+    await expect(cell.getByText('Tu comprobante sirve para tu crédito fiscal.')).toBeVisible()
+    await expect(cell).not.toContainText('sin IGV')
     await ruc.fill('20609999999')
     await expect(ruc).toHaveAttribute('aria-invalid', 'true')
     const pay = cell.getByRole('button', { name: 'Continuar al pago' })

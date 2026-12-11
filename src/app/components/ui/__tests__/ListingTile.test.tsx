@@ -43,10 +43,12 @@ describe('ListingTile', () => {
     expect(link.textContent).toMatch(/Venta/)
   })
 
-  it('price is brand green, Gotham — never orange, never serif bold', () => {
+  it('price is ink Gotham Bold, as on dense list cards — never orange, never serif', () => {
     render(<ListingTile listing={casa} />)
     const price = screen.getByText('US$ 96,000')
-    expect(price.className).toMatch(/\btext-secondary\b/)
+    expect(price.className).toMatch(/\btext-ink\b/)
+    expect(price.className).toMatch(/\bfont-sans\b/)
+    expect(price.className).toMatch(/\bfont-bold\b/)
     expect(price.className).not.toMatch(/text-primary\b|orange|font-semibold/)
   })
 

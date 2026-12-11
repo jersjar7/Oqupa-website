@@ -181,10 +181,10 @@ function PaymentBoard() {
     >
       <Group title="Lo que dice el precio">
         <Grid>
-          <Cell label="Negocio · empresa" minH="min-h-[136px]"><PriceCard className="w-[250px]" usd={21.95} period="al mes" note="Con tu RUC, no se suma IGV" /></Cell>
+          <Cell label="Negocio · empresa" minH="min-h-[136px]"><PriceCard className="w-[250px]" usd={21.95} period="al mes" note="IGV incluido" /></Cell>
           <Cell label="Negocio · persona" minH="min-h-[136px]"><PriceCard className="w-[250px]" usd={21.95} period="al mes" note="IGV incluido" /></Cell>
           <Cell label="Asistente · empresa" minH="min-h-[136px]"><PriceCard className="w-[250px]" usd={29.95} period="al mes" today={28.98} /></Cell>
-          <Cell label="Ambos, desde el 8 ene" minH="min-h-[136px]"><PriceCard className="w-[250px]" usd={51.9} period="al mes" note="Con tu RUC, no se suma IGV" /></Cell>
+          <Cell label="Ambos, desde el 8 ene" minH="min-h-[136px]"><PriceCard className="w-[250px]" usd={51.9} period="al mes" note="IGV incluido" /></Cell>
         </Grid>
       </Group>
       <Group title="Compro para mi empresa">
