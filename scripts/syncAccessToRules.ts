@@ -1,5 +1,6 @@
 /**
- * Writes the access lists from `people.ts` into `firestore.rules`.
+ * Writes the access lists from `people.ts` into `firestore.rules` and
+ * `storage.rules`.
  *
  * Firestore rules are evaluated by Google, not by this app, so they cannot
  * import TypeScript — the rules file will always hold a second copy of the
@@ -17,6 +18,8 @@ import { resolve } from 'node:path'
 import { emailsWith, type AccessArea } from '../src/app/features/access/people'
 
 const RULES_PATH = resolve(import.meta.dirname, '../../firestore.rules')
+/** storage.rules holds only the dev list: Equipo task files (teamTaskFiles/). */
+const STORAGE_RULES_PATH = resolve(import.meta.dirname, '../../storage.rules')
 
 /** Rules function name → the access area that fills it. */
 const GENERATED: Array<{ marker: string; area: AccessArea; fn: string }> = [
@@ -49,9 +52,16 @@ function block(fn: string, area: AccessArea, indent: string): string {
   ].join('\n')
 }
 
-export function renderRules(source: string): string {
+/** The blocks storage.rules carries. */
+const STORAGE_GENERATED = GENERATED.filter((g) => g.area === 'dev')
+
+export function renderRules(
+  source: string,
+  blocks: Array<{ marker: string; area: AccessArea; fn: string }> = GENERATED,
+  fileName = 'firestore.rules',
+): string {
   let out = source
-  for (const { marker, area, fn } of GENERATED) {
+  for (const { marker, area, fn } of blocks) {
     const start = `// >>> GENERATED ${marker} — do not edit by hand; run npm run access:sync`
     const end = `// <<< GENERATED ${marker}`
     const re = new RegExp(
@@ -61,7 +71,7 @@ export function renderRules(source: string): string {
     const match = out.match(re)
     if (!match) {
       throw new Error(
-        `Marker "${marker}" not found in firestore.rules. ` +
+        `Marker "${marker}" not found in ${fileName}. ` +
           `Every generated block must keep its >>> / <<< comments.`,
       )
     }
@@ -78,23 +88,33 @@ function escape(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-const current = readFileSync(RULES_PATH, 'utf8')
-const next = renderRules(current)
 const checkOnly = process.argv.includes('--check')
+let stale = false
 
-if (current === next) {
-  console.log('firestore.rules is in sync with people.ts')
-  process.exit(0)
+for (const [path, blocks, name] of [
+  [RULES_PATH, GENERATED, 'firestore.rules'],
+  [STORAGE_RULES_PATH, STORAGE_GENERATED, 'storage.rules'],
+] as const) {
+  const current = readFileSync(path, 'utf8')
+  const next = renderRules(current, blocks, name)
+  if (current === next) {
+    console.log(`${name} is in sync with people.ts`)
+    continue
+  }
+  if (checkOnly) {
+    console.error(`${name} is STALE — people.ts has changed.`)
+    stale = true
+    continue
+  }
+  writeFileSync(path, next)
+  console.log(`${name} updated from people.ts`)
+  console.log('Remember to deploy it — rules do NOT deploy automatically:')
+  const target = name === 'storage.rules' ? 'storage' : 'firestore:rules'
+  console.log(`  cd .. && firebase deploy --only ${target} --project oqupa-staging`)
+  console.log(`  cd .. && firebase deploy --only ${target} --project oqupa-production`)
 }
 
-if (checkOnly) {
-  console.error('firestore.rules is STALE — people.ts has changed.')
-  console.error('Run:  npm run access:sync   then commit both files.')
+if (stale) {
+  console.error('Run:  npm run access:sync   then commit people.ts and the rules files together.')
   process.exit(1)
 }
-
-writeFileSync(RULES_PATH, next)
-console.log('firestore.rules updated from people.ts')
-console.log('Remember to deploy it — rules do NOT deploy automatically:')
-console.log('  cd .. && firebase deploy --only firestore:rules --project oqupa-staging')
-console.log('  cd .. && firebase deploy --only firestore:rules --project oqupa-production')

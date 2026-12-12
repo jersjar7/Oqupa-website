@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, Minimize2, Plus, Trash2, Undo2 } from 'lucide-react'
+import { Check, ChevronDown, FileText, Image as ImageIcon, Loader2, Lock, Minimize2, Paperclip, Plus, Trash2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/authStore'
 import { Spinner } from '@/app/components/ui'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { useTeamTasks } from '@/hooks/useTeamTasks'
 import { teamTaskService } from '@/services/teamTaskService'
-import type { TaskPriority, TeamTask } from '@/types/teamTask'
+import type { TaskAttachment, TaskPriority, TeamTask } from '@/types/teamTask'
+import {
+  ATTACHMENT_ACCEPT,
+  ATTACHMENT_PROBLEM_TEXT,
+  INLINE_TYPES,
+  MAX_ATTACHMENTS,
+  attachmentProblem,
+  canOpenAttachments,
+  filesLabel,
+  formatFileSize,
+} from '@/app/features/team/taskAttachments'
 import { PRIORITIES, PRIORITY_LABELS, priorityOf } from '@/app/features/team/taskOrder'
 import {
   memberFor,
@@ -396,26 +406,182 @@ function PrioritySelect({ task, onChange }: { task: TeamTask; onChange: (p: Task
   )
 }
 
+/* ------------------------------------------------------------------ */
+/* Files on a task (Jerson, 2026-12-12)                                */
+/* ------------------------------------------------------------------ */
+
+function openFailureText(err: unknown): string {
+  const code = (err as { code?: string } | null)?.code
+  if (code === 'storage/unauthorized') return 'No tienes permiso para abrir este archivo.'
+  if (code === 'storage/object-not-found') return 'El archivo ya no existe.'
+  return 'No se pudo abrir el archivo.'
+}
+
+/** Hands the bytes to the browser as a file to save, under the file's own name. */
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+/**
+ * Open one file. The bytes come through the signed-in SDK (Storage checks the
+ * rules) and become a link that lives only in this browser — nothing public,
+ * nothing that works for anyone else. PDFs and photos open in a new tab; the
+ * tab is opened on the tap itself, because phones block a tab opened after a
+ * wait. Word files (which a tab can't show) download under their own name.
+ */
+async function openAttachment(taskId: string, attachment: TaskAttachment) {
+  const inline = INLINE_TYPES.includes(attachment.contentType)
+  const tab = inline ? window.open('', '_blank') : null
+  try {
+    const blob = await teamTaskService.fetchAttachment(taskId, attachment)
+    const type = blob.type || attachment.contentType
+    if (inline && tab && INLINE_TYPES.includes(type)) {
+      const url = URL.createObjectURL(new Blob([blob], { type }))
+      tab.location.href = url
+      setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
+    } else {
+      tab?.close()
+      saveBlob(blob, attachment.name)
+    }
+  } catch (err) {
+    tab?.close()
+    console.error('teamTasks attachment open failed', err)
+    toast.error(openFailureText(err))
+  }
+}
+
+function AttachmentRow({ taskId, attachment, canOpen }: { taskId: string; attachment: TaskAttachment; canOpen: boolean }) {
+  const Icon = canOpen ? (attachment.contentType.startsWith('image/') ? ImageIcon : FileText) : Lock
+  // The whole name, wrapped, with the size under it: two files often share a
+  // long prefix ("Papeles de la LLC - …") and the end is what tells them apart.
+  const body = (
+    <>
+      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${canOpen ? 'text-secondary' : 'text-text-tertiary'}`} aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span
+          className={`block break-words text-sm ${
+            canOpen ? 'text-text-primary underline decoration-border underline-offset-2' : 'text-text-secondary'
+          }`}
+        >
+          {attachment.name}
+        </span>
+        <span className="block font-sans text-xs tabular-nums text-text-tertiary">
+          {formatFileSize(attachment.size)} · Añadido por {creatorName(attachment.addedByEmail)}
+          {!canOpen && ' · Privado'}
+        </span>
+      </span>
+    </>
+  )
+
+  if (!canOpen) {
+    return <li className="flex min-h-[44px] items-start gap-2 rounded-lg px-2 py-1.5">{body}</li>
+  }
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => void openAttachment(taskId, attachment)}
+        aria-label={`Abrir ${attachment.name}`}
+        className="flex min-h-[44px] w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-white"
+      >
+        {body}
+      </button>
+    </li>
+  )
+}
+
+function AttachButton({ uploading, onPick }: { uploading: boolean; onPick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      disabled={uploading}
+      className="inline-flex min-h-[44px] items-center gap-1 font-sans text-xs text-text-tertiary hover:text-secondary disabled:cursor-wait md:min-h-0"
+    >
+      {uploading ? (
+        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+      ) : (
+        <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
+      <span>{uploading ? 'Subiendo…' : 'Adjuntar archivo'}</span>
+    </button>
+  )
+}
+
 /**
  * The longer explanation under a title — what the task means and how to do it —
  * so whoever picks it up does not have to guess what a one-line title meant.
+ * Also holds the task's files: a teammate attaches them here, and the task's
+ * assignee, its creator and Jerson open them here (on the phone too).
  */
 function TaskDetails({ task, onSave }: { task: TeamTask; onSave: (description: string) => void }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(task.description ?? '')
+  const [uploading, setUploading] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const user = useAuthStore((s) => s.user)
+  const me = memberFor(user?.email)?.email ?? null
+  const files = task.attachments ?? []
   const has = !!task.description?.trim()
+  const hasFiles = files.length > 0
+  const full = files.length >= MAX_ATTACHMENTS
+  const canOpen = canOpenAttachments(task, me)
 
   function save() {
     const next = draft.trim()
     setEditing(false)
     if (next !== (task.description ?? '').trim()) onSave(next)
-    setOpen(!!next)
+    setOpen(!!next || hasFiles)
   }
+
+  async function attach(file: File | undefined) {
+    if (fileInput.current) fileInput.current.value = ''
+    if (!file || !me || uploading) return
+    const problem = attachmentProblem(file, files.length)
+    if (problem) {
+      toast.error(ATTACHMENT_PROBLEM_TEXT[problem])
+      return
+    }
+    setOpen(true)
+    setUploading(true)
+    try {
+      await teamTaskService.addAttachment(task.id, file, me, files.length)
+    } catch (err) {
+      console.error('teamTasks attachment upload failed', err)
+      toast.error('No se pudo adjuntar el archivo.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  // One hidden picker for the whole block, so it exists whether Detalles is
+  // open or not. One file at a time: the rules accept one new entry per write.
+  const picker = (
+    <input
+      ref={fileInput}
+      type="file"
+      accept={ATTACHMENT_ACCEPT}
+      className="hidden"
+      tabIndex={-1}
+      aria-hidden="true"
+      onChange={(e) => void attach(e.target.files?.[0])}
+    />
+  )
+  const pick = () => fileInput.current?.click()
 
   if (editing) {
     return (
       <div className="mt-2 space-y-2">
+        {picker}
         <textarea
           autoFocus
           rows={4}
@@ -452,39 +618,76 @@ function TaskDetails({ task, onSave }: { task: TeamTask; onSave: (description: s
     )
   }
 
-  if (!has) {
+  if (!has && !hasFiles) {
     return (
-      <button
-        type="button"
-        onClick={() => { setDraft(''); setEditing(true) }}
-        className="mt-1 font-sans text-xs text-text-tertiary hover:text-secondary"
-      >
-        Añadir detalles
-      </button>
+      <div className="mt-1 flex flex-wrap items-center gap-x-3">
+        {picker}
+        <button
+          type="button"
+          onClick={() => { setDraft(''); setEditing(true) }}
+          className="min-h-[44px] font-sans text-xs text-text-tertiary hover:text-secondary md:min-h-0"
+        >
+          Añadir detalles
+        </button>
+        {canOpen && <AttachButton uploading={uploading} onPick={pick} />}
+      </div>
     )
   }
 
   return (
     <div className="mt-1">
+      {picker}
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1 font-sans text-xs font-medium text-secondary hover:text-secondary-hover"
+        className="inline-flex min-h-[44px] items-center gap-1 font-sans text-xs font-medium text-secondary hover:text-secondary-hover md:min-h-0"
       >
         Detalles
+        {hasFiles && (
+          <span className="inline-flex items-center gap-0.5 font-normal text-text-tertiary">
+            <span aria-hidden="true">·</span>
+            <Paperclip className="h-3 w-3" aria-hidden="true" />
+            {filesLabel(files.length)}
+          </span>
+        )}
         <ChevronDown className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
         <div className="mt-1.5 rounded-lg bg-background-secondary/60 px-2.5 py-2">
-          <p className="whitespace-pre-wrap break-words text-sm text-text-primary">{task.description}</p>
+          {has && <p className="whitespace-pre-wrap break-words text-sm text-text-primary">{task.description}</p>}
           <button
             type="button"
             onClick={() => { setDraft(task.description ?? ''); setEditing(true) }}
-            className="mt-1 font-sans text-xs text-text-tertiary hover:text-secondary"
+            className={`${has ? 'mt-1' : ''} min-h-[36px] font-sans text-xs text-text-tertiary hover:text-secondary md:min-h-0`}
           >
-            Editar detalles
+            {has ? 'Editar detalles' : 'Añadir detalles'}
           </button>
+
+          {hasFiles && (
+            <div className="mt-2 border-t border-border pt-2">
+              <h3 className="px-2 font-sans text-[11px] font-medium uppercase tracking-[0.5px] text-text-tertiary">
+                Archivos
+              </h3>
+              <ul className="mt-1 space-y-0.5">
+                {files.map((a) => (
+                  <AttachmentRow key={a.path} taskId={task.id} attachment={a} canOpen={canOpen} />
+                ))}
+              </ul>
+              {!canOpen && (
+                <p className="mt-1 px-2 font-sans text-xs text-text-tertiary">
+                  Solo los abren la persona asignada, quien creó la tarea y Jerson.
+                </p>
+              )}
+            </div>
+          )}
+          {canOpen && <div className="mt-1 px-2">
+            {full ? (
+              <p className="py-1 font-sans text-xs text-text-tertiary">{ATTACHMENT_PROBLEM_TEXT.full}</p>
+            ) : (
+              <AttachButton uploading={uploading} onPick={pick} />
+            )}
+          </div>}
         </div>
       )}
     </div>
@@ -690,7 +893,7 @@ function MemberColumn({
 
       {/* Fixed ceiling with internal scroll so one busy column can't stretch
           the whole row and push the TO DO list off the screen. */}
-      <div className="max-h-[26rem] min-h-[6rem] space-y-2 overflow-y-auto p-3">
+      <div className="min-h-[6rem] space-y-2 p-3 md:max-h-[26rem] md:overflow-y-auto">
         {visible.length === 0 ? (
           <p className="px-1 py-4 text-center font-sans text-xs text-text-tertiary">
             {tasks.length === 0 ? 'Sin tareas todavía.' : 'Nada en curso.'}
@@ -972,6 +1175,16 @@ export default function TeamBoardPage() {
     })
   }
 
+  // A task with files can't be deleted (firestore.rules): its files would
+  // stay behind under an ID anyone could recreate. Say so instead of failing.
+  const removeTask = (task: TeamTask) => {
+    if ((task.attachments ?? []).length > 0) {
+      toast.error('Una tarea con archivos no se puede eliminar. Márcala como terminada.')
+      return
+    }
+    report(() => teamTaskService.remove(task.id), 'No se pudo eliminar la tarea')
+  }
+
   const setPriority = (task: TeamTask, p: TaskPriority) =>
     report(() => teamTaskService.setPriority(task.id, p), 'No se pudo cambiar la prioridad')
   const setDescription = (task: TeamTask, d: string) =>
@@ -1048,12 +1261,7 @@ export default function TeamBoardPage() {
                     'No se pudo devolver la tarea',
                   )
                 }
-                onDelete={(task) =>
-                  report(
-                    () => teamTaskService.remove(task.id),
-                    'No se pudo eliminar la tarea',
-                  )
-                }
+                onDelete={removeTask}
                 onRename={(task, title) =>
                   report(
                     () => teamTaskService.rename(task.id, title),
@@ -1077,12 +1285,7 @@ export default function TeamBoardPage() {
                 'No se pudo asignar la tarea',
               )
             }
-            onDelete={(task) =>
-              report(
-                () => teamTaskService.remove(task.id),
-                'No se pudo eliminar la tarea',
-              )
-            }
+            onDelete={removeTask}
             onRename={(task, title) =>
               report(
                 () => teamTaskService.rename(task.id, title),

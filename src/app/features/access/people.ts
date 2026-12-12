@@ -10,11 +10,12 @@
  *       oqupa/lib/utils/team_emails.dart — CI fails until all three agree.
  *       Granting or removing 'contacts' also means updating CONTACTS_EMAILS
  *       in team-roster.js (the server checks that copy; CI compares them).
- *    2. Run:  npm run access:sync      (writes the list into firestore.rules)
- *    3. Commit both files together.
+ *    2. Run:  npm run access:sync      (writes the list into firestore.rules,
+ *                                       and the dev list into storage.rules)
+ *    3. Commit people.ts and the rules files together.
  *    4. Deploy the rules:
- *         cd .. && firebase deploy --only firestore:rules --project oqupa-staging
- *         cd .. && firebase deploy --only firestore:rules --project oqupa-production
+ *         cd .. && firebase deploy --only firestore:rules,storage --project oqupa-staging
+ *         cd .. && firebase deploy --only firestore:rules,storage --project oqupa-production
  *
  *  Skipping step 2 or 4 is caught before it can ship: a test fails if
  *  firestore.rules disagrees with this file, and CI runs it on every push.
