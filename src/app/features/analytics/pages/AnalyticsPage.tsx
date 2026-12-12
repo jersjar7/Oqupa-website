@@ -22,6 +22,8 @@ import Section, { MoreData } from '../components/Section'
 import BetaNotice from '../components/BetaNotice'
 import { HowTheyArrived, NumbersHeader, OpensByDay, TotalsCards } from '../components/ListingNumbers'
 import { liveFrom, periodOptions } from '../numbers'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { OWNER_REPORTS_PATH, OWNER_REPORTS_SWITCH } from '@/app/features/ownerReport/sender'
 
 const PERIODS: Array<{ key: PeriodKey; label: string }> = [
   { key: '7', label: '7 días' },
@@ -74,6 +76,8 @@ export default function AnalyticsPage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
   const state = useOwnerAnalytics(user?.id)
+  // NEG-05: "Informe para el dueño" is reached from here, behind its server switch (off on production).
+  const ownerReportsOn = useCapabilitySwitch(OWNER_REPORTS_SWITCH)
   const [period, setPeriod] = useState<PeriodKey>('30')
   const [scope, setScope] = useState<string>('all')
   // On paper the chart is drawn at a fixed width, so it is never cut at the edge (break-it web 3 #6).
@@ -243,6 +247,15 @@ export default function AnalyticsPage() {
       Descargar reporte
     </button>
   )
+  // NEG-05: the owner report starts on the listing on screen.
+  const ownerReportLink = ownerReportsOn && (
+    <Link
+      to={!many && focusId ? `${OWNER_REPORTS_PATH}?propiedad=${encodeURIComponent(focusId)}` : OWNER_REPORTS_PATH}
+      className="inline-flex h-11 items-center rounded-full border-[1.5px] border-secondary px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary hover:border-secondary-hover hover:text-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2"
+    >
+      Informe para el dueño
+    </Link>
+  )
   const printHeading = (
     <div className="hidden print:block">
       <p className="font-serif text-[28px]">Analítica — {many ? 'todas tus propiedades' : (focusId ? listingNames[focusId] : '')}</p>
@@ -330,6 +343,7 @@ export default function AnalyticsPage() {
         {/* The other listings and the printed report: below the numbers, as the concept keeps the top for them. */}
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           {routeId && picker}
+          {ownerReportLink}
           {printButton}
         </div>
         {!listingWaiting && !listingMissing && block && teamNote}
@@ -359,6 +373,7 @@ export default function AnalyticsPage() {
               </button>
             ))}
           </div>
+          {ownerReportLink}
           {printButton}
         </div>
       </div>

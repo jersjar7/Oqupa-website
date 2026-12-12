@@ -12,6 +12,8 @@ vi.mock('recharts', async (orig) => {
 })
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => ({ user: { id: 'owner-1' } }) }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => undefined }))
+const caps = vi.hoisted(() => ({ ownerReports: false }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (name: string) => name === 'ownerReports' && caps.ownerReports }))
 
 const hooks = vi.hoisted(() => ({
   owner: { status: 'loading' } as unknown,
@@ -230,6 +232,17 @@ describe('Analítica page (ADR-058)', () => {
     const options = [...(screen.getByLabelText('Propiedad') as HTMLSelectElement).options].map((o) => o.textContent)
     expect(new Set(options).size).toBe(options.length)
     expect(options).toContain('Departamento en Castilla · Venta · 3 hab. · 95 m²')
+  })
+
+  it('NEG-05: "Informe para el dueño" is offered only with the ownerReports switch on', () => {
+    caps.ownerReports = false
+    const { unmount } = renderPage()
+    expect(screen.queryByRole('link', { name: 'Informe para el dueño' })).toBeNull()
+    unmount()
+    caps.ownerReports = true
+    renderPage()
+    expect(screen.getByRole('link', { name: 'Informe para el dueño' }).getAttribute('href')).toBe('/app/analitica/informes')
+    caps.ownerReports = false
   })
 
   it('an owner with no listings is invited to publish', () => {
