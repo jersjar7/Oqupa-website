@@ -176,7 +176,9 @@ export function descriptionLettersWithoutSegmenter(text: string): number {
 
 /** Over what the server accepts: more than 2000 letters, or over its raw size cap. */
 function descriptionTooLong(text: string): boolean {
-  return text.trim().length > DESCRIPTION_RAW_MAX || descriptionLetters(text) > MAX_DESCRIPTION
+  // The raw cap is checked before trimming, on what is sent (the edit sends
+  // the text as typed), exactly as the server checks it.
+  return text.length > DESCRIPTION_RAW_MAX || descriptionLetters(text) > MAX_DESCRIPTION
 }
 
 /** "Escribe un poco más (faltan 8 letras)" — null once the description is long enough. */

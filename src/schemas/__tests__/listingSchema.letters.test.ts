@@ -81,3 +81,10 @@ describe('a browser without Intl.Segmenter never counts more letters than the se
     expect(descriptionLettersWithoutSegmenter('  Casa en Piura, ñandú  ')).toBe(descriptionLetters('Casa en Piura, ñandú'))
   })
 })
+
+describe('the raw size cap counts what is sent, spaces at the ends included', () => {
+  it('under the cap trimmed, over it with trailing line breaks: refused, as the server does', () => {
+    const text = '👨‍👩‍👧'.repeat(1240) + '\n'.repeat(100) // 9920 units trimmed, 10020 sent
+    expect(descriptionIssue(step2(text))).toBe('La descripción no puede exceder 2000 caracteres')
+  })
+})
