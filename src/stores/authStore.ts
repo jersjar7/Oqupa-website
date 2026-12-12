@@ -96,7 +96,10 @@ function firestoreDocToUser(
 function heldForTerms(firebaseUser: FirebaseUser): boolean {
   if (accountCreation.isInFlight() || accountCreation.isInFlightElsewhere()) return false
   const providers = (firebaseUser.providerData ?? []).map((p) => p.providerId)
-  return providers.length > 0 && providers.every((id) => id === 'google.com' || id === 'apple.com')
+  // Any Google/Apple sign-in with no profile — also one that later got a
+  // password through "¿Olvidaste tu contraseña?", which the repair refuses
+  // and would otherwise strand on the verify page (hostile review round 3).
+  return providers.some((id) => id === 'google.com' || id === 'apple.com')
 }
 
 /** Repairs a missing profile when allowed; true if it ran without error. */

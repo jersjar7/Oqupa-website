@@ -62,8 +62,13 @@ export default function PasswordLoginPage() {
   // 2026-12-12, note 10).
   const heldGoogle = useRef(false)
   heldGoogle.current = termsFor?.provider === 'google'
+  // Back while CONTINUAR is creating the account: the create finishes on its
+  // own; undoing it at the same time could delete the sign-in under the new
+  // profile (hostile review round 3).
+  const finishingRef = useRef(false)
+  finishingRef.current = finishing
   useEffect(() => () => {
-    if (!heldGoogle.current) return
+    if (!heldGoogle.current || finishingRef.current) return
     void authService.abandonNewSocialAccount().catch(() => {}).finally(() => accountCreation.end())
   }, [])
   const {

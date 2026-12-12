@@ -823,6 +823,8 @@ describe('authStore — a new Google/Apple sign-in left without the terms', () =
     await resolveAuthStateReady()
     await fireAuthStateChanged({ uid: 'g2', email: 'g2@x.com', providerData: [{ providerId: 'google.com' }, { providerId: 'password' }] })
     expect(mockRepair).not.toHaveBeenCalled()
+    // Signed out to guest, never stranded on the verify page (round 3).
+    expect(mockSignOut).toHaveBeenCalledOnce()
   })
 
   it('an existing Google account signs in as always', async () => {

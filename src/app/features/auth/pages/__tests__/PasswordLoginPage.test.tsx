@@ -491,6 +491,33 @@ describe("PasswordLoginPage — a new account asks for the terms first", () => {
     expect(screen.queryByTestId("sheet")).toBeNull();
   });
 
+  async function newGoogleAccountPage() {
+    const { TermsRequiredError: Real } = await import("@/lib/termsAcceptance");
+    mockAuthService.signInWithGoogle.mockRejectedValue(new Real("google", "nueva@gmail.com"));
+    const page = renderPage();
+    fireEvent.click(screen.getByRole("button", { name: /continuar con google/i }));
+    await screen.findByTestId("sheet");
+    return page;
+  }
+
+  it("leaving the page with the sheet open undoes the sign-in", async () => {
+    const page = await newGoogleAccountPage();
+    page.unmount();
+    await waitFor(() => expect(mockAuthService.abandonNewSocialAccount).toHaveBeenCalledOnce());
+  });
+
+  // Hostile review round 3: Back during the create must not delete the
+  // sign-in under the profile being saved.
+  it("leaving the page while CONTINUAR is creating the account undoes nothing", async () => {
+    mockAuthService.finishNewSocialAccount.mockReturnValue(new Promise(() => {}));
+    const page = await newGoogleAccountPage();
+    acceptTerms();
+    await waitFor(() => expect(mockAuthService.finishNewSocialAccount).toHaveBeenCalledOnce());
+    page.unmount();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(mockAuthService.abandonNewSocialAccount).not.toHaveBeenCalled();
+  });
+
   it("closing the sheet any other way is a no too", async () => {
     const sheet = await newGoogleAccount();
     fireEvent.click(within(sheet).getByRole("button", { name: /cerrar/i }));
