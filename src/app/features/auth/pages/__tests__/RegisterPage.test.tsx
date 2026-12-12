@@ -336,7 +336,7 @@ describe('RegisterPage — feature audit 2026-11-02', () => {
     expect(boxes).toHaveLength(1)
     expect(boxes[0]!.getAttribute('aria-checked')).toBe('false')
     expect(screen.getByTestId('terms-checkbox').textContent).toBe(
-      'Acepto los Términos y la Política\u00A0de\u00A0privacidad de Oqupa.',
+      'Acepto los Términos y la Política\u00A0de\u00A0privacidad de\u00A0Oqupa.',
     )
     expect(screen.getByRole('link', { name: 'Términos' }).getAttribute('href')).toBe('/terms')
     expect(screen.getByRole('link', { name: /Política.de.privacidad/ }).getAttribute('href')).toBe('/privacy')

@@ -44,7 +44,7 @@ export default function TermsCheckbox({ checked, onChange }: { checked: boolean;
           {/* No break inside the link (review round 1). */}
           Política{'\u00A0'}de{'\u00A0'}privacidad
         </Link>{' '}
-        de Oqupa.
+        {'de\u00A0Oqupa.'}
       </span>
     </label>
   )
