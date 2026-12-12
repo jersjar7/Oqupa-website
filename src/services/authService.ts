@@ -43,6 +43,7 @@ import { signupAttribution, type SignupDoor } from '@/lib/attribution'
 import { createProfileIfAbsent } from '@/lib/profileRepair'
 import { releaseCollidedPhone } from '@/lib/phoneRelease'
 import { clearPendingEmailChange } from '@/lib/emailChange'
+import { requestServerAccountEmail } from '@/lib/accountEmails'
 import { normalizePersonName } from '@/lib/personName'
 import { getDraftAccount, setDraftAccount, useListingFormStore } from '@/stores/listingFormStore'
 import { noteDeliberateSignOut, noteSignedInAccount } from '@/lib/returnPath'
@@ -180,9 +181,13 @@ export const authService = {
   // Sends Firebase's verifyEmail action link to the currently signed-in user.
   // The action handler lives at /app/auth/set-password (mode=verifyEmail);
   // SetPasswordPage applies the code and shows the success screen.
+  // PUB-11: our server sends it first ("Confirma tu correo en Oqupa", link on
+  // /confirmar, same page); when it does not take the request (its switch is
+  // off), Firebase's email goes out exactly as before.
   async sendEmailVerificationToCurrentUser() {
     const user = auth.currentUser
     if (!user) throw new Error('No authenticated user')
+    if (await requestServerAccountEmail('verifyEmail')) return
     // DEV is always true in vitest; production URL branch is unreachable in tests
     /* v8 ignore start */
     const url = import.meta.env.DEV
@@ -220,7 +225,11 @@ export const authService = {
     if (!user) throw new Error('No authenticated user')
     if (password) {
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? '', password))
+      // PUB-11: the server checks how recent the sign-in is from the ID token.
+      await user.getIdToken(true)
     }
+    // PUB-11: our server sends "Confirma tu nuevo correo" when its switch is on.
+    if (await requestServerAccountEmail('emailChange', { newEmail: newEmail.trim() })) return
     /* v8 ignore start */
     const url = import.meta.env.DEV
       ? 'http://localhost:5173/app/login?correo=1'
@@ -248,7 +257,10 @@ export const authService = {
     return { newEmail, previousEmail }
   },
 
+  // PUB-11: our server sends "Restablece tu contraseña" when its switch is on
+  // (and, like Firebase, says nothing about whether the address has an account).
   async requestPasswordReset(email: string) {
+    if (await requestServerAccountEmail('passwordReset', { email })) return
     await sendPasswordResetEmail(auth, email)
   },
 
