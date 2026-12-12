@@ -58,7 +58,7 @@ describe('the header', () => {
     expect(reportLabel('casa')).toBe('Informe de tu casa')
     expect(reportLabel('departamento')).toBe('Informe de tu departamento')
     expect(reportLabel(null)).toBe('Informe de tu propiedad')
-    expect(reportLabel('habitacion')).toBe('Informe de tu habitación')
+    expect(reportLabel('habitacion')).toBe('Informe de tu cuarto')
   })
 
   it('says who prepared it and who sees when it is opened', () => {
@@ -130,7 +130,7 @@ describe('Precio por m²', () => {
     }, 'casa', 'venta')
     expect(lines).toEqual({
       mine: 'S/\u00a02,640',
-      zone: 'Casas en venta en Castilla: S/\u00a02,400 por m², la mediana de 7 (precios pedidos, no de venta).',
+      zone: 'Casas en venta en Castilla: S/\u00a02,400 por m², la mediana de 7 (precios pedidos, no de venta; dólares a S/\u00a03.75).',
     })
   })
 
@@ -138,11 +138,12 @@ describe('Precio por m²', () => {
     const lines = zoneLines({
       status: 'ok', n: 5, mine: 30, median: 28, step: 1, pct: 7, bins: [], district: 'Piura', usdRate: 3.75,
     }, 'departamento', 'alquiler')
-    expect(lines?.mine).toBe('S/\u00a030 al mes')
-    expect(lines?.zone).toBe('Departamentos en alquiler en Piura: S/\u00a028 por m² al mes, la mediana de 5 (alquileres pedidos, no cerrados).')
+    // No "al mes": a rent can be per night (a lodging), and the answer does not say which.
+    expect(lines?.mine).toBe('S/\u00a030')
+    expect(lines?.zone).toBe('Departamentos en alquiler en Piura: S/\u00a028 por m², la mediana de 5 (alquileres pedidos, no cerrados; dólares a S/\u00a03.75).')
     expect(zoneLines({
       status: 'ok', n: 5, mine: 30, median: 28, step: 1, pct: 7, bins: [], district: null, usdRate: 3.75,
-    }, null, 'venta')?.zone).toBe('Propiedades parecidas en venta en la zona: S/\u00a028 por m², la mediana de 5 (precios pedidos, no de venta).')
+    }, null, 'venta')?.zone).toBe('Propiedades parecidas en venta en la zona: S/\u00a028 por m², la mediana de 5 (precios pedidos, no de venta; dólares a S/\u00a03.75).')
   })
 
   it('is null when the server has no comparison', () => {

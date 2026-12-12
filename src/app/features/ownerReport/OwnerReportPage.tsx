@@ -29,6 +29,7 @@ import { MoreData } from '@/app/features/analytics/components/Section'
 import type { Block, Series } from '@/app/features/analytics/types'
 import { fmt, pronoun } from '@/app/features/analytics/words'
 import { setPrivatePage } from '@/lib/analyticsSuppression'
+import { takeReportFragment } from '@/lib/privatePaths'
 import { getOrCreateClientId } from '@/lib/clientId'
 import { fetchOwnerReport, recordOwnerReportOpen } from './ownerReportService'
 import {
@@ -55,7 +56,8 @@ type State =
  * opened in a tab that already shows the report: only the fragment changes).
  */
 function useSenderKey(): string | null {
-  const [key, setKey] = useState<string | null>(() => senderKeyFromHash(window.location.hash))
+  // main.tsx already took the fragment off on a page load (before this page's code arrived).
+  const [key, setKey] = useState<string | null>(() => senderKeyFromHash(takeReportFragment() ?? window.location.hash))
   useLayoutEffect(() => {
     const strip = () => {
       if (window.location.hash) {
@@ -82,10 +84,8 @@ function usePrivatePage(title: string) {
     robots.setAttribute('name', 'robots')
     robots.setAttribute('content', 'noindex, nofollow')
     document.head.appendChild(robots)
-    return () => {
-      robots.remove()
-      setPrivatePage(false)
-    }
+    // Never switched back on: see setPrivatePage (one way per page load).
+    return () => { robots.remove() }
   }, [])
   useEffect(() => {
     document.title = title

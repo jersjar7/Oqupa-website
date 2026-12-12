@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { OwnerReportAnswer } from '../types'
+import { stripReportFragment } from '@/lib/privatePaths'
 
 const svc = vi.hoisted(() => ({
   fetchOwnerReport: vi.fn(),
@@ -117,7 +118,7 @@ describe('the report', () => {
     await settle()
     const price = screen.getByTestId('report-price')
     expect(price.textContent).toContain('Tu precio por m²: S/\u00a02,640')
-    expect(price.textContent).toContain('Casas en venta en Los Ejidos: S/\u00a02,400 por m², la mediana de 7 (precios pedidos, no de venta).')
+    expect(price.textContent).toContain('Casas en venta en Los Ejidos: S/\u00a02,400 por m², la mediana de 7 (precios pedidos, no de venta; dólares a S/\u00a03.75).')
   })
 
   it('shows "—" when there is no zone price', async () => {
@@ -185,7 +186,8 @@ describe('the report', () => {
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow')
     expect(privacy.setPrivatePage).toHaveBeenCalledWith(true)
     view.unmount()
-    expect(privacy.setPrivatePage).toHaveBeenLastCalledWith(false)
+    // Never switched back on from this page: analytics stay off for the rest of the page load.
+    expect(privacy.setPrivatePage).not.toHaveBeenCalledWith(false)
     expect(document.querySelector('meta[name="robots"]')).toBeNull()
   })
 })
@@ -293,6 +295,21 @@ describe('the sender\'s own browser', () => {
     await settle()
     await act(async () => { vi.advanceTimersByTime(3_500) })
     expect(svc.recordOwnerReportOpen).toHaveBeenCalledWith({ reportId: ID, deviceId: 'device-0123456789abcdef', senderDevice: true })
+  })
+
+  it('uses the key main.tsx took off the address at start-up', async () => {
+    svc.recordOwnerReportOpen.mockResolvedValue({ counted: false, sender: true })
+    window.history.replaceState(null, '', `/informe/${ID}#${KEY}`)
+    stripReportFragment()
+    expect(window.location.hash).toBe('')
+    render(
+      <MemoryRouter initialEntries={[`/informe/${ID}`]}>
+        <Routes><Route path="/informe/:reportId" element={<OwnerReportPage />} /></Routes>
+      </MemoryRouter>,
+    )
+    await settle()
+    await act(async () => { await Promise.resolve() })
+    expect(svc.recordOwnerReportOpen).toHaveBeenCalledWith({ reportId: ID, deviceId: 'device-0123456789abcdef', senderKey: KEY })
   })
 
   it('also strips a key that arrives in a tab already showing the report (only the # changes)', async () => {
