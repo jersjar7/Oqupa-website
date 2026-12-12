@@ -1,0 +1,88 @@
+// NOT-01 — where a notification opens on the website. The list of types is a
+// copy of the app repo's functions/lib/notification-catalogue.json; when that
+// repo sits beside this one (the Oqupa-Platform layout) the two must be equal.
+import { describe, it, expect } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import catalogue from '../notification-catalogue.json'
+import {
+  NOTIFICATIONS_PAGE_PATH,
+  notificationPath,
+  KNOWN_NOTIFICATION_TYPES,
+} from '../notificationPath'
+
+const sibling = resolve(__dirname, '../../../../oqupa/functions/lib/notification-catalogue.json')
+
+describe('the catalogue copy', () => {
+  it.runIf(existsSync(sibling))('equals the app repo catalogue', () => {
+    expect(catalogue).toEqual(JSON.parse(readFileSync(sibling, 'utf8')))
+  })
+
+  it('is the version the app repo pins (copy the file again and update both hashes on a change)', () => {
+    // The app repo's functions/__tests__/notification_catalogue_test.js pins
+    // the same hash, so a catalogue change there fails until it is copied here.
+    const raw = readFileSync(resolve(__dirname, '../notification-catalogue.json'))
+    expect(createHash('sha256').update(raw).digest('hex')).toBe(
+      '079b32f183d7892544f08719814306da080694399e54677fbe9ade3f0fa4b781',
+    )
+  })
+
+  it('knows every catalogued type', () => {
+    expect([...KNOWN_NOTIFICATION_TYPES].sort()).toEqual(catalogue.types.map((t) => t.type).sort())
+  })
+
+  it('has no saved-search or Avísame type (meeting 2026-12-11)', () => {
+    for (const t of catalogue.types) expect(t.type).not.toMatch(/saved.?search|alert|avisame/i)
+  })
+})
+
+describe('notificationPath', () => {
+  const ids = { listingId: 'l-1', propertyId: 'p-1', listingIds: 'l-1', kind: 'single' }
+
+  it.each(catalogue.types.map((t) => [t.type, t.web]))('%s opens its catalogue target (%s)', (type, web) => {
+    const path = notificationPath(type, ids)
+    const expected: Record<string, string> = {
+      propertyDetail: '/property/l-1',
+      userProperties: '/app/listings',
+      agentAssignments: '/app/leads',
+      leads: '/app/leads',
+      profile: '/app/profile',
+      paymentHistory: '/app/payments',
+      home: '/explorar',
+      notifications: NOTIFICATIONS_PAGE_PATH,
+      activity: '/app/actividad',
+    }
+    expect(path).toBe(expected[web])
+  })
+
+  it('an unknown type opens the notifications list', () => {
+    expect(notificationPath('somethingNew', {})).toBe(NOTIFICATIONS_PAGE_PATH)
+    expect(notificationPath('', {})).toBe(NOTIFICATIONS_PAGE_PATH)
+  })
+
+  it('a listing notice without its id opens the list, never /property/undefined', () => {
+    expect(notificationPath('listingSold', {})).toBe(NOTIFICATIONS_PAGE_PATH)
+    expect(notificationPath('listingSold', { listingId: '' })).toBe(NOTIFICATIONS_PAGE_PATH)
+  })
+
+  it('boostLost without a listing id opens the owner’s listings, as on the app', () => {
+    expect(notificationPath('boostLost', {})).toBe('/app/listings')
+  })
+
+  it('the listing id is URL-encoded', () => {
+    expect(notificationPath('listingSold', { listingId: 'a/b' })).toBe('/property/a%2Fb')
+  })
+
+  describe('the nightly digest', () => {
+    it('one listing opens it', () => {
+      expect(notificationPath('newListingsDigest', { kind: 'returned', listingIds: 'l-9' })).toBe('/property/l-9')
+    })
+    it('a group opens the map', () => {
+      expect(notificationPath('newListingsDigest', { kind: 'group', listingIds: 'l-1,l-2' })).toBe('/explorar')
+    })
+    it('no ids opens the map', () => {
+      expect(notificationPath('newListingsDigest', { kind: 'group', listingIds: '' })).toBe('/explorar')
+    })
+  })
+})
