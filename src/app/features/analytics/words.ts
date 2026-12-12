@@ -172,3 +172,9 @@ export const TYPE_SINGULAR: Record<string, string> = {
   hospedaje: 'alojamiento',
   habitacion: 'cuarto',
 }
+
+/** "Del 11 nov al 10 dic · actualizado el …"; the first part is capitalised, so a line that starts with "actualizado" never shows a stray " · ". */
+export function joinLine(parts: string[]): string {
+  const line = parts.filter(Boolean).join(' · ')
+  return line ? line.charAt(0).toUpperCase() + line.slice(1) : ''
+}

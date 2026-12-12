@@ -8,7 +8,7 @@ import BackLink from '@/app/components/ui/BackLink'
 import { useListingAnalytics, useOwnerAnalytics } from '../useOwnerAnalytics'
 import { focusListingId, medianDays, normalizeBlock, portfolioRows, trendSeries } from '../selectors'
 import type { OwnerAnalytics, PeriodKey } from '../types'
-import { pronoun, shortDay } from '../words'
+import { joinLine, pronoun, shortDay } from '../words'
 import Cards from '../components/Cards'
 import Trend from '../components/Trend'
 import Funnel from '../components/Funnel'
@@ -67,6 +67,7 @@ function uniqueNames(listings: OwnerAnalytics['listings']): Record<string, strin
  * Analítica for owners (ADR-058). Every section of the design is here; a
  * section the server could not fill says "Necesitamos más datos…".
  */
+
 export default function AnalyticsPage() {
   // PUB-10: /app/listings/:id/numeros opens this page on one listing (Mis propiedades → Ver números).
   const { id: routeId } = useParams<{ id: string }>()
@@ -211,10 +212,12 @@ export default function AnalyticsPage() {
 
   const periodLine = (
     <p className="text-sm text-text-secondary" aria-live="polite">
-      {block ? `Del ${shortDay(block.from)} al ${shortDay(block.to)}` : ''}
-      {block && block.from === data.countingSince?.counts ? ` · contamos desde el ${shortDay(block.from)}` : ''}
-      {built ? ` · actualizado el ${built}` : ''}
-      {state.refreshing ? ' · actualizando…' : ''}
+      {joinLine([
+        block ? `Del ${shortDay(block.from)} al ${shortDay(block.to)}` : '',
+        block && block.from === data.countingSince?.counts ? `contamos desde el ${shortDay(block.from)}` : '',
+        built ? `actualizado el ${built}` : '',
+        state.refreshing ? 'actualizando…' : '',
+      ])}
     </p>
   )
   const picker = data.listings.length > 1 && (
@@ -283,10 +286,12 @@ export default function AnalyticsPage() {
           )}
         />
         <p className="text-sm text-text-secondary" aria-live="polite">
-          {block && shownFrom && !notYet ? `Del ${shortDay(shownFrom)} al ${shortDay(block.to)}` : ''}
-          {notYet ? '' : block && shownFrom === focusListing.publishedDay ? ` · ${pronoun(focusListing.propertyType)} publicaste el ${shortDay(shownFrom)}` : block && block.from === data.countingSince?.counts ? ` · contamos desde el ${shortDay(block.from)}` : ''}
-          {built ? ` · actualizado el ${built}` : ''}
-          {state.refreshing ? ' · actualizando…' : ''}
+          {joinLine([
+            block && shownFrom && !notYet ? `Del ${shortDay(shownFrom)} al ${shortDay(block.to)}` : '',
+            notYet ? '' : block && shownFrom === focusListing.publishedDay ? `${pronoun(focusListing.propertyType)} publicaste el ${shortDay(shownFrom)}` : block && block.from === data.countingSince?.counts ? `contamos desde el ${shortDay(block.from)}` : '',
+            built ? `actualizado el ${built}` : '',
+            state.refreshing ? 'actualizando…' : '',
+          ])}
         </p>
         {printHeading}
 
