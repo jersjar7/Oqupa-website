@@ -308,7 +308,7 @@ describe('an owner report page never reaches Google or Meta (NEG-05)', () => {
     window.history.replaceState(null, '', '/')
   })
 
-  it('stops the senders while the report is on screen, and lets them go after', async () => {
+  it('stops the senders once a report was on screen, for the rest of the page load', async () => {
     window.history.replaceState(null, '', '/')
     const m = await freshModule()
     m.applyAnalyticsAccount(null)
@@ -319,11 +319,11 @@ describe('an owner report page never reaches Google or Meta (NEG-05)', () => {
     expect(listener).toHaveBeenLastCalledWith(true)
     const send = vi.fn()
     m.whenAnalyticsAllowed(send)
-    expect(send).not.toHaveBeenCalled()
+    // Leaving the report in the same page load does not start them again:
+    // Back would put the report's address in the bar before React re-renders.
     m.setPrivatePage(false)
-    expect(m.isAnalyticsAllowed()).toBe(true)
-    expect(listener).toHaveBeenLastCalledWith(false)
-    // what was asked while the report was on screen is dropped, never sent later
+    expect(m.isAnalyticsAllowed()).toBe(false)
+    m.whenAnalyticsAllowed(send)
     expect(send).not.toHaveBeenCalled()
   })
 })

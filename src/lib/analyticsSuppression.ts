@@ -211,9 +211,14 @@ export function setAnalyticsSuppressed(suppressed: boolean): void {
   settle(before, teamWasPending)
 }
 
-/** An owner report page opened (true) or closed (false): see PRIVATE PAGE above. */
+/**
+ * An owner report page opened: see PRIVATE PAGE above. One way, for the rest
+ * of this page load: once a report was on screen, Back can put its address
+ * in the bar before the page re-renders, and a sender started after leaving
+ * would record it (break-it NEG-05 #1). A new page load starts fresh.
+ */
 export function setPrivatePage(on: boolean): void {
-  if (privatePage === on) return
+  if (!on || privatePage) return
   const before = effective()
   privatePage = on
   if (on) held = []

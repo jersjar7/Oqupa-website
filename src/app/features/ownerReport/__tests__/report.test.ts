@@ -58,6 +58,7 @@ describe('the header', () => {
     expect(reportLabel('casa')).toBe('Informe de tu casa')
     expect(reportLabel('departamento')).toBe('Informe de tu departamento')
     expect(reportLabel(null)).toBe('Informe de tu propiedad')
+    expect(reportLabel('habitacion')).toBe('Informe de tu habitación')
   })
 
   it('says who prepared it and who sees when it is opened', () => {
@@ -137,7 +138,8 @@ describe('Precio por m²', () => {
     const lines = zoneLines({
       status: 'ok', n: 5, mine: 30, median: 28, step: 1, pct: 7, bins: [], district: 'Piura', usdRate: 3.75,
     }, 'departamento', 'alquiler')
-    expect(lines?.zone).toBe('Departamentos en alquiler en Piura: S/\u00a028 por m², la mediana de 5 (precios pedidos, no de venta).')
+    expect(lines?.mine).toBe('S/\u00a030 al mes')
+    expect(lines?.zone).toBe('Departamentos en alquiler en Piura: S/\u00a028 por m² al mes, la mediana de 5 (alquileres pedidos, no cerrados).')
     expect(zoneLines({
       status: 'ok', n: 5, mine: 30, median: 28, step: 1, pct: 7, bins: [], district: null, usdRate: 3.75,
     }, null, 'venta')?.zone).toBe('Propiedades parecidas en venta en la zona: S/\u00a028 por m², la mediana de 5 (precios pedidos, no de venta).')

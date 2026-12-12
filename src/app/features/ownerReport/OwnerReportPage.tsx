@@ -189,6 +189,7 @@ export default function OwnerReportPage() {
         <main className={`${COLUMN} flex flex-1 items-center justify-center py-16`}>
           <EmptyState
             icon={<FileClock className="h-[26px] w-[26px]" strokeWidth={2} />}
+            titleAs="h1"
             title="Este informe ya no está disponible"
             line={askAgainLine(state.preparedBy)}
           />
@@ -199,6 +200,7 @@ export default function OwnerReportPage() {
           <EmptyState
             icon="offline"
             tone="muted"
+            titleAs="h1"
             title="No pudimos abrir el informe"
             line="Revisa tu conexión y vuelve a intentarlo."
             action={{ label: 'Reintentar', onClick: retry }}

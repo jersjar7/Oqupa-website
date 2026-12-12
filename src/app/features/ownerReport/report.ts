@@ -56,9 +56,13 @@ export function propertyTypeOfTitle(title: string): string | null {
   return null
 }
 
+// The site's words, except a room: the server's title says "Habitación", so the page does too.
+const SINGULAR: Record<string, string> = { ...TYPE_SINGULAR, habitacion: 'habitación' }
+const PLURAL: Record<string, string> = { ...TYPE_PLURAL, habitacion: 'habitaciones' }
+
 /** "Informe de tu casa" (shown upper case, as a label). */
 export function reportLabel(type: string | null): string {
-  return `Informe de tu ${(type && TYPE_SINGULAR[type]) || 'propiedad'}`
+  return `Informe de tu ${(type && SINGULAR[type]) || 'propiedad'}`
 }
 
 /** "Preparado por Lucía · Sol del Norte"; null when nobody can be named. */
@@ -134,11 +138,14 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
  */
 export function zoneLines(zone: Zone | undefined, type: string | null, side: 'venta' | 'alquiler'): { mine: string; zone: string } | null {
   if (!zone || zone.status !== 'ok') return null
-  const what = type && TYPE_PLURAL[type] ? capitalize(TYPE_PLURAL[type]) : 'Propiedades parecidas'
+  const what = type && PLURAL[type] ? capitalize(PLURAL[type]) : 'Propiedades parecidas'
   const where = zone.district ? `en ${zone.district}` : 'en la zona'
+  // Rent is a monthly price, and an asked rent is not a signed lease (break-it NEG-05 #2).
+  const unit = side === 'alquiler' ? 'por m² al mes' : 'por m²'
+  const caveat = side === 'alquiler' ? 'alquileres pedidos, no cerrados' : 'precios pedidos, no de venta'
   return {
-    mine: `S/\u00a0${fmt(zone.mine)}`,
-    zone: `${what} en ${side} ${where}: S/\u00a0${fmt(zone.median)} por m², la mediana de ${fmt(zone.n)} (precios pedidos, no de venta).`,
+    mine: `S/\u00a0${fmt(zone.mine)}${side === 'alquiler' ? ' al mes' : ''}`,
+    zone: `${what} en ${side} ${where}: S/\u00a0${fmt(zone.median)} ${unit}, la mediana de ${fmt(zone.n)} (${caveat}).`,
   }
 }
 
