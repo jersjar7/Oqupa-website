@@ -4,7 +4,7 @@
 // over 10000 UTF-16 units refused outright), so the website never accepts a
 // description the server refuses. String.length took "👍🏽" as 4 letters.
 import { describe, it, expect } from 'vitest'
-import { descriptionHint, descriptionLetters, step2Schema, fullListingSchema } from '../listingSchema'
+import { descriptionHint, descriptionLetters, descriptionLettersWithoutSegmenter, step2Schema, fullListingSchema } from '../listingSchema'
 
 const TEN_EMOJI = '👍🏽'.repeat(10) // 40 UTF-16 units, 10 letters
 const TWENTY_WITH_EMOJI = `${'a'.repeat(19)}🏠` // 21 units, 20 letters
@@ -55,5 +55,29 @@ describe('description letters, counted as the server counts them', () => {
     const text = '👨‍👩‍👧'.repeat(1300) // 1300 letters, 10400 units
     expect(descriptionLetters(text)).toBe(1300)
     expect(descriptionIssue(step2(text))).toBe('La descripción no puede exceder 2000 caracteres')
+  })
+})
+
+describe('the check before publishing also refuses what is too long', () => {
+  it('2001 letters', () => {
+    const r = fullListingSchema.safeParse({ description: 'a'.repeat(2001) })
+    expect(r.error?.issues.find((i) => i.path[0] === 'description')?.message)
+      .toBe('La descripción no puede exceder 2000 caracteres')
+  })
+})
+
+describe('a browser without Intl.Segmenter never counts more letters than the server', () => {
+  it.each([
+    ['skin-tone emoji', '👍🏽'],
+    ['family emoji', '👨‍👩‍👧'],
+    ['flag', '🇵🇪'],
+    ['accent as a mark', 'e\u0301'],
+    ['keycap', '1️⃣'],
+  ])('%s counts as at most one letter', (_name, text) => {
+    expect(descriptionLettersWithoutSegmenter(text.repeat(10))).toBeLessThanOrEqual(10)
+  })
+
+  it('plain Spanish text counts exactly', () => {
+    expect(descriptionLettersWithoutSegmenter('  Casa en Piura, ñandú  ')).toBe(descriptionLetters('Casa en Piura, ñandú'))
   })
 })

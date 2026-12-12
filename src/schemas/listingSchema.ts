@@ -134,13 +134,43 @@ const SEGMENTER = SegmenterCtor ? new SegmenterCtor('es', { granularity: 'graphe
  * each letter as a person sees it counts once — an emoji, a flag, an accent
  * typed as a separate mark (Intl.Segmenter graphemes, as the server and the
  * app do). `.length` counted "👍🏽" as 4, so ten of them passed the minimum
- * the server refuses. A browser without Intl.Segmenter counts code points.
+ * the server refuses. A browser without Intl.Segmenter (Firefox before 125)
+ * uses descriptionLettersWithoutSegmenter, which never counts more.
  */
 export function descriptionLetters(text: string): number {
   const trimmed = text.trim()
-  if (!SEGMENTER) return Array.from(trimmed).length
+  if (!SEGMENTER) return descriptionLettersWithoutSegmenter(trimmed)
   let n = 0
   for (const _ of SEGMENTER.segment(trimmed)) n += 1
+  return n
+}
+
+const JOINS_PREVIOUS = /[\p{M}\p{Cf}\u{1F3FB}-\u{1F3FF}]/u
+const REGIONAL_INDICATOR = /[\u{1F1E6}-\u{1F1FF}]/u
+
+/**
+ * Letters without Intl.Segmenter: code points, leaving out what joins the
+ * one before it (accents typed as marks, emoji variation selectors and skin
+ * tones, zero-width joiners and what they join, the second half of a flag).
+ * Errs on the strict side: it never counts more letters than the server, so
+ * the minimum is never met early.
+ */
+export function descriptionLettersWithoutSegmenter(text: string): number {
+  let n = 0
+  let afterJoiner = false
+  let openFlag = false
+  for (const ch of text.trim()) {
+    if (ch === '\u200D') { afterJoiner = true; continue }
+    if (afterJoiner) { afterJoiner = false; continue }
+    if (JOINS_PREVIOUS.test(ch)) continue
+    if (REGIONAL_INDICATOR.test(ch)) {
+      openFlag = !openFlag
+      if (!openFlag) continue
+    } else {
+      openFlag = false
+    }
+    n += 1
+  }
   return n
 }
 
@@ -240,7 +270,8 @@ export const fullListingSchema = z.object({
   // Step 2
   description: z
     .string({ error: 'La descripción es muy corta (Paso 2)' })
-    .refine((t) => descriptionLetters(t) >= MIN_DESCRIPTION, 'La descripción es muy corta (Paso 2)'),
+    .refine((t) => descriptionLetters(t) >= MIN_DESCRIPTION, 'La descripción es muy corta (Paso 2)')
+    .refine((t) => !descriptionTooLong(t), `La descripción no puede exceder ${MAX_DESCRIPTION} caracteres`),
   totalAreaInSquareMeters: areaSchema('Área total no ingresada (Paso 2)', 'Área total no ingresada (Paso 2)'),
   // Step 3
   latitude: latitudeSchema('Ubicación no seleccionada en el mapa (Paso 3)'),
