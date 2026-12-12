@@ -29,7 +29,7 @@ describe('function rewrites', () => {
   ])('%s goes to %s in southamerica-east1, before the app catch-all', (source, functionId) => {
     const i = indexOf(source)
     expect(i).toBeGreaterThanOrEqual(0)
-    expect(hosting.rewrites[i].function).toEqual({ functionId, region: 'southamerica-east1' })
+    expect(hosting.rewrites[i]?.function).toEqual({ functionId, region: 'southamerica-east1' })
     expect(i).toBeLessThan(firstCatchAll)
   })
 
