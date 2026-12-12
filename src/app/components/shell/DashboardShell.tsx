@@ -93,10 +93,9 @@ function DashboardShellInner() {
 
 export default function DashboardShell() {
   const location = useLocation()
-  const initial = defaultMetaForPath(location.pathname)
   return (
     <ViewAsProvider>
-      <PageMetaProvider initial={initial}>
+      <PageMetaProvider pathname={location.pathname} fallback={defaultMetaForPath(location.pathname)}>
         <DashboardShellInner />
       </PageMetaProvider>
     </ViewAsProvider>
