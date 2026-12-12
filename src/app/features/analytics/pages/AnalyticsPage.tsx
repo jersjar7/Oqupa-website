@@ -251,7 +251,7 @@ export default function AnalyticsPage() {
   const ownerReportLink = ownerReportsOn && (
     <Link
       to={!many && focusId ? `${OWNER_REPORTS_PATH}?propiedad=${encodeURIComponent(focusId)}` : OWNER_REPORTS_PATH}
-      className="inline-flex h-11 items-center rounded-full bg-secondary px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-white hover:bg-green-d focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2"
+      className="inline-flex h-11 items-center rounded-full border-[1.5px] border-secondary px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary hover:border-secondary-hover hover:text-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2"
     >
       Informe para el dueño
     </Link>
