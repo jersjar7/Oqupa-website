@@ -9,11 +9,42 @@ import {
   orderBy,
   onSnapshot,
   serverTimestamp,
+  arrayUnion,
+  Timestamp,
   type Unsubscribe,
 } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
-import type { TaskPriority, TeamTask } from '@/types/teamTask'
+import { ref, uploadBytes, getBlob } from 'firebase/storage'
+import { auth, db, storage } from '@/lib/firebase'
+import type { TaskAttachment, TaskPriority, TeamTask } from '@/types/teamTask'
 import type { TeamId } from '@/app/features/team/teamRoster'
+import {
+  MAX_ATTACHMENT_NAME,
+  attachmentContentType,
+  attachmentProblem,
+  attachmentStorageName,
+  parseAttachments,
+  type AttachmentProblem,
+} from '@/app/features/team/taskAttachments'
+
+export {
+  MAX_ATTACHMENTS,
+  MAX_ATTACHMENT_BYTES,
+  attachmentContentType,
+  attachmentProblem,
+  attachmentStorageName,
+  canOpenAttachments,
+} from '@/app/features/team/taskAttachments'
+
+/** A file refused before upload, or an entry that points somewhere it shouldn't. */
+export class AttachmentError extends Error {
+  constructor(public readonly problem: AttachmentProblem | 'bad-path') {
+    super(problem)
+    this.name = 'AttachmentError'
+  }
+}
+
+/** Private files for Equipo tasks. Never the public R2 image CDN. */
+const FILES_ROOT = 'teamTaskFiles'
 
 const COLLECTION = 'teamTasks'
 
@@ -48,6 +79,7 @@ function docToTask(id: string, data: Record<string, unknown>): TeamTask {
     createdByEmail: String(data['createdByEmail'] ?? ''),
     priority: (data['priority'] as TaskPriority | undefined) ?? undefined,
     description: typeof data['description'] === 'string' ? data['description'] : undefined,
+    attachments: parseAttachments(data['attachments']),
   }
 }
 
@@ -131,5 +163,54 @@ export const teamTaskService = {
 
   async remove(taskId: string): Promise<void> {
     await deleteDoc(taskRef(taskId))
+  },
+
+  /**
+   * Attach one file: append its entry to the task, THEN upload it to
+   * teamTaskFiles/{taskId}/ in Firebase Storage. Entry first on purpose
+   * (security review 2026-12-12): the moment a task lists a file, the rules
+   * lock who may reassign or delete it, so a file never sits in Storage on a
+   * task that anyone could take over. If the upload then fails, the entry is
+   * left pointing at nothing and opening it says "El archivo ya no existe".
+   * The rules allow exactly one new entry per write and never a removal.
+   */
+  async addAttachment(
+    taskId: string,
+    file: File,
+    addedByEmail: string,
+    existingCount: number,
+  ): Promise<TaskAttachment> {
+    const problem = attachmentProblem(file, existingCount)
+    if (problem) throw new AttachmentError(problem)
+    const contentType = attachmentContentType(file)!
+    const uid = auth.currentUser?.uid
+    if (!uid) throw new Error('not signed in')
+    const path = `${FILES_ROOT}/${taskId}/${attachmentStorageName(file.name, Date.now(), uid)}`
+
+    const addedAt = new Date()
+    const entry = {
+      name: file.name.slice(0, MAX_ATTACHMENT_NAME),
+      path,
+      size: file.size,
+      contentType,
+      addedAt: Timestamp.fromDate(addedAt),
+      addedByEmail,
+    }
+    await updateDoc(taskRef(taskId), { attachments: arrayUnion(entry) })
+    await uploadBytes(ref(storage, path), file, { contentType })
+    return { ...entry, addedAt }
+  },
+
+  /**
+   * Download one file through the signed-in SDK. Storage checks the rules on
+   * every call (assignee, creator or admin@ only), and nothing public or
+   * long-lived is created: the caller turns the bytes into a link that exists
+   * only in this browser tab.
+   */
+  async fetchAttachment(taskId: string, attachment: TaskAttachment): Promise<Blob> {
+    if (!attachment.path.startsWith(`${FILES_ROOT}/${taskId}/`) || attachment.path.includes('..')) {
+      throw new AttachmentError('bad-path')
+    }
+    return getBlob(ref(storage, attachment.path))
   },
 }

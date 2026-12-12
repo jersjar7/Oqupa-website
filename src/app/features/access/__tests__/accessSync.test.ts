@@ -52,6 +52,29 @@ describe.skipIf(RULES === null)('access lists stay in sync with firestore.rules'
   })
 })
 
+/**
+ * storage.rules carries ONE generated list: the dev board, which decides who
+ * may attach files to Equipo tasks (teamTaskFiles/). Same skip as above when
+ * the website is checked out alone.
+ */
+const STORAGE_RULES_PATH = resolve(__dirname, '../../../../../..', 'storage.rules')
+const STORAGE_RULES = existsSync(STORAGE_RULES_PATH) ? readFileSync(STORAGE_RULES_PATH, 'utf8') : null
+
+describe.skipIf(STORAGE_RULES === null)('the dev list stays in sync with storage.rules', () => {
+  it('dev: storage.rules matches people.ts exactly', () => {
+    const block = STORAGE_RULES!.match(/>>> GENERATED ACCESS:dev[\s\S]*?<<< GENERATED ACCESS:dev/)
+    expect(block, 'No generated dev block in storage.rules').not.toBeNull()
+    const emails = [...block![0].matchAll(/'([a-z0-9._%+-]+@[a-z0-9.-]+)'/g)].map((m) => m[1]!).sort()
+    expect(emails).toEqual(emailsWith('dev'))
+  })
+
+  it('storage.rules has no other access list', () => {
+    for (const area of AREAS.filter((a) => a !== 'dev')) {
+      expect(STORAGE_RULES!).not.toContain(`GENERATED ACCESS:${area}`)
+    }
+  })
+})
+
 describe('the areas are genuinely separate', () => {
   // The failure that matters is not "can the right person get in" — it is
   // "can the WRONG person get in". Each area is checked against everyone.
