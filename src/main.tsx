@@ -12,11 +12,14 @@ import { auth } from '@/lib/firebase'
 import { captureAttribution } from '@/lib/attribution'
 import { captureArrival } from '@/lib/arrival'
 import { watchDraftOwner } from '@/stores/draftOwnerWatch'
-import { stripReportFragment } from '@/lib/privatePaths'
+import { stripReportFragment, stripCalendarReturn } from '@/lib/privatePaths'
 
 // NEG-05: an owner report link's '#<senderKey>' leaves the address bar before
 // anything else runs, not when the page's own code has downloaded.
 stripReportFragment()
+// LEAD-05: Google's one-time code on /app/calendario leaves the address bar
+// before analytics, attribution or the router can see it.
+stripCalendarReturn()
 
 // Buffer recent client errors so the /reportar form can auto-attach them.
 initErrorBuffer()
