@@ -1,6 +1,5 @@
-import { useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { useScrollToHash } from '@/hooks/useScrollToHash'
 import { privacyLastUpdated } from '@/lib/legalLastUpdated'
 import { openCookieSettings } from '@/lib/cookieSettings'
 import Button from '@/app/components/ui/Button'
@@ -15,17 +14,8 @@ export default function PrivacyPage() {
     url: 'https://oqupa.com/privacy',
   })
 
-  // "Más información" in the cookie banner links to /privacy#cookies. The
-  // layout scrolls to the top on every route change after this runs, so the
-  // jump waits a moment.
-  const { hash } = useLocation()
-  useEffect(() => {
-    if (!hash) return
-    const id = window.setTimeout(() => {
-      document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
-    }, 50)
-    return () => window.clearTimeout(id)
-  }, [hash])
+  // "Más información" in the cookie banner links to /privacy#cookies.
+  useScrollToHash()
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-32 pb-16 sm:px-6 lg:px-8">

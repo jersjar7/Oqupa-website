@@ -17,6 +17,8 @@ const MetricsPage = lazy(() => import('@/app/features/metrics/pages/MetricsPage'
 const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/AnalyticsPage'))
 // NEG-05: the owner report page, opened from a link on WhatsApp (no account).
 const OwnerReportPage = lazy(() => import('@/app/features/ownerReport/OwnerReportPage'))
+// NEG-05, the sender's half: Informe para el dueño (behind the ownerReports switch; the page checks it).
+const OwnerReportsPage = lazy(() => import('@/app/features/ownerReport/OwnerReportsPage'))
 // Design tokens page (UI-01): staging and local development only. MODE is
 // replaced at build time, so the production build has neither the route nor
 // the chunk.
@@ -183,6 +185,18 @@ export default function App() {
                   </div>
                 )}>
                   <AnalyticsPage />
+                </Suspense>
+              )}
+            />
+            <Route
+              path="analitica/informes"
+              element={(
+                <Suspense fallback={(
+                  <div className="flex min-h-[60vh] items-center justify-center">
+                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                  </div>
+                )}>
+                  <OwnerReportsPage />
                 </Suspense>
               )}
             />

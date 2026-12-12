@@ -48,12 +48,13 @@ export default function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <a
-                    href="#caracteristicas"
+                  {/* The footer is on every page: the home page's section, from anywhere (the landing page scrolls to it). */}
+                  <Link
+                    to="/#caracteristicas"
                     className="text-sm text-white/80 transition-colors duration-200 hover:text-white"
                   >
                     Características
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>

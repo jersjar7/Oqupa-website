@@ -1,0 +1,18 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
+
+/**
+ * A link to a section of this page ("/#caracteristicas", "/privacy#cookies")
+ * lands on it. The layout scrolls to the top on every route change after this
+ * runs, so the jump waits a moment.
+ */
+export function useScrollToHash() {
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    const id = window.setTimeout(() => {
+      document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: 'start' })
+    }, 50)
+    return () => window.clearTimeout(id)
+  }, [hash])
+}

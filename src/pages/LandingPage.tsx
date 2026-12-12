@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { useScrollToHash } from '@/hooks/useScrollToHash'
 import HeroSection from '@/components/landing/HeroSection'
 import TrustStrip from '@/components/landing/TrustStrip'
 import SolutionSection from '@/components/landing/SolutionSection'
@@ -14,6 +15,8 @@ interface LayoutContext {
 
 export default function LandingPage() {
   const { heroRef } = useOutletContext<LayoutContext>()
+  // The footer's "Características" (/#caracteristicas) from any page.
+  useScrollToHash()
 
   useDocumentMeta({
     title: 'Oqupa - Tu próximo hogar ya está en el mapa',

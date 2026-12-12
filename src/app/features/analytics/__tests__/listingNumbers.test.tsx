@@ -14,6 +14,7 @@ vi.mock('recharts', async (orig) => {
 })
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => ({ user: { id: 'owner-1' } }) }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => undefined }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (name: string) => name === 'ownerReports' }))
 
 const hooks = vi.hoisted(() => ({
   owner: { status: 'loading' } as unknown,
@@ -108,6 +109,11 @@ describe('One listing\'s numbers (PUB-10, board w-numbers)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Números de tu departamento en Castilla' })).toBeTruthy()
     expect(screen.getByText('Venta · 3 hab. · 95 m² · publicado el 1 de noviembre')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Mis propiedades' }).getAttribute('href')).toBe('/app/listings')
+  })
+
+  it('NEG-05: "Informe para el dueño" starts the owner report on this listing', () => {
+    renderAt('/app/listings/L1/numeros')
+    expect(screen.getByRole('link', { name: 'Informe para el dueño' }).getAttribute('href')).toBe('/app/analitica/informes?propiedad=L1')
   })
 
   it('four totals in ADR-054 words, digits, "veces" — and an unrecorded one is never a 0', () => {
