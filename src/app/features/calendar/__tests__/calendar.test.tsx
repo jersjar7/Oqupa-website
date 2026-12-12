@@ -129,6 +129,24 @@ describe('Mi perfil: the Google Calendar card', () => {
     expect(container.textContent).toBe('')
   })
 
+  // Wrapped onto two lines at 390 and 1280 px (staging proof, 2026-12-12).
+  // The brand button size (15 px, as every Button), with less side padding,
+  // fits the label on one line from a 375 px phone up.
+  it('the Google button uses the brand button size and room for one line', async () => {
+    status({ state: 'not_connected' })
+    renderCard()
+    const btn = await screen.findByRole('button', { name: /Continuar con Google/i })
+    const cls = btn.className.split(/\s+/)
+    expect(cls).toContain('text-button')
+    expect(cls).not.toContain('text-base')
+    expect(cls).toContain('px-4')
+    expect(cls).toContain('gap-2')
+    expect(cls).toContain('h-[52px]')
+    // Content-width from desktop up, so it does not outweigh GUARDAR CAMBIOS (design review).
+    expect(cls).toContain('lg:inline-flex')
+    expect(cls).toContain('lg:w-auto')
+  })
+
   it('not connected: CONTINUAR CON GOOGLE sends the browser to Google', async () => {
     status({ state: 'not_connected' })
     const assign = vi.fn()

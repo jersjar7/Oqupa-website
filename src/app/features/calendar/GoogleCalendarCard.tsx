@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Button, Card, Modal } from '@/app/components/ui'
 import DialogActions from '@/app/components/ui/DialogActions'
+import { FOCUS_RING } from '@/app/components/ui/states'
 import {
   disconnectCalendar, getCalendarStatus, startCalendarConnect, type CalendarStatus,
 } from './calendarService'
@@ -69,7 +70,7 @@ export default function GoogleCalendarCard({ uid }: { uid: string }) {
       type="button"
       onClick={goToGoogle}
       disabled={busy}
-      className="mt-4 flex h-12 w-full items-center justify-center gap-3 rounded-full bg-primary px-6 font-sans text-base font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+      className={`mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-primary px-4 font-sans text-button font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 lg:inline-flex lg:w-auto lg:px-[22px] ${FOCUS_RING}`}
     >
       <GoogleMark />
       {label}
@@ -119,7 +120,7 @@ export default function GoogleCalendarCard({ uid }: { uid: string }) {
           Así no ofrecemos visitas cuando estás ocupado, y cada visita aparece en tu calendario.
         </p>
         {googleButton('Continuar con Google')}
-        <p className="mt-2 text-center text-sm text-text-secondary">En Google, marca las dos casillas.</p>
+        <p className="mt-2 text-center text-sm text-text-secondary lg:text-left">En Google, marca las dos casillas.</p>
       </>
     )
   }
