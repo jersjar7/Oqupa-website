@@ -10,6 +10,7 @@
 // availableUntil. The server decides everything; this only says it.
 import { shortDay } from '@/app/features/analytics/words'
 import { getPriceSuffix } from '@/lib/formatters'
+import { normalizePersonName } from '@/lib/personName'
 import { CURRENCY_SYMBOLS, PROPERTY_TYPE_LABELS, type PropertyType, type RentalDurationType } from '@/types/enums'
 
 /** The server switch (config/capabilities.switches) the gateway's ownerReport.* read too. Off on production. */
@@ -74,10 +75,10 @@ function includeOf(v: unknown): Include {
   return out
 }
 
-/** The name as the server keeps it: spaces trimmed and collapsed (person-name.js). */
+/** The name as the server keeps it (person-name.js, mirrored by the website's personName.ts): spaces and capitals fixed. */
 export function cleanOwnerName(name: string): string {
   // eslint-disable-next-line no-control-regex -- the server removes the same characters (owner-report.js)
-  return name.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().replace(/\s+/g, ' ')
+  return normalizePersonName(name.replace(/[\u0000-\u001f\u007f]/g, ' '))
 }
 
 export function reportFromDoc(id: string, data: unknown): SentReport | null {

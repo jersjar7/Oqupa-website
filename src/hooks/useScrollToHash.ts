@@ -12,7 +12,9 @@ export function useScrollToHash() {
   useEffect(() => {
     if (!hash) return
     const id = window.setTimeout(() => {
-      document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: 'start' })
+      let id = hash.slice(1)
+      try { id = decodeURIComponent(id) } catch { /* a malformed address: use it as written */ }
+      document.getElementById(id)?.scrollIntoView({ block: 'start' })
     }, 50)
     return () => window.clearTimeout(id)
   }, [hash, key])

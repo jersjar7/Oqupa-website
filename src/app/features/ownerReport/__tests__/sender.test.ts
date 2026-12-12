@@ -179,5 +179,7 @@ describe('listingLabel', () => {
 describe('cleanOwnerName', () => {
   it('as the server keeps it: spaces trimmed and collapsed, control characters gone', () => {
     expect(cleanOwnerName('  Carlos   Ruiz \n')).toBe('Carlos Ruiz')
+    // Capitals as the server fixes them, so the message and the list say the same name.
+    expect(cleanOwnerName('CARLOS RUIZ')).toBe('Carlos Ruiz')
   })
 })

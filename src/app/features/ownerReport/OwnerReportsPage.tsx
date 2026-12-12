@@ -123,6 +123,9 @@ function ReportsBody() {
   const [include, setInclude] = useState<Include>({ ...DEFAULT_INCLUDE })
   const [period, setPeriod] = useState<`${Period}`>(`${DEFAULT_PERIOD}`)
   const formRef = useRef<HTMLDivElement>(null)
+  // True while a report is being made: nothing may change the form under it.
+  const creatingRef = useRef(false)
+  const [pickedByHand, setPickedByHand] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (listingId && byId.has(listingId)) return
@@ -131,9 +134,10 @@ function ReportsBody() {
   }, [wanted, byId, picks, listingId])
 
   const sendAgain = (r: SentReport) => {
+    if (creatingRef.current) return
     // Never the old owner's name on another property.
     if (!byId.has(r.listingId)) {
-      show({ kind: 'error', message: 'Esa propiedad ya no está en Mis propiedades.' })
+      show({ kind: 'error', message: 'Esa propiedad ya no puede tener informe.' })
       return
     }
     setListingId(r.listingId)
@@ -167,7 +171,7 @@ function ReportsBody() {
               picks={picks}
               byId={byId}
               listingId={listingId}
-              setListingId={setListingId}
+              setListingId={(v) => { setPickedByHand(true); setListingId(v) }}
               ownerName={ownerName}
               setOwnerName={setOwnerName}
               include={include}
@@ -175,6 +179,8 @@ function ReportsBody() {
               period={period}
               setPeriod={setPeriod}
               nameRef={nameRef}
+              busyRef={creatingRef}
+              unknownWanted={!!wanted && !byId.has(wanted) && !pickedByHand}
               onCreated={() => { void reports.refetch() }}
               say={show}
             />
@@ -231,7 +237,7 @@ interface Made { link: string; reportId: string; senderKey: string | null; messa
 
 function NewReport({
   uid, picks, byId, listingId, setListingId, ownerName, setOwnerName, include, setInclude, period, setPeriod,
-  nameRef, onCreated, say,
+  nameRef, busyRef, unknownWanted, onCreated, say,
 }: {
   uid: string | null
   picks: Pick[]
@@ -245,11 +251,13 @@ function NewReport({
   period: `${Period}`
   setPeriod: (v: `${Period}`) => void
   nameRef: React.RefObject<HTMLInputElement | null>
+  busyRef: React.MutableRefObject<boolean>
+  /** The address asked for a listing that cannot have a report: the form says so. */
+  unknownWanted: boolean
   onCreated: () => void
   say: Say
 }) {
   const [busy, setBusy] = useState<'whatsapp' | 'copy' | null>(null)
-  const busyRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [made, setMade] = useState<Made | null>(null)
   // One key per form content: a retry after a lost answer replays the same
@@ -353,6 +361,9 @@ function NewReport({
             {picks.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
         </div>
+        {unknownWanted && (
+          <p role="status" className="font-sans text-[15px] text-ink-secondary">La propiedad que abriste no puede tener informe. Elige otra.</p>
+        )}
         <label htmlFor="report-owner" className="sr-only">Nombre del dueño</label>
         <div className={`${fieldBox} ${nameError ? '!inset-ring-2 !inset-ring-error' : ''}`}>
           <User aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={1.8} />

@@ -203,6 +203,75 @@ describe('Nuevo informe para un dueño', () => {
     expect(svc.create).not.toHaveBeenCalled()
   })
 
+  it('an address naming a listing that cannot have a report says so instead of silently picking another', () => {
+    renderPage('/app/analitica/informes?propiedad=NOPE')
+    expect(screen.getByText('La propiedad que abriste no puede tener informe. Elige otra.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Propiedad'), { target: { value: 'L2' } })
+    expect(screen.queryByText('La propiedad que abriste no puede tener informe. Elige otra.')).toBeNull()
+  })
+
+  it('Enviar de nuevo does nothing while a report is being made', async () => {
+    state.reports.data = [report({ id: 'R2', listingId: 'L2', ownerName: 'Jaime Ruiz', availableUntil: new Date(Date.now() - DAY) })]
+    let resolve: (v: unknown) => void = () => {}
+    svc.create.mockReturnValue(new Promise((r) => { resolve = r }))
+    renderPage('/app/analitica/informes?propiedad=L1')
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar de nuevo' }))
+    expect((screen.getByLabelText('Propiedad') as HTMLSelectElement).value).toBe('L1')
+    expect((screen.getByLabelText('Nombre del dueño') as HTMLInputElement).value).toBe('')
+    resolve({ ok: true, reportId: 'R9', path: '/informe/R9', senderKey: 'S9' })
+    await waitFor(() => expect(kit.copy).toHaveBeenCalled())
+  })
+
+  describe('inside the tap (real browsers)', () => {
+    it('WhatsApp: an empty window opens at once and is sent on once the link exists', async () => {
+      const win = { opener: {}, location: { href: 'about:blank' }, close: vi.fn() }
+      const open = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+      let resolve: (v: unknown) => void = () => {}
+      svc.create.mockReturnValue(new Promise((r) => { resolve = r }))
+      renderPage('/app/analitica/informes?propiedad=L1')
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar por WhatsApp' }))
+      expect(open).toHaveBeenCalledWith('about:blank', '_blank')
+      expect(win.opener).toBeNull()
+      resolve({ ok: true, reportId: 'R9', path: '/informe/R9', senderKey: 'S9' })
+      await waitFor(() => expect(win.location.href).toContain('https://wa.me/?text='))
+      expect(decodeURIComponent(win.location.href)).toContain(`${window.location.origin}/informe/R9`)
+      expect(win.close).not.toHaveBeenCalled()
+      expect(kit.open).not.toHaveBeenCalled()
+      open.mockRestore()
+    })
+
+    it('WhatsApp: a refused report closes the empty window', async () => {
+      const win = { opener: {}, location: { href: 'about:blank' }, close: vi.fn() }
+      const open = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+      svc.create.mockResolvedValue({ ok: false, code: 'invalid', message: 'Esta publicación no puede tener informe ahora.' })
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar por WhatsApp' }))
+      await screen.findByRole('alert')
+      expect(win.close).toHaveBeenCalled()
+      open.mockRestore()
+    })
+
+    it('Copiar enlace: the clipboard is handed the link to come inside the tap', async () => {
+      const writes: Array<Promise<Blob>> = []
+      class FakeItem { constructor(public items: Record<string, Promise<Blob>>) { writes.push(items['text/plain']!) } }
+      vi.stubGlobal('ClipboardItem', FakeItem)
+      const write = vi.fn((_items: unknown[]) => Promise.all(writes).then(() => undefined))
+      Object.defineProperty(navigator, 'clipboard', { value: { write }, configurable: true })
+      let resolve: (v: unknown) => void = () => {}
+      svc.create.mockReturnValue(new Promise((r) => { resolve = r }))
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
+      expect(write).toHaveBeenCalledTimes(1)
+      resolve({ ok: true, reportId: 'R9', path: '/informe/R9', senderKey: 'S9' })
+      expect(await screen.findByText('Enlace copiado')).toBeTruthy()
+      expect(await writes[0]!.then((b) => b.text())).toBe(`${window.location.origin}/informe/R9`)
+      expect(kit.copy).not.toHaveBeenCalled()
+      vi.unstubAllGlobals()
+      Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    })
+  })
+
   it('a company listing is not offered (its report belongs to the inmobiliaria\'s list)', () => {
     const company = listing('LC', 'casa', 'Castilla', 99000)
     ;(company.listing as Record<string, unknown>).inmId = 'inm1'
@@ -227,7 +296,7 @@ describe('Nuevo informe para un dueño', () => {
     fireEvent.change(screen.getByLabelText('Nombre del dueño'), { target: { value: `  ${'a'.repeat(30)}${' '.repeat(40)}${'b'.repeat(29)} ` } })
     fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
     await waitFor(() => expect(svc.create).toHaveBeenCalled())
-    expect((svc.create.mock.calls[0]?.[0] as { ownerName: string }).ownerName).toBe(`${'a'.repeat(30)} ${'b'.repeat(29)}`)
+    expect((svc.create.mock.calls[0]?.[0] as { ownerName: string }).ownerName).toBe(`A${'a'.repeat(29)} B${'b'.repeat(28)}`)
   })
 
   it('no listings: says to publish first', () => {
@@ -280,7 +349,7 @@ describe('Tus informes', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Enviar de nuevo' }))
     expect((screen.getByLabelText('Nombre del dueño') as HTMLInputElement).value).toBe('')
-    expect(await screen.findByText('Esa propiedad ya no está en Mis propiedades.')).toBeTruthy()
+    expect(await screen.findByText('Esa propiedad ya no puede tener informe.')).toBeTruthy()
   })
 
   it('the switch sends the version on screen and reads the list again', async () => {
