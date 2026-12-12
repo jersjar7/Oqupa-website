@@ -27,6 +27,8 @@ import { realtorHelpDisableWarning } from '@/lib/realtorHelpWarning'
 import { AGENTS_WHEN_TURNED_ON, agentHelpOffer, agentHelpOnLine } from '@/lib/agentHelp'
 import { isBoostLive } from '@/lib/boostState'
 import { boostDaysLeft as boostDaysLeftFor } from '@/app/features/boost/lib/boostDaysLeft'
+import QuitarDialog from '@/app/features/papelera/components/QuitarDialog'
+import { PAPELERA_SWITCH } from '@/app/features/papelera/papeleraSwitch'
 
 interface ListingCardProps {
   listing: Listing
@@ -66,6 +68,11 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
   // under the person while it is open.
   const [shareKitOn, setShareKitOn] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  // F-06: with the `papelera` server switch on, Eliminar removes through the
+  // command gateway and keeps the listing 30 days in Papelera (ADR-081); off
+  // (production), today's inline question and its two deletes stay.
+  const papeleraOn = useCapabilitySwitch(PAPELERA_SWITCH)
+  const [showQuitar, setShowQuitar] = useState(false)
   const markClosed = useMarkListingClosed()
   const [showCloseConfirm, setShowCloseConfirm] = useState(false)
   const [showCloseSurvey, setShowCloseSurvey] = useState(false)
@@ -328,7 +335,11 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
                   <button
                     type="button"
                     className={`${MENU_ITEM} text-error-strong`}
-                    onClick={() => { closeMenu(); setShowDeleteConfirm(true) }}
+                    onClick={() => {
+                      closeMenu()
+                      if (papeleraOn) setShowQuitar(true)
+                      else setShowDeleteConfirm(true)
+                    }}
                   >
                     Eliminar
                   </button>
@@ -393,7 +404,17 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
           </div>
         )}
 
-        {/* Delete confirmation */}
+        {showQuitar && (
+          <QuitarDialog
+            listingId={listing.id}
+            version={listing.version}
+            summary={`${PROPERTY_TYPE_LABELS[property.propertyType]}${property.location.distrito ? ` en ${property.location.distrito}` : ''} · ${formatPrice(listing.price.amount, listing.price.currency)}`}
+            boostLive={boostLive}
+            onClose={() => setShowQuitar(false)}
+          />
+        )}
+
+        {/* Delete confirmation (papelera switch off) */}
         {showDeleteConfirm && (
           <div className="mt-3 rounded-lg border border-error/20 bg-error/5 p-3">
             <p className="text-sm font-medium text-error-strong">

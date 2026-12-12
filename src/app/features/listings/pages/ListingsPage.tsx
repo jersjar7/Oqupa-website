@@ -31,6 +31,11 @@ import ListingCardSkeleton from '@/app/features/dashboard/components/ListingCard
 import EmptyState from '@/app/features/dashboard/components/EmptyState'
 import AgentAssignmentCard from '@/app/features/dashboard/components/AgentAssignmentCard'
 import ActivityLink from '@/app/features/activity/components/ActivityLink'
+import PapeleraLink from '@/app/features/papelera/components/PapeleraLink'
+import { ToastProvider, useToastLift } from '@/app/components/ui/Toast'
+import { useIsDesktop } from '@/hooks/useMediaQuery'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PAPELERA_SWITCH } from '@/app/features/papelera/papeleraSwitch'
 import { isValidTab, filterAsignadasAccepted, type Tab } from './listingsHelpers'
 
 export type { Tab }
@@ -43,7 +48,29 @@ const TAB_SUBTITLES: Record<Tab, string> = {
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
+// Above the phone's bottom tabs (56 px + the home line), as on Actividad.
+const TOAST_LIFT_PX = 64
+
+/**
+ * The page's toast (F-06: "Se quitó · Deshacer" outlives the card it came
+ * from, so it lives here, not in the card).
+ */
 export default function ListingsPage() {
+  return (
+    <ToastProvider>
+      <ListingsPageInner />
+    </ToastProvider>
+  )
+}
+
+/** Lifts the toast above the phone's bottom tabs; only Quitar (papelera switch) uses the toast. */
+function ToastLiftForTabs() {
+  useToastLift(useIsDesktop() ? 0 : TOAST_LIFT_PX)
+  return null
+}
+
+function ListingsPageInner() {
+  const papeleraOn = useCapabilitySwitch(PAPELERA_SWITCH)
   const { user } = useAuthStore()
   const isVerifiedRealtor = !!user?.isVerifiedRealtor
   const navigate = useNavigate()
@@ -90,6 +117,7 @@ export default function ListingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {papeleraOn && <ToastLiftForTabs />}
       {/* Tab bar + page action */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {isVerifiedRealtor ? (
@@ -126,7 +154,11 @@ export default function ListingsPage() {
 
       {/* Panes */}
       {(!isVerifiedRealtor || tab === 'propias') && (
-        <PropiasPane items={items} isLoading={isLoading} error={!!error} refetch={refetch} />
+        <>
+          <PropiasPane items={items} isLoading={isLoading} error={!!error} refetch={refetch} />
+          {/* F-06: Papelera at the end of Mis propiedades (papelera switch). */}
+          {!isLoading && <PapeleraLink className="mt-8 sm:max-w-xl" />}
+        </>
       )}
 
       {isVerifiedRealtor && tab === 'asignadas' && (
