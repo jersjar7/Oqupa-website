@@ -107,9 +107,9 @@ export function dayMonth(d: Date): string {
   return DAY_MONTH.format(d).replace('.', '').replace(/\s+/g, ' ').trim()
 }
 
-/** "Se borra el 10 ene" (w-ia-act-trash). */
+/** "Hasta el 10 ene" (concept w-ia-act-trash). Never "Se borra": Oqupa keeps the house (ADR-081). */
 export function purgeLine(e: TrashEntry): string | null {
-  return e.purgeAt ? `Se borra el ${dayMonth(e.purgeAt)}` : null
+  return e.purgeAt ? `Hasta el ${dayMonth(e.purgeAt)}` : null
 }
 
 /**

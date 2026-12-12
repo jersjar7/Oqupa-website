@@ -77,10 +77,10 @@ describe('words', () => {
     expect(removedLine(trashFromDoc('P1_1', doc({ deletedBy: { kind: 'person', uid: 'other' } }))!)).toBe('Quitada')
   })
 
-  it('dates in Lima: "11 dic", "Se borra el 10 ene"', () => {
+  it('dates in Lima: "11 dic", "Hasta el 10 ene"', () => {
     const e = trashFromDoc('P1_1', doc())!
     expect(dayMonth(e.deletedAt!)).toBe('11 dic')
-    expect(purgeLine(e)).toBe('Se borra el 10 ene')
+    expect(purgeLine(e)).toBe('Hasta el 10 ene')
   })
 
   it('the restore line is the concept\'s', () => {

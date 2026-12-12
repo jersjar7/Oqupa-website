@@ -113,7 +113,7 @@ describe('PapeleraPage', () => {
     expect(rows.map((r) => r.querySelector('[data-title]')?.textContent)).toEqual(['Casa en Castilla', 'Terreno en Piura'])
     expect(rows[0]!.textContent).toContain('Quitada por ti')
     expect(rows[1]!.textContent).toContain('Quitado por ti')
-    expect(rows[0]!.textContent).toMatch(/Se borra el \d{1,2} \w+/)
+    expect(rows[0]!.textContent).toMatch(/Hasta el \d{1,2} \w+/)
     expect(within(rows[0]!).getByRole('button', { name: 'Restaurar' })).toBeTruthy()
   })
 
