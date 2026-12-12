@@ -3,12 +3,13 @@
 // lands on that section, after the layout's scroll-to-top on a route change.
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, act } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { Link, MemoryRouter } from 'react-router-dom'
+import { fireEvent, screen } from '@testing-library/react'
 import { useScrollToHash } from '../useScrollToHash'
 
 function Page() {
   useScrollToHash()
-  return <section id="caracteristicas">x</section>
+  return <><Link to="/#caracteristicas">Características</Link><section id="caracteristicas">x</section></>
 }
 
 afterEach(() => { vi.useRealTimers() })
@@ -21,6 +22,17 @@ describe('useScrollToHash', () => {
     render(<MemoryRouter initialEntries={['/#caracteristicas']}><Page /></MemoryRouter>)
     act(() => { vi.advanceTimersByTime(100) })
     expect(spy).toHaveBeenCalledWith({ block: 'start' })
+  })
+
+  it('a second click on the same link scrolls again', () => {
+    vi.useFakeTimers()
+    const spy = vi.fn()
+    Element.prototype.scrollIntoView = spy
+    render(<MemoryRouter initialEntries={['/#caracteristicas']}><Page /></MemoryRouter>)
+    act(() => { vi.advanceTimersByTime(100) })
+    fireEvent.click(screen.getByText('Características'))
+    act(() => { vi.advanceTimersByTime(100) })
+    expect(spy).toHaveBeenCalledTimes(2)
   })
 
   it('no hash: does nothing', () => {

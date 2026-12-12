@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_INCLUDE,
+  cleanOwnerName,
   SECTION_ROWS,
   createdText,
   listingLabel,
@@ -35,6 +36,8 @@ const report = (over: Partial<SentReport> = {}): SentReport => ({
   createdAt: lima('2026-12-12T08:40:00'),
   senderKey: 'sk',
   version: 1,
+  include: { numbers: true, daily: true, searches: true, pricePerM2: true, places: false },
+  period: 30,
   ...over,
 })
 
@@ -68,6 +71,13 @@ describe('reportFromDoc', () => {
     })
     expect(r).toMatchObject({ id: 'abc', listingId: 'l9', ownerName: 'Rosa Mendoza', enabled: false, opens: 2, senderKey: 'k', version: 3 })
     expect(r?.disabledAt?.getTime()).toBe(lima('2026-11-20T10:00:00').getTime())
+  })
+
+  it('keeps what the report included and its period, for "Enviar de nuevo"', () => {
+    const r = reportFromDoc('a', { listingId: 'l', include: { places: true, numbers: false, bogus: true }, period: 90 })
+    expect(r?.include).toEqual({ numbers: false, daily: true, searches: true, pricePerM2: true, places: true })
+    expect(r?.period).toBe(90)
+    expect(reportFromDoc('a', { listingId: 'l', period: 12 })?.period).toBe(30)
   })
 
   it('a record without a listing is not a report; odd fields fall back safely', () => {
@@ -163,5 +173,11 @@ describe('listingLabel', () => {
   })
   it('missing parts are left out', () => {
     expect(listingLabel({ propertyType: 'terreno', distrito: '', price: null, operationType: 'venta' })).toBe('Terreno')
+  })
+})
+
+describe('cleanOwnerName', () => {
+  it('as the server keeps it: spaces trimmed and collapsed, control characters gone', () => {
+    expect(cleanOwnerName('  Carlos   Ruiz \n')).toBe('Carlos Ruiz')
   })
 })

@@ -53,6 +53,8 @@ const report = (over: Partial<SentReport> = {}): SentReport => ({
   createdAt: new Date(Date.now() - 3 * DAY),
   senderKey: 'SK1',
   version: 1,
+  include: { numbers: true, daily: true, searches: true, pricePerM2: true, places: false },
+  period: 30,
   ...over,
 })
 
@@ -138,7 +140,10 @@ describe('Nuevo informe para un dueño', () => {
     expect(await screen.findByText('Enlace copiado')).toBeTruthy()
     // The ready panel: the link, and the sender's own look at it.
     expect(screen.getByText(`${window.location.origin}/informe/R9`)).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Ver informe/ }).getAttribute('href')).toBe('/informe/R9#S9')
+    // A button, never a link whose address (key after #) could be copied to the owner.
+    expect(screen.queryByRole('link', { name: /Ver informe/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Ver informe/ }))
+    expect(kit.open).toHaveBeenCalledWith(`${window.location.origin}/informe/R9#S9`)
   })
 
   it('ENVIAR POR WHATSAPP opens WhatsApp with the message and the link', async () => {
@@ -198,6 +203,33 @@ describe('Nuevo informe para un dueño', () => {
     expect(svc.create).not.toHaveBeenCalled()
   })
 
+  it('a company listing is not offered (its report belongs to the inmobiliaria\'s list)', () => {
+    const company = listing('LC', 'casa', 'Castilla', 99000)
+    ;(company.listing as Record<string, unknown>).inmId = 'inm1'
+    state.listings = { data: [listing('L1', 'casa', 'Los Ejidos', 185000), company], isLoading: false }
+    renderPage()
+    expect(screen.queryByRole('option', { name: /Castilla/ })).toBeNull()
+  })
+
+  it('the form cannot change while the report is being made', async () => {
+    let resolve: (v: unknown) => void = () => {}
+    svc.create.mockReturnValue(new Promise((r) => { resolve = r }))
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
+    expect(screen.getByLabelText('Nombre del dueño').matches(':disabled')).toBe(true)
+    resolve({ ok: true, reportId: 'R9', path: '/informe/R9', senderKey: 'S9' })
+    await waitFor(() => expect(screen.getByLabelText('Nombre del dueño').matches(':disabled')).toBe(false))
+  })
+
+  it('the name is checked as the server keeps it (extra spaces do not count)', async () => {
+    svc.create.mockResolvedValue({ ok: true, reportId: 'R9', path: '/informe/R9', senderKey: 'S9' })
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Nombre del dueño'), { target: { value: `  ${'a'.repeat(30)}${' '.repeat(40)}${'b'.repeat(29)} ` } })
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
+    await waitFor(() => expect(svc.create).toHaveBeenCalled())
+    expect((svc.create.mock.calls[0]?.[0] as { ownerName: string }).ownerName).toBe(`${'a'.repeat(30)} ${'b'.repeat(29)}`)
+  })
+
   it('no listings: says to publish first', () => {
     state.listings = { data: [], isLoading: false }
     renderPage()
@@ -227,7 +259,7 @@ describe('Tus informes', () => {
   it('a report switched off says "Apagado el …"; one past its 90 days says "Venció el …" with no switch, and offers Enviar de nuevo', () => {
     state.reports.data = [
       report({ id: 'R1', enabled: false, disabledAt: new Date(Date.now() - DAY) }),
-      report({ id: 'R2', listingId: 'L2', ownerName: 'Jaime Ruiz', availableUntil: new Date(Date.now() - DAY) }),
+      report({ id: 'R2', listingId: 'L2', ownerName: 'Jaime Ruiz', availableUntil: new Date(Date.now() - DAY), period: 90, include: { numbers: true, daily: false, searches: true, pricePerM2: true, places: true } }),
     ]
     renderPage()
     const rows = within(screen.getByRole('list', { name: 'Tus informes' })).getAllByRole('listitem')
@@ -238,6 +270,17 @@ describe('Tus informes', () => {
     fireEvent.click(within(rows[1]!).getByRole('button', { name: 'Enviar de nuevo' }))
     expect((screen.getByLabelText('Propiedad') as HTMLSelectElement).value).toBe('L2')
     expect((screen.getByLabelText('Nombre del dueño') as HTMLInputElement).value).toBe('Jaime Ruiz')
+    expect(screen.getByRole('radio', { name: '90 días' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('switch', { name: 'La línea por día' }).getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByRole('switch', { name: 'Desde dónde la abrieron' }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('Enviar de nuevo for a property no longer mine fills nothing in (never the old owner on another house)', async () => {
+    state.reports.data = [report({ id: 'R2', listingId: 'GONE', ownerName: 'Jaime Ruiz', availableUntil: new Date(Date.now() - DAY) })]
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar de nuevo' }))
+    expect((screen.getByLabelText('Nombre del dueño') as HTMLInputElement).value).toBe('')
+    expect(await screen.findByText('Esa propiedad ya no está en Mis propiedades.')).toBeTruthy()
   })
 
   it('the switch sends the version on screen and reads the list again', async () => {
@@ -260,6 +303,17 @@ describe('Tus informes', () => {
     fireEvent.click(sw)
     expect(await screen.findByText('El informe ya está apagado.')).toBeTruthy()
     await waitFor(() => expect(sw.getAttribute('aria-checked')).toBe('true'))
+  })
+
+  it('a refusal because it was already switched elsewhere: the list is read again, no complaint', async () => {
+    state.reports.data = [report({ id: 'R1' })]
+    svc.setEnabled.mockResolvedValue({ ok: false, code: 'invalid', message: 'El informe ya está apagado.' })
+    state.reports.refetch = vi.fn(() => Promise.resolve({ data: [report({ id: 'R1', enabled: false, disabledAt: new Date() })] }) as never)
+    renderPage()
+    fireEvent.click(screen.getByRole('switch', { name: 'Informe de Casa en Los Ejidos para Carlos Ruiz' }))
+    await waitFor(() => expect(state.reports.refetch).toHaveBeenCalled())
+    expect(screen.queryByText('El informe ya está apagado.')).toBeNull()
+    expect(screen.queryByText('No se pudo guardar')).toBeNull()
   })
 
   it('the menu: Ver informe opens the sender\'s preview (key after #); copy and WhatsApp only while it is on', () => {

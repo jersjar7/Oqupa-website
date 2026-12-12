@@ -51,6 +51,9 @@ export interface SentReport {
   /** Only the sending account reads it: the preview adds it after '#'. */
   senderKey: string | null
   version: number
+  /** What it included and covered, so "Enviar de nuevo" can make the same one. */
+  include: Include
+  period: Period
 }
 
 function dateOf(v: unknown): Date | null {
@@ -60,6 +63,22 @@ function dateOf(v: unknown): Date | null {
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
+
+function includeOf(v: unknown): Include {
+  const out: Include = { ...DEFAULT_INCLUDE }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out
+  for (const { key } of SECTION_ROWS) {
+    const b = (v as Record<string, unknown>)[key]
+    if (typeof b === 'boolean') out[key] = b
+  }
+  return out
+}
+
+/** The name as the server keeps it: spaces trimmed and collapsed (person-name.js). */
+export function cleanOwnerName(name: string): string {
+  // eslint-disable-next-line no-control-regex -- the server removes the same characters (owner-report.js)
+  return name.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().replace(/\s+/g, ' ')
+}
 
 export function reportFromDoc(id: string, data: unknown): SentReport | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null
@@ -78,6 +97,8 @@ export function reportFromDoc(id: string, data: unknown): SentReport | null {
     createdAt: dateOf(d.createdAt),
     senderKey: str(d.senderKey),
     version: Number.isInteger(d.version) ? (d.version as number) : 0,
+    include: includeOf(d.include),
+    period: d.period === 7 || d.period === 90 ? d.period : DEFAULT_PERIOD,
   }
 }
 

@@ -7,12 +7,13 @@ import { useLocation } from 'react-router-dom'
  * runs, so the jump waits a moment.
  */
 export function useScrollToHash() {
-  const { hash } = useLocation()
+  // The key changes on every navigation: a second click on the same link scrolls again.
+  const { hash, key } = useLocation()
   useEffect(() => {
     if (!hash) return
     const id = window.setTimeout(() => {
       document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: 'start' })
     }, 50)
     return () => window.clearTimeout(id)
-  }, [hash])
+  }, [hash, key])
 }

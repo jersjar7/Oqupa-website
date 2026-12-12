@@ -34,7 +34,7 @@ import { copyText, openTab, whatsAppShareUrl } from '@/app/features/share/shareK
 import { thumbnail } from '@/lib/imageUrl'
 import type { ListingWithProperty } from '@/types/explore'
 import {
-  DEFAULT_INCLUDE, DEFAULT_PERIOD, OWNER_NAME_MAX, OWNER_REPORTS_SWITCH, SECTION_ROWS,
+  DEFAULT_INCLUDE, DEFAULT_PERIOD, OWNER_NAME_MAX, cleanOwnerName, OWNER_REPORTS_SWITCH, SECTION_ROWS,
   createdText, listingLabel, listingTitle, ownerReportLink, previewHref, reportState, statusLines,
   whatsAppReportMessage,
   type Include, type Period, type SentReport,
@@ -108,7 +108,10 @@ function ReportsBody() {
   const { show } = useToast()
 
   const picks = useMemo(
-    () => ((listingsQuery.data ?? []) as ListingWithProperty[]).filter((x) => REPORTABLE.has(x.listing.status)).map(pickOf),
+    () => ((listingsQuery.data ?? []) as ListingWithProperty[])
+      // A company listing's report belongs to the inmobiliaria (accountKey inm_<id>), which this
+      // personal list cannot read yet (spec 04 §4.1): it is made from the company's own place later.
+      .filter((x) => REPORTABLE.has(x.listing.status) && !(x.listing as { inmId?: unknown }).inmId).map(pickOf),
     [listingsQuery.data],
   )
   const byId = useMemo(() => new Map(picks.map((p) => [p.id, p])), [picks])
@@ -128,8 +131,15 @@ function ReportsBody() {
   }, [wanted, byId, picks, listingId])
 
   const sendAgain = (r: SentReport) => {
-    if (byId.has(r.listingId)) setListingId(r.listingId)
+    // Never the old owner's name on another property.
+    if (!byId.has(r.listingId)) {
+      show({ kind: 'error', message: 'Esa propiedad ya no está en Mis propiedades.' })
+      return
+    }
+    setListingId(r.listingId)
     setOwnerName(r.ownerName ?? '')
+    setInclude({ ...r.include })
+    setPeriod(`${r.period}`)
     formRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
     nameRef.current?.focus()
   }
@@ -143,7 +153,7 @@ function ReportsBody() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <BackLink to="/app/analitica">Analítica</BackLink>
-      <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <div ref={formRef} className="scroll-mt-24">
           {listingsQuery.isLoading ? (
             <Section title="Nuevo informe para un dueño"><PageSkeleton rows={3} /></Section>
@@ -217,7 +227,7 @@ function ReportsBody() {
 
 type Say = ReturnType<typeof useToast>['show']
 
-interface Made { link: string; preview: string; message: string }
+interface Made { link: string; reportId: string; senderKey: string | null; message: string }
 
 function NewReport({
   uid, picks, byId, listingId, setListingId, ownerName, setOwnerName, include, setInclude, period, setPeriod,
@@ -245,7 +255,8 @@ function NewReport({
   // One key per form content: a retry after a lost answer replays the same
   // report instead of making a second; any change to the form takes a new one.
   const keyRef = useRef<string | null>(null)
-  const formKey = JSON.stringify([listingId, ownerName.trim(), include, period])
+  const name = cleanOwnerName(ownerName)
+  const formKey = JSON.stringify([listingId, name, include, period])
   const lastFormKey = useRef(formKey)
   if (lastFormKey.current !== formKey) {
     lastFormKey.current = formKey
@@ -254,7 +265,7 @@ function NewReport({
   // Editing the form after a report was made starts a new one.
   useEffect(() => { setMade(null); setError(null) }, [formKey])
 
-  const nameError = ownerName.trim().length > OWNER_NAME_MAX ? NAME_TOO_LONG : null
+  const nameError = name.length > OWNER_NAME_MAX ? NAME_TOO_LONG : null
 
   const share = useCallback(async (how: 'whatsapp' | 'copy', m: Made) => {
     if (how === 'whatsapp') {
@@ -275,11 +286,20 @@ function NewReport({
     setBusy(how)
     setError(null)
     keyRef.current ??= newIdempotencyKey()
+    // A browser lets a page open a window or write the clipboard only inside
+    // the tap; the report is made after a round trip. So both start now: the
+    // WhatsApp window opens empty and is sent on once the link exists; the
+    // clipboard is handed a promise of the link (Safari, Chrome).
+    const early = how === 'whatsapp' ? openBlank() : null
+    let resolveLink: (link: string | null) => void = () => {}
+    const linkSoon = new Promise<string | null>((res) => { resolveLink = res })
+    const clipboard = how === 'copy' ? copyWhenReady(linkSoon) : null
+    let sent = false
     try {
       const r = await createOwnerReport({
         uid,
         listingId,
-        ownerName: ownerName.trim() || null,
+        ownerName: name || null,
         include,
         period: Number(period) as Period,
         idempotencyKey: keyRef.current,
@@ -289,13 +309,27 @@ function NewReport({
       const link = ownerReportLink(window.location.origin, r.path)
       const m: Made = {
         link,
-        preview: previewHref(r.reportId, r.senderKey),
-        message: whatsAppReportMessage({ ownerName: ownerName.trim() || null, propertyType: pick.propertyType, distrito: pick.distrito, link }),
+        reportId: r.reportId,
+        senderKey: r.senderKey,
+        message: whatsAppReportMessage({ ownerName: name || null, propertyType: pick.propertyType, distrito: pick.distrito, link }),
       }
       setMade(m)
       onCreated()
+      resolveLink(link)
+      if (early) {
+        early.location.href = whatsAppShareUrl(m.message)
+        sent = true
+        return
+      }
+      if (clipboard && (await clipboard)) {
+        say({ kind: 'done', message: 'Enlace copiado' })
+        return
+      }
       await share(how, m)
     } finally {
+      resolveLink(null)
+      // A refused or failed report: the empty window goes away.
+      if (early && !sent) early.close()
       busyRef.current = false
       setBusy(null)
     }
@@ -304,6 +338,8 @@ function NewReport({
   const fieldBox = `flex h-[52px] items-center gap-2.5 rounded-chip bg-white px-3.5 inset-ring-1 inset-ring-separator hover:inset-ring-ink-tertiary ${FIELD_FOCUS}`
   return (
     <Section title="Nuevo informe para un dueño">
+      {/* Nothing changes while the report is being made: the link must be for what is on screen. */}
+      <fieldset disabled={busy !== null} className="min-w-0 border-0 p-0">
       <div className="flex flex-col gap-3">
         <label htmlFor="report-listing" className="sr-only">Propiedad</label>
         <div className={fieldBox}>
@@ -353,6 +389,8 @@ function NewReport({
         ))}
       </ul>
 
+      </fieldset>
+
       <p className="mt-3 text-base text-ink-secondary">Una página que se actualiza sola.</p>
 
       {error && (
@@ -360,7 +398,7 @@ function NewReport({
       )}
 
       {made ? (
-        <ReadyPanel made={made} onShare={(how) => void share(how, made)} />
+        <ReadyPanel made={made} onShare={(how) => void share(how, made)} onPreview={() => preview(made.reportId, made.senderKey, say)} />
       ) : (
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button variant="main" isLoading={busy === 'whatsapp'} onClick={() => void create('whatsapp')} aria-label="Enviar por WhatsApp" className="w-full sm:w-auto">
@@ -376,7 +414,7 @@ function NewReport({
 }
 
 /** After the report is made: its link, ready to send again or copy, and the sender's own look at it. */
-function ReadyPanel({ made, onShare }: { made: Made; onShare: (how: 'whatsapp' | 'copy') => void }) {
+function ReadyPanel({ made, onShare, onPreview }: { made: Made; onShare: (how: 'whatsapp' | 'copy') => void; onPreview: () => void }) {
   return (
     <div className="mt-5 flex flex-col gap-3 rounded-[14px] bg-green-soft p-4" data-testid="report-ready">
       <p className="font-sans text-base font-medium text-ink">Informe listo</p>
@@ -389,17 +427,51 @@ function ReadyPanel({ made, onShare }: { made: Made; onShare: (how: 'whatsapp' |
           Copiar enlace
         </Button>
       </div>
-      <a
-        href={made.preview}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`inline-flex min-h-11 items-center gap-1.5 self-start rounded font-sans text-base font-medium text-secondary underline-offset-[3px] hover:underline ${FOCUS_RING}`}
+      {/* A button, not a link: a link's address (with the key after #) could be copied to the owner. */}
+      <button
+        type="button"
+        onClick={onPreview}
+        className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 self-start rounded font-sans text-base font-medium text-secondary underline-offset-[3px] hover:underline ${FOCUS_RING}`}
       >
         Ver informe
         <ExternalLink aria-hidden="true" className="h-4 w-4" />
-      </a>
+      </button>
     </div>
   )
+}
+
+/** The sender's own look at a report; the key after '#' keeps the visit out of the count. */
+function preview(reportId: string, senderKey: string | null, say: Say) {
+  if (!openTab(ownerReportLink(window.location.origin, previewHref(reportId, senderKey)))) {
+    say({ kind: 'error', message: 'Tu navegador bloqueó la ventana. Vuelve a intentarlo.' })
+  }
+}
+
+/** An empty window opened inside the tap, sent on once its address exists. */
+function openBlank(): Window | null {
+  try {
+    const w = window.open('about:blank', '_blank')
+    if (!w) return null
+    try { w.opener = null } catch { /* already cut off */ }
+    return w
+  } catch {
+    return null
+  }
+}
+
+/** Starts a clipboard write inside the tap with the text to come; false when the browser cannot. */
+async function copyWhenReady(text: Promise<string | null>): Promise<boolean> {
+  try {
+    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) return false
+    const blob = text.then((t) => {
+      if (t === null) throw new Error('no link')
+      return new Blob([t], { type: 'text/plain' })
+    })
+    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })])
+    return true
+  } catch {
+    return false
+  }
 }
 
 function ReportRow({ report, pick, uid, onChanged, onSendAgain, say }: {
@@ -424,9 +496,11 @@ function ReportRow({ report, pick, uid, onChanged, onSendAgain, say }: {
       uid, reportId: report.id, enabled, expectedVersion: report.version, idempotencyKey: newIdempotencyKey(),
     })
     if (!r.ok) {
+      // Read the list again: a stale version gets the new one, and a report
+      // already in the wanted state (switched elsewhere) needs no complaint.
+      const fresh = (await onChanged().catch(() => null)) as { data?: SentReport[] } | null
+      if (fresh?.data?.find((x) => x.id === report.id)?.enabled === enabled) return
       say({ kind: 'error', message: r.message })
-      // A stale version: the list is read again, so the next try has the new one.
-      void onChanged()
       throw new Error(r.code)
     }
     await onChanged()
@@ -434,12 +508,12 @@ function ReportRow({ report, pick, uid, onChanged, onSendAgain, say }: {
   }
 
   const entries = [
-    {
+    ...(report.senderKey ? [{
       id: 'preview',
       label: 'Ver informe',
       icon: <ExternalLink className="h-[19px] w-[19px]" />,
-      onSelect: () => { if (!openTab(ownerReportLink(window.location.origin, previewHref(report.id, report.senderKey)))) say({ kind: 'error', message: 'Tu navegador bloqueó la ventana. Vuelve a intentarlo.' }) },
-    },
+      onSelect: () => preview(report.id, report.senderKey, say),
+    }] : []),
     ...(live ? [
       {
         id: 'copy',
@@ -462,34 +536,33 @@ function ReportRow({ report, pick, uid, onChanged, onSendAgain, say }: {
   ]
 
   return (
-    <li className="flex items-start gap-3 py-4 sm:gap-4">
+    <li className="flex items-start gap-2.5 py-4 sm:gap-4">
       <span
         aria-hidden="true"
-        className="mt-0.5 h-12 w-16 shrink-0 rounded-[10px] bg-surface-muted bg-cover bg-center"
+        className="mt-0.5 h-11 w-11 shrink-0 rounded-[10px] sm:h-12 sm:w-16 bg-surface-muted bg-cover bg-center"
         style={pick?.photo ? { backgroundImage: `url(${thumbnail(pick.photo)})` } : undefined}
       />
+      {/* One column of words, as the app's Informes enviados: it fits beside the form and on a phone. */}
       <div className="min-w-0 flex-1">
-        <div className="flex flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <p className="truncate font-sans text-base font-medium text-ink">{title}</p>
-            {report.ownerName && <p className="truncate text-[15px] text-ink-secondary">Para {report.ownerName}</p>}
-            <p className="text-[15px] text-ink-secondary">{createdText(report, now)}</p>
-          </div>
-          <StatusWords status={status}>
-            {state === 'expired' && (
-              <>
-                {' · '}
-                <button
-                  type="button"
-                  onClick={onSendAgain}
-                  className={`cursor-pointer rounded font-medium text-secondary underline-offset-[3px] hover:underline ${FOCUS_RING}`}
-                >
-                  Enviar de nuevo
-                </button>
-              </>
-            )}
-          </StatusWords>
-        </div>
+        <p className="truncate font-sans text-base font-medium text-ink">{title}</p>
+        <p className="text-[15px] text-ink-secondary">
+          {report.ownerName && <><span className="break-words">Para {report.ownerName}</span>{' · '}</>}
+          {createdText(report, now)}
+        </p>
+        <StatusWords status={status}>
+          {state === 'expired' && (
+            <>
+              {' · '}
+              <button
+                type="button"
+                onClick={onSendAgain}
+                className={`cursor-pointer rounded font-medium text-secondary underline-offset-[3px] hover:underline ${FOCUS_RING}`}
+              >
+                Enviar de nuevo
+              </button>
+            </>
+          )}
+        </StatusWords>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {state !== 'expired' && (
@@ -518,12 +591,10 @@ function ReportRow({ report, pick, uid, onChanged, onSendAgain, say }: {
 
 function StatusWords({ status, children }: { status: ReturnType<typeof statusLines>; children?: ReactNode }) {
   return (
-    <div className="shrink-0 text-[15px] sm:text-right">
-      <p className={status.tone === 'green' ? 'font-medium text-secondary' : 'font-medium text-ink-secondary'}>
-        {status.main}
-        {children}
-      </p>
-      {status.sub && <p className="text-ink-secondary">{status.sub}</p>}
-    </div>
+    <p className={`text-[15px] font-medium ${status.tone === 'green' ? 'text-secondary' : 'text-ink-secondary'}`}>
+      {status.main}
+      {status.sub && ` · ${status.sub}`}
+      {children}
+    </p>
   )
 }
