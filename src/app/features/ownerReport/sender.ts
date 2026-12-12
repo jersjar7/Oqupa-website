@@ -28,7 +28,8 @@ export type Period = 7 | 30 | 90
 export const SECTION_ROWS: ReadonlyArray<{ key: Section; label: string }> = [
   { key: 'numbers', label: 'Se mostró, la abrieron, la guardaron y WhatsApp' },
   { key: 'daily', label: 'La línea por día' },
-  { key: 'searches', label: 'Avisos que buscan casas así' },
+  // Not the concept's "Avisos que buscan casas así": saved-search alerts were dropped (meeting 2026-12-11).
+  { key: 'searches', label: 'Búsquedas del mapa' },
   { key: 'pricePerM2', label: 'Precio por m² en la zona' },
   { key: 'places', label: 'Desde dónde la abrieron' },
 ]

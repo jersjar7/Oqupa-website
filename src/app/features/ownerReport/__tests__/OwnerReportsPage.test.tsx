@@ -118,7 +118,7 @@ describe('Nuevo informe para un dueño', () => {
     const on = (name: string) => screen.getByRole('switch', { name }).getAttribute('aria-checked')
     expect(on('Se mostró, la abrieron, la guardaron y WhatsApp')).toBe('true')
     expect(on('La línea por día')).toBe('true')
-    expect(on('Avisos que buscan casas así')).toBe('true')
+    expect(on('Búsquedas del mapa')).toBe('true')
     expect(on('Precio por m² en la zona')).toBe('true')
     expect(on('Desde dónde la abrieron')).toBe('false')
   })
@@ -207,7 +207,7 @@ describe('Nuevo informe para un dueño', () => {
 
   it('with every part off it says so before asking the server', () => {
     renderPage()
-    for (const name of ['Se mostró, la abrieron, la guardaron y WhatsApp', 'La línea por día', 'Avisos que buscan casas así', 'Precio por m² en la zona']) {
+    for (const name of ['Se mostró, la abrieron, la guardaron y WhatsApp', 'La línea por día', 'Búsquedas del mapa', 'Precio por m² en la zona']) {
       fireEvent.click(screen.getByRole('switch', { name }))
     }
     fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))

@@ -46,7 +46,7 @@ describe('the parts a report can include', () => {
     expect(SECTION_ROWS.map((r) => r.label)).toEqual([
       'Se mostró, la abrieron, la guardaron y WhatsApp',
       'La línea por día',
-      'Avisos que buscan casas así',
+      'Búsquedas del mapa',
       'Precio por m² en la zona',
       'Desde dónde la abrieron',
     ])
