@@ -26,6 +26,26 @@ export interface TeamTask {
   priority?: TaskPriority
   /** Longer explanation under the title: what it means, how to do it. */
   description?: string
+  /**
+   * Private files on the task (2026-12-12), oldest first. The files are in
+   * Firebase Storage under teamTaskFiles/{taskId}/ — never the public image
+   * CDN — and only the assignee, the creator and admin@ can open them.
+   * The service always fills it (empty when there are none).
+   */
+  attachments?: TaskAttachment[]
+}
+
+/** One file on a task. Shape pinned by firestore.rules (teamTaskAttachmentValid). */
+export interface TaskAttachment {
+  /** The name the person chose, shown on the board and in the email. */
+  name: string
+  /** Storage path: teamTaskFiles/{taskId}/{timestamp}-{safe name}. */
+  path: string
+  /** Bytes. */
+  size: number
+  contentType: string
+  addedAt: Date
+  addedByEmail: string
 }
 
 /** 'luego' = "Cuando haya tiempo": tech debt, bugs, nice-to-haves. */
