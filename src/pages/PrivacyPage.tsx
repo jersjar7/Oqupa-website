@@ -967,7 +967,9 @@ export default function PrivacyPage() {
             en <Mail />.
           </P>
           <P>
-            <strong>Oqupa LLC</strong> — Utah, Estados Unidos
+            <strong>Oqupa LLC</strong>
+            <br />
+            4915 NE 57th Court, Vancouver, WA 98661, Estados Unidos
           </P>
 
           <H3>Representante en el Perú</H3>

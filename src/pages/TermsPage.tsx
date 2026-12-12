@@ -577,7 +577,9 @@ export default function TermsPage() {
         <Section id="contacto" title="25. Contacto">
           <P>Si tienes preguntas sobre estos Términos, escríbenos a <Mail />.</P>
           <P>
-            <strong>Oqupa LLC</strong> — Utah, Estados Unidos
+            <strong>Oqupa LLC</strong>
+            <br />
+            4915 NE 57th Court, Vancouver, WA 98661, Estados Unidos
           </P>
         </Section>
 
