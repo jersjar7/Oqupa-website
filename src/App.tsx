@@ -62,6 +62,7 @@ import HelpPage from '@/app/features/help/HelpPage'
 import PaymentHistoryPage from '@/app/features/boost/pages/PaymentHistoryPage'
 import AccountGuardadosPage from '@/app/features/guardados/pages/AccountGuardadosPage'
 import ActivityPage from '@/app/features/activity/pages/ActivityPage'
+import PapeleraPage from '@/app/features/papelera/pages/PapeleraPage'
 import GuardadosInitializer from '@/components/lists/GuardadosInitializer'
 import AnalyticsLabelsInitializer from '@/components/analytics/AnalyticsLabelsInitializer'
 import SaveNudge from '@/components/lists/SaveNudge'
@@ -166,6 +167,8 @@ export default function App() {
             <Route path="lists" element={<AccountGuardadosPage />} />
             {/* F-03b: the plain Actividad list, behind the activityList switch (the page checks it). */}
             <Route path="actividad" element={<ActivityPage />} />
+            {/* F-06: Papelera, behind the papelera switch (the page checks it). */}
+            <Route path="papelera" element={<PapeleraPage />} />
             {/* Named lists are gone: one Guardados (ADR-046 #1). Old links land on it. */}
             <Route path="lists/:listId" element={<Navigate to="/app/lists" replace />} />
             <Route path="buenas-practicas" element={<GuidelinesPage />} />

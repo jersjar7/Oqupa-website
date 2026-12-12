@@ -28,6 +28,7 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
   if (pathname === '/app/lists')                        return { title: 'Guardados' }
   if (pathname === '/app/analitica')                    return { title: 'Analítica' }
   if (pathname === '/app/actividad')                    return { title: 'Actividad',     subtitle: 'Los cambios en tus publicaciones.' }
+  if (pathname === '/app/papelera')                     return { title: 'Papelera' }
   return { title: 'Oqupa' }
 }
 
