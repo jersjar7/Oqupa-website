@@ -94,7 +94,8 @@ describe('PrivacyPage — Peru (Ley 29733, DS 016-2024-JUS)', () => {
     )
     expect(text).toMatch(/cada correo que te enviamos se borra automáticamente 2 años después de enviado/)
     // Everything else in the paragraph keeps no fixed period and stays deletable on request.
-    expect(text).toMatch(/los datos de las propiedades que publicaste y tus anuncios, que quedan desactivados/)
+    // Since F-11 (2026-12-12, ADR-081) the house is kept without the person's details.
+    expect(text).toMatch(/los datos de las propiedades que publicaste, sin tus datos personales/)
     expect(text).toMatch(/Hoy estos otros registros no tienen un plazo fijo de borrado/)
     expect(text).toMatch(/puedes pedir su supresión en cualquier momento/)
   })
@@ -122,6 +123,6 @@ describe('PrivacyPage — Peru (Ley 29733, DS 016-2024-JUS)', () => {
   })
 
   it('cross-references point at the right section numbers', () => {
-    expect(sectionText(/Compartición de Datos/)).toMatch(/indicados en la sección 9/)
+    expect(sectionText(/Con Quién Compartimos tus Datos/)).toMatch(/indicados en la sección 9/)
   })
 })

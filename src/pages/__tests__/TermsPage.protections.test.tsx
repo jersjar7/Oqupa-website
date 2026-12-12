@@ -19,7 +19,9 @@ describe('TermsPage — protections', () => {
     ['Oqupa is not a party to deals between users', /no es parte de ningún acuerdo, operación, visita o pago entre usuarios/],
     ['verifications are not identity guarantees', /no confirman la identidad de una persona ni la veracidad de sus anuncios/],
     ['a broad licence over listing content, including advertising', /sublicenciable .*incluidos sitios web, redes sociales y publicidad/],
-    ['moderation and feature limits at our discretion', /limitar el uso de funciones .*suspender o cerrar cuentas, en cualquier momento, con o sin aviso/],
+    // F-11 (2026-12-12): suspension is tied to grounds, with notice and a refund when
+    // there was no breach — the form Ley 29571 art. 50 / Código Civil art. 1398 let stand.
+    ['moderation and feature limits, account suspension on stated grounds', /limitar el uso de funciones .*suspender o cerrar cuentas cuando incumplan estos Términos o la ley/],
     ['the team may contact users', /cualquier miembro de su equipo, puede contactarte/],
     ['a boost guarantees no result', /Un destacado no garantiza contactos, visitas, ventas, alquileres ni ningún otro resultado/],
     ['agents are independent', /Los agentes son profesionales independientes/],
