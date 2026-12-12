@@ -18,20 +18,36 @@ type PageMeta = {
 
 type Ctx = {
   meta: PageMeta
+  /** The address the meta belongs to; a page's own title is kept for it only. */
+  pathname: string
   setMeta: (m: PageMeta) => void
 }
 
 const PageMetaContext = createContext<Ctx | null>(null)
 
+/**
+ * `fallback` is the default title for `pathname`. A page's own title (set with
+ * useSetPageMeta) is remembered together with the address it was set on, so
+ * it never sticks to the next page: there the default shows until that page
+ * sets its own. (It used to keep the first title it was given forever — the
+ * "Oqupa" on Mi perfil after Google, and "Mi perfil" on Pagos.)
+ */
 export function PageMetaProvider({
   children,
-  initial,
+  pathname,
+  fallback,
 }: {
   children: ReactNode
-  initial: PageMeta
+  pathname: string
+  fallback: PageMeta
 }) {
-  const [meta, setMeta] = useState<PageMeta>(initial)
-  const value = useMemo(() => ({ meta, setMeta }), [meta])
+  const [own, setOwn] = useState<{ pathname: string; meta: PageMeta } | null>(null)
+  const meta = own && own.pathname === pathname ? own.meta : fallback
+  const value = useMemo(
+    () => ({ meta, pathname, setMeta: (m: PageMeta) => setOwn({ pathname, meta: m }) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [own, pathname, fallback.title, fallback.subtitle, fallback.accessArea],
+  )
   return <PageMetaContext.Provider value={value}>{children}</PageMetaContext.Provider>
 }
 
@@ -46,6 +62,8 @@ export function useSetPageMeta(meta: PageMeta) {
   const ctx = useContext(PageMetaContext)
   useEffect(() => {
     ctx?.setMeta(meta)
+    // The address is a dependency so a page that stays mounted while the
+    // address changes sets its title again for the new address.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta.title, meta.subtitle, meta.accessArea])
+  }, [meta.title, meta.subtitle, meta.accessArea, ctx?.pathname])
 }
