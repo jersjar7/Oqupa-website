@@ -4,7 +4,7 @@
 // the opens. Same Analítica page (ADR-058), reached at
 // /app/listings/:id/numeros (Mis propiedades → Ver números).
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { Block, ListingAnalytics, OwnerAnalytics, OwnerListing } from '../types'
 
@@ -79,6 +79,7 @@ function listingData(over: Partial<Block> = {}): ListingAnalytics {
 }
 
 let where = ''
+const cleanupAndRender = (path: string) => { cleanup(); return renderAt(path) }
 function Where() {
   where = useLocation().pathname
   return null
@@ -104,8 +105,8 @@ describe('One listing\'s numbers (PUB-10, board w-numbers)', () => {
   it('opens on the listing in the address, with its name, facts and the way back', () => {
     renderAt('/app/listings/L1/numeros')
     expect(hooks.listingCalls[hooks.listingCalls.length - 1]).toBe('L1')
-    expect(screen.getByRole('heading', { level: 1, name: 'Números de tu departamento en Castilla' })).toBeTruthy()
-    expect(screen.getByText('Venta · 3 hab. · 95 m² · publicada el 1 de noviembre')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Números de tu departamento en Castilla' })).toBeTruthy()
+    expect(screen.getByText('Venta · 3 hab. · 95 m² · publicado el 1 de noviembre')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Mis propiedades' }).getAttribute('href')).toBe('/app/listings')
   })
 
@@ -198,7 +199,7 @@ describe('One listing\'s numbers (PUB-10, board w-numbers)', () => {
     data.listings = [listing('L1')]
     hooks.owner = { status: 'ready', data, refreshing: false }
     renderAt('/app/analitica')
-    expect(screen.getByRole('heading', { level: 1, name: 'Números de tu departamento en Castilla' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Números de tu departamento en Castilla' })).toBeTruthy()
     expect(screen.getByTestId('numbers-totals')).toBeTruthy()
   })
 })
@@ -218,7 +219,7 @@ describe('One listing\'s numbers — review round 1', () => {
     fireEvent.click(screen.getByRole('radio', { name: '7 días' }))
     const cards = within(screen.getByTestId('numbers-totals')).getAllByRole('listitem')
     expect(cards.some((c) => /vs\./.test(c.textContent ?? ''))).toBe(false)
-    expect(screen.getByText('Sin comparación con la semana anterior: la publicaste el 8 nov.')).toBeTruthy()
+    expect(screen.getByText('Sin comparación con la semana anterior: lo publicaste el 8 nov.')).toBeTruthy()
   })
 
   it('WhatsApp recorded only part of the period before: no change for it', () => {
@@ -238,5 +239,39 @@ describe('One listing\'s numbers — review round 1', () => {
     hooks.owner = { status: 'error' }
     renderAt('/app/listings/L1/numeros')
     expect(screen.getByRole('link', { name: 'Mis propiedades' }).getAttribute('href')).toBe('/app/listings')
+  })
+})
+
+describe('One listing\'s numbers — review round 2', () => {
+  beforeEach(() => {
+    hooks.owner = { status: 'ready', data: pageData(), refreshing: false }
+    hooks.listing = { data: listingData(), loading: false, missing: false }
+    hooks.listingCalls = []
+  })
+
+  it('a casa is "publicada"; a listing not built yet says when its numbers come, not "in minutes"', () => {
+    renderAt('/app/listings/L2/numeros')
+    expect(screen.getByText(/publicada el 1 de noviembre/)).toBeTruthy()
+    cleanupAndRender('/app/listings/NEW/numeros')
+    expect(screen.getByText('Si la publicaste hoy, sus números aparecen mañana.')).toBeTruthy()
+  })
+
+  it('the chart and the dates start the day it was published, not 90 days back', () => {
+    const data = pageData()
+    data.listings = [listing('L1', { publishedDay: '2026-11-15' }), listing('L2')]
+    hooks.owner = { status: 'ready', data, refreshing: false }
+    renderAt('/app/listings/L1/numeros')
+    const chart = screen.getByRole('group', { name: 'Veces que lo abrieron, por día' })
+    expect(within(chart).getAllByRole('listitem')).toHaveLength(5) // 15 to 19 nov
+    const line = [...document.querySelectorAll('p[aria-live]')].map((p) => p.textContent).join('|')
+    expect(line).toContain('Del 15 nov al 19 nov · lo publicaste el 15 nov')
+  })
+
+  it('on Analítica the listing picker stays at the top once used', () => {
+    renderAt('/app/analitica')
+    fireEvent.change(screen.getByLabelText('Propiedad'), { target: { value: 'L1' } })
+    const picker = screen.getByLabelText('Propiedad')
+    const totals = screen.getByTestId('numbers-totals')
+    expect(picker.compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

@@ -15,7 +15,8 @@ const CARD = 'min-w-0 rounded-[20px] border border-border bg-white shadow-light'
 
 /** Thumbnail, "Números de tu casa en Castilla", its facts and when it was published. */
 export function NumbersHeader({ listing, today, aside }: { listing: OwnerListing; today: string; aside?: ReactNode }) {
-  const facts = [listing.sub, listing.publishedDay ? `publicada el ${longDay(listing.publishedDay, today)}` : ''].filter(Boolean).join(' · ')
+  const published = pronoun(listing.propertyType) === 'lo' ? 'publicado' : 'publicada'
+  const facts = [listing.sub, listing.publishedDay ? `${published} el ${longDay(listing.publishedDay, today)}` : ''].filter(Boolean).join(' · ')
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex min-w-0 items-center gap-4">
@@ -23,9 +24,10 @@ export function NumbersHeader({ listing, today, aside }: { listing: OwnerListing
           ? <img src={imageUrl.thumbnail(listing.photoKey)} alt="" className="h-16 w-16 shrink-0 rounded-[14px] object-cover sm:h-[72px] sm:w-[72px]" />
           : <span aria-hidden="true" className="h-16 w-16 shrink-0 rounded-[14px] bg-surface-strong sm:h-[72px] sm:w-[72px]" />}
         <div className="min-w-0">
-          <h1 className="font-serif text-[26px] font-normal leading-tight text-ink sm:text-[28px]">
+          {/* The top bar holds the page's h1. */}
+          <h2 className="font-serif text-[26px] font-normal leading-tight text-ink sm:text-[28px]">
             {numbersTitle(listing.propertyType, listing.district)}
-          </h1>
+          </h2>
           {facts && <p className="mt-1 text-[15px] text-ink-secondary">{facts}</p>}
         </div>
       </div>
@@ -49,7 +51,7 @@ export function TotalsCards({
   isAll: boolean
 }) {
   const t = block.totals
-  const cmp = comparison(block, period, { isAll, publishedDay, countingSince })
+  const cmp = comparison(block, period, { isAll, publishedDay, countingSince, propertyType })
   const p = cmp.compare ? block.previous : null
   // WhatsApp taps compare only when they were recorded for the whole period before (review 1 #1).
   const whatsappWhole = !!whatsappSince && whatsappSince <= previousFrom(block)
@@ -103,9 +105,10 @@ const barGap = (n: number) => (n > 60 ? 1 : n > 14 ? 3 : 8)
 const barsWidth = (n: number) => n * 16 + (n - 1) * barGap(n)
 
 /** Veces que la abrieron, por día — the UI-03 bar chart, one bar a day, the busiest day named. */
-export function OpensByDay({ series, block, propertyType }: { series: Series | undefined; block: Block; propertyType?: string | null }) {
+export function OpensByDay({ series, block, propertyType, publishedDay }: { series: Series | undefined; block: Block; propertyType?: string | null; publishedDay?: string | null }) {
   const word = pronoun(propertyType)
-  const points = trendSeries(series, block)
+  // From the day it was published: earlier days are not days nobody opened it.
+  const points = trendSeries(series, block).filter((p) => !publishedDay || p.day >= publishedDay)
   const data = points.map((p) => ({ label: shortDay(p.day), value: p.seen }))
   const busiest = busiestDayText(points, propertyType)
   const first = points[0]

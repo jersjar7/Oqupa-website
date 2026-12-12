@@ -81,12 +81,12 @@ export function previousFrom(block: Pick<Block, 'from' | 'to'>): string {
 export function comparison(
   block: Pick<Block, 'from' | 'to' | 'previous'>,
   period: PeriodKey,
-  opts: { isAll: boolean; publishedDay: string | null | undefined; countingSince: string | null | undefined },
+  opts: { isAll: boolean; publishedDay: string | null | undefined; countingSince: string | null | undefined; propertyType?: string | null },
 ): { compare: boolean; note: string | null } {
   if (opts.isAll) return { compare: false, note: null }
   if (!block.previous) return { compare: false, note: opts.countingSince ? noComparisonText(period, opts.countingSince) : null }
   if (opts.publishedDay && opts.publishedDay > previousFrom(block)) {
-    return { compare: false, note: `Sin comparación con ${THE[period]} ${BEFORE[period]}: la publicaste el ${shortDay(opts.publishedDay)}.` }
+    return { compare: false, note: `Sin comparación con ${THE[period]} ${BEFORE[period]}: ${pronoun(opts.propertyType)} publicaste el ${shortDay(opts.publishedDay)}.` }
   }
   return { compare: true, note: null }
 }
@@ -114,7 +114,8 @@ export type Arrivals =
   | { kind: 'platform'; rows: ArrivalRow[]; total: number }
 
 /** Every arrival that is a link someone passed on, in the order the share kit lists them. */
-const SHARED = ['whatsapp', 'whatsapp_estado', 'facebook', 'instagram_story', 'ficha_qr', 'owner_report', 'share']
+// 'facebook' is not here: the website files Instagram visits and Meta ad clicks under it too (review 2 #3).
+const SHARED = ['whatsapp', 'whatsapp_estado', 'instagram_story', 'ficha_qr', 'owner_report', 'share']
 const SHARED_DETAIL: Record<string, string> = { share: 'Otro enlace' }
 
 /**
@@ -143,7 +144,7 @@ export function arrivalRows(sources: Sources | undefined, opens: number): Arriva
   }
 
   const shared = SHARED.filter((k) => n(k) > 0)
-  const known = new Set(['direct', 'google', ...SHARED])
+  const known = new Set(['direct', 'google', 'facebook', ...SHARED])
   const others = n('other') + Object.keys(parts).filter((k) => !known.has(k) && k !== 'other').reduce((t, k) => t + n(k), 0)
   const rows: ArrivalRow[] = [
     { key: 'direct', label: 'Dentro de Oqupa', value: n('direct') },
@@ -153,6 +154,7 @@ export function arrivalRows(sources: Sources | undefined, opens: number): Arriva
       value: shared.reduce((t, k) => t + n(k), 0),
       ...(shared.length ? { detail: shared.map((k) => `${SHARED_DETAIL[k] ?? SOURCE_LABELS[k] ?? k} ${fmt(n(k))}`).join(' · ') } : {}),
     },
+    ...(n('facebook') > 0 ? [{ key: 'facebook', label: 'Facebook o Instagram', value: n('facebook') }] : []),
     ...(n('google') > 0 ? [{ key: 'google', label: 'Búsqueda en Google', value: n('google') }] : []),
     { key: 'other', label: 'Directo u otros', value: others },
   ]

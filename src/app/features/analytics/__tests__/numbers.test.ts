@@ -69,6 +69,8 @@ describe('comparison (review 1 #2)', () => {
   it('published inside the period before: its 0s are not growth', () => {
     expect(comparison(b, '30', { isAll: false, publishedDay: '2026-11-02', countingSince: '2026-09-01' }))
       .toEqual({ compare: false, note: 'Sin comparación con el mes anterior: la publicaste el 2 nov.' })
+    expect(comparison(b, '30', { isAll: false, publishedDay: '2026-11-02', countingSince: null, propertyType: 'terreno' }).note)
+      .toBe('Sin comparación con el mes anterior: lo publicaste el 2 nov.')
   })
   it('"Todo" never compares and says nothing', () => {
     expect(comparison(b, '90', { isAll: true, publishedDay: '2026-10-01', countingSince: '2026-09-01' })).toEqual({ compare: false, note: null })
@@ -131,6 +133,14 @@ describe('arrivalRows — Cómo llegaron adds up to the opens', () => {
     const r = arrivalRows({ status: 'ok', kind: 'via', n: 12, parts: { direct: 10, google: 2 } }, 12)
     if (r.kind !== 'rows') throw new Error(r.kind)
     expect(r.rows.map((x) => x.label)).toEqual(['Dentro de Oqupa', 'Enlaces compartidos', 'Búsqueda en Google', 'Directo u otros'])
+  })
+
+  it('Facebook or Instagram (ads included) is its own row, never a shared link (review 2 #3)', () => {
+    const r = arrivalRows({ status: 'ok', kind: 'via', n: 12, parts: { direct: 8, facebook: 3, share: 1 } }, 12)
+    if (r.kind !== 'rows') throw new Error(r.kind)
+    expect(r.rows.map((x) => [x.label, x.value])).toEqual([
+      ['Dentro de Oqupa', 8], ['Enlaces compartidos', 1], ['Facebook o Instagram', 3], ['Directo u otros', 0],
+    ])
   })
 
   it('an informe opened counts with the shared links', () => {

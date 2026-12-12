@@ -8,7 +8,7 @@ import BackLink from '@/app/components/ui/BackLink'
 import { useListingAnalytics, useOwnerAnalytics } from '../useOwnerAnalytics'
 import { focusListingId, medianDays, normalizeBlock, portfolioRows, trendSeries } from '../selectors'
 import type { OwnerAnalytics, PeriodKey } from '../types'
-import { shortDay } from '../words'
+import { pronoun, shortDay } from '../words'
 import Cards from '../components/Cards'
 import Trend from '../components/Trend'
 import Funnel from '../components/Funnel'
@@ -101,10 +101,18 @@ export default function AnalyticsPage() {
 
   const listingNames = useMemo(() => uniqueNames(data?.listings ?? []), [data])
 
+  // One listing: the 90 days read "Todo" while they hold everything counted for it.
+  const longest = data && focusListing ? (normalizeBlock(focus.data?.periods?.['90']) ?? normalizeBlock(data.periods?.['90'])) : undefined
+  const longestIsAll = !!longest && !!data && !!focusListing && (
+    longest.from === data.countingSince?.counts
+    || (!!focusListing.publishedDay && focusListing.publishedDay >= longest.from)
+  )
+  const periodWords = !many && period === '90' && longestIsAll ? 'todo lo contado' : `últimos ${period} días`
+
   useSetPageMeta(routeId ? { title: 'Mis propiedades' } : {
     title: 'Analítica',
     subtitle: data
-      ? `${many ? (data.listings.length === 1 ? 'Tu propiedad' : `Tus ${data.listings.length} propiedades`) : (focusId ? listingNames[focusId] : '') ?? ''} · últimos ${period} días`
+      ? `${many ? (data.listings.length === 1 ? 'Tu propiedad' : `Tus ${data.listings.length} propiedades`) : (focusId ? listingNames[focusId] : '') ?? ''} · ${periodWords}`
       : undefined,
   })
 
@@ -135,7 +143,7 @@ export default function AnalyticsPage() {
     return (
       <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         <BackLink to="/app/listings">Mis propiedades</BackLink>
-        <Section title={NOT_FOUND}><MoreData text="Si la acabas de publicar, vuelve en unos minutos." /></Section>
+        <Section title={NOT_FOUND}><MoreData text="Si la publicaste hoy, sus números aparecen mañana." /></Section>
       </div>
     )
   }
@@ -250,12 +258,8 @@ export default function AnalyticsPage() {
 
   // PUB-10 — one listing, in the concept's look (board w-numbers).
   if (!many && focusListing) {
-    // The 90 days read "Todo" while they hold everything counted for this listing.
-    const longest = normalizeBlock(focus.data?.periods?.['90']) ?? normalizeBlock(data.periods?.['90'])
-    const longestIsAll = !!longest && (
-      longest.from === data.countingSince?.counts
-      || (!!focusListing.publishedDay && focusListing.publishedDay >= longest.from)
-    )
+    // Days before the listing existed are not days nobody opened it (review 2 #5).
+    const shownFrom = block && focusListing.publishedDay && focusListing.publishedDay > block.from ? focusListing.publishedDay : block?.from
     return (
       <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:px-0">
         <BetaNotice />
@@ -264,7 +268,9 @@ export default function AnalyticsPage() {
           listing={focusListing}
           today={data.today}
           aside={(
-            <div className="print:hidden">
+            <div className="flex flex-col gap-2 print:hidden lg:items-end">
+              {/* On Analítica the picker stays where it was used; from Mis propiedades it waits below (review 2 #6). */}
+              {!routeId && picker && <div className="flex flex-wrap items-center gap-2">{picker}</div>}
               <SegmentedControl
                 label="Periodo"
                 options={periodOptions(longestIsAll)}
@@ -275,7 +281,12 @@ export default function AnalyticsPage() {
             </div>
           )}
         />
-        {periodLine}
+        <p className="text-sm text-text-secondary" aria-live="polite">
+          {block && shownFrom ? `Del ${shortDay(shownFrom)} al ${shortDay(block.to)}` : ''}
+          {block && shownFrom === focusListing.publishedDay ? ` · ${pronoun(focusListing.propertyType)} publicaste el ${shortDay(shownFrom)}` : block && block.from === data.countingSince?.counts ? ` · contamos desde el ${shortDay(block.from)}` : ''}
+          {built ? ` · actualizado el ${built}` : ''}
+          {state.refreshing ? ' · actualizando…' : ''}
+        </p>
         {printHeading}
 
         {listingWaiting ? (
@@ -294,7 +305,7 @@ export default function AnalyticsPage() {
               isAll={period === '90' && longestIsAll}
             />
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start print:block print:space-y-5">
-              <OpensByDay series={series} block={block} propertyType={focusListing.propertyType} />
+              <OpensByDay series={series} block={block} propertyType={focusListing.propertyType} publishedDay={focusListing.publishedDay} />
               <HowTheyArrived sources={block.sources} opens={block.totals.seen} propertyType={focusListing.propertyType} />
             </div>
 
@@ -310,7 +321,7 @@ export default function AnalyticsPage() {
         )}
         {/* The other listings and the printed report: below the numbers, as the concept keeps the top for them. */}
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {picker}
+          {routeId && picker}
           {printButton}
         </div>
         {!listingWaiting && !listingMissing && block && teamNote}
