@@ -40,6 +40,13 @@ describe('attribution', () => {
     })
   })
 
+  it('never keeps an owner report address: the report id is its key (NEG-05)', () => {
+    visit('https://oqupa.com/informe/abcdefghijklmnopqrstuv', 'https://web.whatsapp.com/')
+    const stored = window.localStorage.getItem(__testing.STORAGE_KEY) ?? ''
+    expect(stored).not.toContain('abcdefghijklmnopqrstuv')
+    expect(stored).toContain('"landingPath":"/informe"')
+  })
+
   it('never stores the click identifier itself', () => {
     visit('https://oqupa.com/?fbclid=THIS_IDENTIFIES_A_PERSON')
 

@@ -43,6 +43,7 @@
  *   still works and the account check still applies once sign-in is known.
  */
 import { isTeamEmail } from '@/app/features/access/people'
+import { isPrivatePath } from './privatePaths'
 
 type TeamState = 'pending' | 'on' | 'off'
 export type CookieChoice = 'accepted' | 'rejected'
@@ -122,12 +123,26 @@ function clearMeasurementCookies(): void {
 }
 
 let team: TeamState = readFlag() ? 'off' : 'pending'
+/**
+ * PRIVATE PAGE (NEG-05): an owner report's address is its key, and Google
+ * Analytics and Meta both record the page address. Nothing loads and nothing is
+ * sent while one is on screen — set at load from the address, and by the page
+ * itself as it opens and closes.
+ */
+let privatePage = (() => {
+  try {
+    return isPrivatePath(window.location.pathname)
+  } catch {
+    return false
+  }
+})()
 let consent: CookieChoice | null = readConsent()
 let held: Array<() => void> = []
 const listeners = new Set<(suppressed: boolean) => void>()
 const consentListeners = new Set<(choice: CookieChoice | null) => void>()
 
 function effective(): Effective {
+  if (privatePage) return 'off'
   if (consent !== 'accepted') return 'off'
   return team
 }
@@ -194,6 +209,15 @@ export function setAnalyticsSuppressed(suppressed: boolean): void {
   writeFlag(suppressed)
   team = suppressed ? 'off' : 'on'
   settle(before, teamWasPending)
+}
+
+/** An owner report page opened (true) or closed (false): see PRIVATE PAGE above. */
+export function setPrivatePage(on: boolean): void {
+  if (privatePage === on) return
+  const before = effective()
+  privatePage = on
+  if (on) held = []
+  settle(before, false)
 }
 
 /** The visitor's cookie choice, or null before one is made (or after a version bump). */

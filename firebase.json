@@ -171,6 +171,16 @@
         ]
       },
       {
+        "//": "NEG-05: an owner report (/informe/<reportId>) is reached only by its private link; search engines must never list it.",
+        "source": "/informe/**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          }
+        ]
+      },
+      {
         "source": "/assets/**",
         "headers": [
           {

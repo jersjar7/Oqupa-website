@@ -87,3 +87,10 @@ export function districtCodeOf(name: string | null | undefined): string | null {
   if (k === 'salitral') return null
   return BY_KEY.get(k) ?? null
 }
+
+const BY_CODE = new Map(DISTRICTS.map(([name, code]) => [code, name]))
+
+/** The official name for a district code ('PE200104' → 'Castilla'), or null. */
+export function districtNameOf(code: string): string | null {
+  return BY_CODE.get(code) ?? null
+}
