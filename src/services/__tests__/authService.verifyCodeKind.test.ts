@@ -43,3 +43,20 @@ describe('checkEmailVerificationCode only accepts an email-confirmation code', (
     },
   )
 })
+
+// Round 3 #1: the email-change step of the link page applies only an
+// email-change code. An undo code sent to the old address, edited into
+// mode=verifyAndChangeEmail, must not restore that address.
+describe('applyEmailChangeCode only accepts an email-change code', () => {
+  it('VERIFY_AND_CHANGE_EMAIL: applied', async () => {
+    m.checkActionCode.mockResolvedValue({ operation: 'VERIFY_AND_CHANGE_EMAIL', data: { email: 'n@example.com', previousEmail: 'o@example.com' } })
+    await expect(authService.applyEmailChangeCode('X')).resolves.toEqual({ newEmail: 'n@example.com', previousEmail: 'o@example.com' })
+    expect(m.applyActionCode).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['RECOVER_EMAIL', 'VERIFY_EMAIL', 'PASSWORD_RESET'])('%s: refused, never applied', async (operation) => {
+    m.checkActionCode.mockResolvedValue({ operation, data: { email: 'o@example.com', previousEmail: 'n@example.com' } })
+    await expect(authService.applyEmailChangeCode('X')).rejects.toThrow()
+    expect(m.applyActionCode).not.toHaveBeenCalled()
+  })
+})

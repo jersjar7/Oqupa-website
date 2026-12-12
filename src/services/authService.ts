@@ -243,6 +243,12 @@ export const authService = {
   // this tab from acting on a dead session.
   async applyEmailChangeCode(oobCode: string): Promise<{ newEmail: string; previousEmail: string }> {
     const info = await checkActionCode(auth, oobCode)
+    // PUB-11 review r3 #1: only an email-change code. An undo code sent to the
+    // old (maybe mistyped, maybe a stranger's) address must never be applied
+    // by editing it into this mode.
+    if (info.operation && info.operation !== 'VERIFY_AND_CHANGE_EMAIL') {
+      throw Object.assign(new Error('auth/invalid-action-code'), { code: 'auth/invalid-action-code' })
+    }
     const newEmail = info.data.email ?? ''
     const previousEmail = info.data.previousEmail ?? ''
     await applyActionCode(auth, oobCode)
