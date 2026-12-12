@@ -117,11 +117,42 @@ export function minBedrooms(propertyType: string, monoambiente = MONOAMBIENTE_EN
 
 /** The description's minimum, in letters (D5). */
 export const MIN_DESCRIPTION = 20
+/** The description's maximum, in letters. */
+export const MAX_DESCRIPTION = 2000
+/** The server refuses a description over this many UTF-16 units before counting letters. */
+const DESCRIPTION_RAW_MAX = 10000
+
+type GraphemeSegmenter = { segment(text: string): Iterable<unknown> }
+const SegmenterCtor = (Intl as unknown as {
+  Segmenter?: new (locale: string, options: { granularity: 'grapheme' }) => GraphemeSegmenter
+}).Segmenter
+const SEGMENTER = SegmenterCtor ? new SegmenterCtor('es', { granularity: 'grapheme' }) : null
+
+/**
+ * Letters in a description as the server counts them (PUB-03; functions/lib/
+ * gateway/commands/listing-update.js): spaces at the ends do not count, and
+ * each letter as a person sees it counts once — an emoji, a flag, an accent
+ * typed as a separate mark (Intl.Segmenter graphemes, as the server and the
+ * app do). `.length` counted "👍🏽" as 4, so ten of them passed the minimum
+ * the server refuses. A browser without Intl.Segmenter counts code points.
+ */
+export function descriptionLetters(text: string): number {
+  const trimmed = text.trim()
+  if (!SEGMENTER) return Array.from(trimmed).length
+  let n = 0
+  for (const _ of SEGMENTER.segment(trimmed)) n += 1
+  return n
+}
+
+/** Over what the server accepts: more than 2000 letters, or over its raw size cap. */
+function descriptionTooLong(text: string): boolean {
+  return text.trim().length > DESCRIPTION_RAW_MAX || descriptionLetters(text) > MAX_DESCRIPTION
+}
 
 /** "Escribe un poco más (faltan 8 letras)" — null once the description is long enough. */
 export function descriptionHint(text: string): string | null {
-  // Spaces at the ends do not count, as in the app (it trims).
-  const missing = MIN_DESCRIPTION - text.trim().length
+  // Counted as the server and the app count it (descriptionLetters).
+  const missing = MIN_DESCRIPTION - descriptionLetters(text)
   if (missing <= 0) return null
   return `Escribe un poco más (${missing === 1 ? 'falta 1 letra' : `faltan ${missing} letras`})`
 }
@@ -132,8 +163,8 @@ export const step2Schema = z
     propertyType: z.string({ error: 'Selecciona el tipo de propiedad' }), // passed through for conditional validation
     description: z
       .string({ error: 'Escribe una descripción' })
-      .refine((t) => t.trim().length >= MIN_DESCRIPTION, 'Escribe un poco más.')
-      .max(2000, 'La descripción no puede exceder 2000 caracteres'),
+      .refine((t) => descriptionLetters(t) >= MIN_DESCRIPTION, 'Escribe un poco más.')
+      .refine((t) => !descriptionTooLong(t), `La descripción no puede exceder ${MAX_DESCRIPTION} caracteres`),
     totalAreaInSquareMeters: areaSchema('Ingresa el área.', 'El área debe ser mayor a 0'),
     // 0 is refused for casa / departamento / alojamiento below, with the reason.
     bedroomCount: countSchema('Ingresa cantidad de dormitorios').optional().nullable(),
@@ -209,7 +240,7 @@ export const fullListingSchema = z.object({
   // Step 2
   description: z
     .string({ error: 'La descripción es muy corta (Paso 2)' })
-    .refine((t) => t.trim().length >= MIN_DESCRIPTION, 'La descripción es muy corta (Paso 2)'),
+    .refine((t) => descriptionLetters(t) >= MIN_DESCRIPTION, 'La descripción es muy corta (Paso 2)'),
   totalAreaInSquareMeters: areaSchema('Área total no ingresada (Paso 2)', 'Área total no ingresada (Paso 2)'),
   // Step 3
   latitude: latitudeSchema('Ubicación no seleccionada en el mapa (Paso 3)'),
