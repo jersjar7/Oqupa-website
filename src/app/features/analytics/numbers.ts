@@ -3,7 +3,8 @@
 // server sent (ADR-058); nothing estimated. Counts read as digits, 0 stays 0
 // (ADR-053/054).
 
-import type { Block, PeriodKey, Sources } from './types'
+import type { Block, PeriodKey, Series, Sources } from './types'
+import { trendSeries } from './selectors'
 import { fmt, moreDataText, pronoun, shortDay, SOURCE_LABELS, TYPE_SINGULAR } from './words'
 
 const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre']
@@ -89,6 +90,19 @@ export function comparison(
     return { compare: false, note: `Sin comparación con ${THE[period]} ${BEFORE[period]}: ${pronoun(opts.propertyType)} publicaste el ${shortDay(opts.publishedDay)}.` }
   }
   return { compare: true, note: null }
+}
+
+/**
+ * The first day of the period the listing was live (review 2 #5, 3 #1): its
+ * publication day, unless the series shows it on screen earlier (a listing
+ * turned back on gets a new publication day, but its earlier days still count
+ * in the totals). Never later than the period's last day.
+ */
+export function liveFrom(series: Series | undefined, block: Pick<Block, 'from' | 'to'>, publishedDay: string | null | undefined): string {
+  if (!publishedDay || publishedDay <= block.from) return block.from
+  const firstActive = trendSeries(series, block).find((p) => p.shown > 0 || p.seen > 0)?.day
+  const start = firstActive && firstActive < publishedDay ? firstActive : publishedDay
+  return start > block.to ? block.to : start
 }
 
 /** "El día con más: 24 nov, 5 veces." — a tie names the latest day. */

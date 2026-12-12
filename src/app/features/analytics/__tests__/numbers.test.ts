@@ -1,7 +1,7 @@
 // PUB-10 — one listing's numbers in the concept's look (board w-numbers). The
 // words and the arithmetic the page shows, in one place.
 import { describe, it, expect } from 'vitest'
-import { arrivalRows, busiestDayText, changeLine, comparison, longDay, noComparisonText, numbersTitle, periodOptions, previousFrom } from '../numbers'
+import { liveFrom, arrivalRows, busiestDayText, changeLine, comparison, longDay, noComparisonText, numbersTitle, periodOptions, previousFrom } from '../numbers'
 
 describe('numbersTitle', () => {
   it('names the property the way an owner says it', () => {
@@ -171,5 +171,22 @@ describe('arrivalRows — Cómo llegaron adds up to the opens', () => {
       text: 'Necesitamos más datos: hay 3 vistas con origen y hacen falta al menos 10.',
     })
     expect(arrivalRows(undefined, 0).kind).toBe('thin')
+  })
+})
+
+describe('liveFrom (review 3)', () => {
+  const block = { from: '2026-11-05', to: '2026-11-09' }
+  const series = { start: '2026-11-05', shown: [0, 3, 0, 0, 2], seen: [0, 1, 0, 0, 0], contacts: [0, 0, 0, 0, 0] }
+  it('the period start when published before it', () => {
+    expect(liveFrom(series, block, '2026-10-01')).toBe('2026-11-05')
+  })
+  it('the publication day when nothing was seen before it', () => {
+    expect(liveFrom({ ...series, shown: [0, 0, 0, 0, 2], seen: [0, 0, 0, 0, 0] }, block, '2026-11-08')).toBe('2026-11-08')
+  })
+  it('the first day it was on screen when that is earlier (turned back on)', () => {
+    expect(liveFrom(series, block, '2026-11-08')).toBe('2026-11-06')
+  })
+  it('never after the last day', () => {
+    expect(liveFrom({ ...series, shown: [0, 0, 0, 0, 0], seen: [0, 0, 0, 0, 0] }, block, '2026-11-12')).toBe('2026-11-09')
   })
 })

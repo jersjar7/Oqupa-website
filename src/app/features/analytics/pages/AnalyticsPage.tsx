@@ -21,7 +21,7 @@ import Portfolio from '../components/Portfolio'
 import Section, { MoreData } from '../components/Section'
 import BetaNotice from '../components/BetaNotice'
 import { HowTheyArrived, NumbersHeader, OpensByDay, TotalsCards } from '../components/ListingNumbers'
-import { periodOptions } from '../numbers'
+import { liveFrom, periodOptions } from '../numbers'
 
 const PERIODS: Array<{ key: PeriodKey; label: string }> = [
   { key: '7', label: '7 días' },
@@ -105,7 +105,6 @@ export default function AnalyticsPage() {
   const longest = data && focusListing ? (normalizeBlock(focus.data?.periods?.['90']) ?? normalizeBlock(data.periods?.['90'])) : undefined
   const longestIsAll = !!longest && !!data && !!focusListing && (
     longest.from === data.countingSince?.counts
-    || (!!focusListing.publishedDay && focusListing.publishedDay >= longest.from)
   )
   const periodWords = !many && period === '90' && longestIsAll ? 'todo lo contado' : `últimos ${period} días`
 
@@ -245,7 +244,7 @@ export default function AnalyticsPage() {
     <div className="hidden print:block">
       <p className="font-serif text-[28px]">Analítica — {many ? 'todas tus propiedades' : (focusId ? listingNames[focusId] : '')}</p>
       <p className="text-sm">
-        Datos de Oqupa · {block ? `del ${shortDay(block.from)} al ${shortDay(block.to)}` : ''}
+        Datos de Oqupa · {block ? `del ${shortDay(!many && series ? liveFrom(series, block, focusListing?.publishedDay) : block.from)} al ${shortDay(block.to)}` : ''}
         {' · '}reporte del {shortDay(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }))}
       </p>
     </div>
@@ -259,7 +258,9 @@ export default function AnalyticsPage() {
   // PUB-10 — one listing, in the concept's look (board w-numbers).
   if (!many && focusListing) {
     // Days before the listing existed are not days nobody opened it (review 2 #5).
-    const shownFrom = block && focusListing.publishedDay && focusListing.publishedDay > block.from ? focusListing.publishedDay : block?.from
+    const shownFrom = block ? liveFrom(series, block, focusListing.publishedDay) : undefined
+    // Published after the last counted day (periods end yesterday): its 0s would mean "unknown" (review 3 #2).
+    const notYet = !!block && !!focusListing.publishedDay && focusListing.publishedDay > block.to
     return (
       <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:px-0">
         <BetaNotice />
@@ -282,8 +283,8 @@ export default function AnalyticsPage() {
           )}
         />
         <p className="text-sm text-text-secondary" aria-live="polite">
-          {block && shownFrom ? `Del ${shortDay(shownFrom)} al ${shortDay(block.to)}` : ''}
-          {block && shownFrom === focusListing.publishedDay ? ` · ${pronoun(focusListing.propertyType)} publicaste el ${shortDay(shownFrom)}` : block && block.from === data.countingSince?.counts ? ` · contamos desde el ${shortDay(block.from)}` : ''}
+          {block && shownFrom && !notYet ? `Del ${shortDay(shownFrom)} al ${shortDay(block.to)}` : ''}
+          {notYet ? '' : block && shownFrom === focusListing.publishedDay ? ` · ${pronoun(focusListing.propertyType)} publicaste el ${shortDay(shownFrom)}` : block && block.from === data.countingSince?.counts ? ` · contamos desde el ${shortDay(block.from)}` : ''}
           {built ? ` · actualizado el ${built}` : ''}
           {state.refreshing ? ' · actualizando…' : ''}
         </p>
@@ -293,6 +294,8 @@ export default function AnalyticsPage() {
           <div className="flex min-h-[30vh] items-center justify-center"><Spinner /></div>
         ) : listingMissing || !block ? (
           <Section title={listingNames[focusListing.id] ?? 'Analítica'}><MoreData text={NOT_READY} /></Section>
+        ) : notYet ? (
+          <Section title={listingNames[focusListing.id] ?? 'Analítica'}><MoreData text={`Si ${pronoun(focusListing.propertyType)} publicaste hoy, sus números aparecen mañana.`} /></Section>
         ) : (
           <>
             <TotalsCards

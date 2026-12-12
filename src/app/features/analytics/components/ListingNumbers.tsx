@@ -4,7 +4,7 @@ import { imageUrl } from '@/lib/imageUrl'
 import type { Block, OwnerListing, PeriodKey, Series } from '../types'
 import { trendSeries } from '../selectors'
 import { fmt, moreDataText, pronoun, shortDay } from '../words'
-import { arrivalRows, busiestDayText, changeLine, comparison, longDay, numbersTitle, previousFrom } from '../numbers'
+import { arrivalRows, busiestDayText, changeLine, comparison, liveFrom, longDay, numbersTitle, previousFrom } from '../numbers'
 import { MoreData } from './Section'
 
 // PUB-10 — one listing's numbers in the concept's look (board w-numbers; at
@@ -108,7 +108,8 @@ const barsWidth = (n: number) => n * 16 + (n - 1) * barGap(n)
 export function OpensByDay({ series, block, propertyType, publishedDay }: { series: Series | undefined; block: Block; propertyType?: string | null; publishedDay?: string | null }) {
   const word = pronoun(propertyType)
   // From the day it was published: earlier days are not days nobody opened it.
-  const points = trendSeries(series, block).filter((p) => !publishedDay || p.day >= publishedDay)
+  const start = liveFrom(series, block, publishedDay)
+  const points = trendSeries(series, block).filter((p) => p.day >= start)
   const data = points.map((p) => ({ label: shortDay(p.day), value: p.seen }))
   const busiest = busiestDayText(points, propertyType)
   const first = points[0]

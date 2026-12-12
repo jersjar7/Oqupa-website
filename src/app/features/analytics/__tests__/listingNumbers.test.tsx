@@ -260,6 +260,9 @@ describe('One listing\'s numbers — review round 2', () => {
     const data = pageData()
     data.listings = [listing('L1', { publishedDay: '2026-11-15' }), listing('L2')]
     hooks.owner = { status: 'ready', data, refreshing: false }
+    const quiet = listingData()
+    quiet.series = { start: '2026-11-05', shown: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4], seen: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1], contacts: Array(15).fill(0) }
+    hooks.listing = { data: quiet, loading: false, missing: false }
     renderAt('/app/listings/L1/numeros')
     const chart = screen.getByRole('group', { name: 'Veces que lo abrieron, por día' })
     expect(within(chart).getAllByRole('listitem')).toHaveLength(5) // 15 to 19 nov
@@ -273,5 +276,33 @@ describe('One listing\'s numbers — review round 2', () => {
     const picker = screen.getByLabelText('Propiedad')
     const totals = screen.getByTestId('numbers-totals')
     expect(picker.compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('One listing\'s numbers — review round 3', () => {
+  beforeEach(() => {
+    hooks.owner = { status: 'ready', data: pageData(), refreshing: false }
+    hooks.listing = { data: listingData(), loading: false, missing: false }
+    hooks.listingCalls = []
+  })
+
+  it('turned back on: a new publication day does not cut off the days it was already seen', () => {
+    const data = pageData()
+    data.listings = [listing('L1', { publishedDay: '2026-11-15' }), listing('L2')]
+    hooks.owner = { status: 'ready', data, refreshing: false }
+    renderAt('/app/listings/L1/numeros')
+    const chart = screen.getByRole('group', { name: 'Veces que lo abrieron, por día' })
+    expect(within(chart).getAllByRole('listitem')).toHaveLength(15)
+    expect(screen.getByText('El día con más: 12 nov, 5 veces.')).toBeTruthy()
+  })
+
+  it('published after the last counted day: the not-yet note, not a row of unknown 0s', () => {
+    const data = pageData()
+    data.listings = [listing('L1', { publishedDay: '2026-11-20' }), listing('L2')]
+    hooks.owner = { status: 'ready', data, refreshing: false }
+    renderAt('/app/listings/L1/numeros')
+    expect(screen.getByText('Si lo publicaste hoy, sus números aparecen mañana.')).toBeTruthy()
+    expect(screen.queryByTestId('numbers-totals')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/Del 20 nov al 19 nov/)
   })
 })
