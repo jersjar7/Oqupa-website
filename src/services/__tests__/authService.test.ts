@@ -594,6 +594,21 @@ describe('authService', () => {
       expect(signOutMock).toHaveBeenCalledOnce()
     })
 
+    it('holds account creation in every tab while it runs, and releases it after', async () => {
+      const { accountCreation } = await import('@/lib/accountCreation')
+      const user = { ...makeUser('uid-9'), delete: vi.fn().mockResolvedValue(undefined) }
+      let heldDuring = false
+      signInWithEmailLinkMock.mockImplementation(async () => {
+        heldDuring = accountCreation.isInFlight() && localStorage.getItem('oqupa_account_creation') !== null
+        return makeCredential(user)
+      })
+      getDocMock.mockResolvedValue(makeFirestoreDoc(false))
+      await authService.completeMagicLinkSignIn('user@test.com', 'https://magic-link').catch(() => {})
+      expect(heldDuring).toBe(true)
+      expect(accountCreation.isInFlight()).toBe(false)
+      expect(localStorage.getItem('oqupa_account_creation')).toBeNull()
+    })
+
     it('a missing doc for an OLD account is not written here (the repair path owns it)', async () => {
       // Was: created here without attribution. Now no profile is written by
       // the link at all; the store's repair recreates an email account's.
@@ -793,6 +808,16 @@ describe('authService', () => {
       _currentUser = makeUser('someone-else')
       await expect(authService.finishNewSocialAccount()).rejects.toThrow()
       expect(createIfAbsentMock).not.toHaveBeenCalled()
+    })
+
+    it('a failed save keeps the hold, so declining after it undoes the sign-in (hostile review)', async () => {
+      createIfAbsentMock.mockReset().mockRejectedValue(new Error('offline'))
+      const user = signInNew()
+      await authService.signInWithGoogle().catch(() => {})
+      await expect(authService.finishNewSocialAccount()).rejects.toThrow('offline')
+      await authService.abandonNewSocialAccount()
+      expect(user.delete).toHaveBeenCalledOnce()
+      expect(signOutMock).toHaveBeenCalledOnce()
     })
 
     it('declined: a sign-in made just now is deleted and signed out', async () => {

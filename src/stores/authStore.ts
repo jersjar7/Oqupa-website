@@ -94,15 +94,21 @@ function firestoreDocToUser(
  * a reload in the middle of the terms sheet leaves behind.
  */
 function heldForTerms(firebaseUser: FirebaseUser): boolean {
-  if (accountCreation.isInFlight()) return false
+  if (accountCreation.isInFlight() || accountCreation.isInFlightElsewhere()) return false
   const providers = (firebaseUser.providerData ?? []).map((p) => p.providerId)
   return providers.length > 0 && providers.every((id) => id === 'google.com' || id === 'apple.com')
 }
 
 /** Repairs a missing profile when allowed; true if it ran without error. */
 async function tryRepair(firebaseUser: FirebaseUser): Promise<boolean> {
-  if (accountCreation.isInFlight()) return false
-  if (!(firebaseUser.providerData ?? []).some((p) => p.providerId === 'password')) return false
+  if (accountCreation.isInFlight() || accountCreation.isInFlightElsewhere()) return false
+  const providers = (firebaseUser.providerData ?? []).map((p) => p.providerId)
+  if (!providers.includes('password')) return false
+  // Clickwrap hostile review 2026-12-12: a Google/Apple sign-in that never
+  // accepted the terms, given a password later by "¿Olvidaste tu
+  // contraseña?", is not a failed email sign-up — no profile without the
+  // acceptance. Signing in with Google shows the terms step.
+  if (providers.some((id) => id === 'google.com' || id === 'apple.com')) return false
   try {
     await repairMissingProfile(firebaseUser)
     return true

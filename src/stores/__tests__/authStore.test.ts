@@ -748,7 +748,14 @@ describe('authStore — a missing profile is repaired at sign-in', () => {
 // while the terms sheet is open. Left behind by a reload or a closed tab, it
 // is signed out: nothing was accepted, so there is no account.
 describe('authStore — a new Google/Apple sign-in left without the terms', () => {
+  // This file runs without a browser; the other-tab note needs storage.
+  function memoryStorage() {
+    const m = new Map<string, string>()
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }
+  }
   beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    vi.stubGlobal('sessionStorage', memoryStorage())
     useAuthStore.getState().reset()
     mockRepair.mockReset()
     mockSignOut.mockClear()
@@ -788,6 +795,34 @@ describe('authStore — a new Google/Apple sign-in left without the terms', () =
     await fireAuthStateChanged({ uid: 'e1', email: 'e@x.com', providerData: [{ providerId: 'password' }] })
     expect(mockSignOut).not.toHaveBeenCalled()
     expect(mockRepair).toHaveBeenCalled()
+  })
+
+  it('is left alone while ANOTHER tab has its terms sheet open (hostile review)', async () => {
+    localStorage.setItem('oqupa_account_creation', JSON.stringify({ tab: 'other-tab', at: Date.now() }))
+    ;(getDoc as Mock).mockResolvedValue(makeFirestoreDoc(false))
+    useAuthStore.getState().initialize()
+    await resolveAuthStateReady()
+    await fireAuthStateChanged(googleUser)
+    expect(mockSignOut).not.toHaveBeenCalled()
+    localStorage.removeItem('oqupa_account_creation')
+  })
+
+  it('a note from a tab closed long ago does not protect it', async () => {
+    localStorage.setItem('oqupa_account_creation', JSON.stringify({ tab: 'other-tab', at: Date.now() - 16 * 60 * 1000 }))
+    ;(getDoc as Mock).mockResolvedValue(makeFirestoreDoc(false))
+    useAuthStore.getState().initialize()
+    await resolveAuthStateReady()
+    await fireAuthStateChanged(googleUser)
+    expect(mockSignOut).toHaveBeenCalledOnce()
+    localStorage.removeItem('oqupa_account_creation')
+  })
+
+  it('a Google sign-in given a password later is never "repaired" into an account (hostile review)', async () => {
+    ;(getDoc as Mock).mockResolvedValue(makeFirestoreDoc(false))
+    useAuthStore.getState().initialize()
+    await resolveAuthStateReady()
+    await fireAuthStateChanged({ uid: 'g2', email: 'g2@x.com', providerData: [{ providerId: 'google.com' }, { providerId: 'password' }] })
+    expect(mockRepair).not.toHaveBeenCalled()
   })
 
   it('an existing Google account signs in as always', async () => {

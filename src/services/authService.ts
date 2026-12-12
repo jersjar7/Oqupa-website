@@ -46,6 +46,7 @@ import { clearPendingEmailChange } from '@/lib/emailChange'
 import { requestServerAccountEmail } from '@/lib/accountEmails'
 import { normalizePersonName } from '@/lib/personName'
 import { TermsRequiredError, termsAcceptanceFields } from '@/lib/termsAcceptance'
+import { accountCreation } from '@/lib/accountCreation'
 import { getDraftAccount, setDraftAccount, useListingFormStore } from '@/stores/listingFormStore'
 import { noteDeliberateSignOut, noteSignedInAccount } from '@/lib/returnPath'
 
@@ -556,28 +557,36 @@ export const authService = {
   },
 
   async completeMagicLinkSignIn(email: string, url: string) {
-    const credential = await signInWithEmailLink(auth, email, url)
-    const user = credential.user
+    // Held, in every tab, so the store's profile repair cannot give a brand
+    // new link sign-in a profile (with no acceptance) while it is being
+    // undone below (clickwrap hostile review 2026-12-12, item 3).
+    accountCreation.begin()
+    try {
+      const credential = await signInWithEmailLink(auth, email, url)
+      const user = credential.user
 
-    // Clickwrap (2026-12-12): an old sign-in link never creates an account
-    // — that needs the ticked box on "Crea tu cuenta". A brand-new sign-in
-    // is undone; an existing account with no profile is left to the repair
-    // paths, as before this link existed.
-    const existingDoc = await getDoc(doc(db, 'users', user.uid))
-    if (!existingDoc.exists() && getAdditionalUserInfo(credential)?.isNewUser) {
-      try {
-        await user.delete()
-      } catch {
-        // Signing out below still leaves no account in use.
+      // Clickwrap (2026-12-12): an old sign-in link never creates an account
+      // — that needs the ticked box on "Crea tu cuenta". A brand-new sign-in
+      // is undone; an existing account with no profile is left to the repair
+      // paths, as before this link existed.
+      const existingDoc = await getDoc(doc(db, 'users', user.uid))
+      if (!existingDoc.exists() && getAdditionalUserInfo(credential)?.isNewUser) {
+        try {
+          await user.delete()
+        } catch {
+          // Signing out below still leaves no account in use.
+        }
+        await signOut(auth)
+        localStorage.removeItem('oqupa_signInEmail')
+        throw new TermsRequiredError('email', user.email)
       }
-      await signOut(auth)
-      localStorage.removeItem('oqupa_signInEmail')
-      throw new TermsRequiredError('email', user.email)
-    }
 
-    localStorage.removeItem('oqupa_signInEmail')
-    AnalyticsLogger.loginCompleted('emailLink')
-    return user
+      localStorage.removeItem('oqupa_signInEmail')
+      AnalyticsLogger.loginCompleted('emailLink')
+      return user
+    } finally {
+      accountCreation.end()
+    }
   },
 
   async signInWithApple({ termsAccepted = false }: { termsAccepted?: boolean } = {}) {
@@ -608,15 +617,20 @@ export const authService = {
    */
   async finishNewSocialAccount() {
     const held = pendingSocial
-    pendingSocial = null
     const user = held?.credential.user
     if (!held || !user || auth.currentUser?.uid !== user.uid) {
+      // Not ours any more (another tab changed the sign-in): nothing to undo.
+      pendingSocial = null
       throw new Error('Tu inicio de sesión terminó. Inténtalo de nuevo.')
     }
+    // Kept held until the profile is saved: if saving fails the page calls
+    // abandonNewSocialAccount(), which undoes the sign-in (hostile review
+    // 2026-12-12, item 4).
     // Create-only (never over a profile another tab saved meanwhile); a
     // refused attribution block is dropped, as at every sign-up.
     const { signupAttribution: attribution, ...profile } = socialProfile(held.credential, held.door, held.providerId) as Record<string, unknown>
     await createProfileIfAbsent(user.uid, profile, attribution as Record<string, string> | undefined)
+    pendingSocial = null
     await syncAuthDisplayName(user, normalizePersonName(user.displayName))
     AnalyticsLogger.loginCompleted(held.door)
     return user

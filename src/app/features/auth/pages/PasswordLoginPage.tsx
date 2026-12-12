@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -57,6 +57,15 @@ export default function PasswordLoginPage() {
     { provider: 'email'; email: string; password: string } | null
   >(null)
   const [finishing, setFinishing] = useState(false)
+  // Leaving the page (Back) with a Google sign-in held is a "no" too: it is
+  // undone and the hold released, never left half made (hostile review
+  // 2026-12-12, note 10).
+  const heldGoogle = useRef(false)
+  heldGoogle.current = termsFor?.provider === 'google'
+  useEffect(() => () => {
+    if (!heldGoogle.current) return
+    void authService.abandonNewSocialAccount().catch(() => {}).finally(() => accountCreation.end())
+  }, [])
   const {
     register,
     handleSubmit,
