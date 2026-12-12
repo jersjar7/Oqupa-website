@@ -147,6 +147,28 @@ describe('Eliminar with the papelera switch ON', () => {
     await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Volvió a Mis propiedades, desactivada.'))
   })
 
+  it('Deshacer still works after the card has left the page (Mis propiedades read again)', async () => {
+    svc.remove.mockResolvedValue({ ok: true, trashId: 'P1_1' })
+    svc.restore.mockResolvedValue({ ok: true, listingId: 'L1' })
+    const l = {
+      id: 'L1', propertyId: 'P1', status: 'deactivated', viewCount: 0, isBoosted: false, version: 4,
+      price: { amount: 96000, currency: 'USD' }, description: '', wantsRealtorHelp: false, currentClaimsCount: 0,
+    } as unknown as Listing
+    const property = {
+      operationType: 'venta', propertyType: 'casa', location: { distrito: 'Castilla' },
+      specs: { totalAreaInSquareMeters: 0 }, media: { photoKeys: [] },
+    } as unknown as Property
+    const { rerender } = render(<ToastProvider><ListingCard listing={l} property={property} /></ToastProvider>)
+    openEliminar()
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Eliminar' }))
+    await screen.findByTestId('toast')
+    rerender(<ToastProvider>{null}</ToastProvider>)
+    expect(screen.queryByTestId('owner-listing-card')).toBeNull()
+    fireEvent.click(within(screen.getByTestId('toast')).getByRole('button', { name: 'Deshacer' }))
+    await waitFor(() => expect(svc.restore).toHaveBeenCalledWith(expect.objectContaining({ trashId: 'P1_1' })))
+    await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Volvió a Mis propiedades, desactivada.'))
+  })
+
   it('Deshacer refused: the server\'s sentence in a failed toast', async () => {
     svc.remove.mockResolvedValue({ ok: true, trashId: 'P1_1' })
     svc.restore.mockResolvedValue({ ok: false, code: 'invalid', message: 'Esta publicación ya volvió a Mis propiedades.' })
