@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { createHash } from 'node:crypto'
 import catalogue from '../notification-catalogue.json'
 import {
   NOTIFICATIONS_PAGE_PATH,
@@ -16,6 +17,15 @@ const sibling = resolve(__dirname, '../../../../oqupa/functions/lib/notification
 describe('the catalogue copy', () => {
   it.runIf(existsSync(sibling))('equals the app repo catalogue', () => {
     expect(catalogue).toEqual(JSON.parse(readFileSync(sibling, 'utf8')))
+  })
+
+  it('is the version the app repo pins (copy the file again and update both hashes on a change)', () => {
+    // The app repo's functions/__tests__/notification_catalogue_test.js pins
+    // the same hash, so a catalogue change there fails until it is copied here.
+    const raw = readFileSync(resolve(__dirname, '../notification-catalogue.json'))
+    expect(createHash('sha256').update(raw).digest('hex')).toBe(
+      '079b32f183d7892544f08719814306da080694399e54677fbe9ade3f0fa4b781',
+    )
   })
 
   it('knows every catalogued type', () => {
