@@ -313,7 +313,7 @@ export default function AnalyticsPage() {
             </div>
 
             <div className="grid gap-5 lg:grid-cols-3">
-              <div className="min-w-0 lg:col-span-2"><HeatMap heat={block.heat} /></div>
+              <div className="min-w-0 lg:col-span-2"><HeatMap heat={block.heat} title={`Cuándo ${pronoun(focusListing.propertyType)} miran`} /></div>
               <Funnel totals={block.totals} many={false} propertyType={focusListing.propertyType} whatsappFrom={block.whatsappFrom} />
             </div>
 

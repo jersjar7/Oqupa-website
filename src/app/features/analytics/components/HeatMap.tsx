@@ -3,11 +3,11 @@ import { bestTimeText, DAY_SHORT, moreDataText, slotText } from '../words'
 import Section, { MoreData } from './Section'
 
 /** Cuándo miran tus propiedades — 7 days × 12 two-hour slots, Lima time. */
-export default function HeatMap({ heat: given }: { heat: Heat | undefined }) {
+export default function HeatMap({ heat: given, title = 'Cuándo miran tus propiedades' }: { heat: Heat | undefined; title?: string }) {
   const heat: Heat = given ?? { status: 'too-few', n: 0, min: 20 }
   if (heat.status !== 'ok' || !Array.isArray(heat.cells) || heat.cells.length !== 84) {
     return (
-      <Section title="Cuándo miran tus propiedades" testId="analytics-heat">
+      <Section title={title} testId="analytics-heat">
         <MoreData text={moreDataText('heat', heat.status === 'ok' ? { status: 'too-few', n: heat.n, min: 20 } : heat)} />
       </Section>
     )
@@ -16,7 +16,7 @@ export default function HeatMap({ heat: given }: { heat: Heat | undefined }) {
   const rows = Array.from({ length: 7 }, (_, d) => heat.cells.slice(d * 12, d * 12 + 12))
   return (
     <Section
-      title="Cuándo miran tus propiedades"
+      title={title}
       testId="analytics-heat"
       subtitle={<>Más interés <strong className="font-medium text-text-primary">{bestTimeText(heat.best)}</strong> — buen momento para compartir tu anuncio.</>}
     >
