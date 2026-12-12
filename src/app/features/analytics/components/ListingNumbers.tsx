@@ -1,0 +1,162 @@
+import type { ReactNode } from 'react'
+import BarChart from '@/app/components/ui/BarChart'
+import { imageUrl } from '@/lib/imageUrl'
+import type { Block, OwnerListing, PeriodKey, Series } from '../types'
+import { trendSeries } from '../selectors'
+import { fmt, moreDataText, pronoun, shortDay } from '../words'
+import { arrivalRows, busiestDayText, changeLine, longDay, numbersTitle } from '../numbers'
+import { MoreData } from './Section'
+
+// PUB-10 — one listing's numbers in the concept's look (board w-numbers; at
+// phone width m-w-numbers): header, four totals, "Veces que la abrieron, por
+// día" and Cómo llegaron. White cards on cream; numbers in Roboto Serif.
+
+const CARD = 'min-w-0 rounded-[20px] border border-border bg-white shadow-light'
+
+/** Thumbnail, "Números de tu casa en Castilla", its facts and when it was published. */
+export function NumbersHeader({ listing, today, aside }: { listing: OwnerListing; today: string; aside?: ReactNode }) {
+  const facts = [listing.sub, listing.publishedDay ? `publicada el ${longDay(listing.publishedDay, today)}` : ''].filter(Boolean).join(' · ')
+  return (
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex min-w-0 items-center gap-4">
+        {listing.photoKey
+          ? <img src={imageUrl.thumbnail(listing.photoKey)} alt="" className="h-16 w-16 shrink-0 rounded-[14px] object-cover sm:h-[72px] sm:w-[72px]" />
+          : <span aria-hidden="true" className="h-16 w-16 shrink-0 rounded-[14px] bg-surface-strong sm:h-[72px] sm:w-[72px]" />}
+        <div className="min-w-0">
+          <h1 className="font-serif text-[26px] font-normal leading-tight text-ink sm:text-[28px]">
+            {numbersTitle(listing.propertyType, listing.district)}
+          </h1>
+          {facts && <p className="mt-1 text-[15px] text-ink-secondary">{facts}</p>}
+        </div>
+      </div>
+      {aside}
+    </div>
+  )
+}
+
+/** The four totals: Se mostró, La abrieron, Tocaron WhatsApp, La guardaron (ADR-054 words, digits). */
+export function TotalsCards({
+  block, period, propertyType, countingSince, whatsappSince,
+}: {
+  block: Block
+  period: PeriodKey
+  propertyType?: string | null
+  /** The first counted day, said when there is no period before to compare with. */
+  countingSince: string | null | undefined
+  whatsappSince: string | null | undefined
+}) {
+  const t = block.totals
+  const p = block.previous
+  const it = pronoun(propertyType) === 'lo' ? 'Lo' : 'La'
+  const cards: Array<{ key: string; label: string; value: number | null; line: ReturnType<typeof changeLine>; note?: string }> = [
+    { key: 'shown', label: 'Se mostró', value: t.shown, line: changeLine(t.shown, p?.shown, period, countingSince) },
+    { key: 'seen', label: `${it} abrieron`, value: t.seen, line: changeLine(t.seen, p?.seen, period, countingSince) },
+    {
+      key: 'whatsapp',
+      label: 'Tocaron WhatsApp',
+      value: t.whatsapp,
+      // Counted only from the day recording began; before that, no change to show.
+      line: block.whatsappFrom
+        ? { text: `Contamos desde el ${shortDay(block.whatsappFrom)}`, up: null }
+        : changeLine(t.whatsapp, p?.whatsapp, period, whatsappSince),
+      note: t.whatsapp === null ? moreDataText('whatsapp', { status: 'not-recorded' }) : undefined,
+    },
+    { key: 'saved', label: `${it} guardaron`, value: t.saved, line: changeLine(t.saved, p?.saved, period, countingSince) },
+  ]
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" data-testid="numbers-totals">
+      {cards.map((c) => (
+        <li key={c.key} className={`${CARD} flex flex-col p-4 sm:p-5`}>
+          <p className="flex items-baseline gap-2">
+            <span data-value="" className="font-serif text-[34px] font-normal leading-none text-ink sm:text-[40px]">
+              {c.value === null ? '—' : fmt(c.value)}
+            </span>
+            {c.value !== null && <span className="text-[15px] text-ink-secondary">{c.value === 1 ? 'vez' : 'veces'}</span>}
+          </p>
+          <p data-label="" className="mt-2 text-[15px] text-ink-secondary">{c.label}</p>
+          {c.note
+            ? <p className="mt-1.5 font-serif text-xs font-light italic leading-snug text-ink-tertiary">{c.note}</p>
+            : c.line && (
+              <p className={`mt-1.5 text-sm font-medium leading-snug ${c.line.up === true ? 'text-secondary' : 'text-ink-secondary'}`}>
+                {c.line.text}
+              </p>
+            )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Veces que la abrieron, por día — the UI-03 bar chart, one bar a day, the busiest day named. */
+export function OpensByDay({ series, block, propertyType }: { series: Series | undefined; block: Block; propertyType?: string | null }) {
+  const word = pronoun(propertyType)
+  const points = trendSeries(series, block)
+  const data = points.map((p) => ({ label: shortDay(p.day), value: p.seen }))
+  const busiest = busiestDayText(points, propertyType)
+  const first = points[0]
+  const middle = points[Math.floor((points.length - 1) / 2)]
+  const last = points[points.length - 1]
+  const label = `Veces que ${word} abrieron, por día`
+  return (
+    <section className={`${CARD} p-5 sm:p-7`} data-testid="numbers-by-day">
+      <h2 className="font-sans text-lg font-medium text-ink">
+        <span className="hidden sm:inline">{label}</span>
+        <span className="sm:hidden">{word === 'lo' ? 'Lo' : 'La'} abrieron, por día</span>
+      </h2>
+      <div className="mt-2">
+        <BarChart label={label} data={data} notEnoughData={data.length === 0} height={200} />
+      </div>
+      {data.length > 0 && (
+        <div aria-hidden="true" className="mt-2 flex justify-between text-[13px] text-ink-tertiary">
+          <span>{first ? shortDay(first.day) : ''}</span>
+          {points.length > 6 && middle && <span className="hidden sm:inline">{shortDay(middle.day)}</span>}
+          <span>{last && last !== first ? shortDay(last.day) : ''}</span>
+        </div>
+      )}
+      {busiest && <p className="mt-4 text-[15px] text-ink-secondary">{busiest}</p>}
+    </section>
+  )
+}
+
+/** Cómo llegaron — the rows add up to the opens; a row nobody recorded says "Sin dato" (ADR-058). */
+export function HowTheyArrived({ sources, opens, propertyType }: { sources: Block['sources'] | undefined; opens: number; propertyType?: string | null }) {
+  const word = pronoun(propertyType)
+  const a = arrivalRows(sources, opens)
+  return (
+    <section className={`${CARD} p-5 sm:p-7`} data-testid="numbers-arrivals">
+      <h2 className="font-sans text-lg font-medium text-ink">Cómo llegaron</h2>
+      {a.kind === 'thin' ? (
+        <div className="mt-4"><MoreData text={a.text} /></div>
+      ) : (
+        <>
+          <ul className="mt-4 space-y-4">
+            {a.rows.map((r) => (
+              <li key={r.key}>
+                <div className="flex items-baseline justify-between gap-3 text-[15px]">
+                  <span data-label="" className="text-ink">{r.label}</span>
+                  <span data-value="" className="tabular-nums text-ink">{fmt(r.value)}</span>
+                </div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-strong" aria-hidden="true">
+                  <div
+                    className={`h-full rounded-full ${r.key === 'unknown' ? 'bg-ink-tertiary' : 'bg-secondary'}`}
+                    style={{ width: `${a.total ? (r.value / a.total) * 100 : 0}%` }}
+                  />
+                </div>
+                {r.detail && <p className="mt-1.5 text-[13px] leading-snug text-ink-secondary">{r.detail}</p>}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 font-serif text-xs font-light italic leading-snug text-ink-tertiary">
+            {a.kind === 'platform'
+              ? `${moreDataText('sources', { status: 'not-recorded' })} Mientras tanto, cuántas veces ${word} abrieron en la app y en la web.`
+              : [
+                  a.addsUp ? `Suman las ${fmt(opens)} veces que ${word} abrieron.` : '',
+                  'Dentro de Oqupa: desde el mapa, una lista u otra pantalla de Oqupa; todavía no las separamos.',
+                  a.rows.some((r) => r.key === 'unknown') ? 'Sin dato: veces que no sabemos cómo llegaron (antes de que empezáramos a registrarlo, o desde una versión antigua de la app).' : '',
+                ].filter(Boolean).join(' ')}
+          </p>
+        </>
+      )}
+    </section>
+  )
+}

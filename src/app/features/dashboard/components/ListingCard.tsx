@@ -212,6 +212,13 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
               <span>{shownPhrase(apariciones)}</span>
             </>
           )}
+          {/* PUB-10: this listing's numbers (the concept's VER NÚMEROS). */}
+          <Link
+            to={`/app/listings/${listing.id}/numeros`}
+            className="ml-auto inline-flex min-h-6 shrink-0 items-center whitespace-nowrap rounded pl-2 font-sans text-xs font-bold uppercase tracking-[1px] text-secondary underline-offset-2 hover:text-secondary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+          >
+            Ver números
+          </Link>
         </div>
 
         {/* Actions: one main button and "⋯" with the rest, as in the app
