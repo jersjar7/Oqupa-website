@@ -26,6 +26,7 @@ vi.mock('firebase/auth', () => ({
   RecaptchaVerifier: class { clear = vi.fn() },
   PhoneAuthProvider: class { verifyPhoneNumber = vi.fn() },
   EmailAuthProvider: { credential: vi.fn() },
+  signOut: vi.fn(() => Promise.resolve()),
 }))
 vi.mock('firebase/firestore', () => ({
   doc: (..._a: unknown[]) => ({ path: 'users/x' }),
@@ -48,7 +49,7 @@ const { authService } = await import('../authService')
 
 const newUser = (displayName: string | null) => ({
   uid: 'u1', email: 'u1@test.com', displayName,
-  reload: vi.fn(), getIdToken: vi.fn(), providerData: [],
+  reload: vi.fn(), getIdToken: vi.fn(), providerData: [], delete: vi.fn(() => Promise.resolve()),
 })
 
 beforeEach(() => {
@@ -90,30 +91,34 @@ describe('updateUserName (sign-up name step, Mi perfil)', () => {
   })
 })
 
+// Clickwrap (2026-12-12): a first sign-in creates the profile only with the
+// terms accepted (the sign-up door's ticked box), so these pass it.
 describe('first sign-in creates the profile with the name capitalized', () => {
   it('Google', async () => {
     const user = newUser('pedro jose guerrero vinces')
     m.signInWithPopup.mockResolvedValue({ user })
-    await authService.signInWithGoogle()
+    await authService.signInWithGoogle({ termsAccepted: true })
     expect(m.setDoc.mock.calls[0]![1].name).toBe('Pedro Jose Guerrero Vinces')
     expect(m.updateProfile).toHaveBeenCalledWith(user, { displayName: 'Pedro Jose Guerrero Vinces' })
   })
 
   it('Apple', async () => {
     m.signInWithPopup.mockResolvedValue({ user: newUser('JOSÉ PÉREZ') })
-    await authService.signInWithApple()
+    await authService.signInWithApple({ termsAccepted: true })
     expect(m.setDoc.mock.calls[0]![1].name).toBe('José Pérez')
   })
 
-  it('an old magic link', async () => {
+  // Clickwrap (2026-12-12): an old magic link no longer creates an account
+  // at all (it had no terms box), so there is no name to write.
+  it('an old magic link creates no profile at all', async () => {
     m.signInWithEmailLink.mockResolvedValue({ user: newUser("ana-lucía o'neil") })
-    await authService.completeMagicLinkSignIn('u1@test.com', 'https://x')
-    expect(m.setDoc.mock.calls[0]![1].name).toBe("Ana-Lucía O'Neil")
+    await expect(authService.completeMagicLinkSignIn('u1@test.com', 'https://x')).rejects.toThrow()
+    expect(m.setDoc).not.toHaveBeenCalled()
   })
 
   it('a provider with no name still writes no name', async () => {
     m.signInWithPopup.mockResolvedValue({ user: newUser('   ') })
-    await authService.signInWithGoogle()
+    await authService.signInWithGoogle({ termsAccepted: true })
     expect('name' in m.setDoc.mock.calls[0]![1]).toBe(false)
     expect(m.updateProfile).not.toHaveBeenCalled()
   })

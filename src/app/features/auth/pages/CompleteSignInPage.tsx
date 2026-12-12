@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { authService } from '@/services/authService'
 import { useAuthStore } from '@/stores/authStore'
 import { consumeReturnUrl } from '@/lib/utils'
+import { isTermsRequired } from '@/lib/termsAcceptance'
 import { getMagicLinkAuthError } from '@/lib/authErrors'
 import { Button, Input, Spinner } from '@/app/components/ui'
 
@@ -57,7 +58,11 @@ export default function CompleteSignInPage() {
         navigate(consumeReturnUrl() ?? '/app', { replace: true })
       }
     } catch (err) {
-      const errorInfo = getMagicLinkAuthError(err)
+      // Clickwrap (2026-12-12): an old sign-in link no longer creates an
+      // account; that needs the ticked box on "Crea tu cuenta".
+      const errorInfo = isTermsRequired(err)
+        ? { message: 'Este enlace ya no crea cuentas nuevas. Crea la tuya en «Crea tu cuenta».' }
+        : getMagicLinkAuthError(err)
       setError(errorInfo.message)
       toast.error(errorInfo.message)
       setState('error')

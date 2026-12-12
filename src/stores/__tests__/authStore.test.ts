@@ -18,8 +18,10 @@ const mockOnAuthStateChanged = vi.fn((_auth: unknown, cb: (user: unknown) => voi
   return vi.fn() // unsubscribe
 })
 
+const mockSignOut = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 vi.mock('firebase/auth', () => ({
   onAuthStateChanged: (...args: unknown[]) => mockOnAuthStateChanged(...args as [unknown, (user: unknown) => void]),
+  signOut: (...args: unknown[]) => mockSignOut(...(args as [])),
 }))
 
 vi.mock('firebase/firestore', () => ({
@@ -739,6 +741,62 @@ describe('authStore — a missing profile is repaired at sign-in', () => {
     await fireAuthStateChanged(passwordUser)
     expect(useAuthStore.getState().user).toBeNull()
     expect(useAuthStore.getState().isInitialized).toBe(true)
+  })
+})
+
+// Clickwrap (2026-12-12): a Google/Apple sign-in with no account exists only
+// while the terms sheet is open. Left behind by a reload or a closed tab, it
+// is signed out: nothing was accepted, so there is no account.
+describe('authStore — a new Google/Apple sign-in left without the terms', () => {
+  beforeEach(() => {
+    useAuthStore.getState().reset()
+    mockRepair.mockReset()
+    mockSignOut.mockClear()
+    accountCreation.end()
+    mockAuth.authStateReady.mockImplementation(() => new Promise<void>((resolve) => {
+      authStateReadyResolve = resolve
+    }))
+    ;(getDoc as Mock).mockReset()
+  })
+
+  const googleUser = { uid: 'g1', email: 'g@x.com', providerData: [{ providerId: 'google.com' }] }
+
+  it('is signed out, and never given a profile', async () => {
+    ;(getDoc as Mock).mockResolvedValue(makeFirestoreDoc(false))
+    useAuthStore.getState().initialize()
+    await resolveAuthStateReady()
+    await fireAuthStateChanged(googleUser)
+    expect(mockSignOut).toHaveBeenCalledOnce()
+    expect(mockRepair).not.toHaveBeenCalled()
+  })
+
+  it('is left alone while the terms sheet is open for it', async () => {
+    accountCreation.begin()
+    ;(getDoc as Mock).mockResolvedValue(makeFirestoreDoc(false))
+    useAuthStore.getState().initialize()
+    await resolveAuthStateReady()
+    await fireAuthStateChanged(googleUser)
+    expect(mockSignOut).not.toHaveBeenCalled()
+    accountCreation.end()
+  })
+
+  it('an email account with no profile is still repaired, not signed out', async () => {
+    ;(getDoc as Mock).mockResolvedValue(makeFirestoreDoc(false))
+    mockRepair.mockResolvedValue(undefined)
+    useAuthStore.getState().initialize()
+    await resolveAuthStateReady()
+    await fireAuthStateChanged({ uid: 'e1', email: 'e@x.com', providerData: [{ providerId: 'password' }] })
+    expect(mockSignOut).not.toHaveBeenCalled()
+    expect(mockRepair).toHaveBeenCalled()
+  })
+
+  it('an existing Google account signs in as always', async () => {
+    ;(getDoc as Mock).mockResolvedValue(makeFirestoreDoc(true, { email: 'g@x.com', isActive: true }))
+    useAuthStore.getState().initialize()
+    await resolveAuthStateReady()
+    await fireAuthStateChanged(googleUser)
+    expect(mockSignOut).not.toHaveBeenCalled()
+    expect(useAuthStore.getState().user?.id).toBe('g1')
   })
 })
 

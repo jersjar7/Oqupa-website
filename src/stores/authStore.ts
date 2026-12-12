@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth'
+import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth'
 import { applyAnalyticsAccount } from '@/lib/analyticsSuppression'
 import { doc, getDoc, updateDoc, serverTimestamp, type Timestamp } from 'firebase/firestore'
 import { auth, db } from '@/lib/firebase'
@@ -89,6 +89,16 @@ function firestoreDocToUser(
   }
 }
 
+/**
+ * A Google/Apple-only sign-in with no profile that no page is creating: what
+ * a reload in the middle of the terms sheet leaves behind.
+ */
+function heldForTerms(firebaseUser: FirebaseUser): boolean {
+  if (accountCreation.isInFlight()) return false
+  const providers = (firebaseUser.providerData ?? []).map((p) => p.providerId)
+  return providers.length > 0 && providers.every((id) => id === 'google.com' || id === 'apple.com')
+}
+
 /** Repairs a missing profile when allowed; true if it ran without error. */
 async function tryRepair(firebaseUser: FirebaseUser): Promise<boolean> {
   if (accountCreation.isInFlight()) return false
@@ -158,6 +168,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 }).catch(() => {})
               }
               set({ user, isLoading: false, isInitialized: true })
+            } else if (heldForTerms(firebaseUser)) {
+              // Clickwrap (2026-12-12): a Google/Apple sign-in with no
+              // account, and no terms sheet open for it (the page was
+              // reloaded or closed mid-sheet). Nothing was accepted, so no
+              // account: back to guest, as the app does. Signing in again
+              // shows the terms step.
+              await signOut(auth).catch(() => {})
+              return
             } else {
               // Firebase Auth user exists but no Firestore doc yet
               // (mid-registration - doc will be created by authService)

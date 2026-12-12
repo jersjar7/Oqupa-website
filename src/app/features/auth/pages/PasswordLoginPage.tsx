@@ -13,9 +13,12 @@ import { CONTACT_GATE_STEPS, logContactMilestone, pendingContactErrand } from '@
 import PasswordRequirements from '@/app/components/ui/PasswordRequirements'
 import { passwordNeedsSentence } from '@/lib/passwordRules'
 import { getRegisterAuthError } from '@/lib/authErrors'
-import { createEmailAccount, isProfileSaveFailure } from '../lib/createEmailAccount'
+import { createEmailAccount, isProfileSaveFailure, refreshStoredProfile } from '../lib/createEmailAccount'
 import ProfileSaveRetry from '../components/ProfileSaveRetry'
 import TermsLine from '../components/TermsLine'
+import NewAccountTermsSheet from '../components/NewAccountTermsSheet'
+import { accountCreation } from '@/lib/accountCreation'
+import { isTermsRequired } from '@/lib/termsAcceptance'
 
 // One door for everyone (docs/new-user-navigation-path.md, step 6): Google is
 // the obvious action; "Continuar con correo" reveals email + password on the
@@ -46,6 +49,14 @@ export default function PasswordLoginPage() {
   const [creating, setCreating] = useState(false)
   const [showRules, setShowRules] = useState(false)
   const [profileSaveFailed, setProfileSaveFailed] = useState(false)
+  // Clickwrap (2026-12-12): a sign-in here that would create a NEW account
+  // stops at the terms sheet. Google: the sign-in is held meanwhile; email:
+  // nothing exists until CONTINUAR.
+  const [termsFor, setTermsFor] = useState<
+    { provider: 'google'; email: string | null; errand: ReturnType<typeof pendingContactErrand> } |
+    { provider: 'email'; email: string; password: string } | null
+  >(null)
+  const [finishing, setFinishing] = useState(false)
   const {
     register,
     handleSubmit,
@@ -64,14 +75,61 @@ export default function PasswordLoginPage() {
     // Captured first: once signed in, the guard may send the person back and
     // consume the errand before this function resumes.
     const errand = pendingContactErrand()
+    // Held so the guard does not send the person on, nor the store sign out
+    // the held sign-in, while the terms step may still be needed.
+    accountCreation.begin()
+    let held = false
     try {
       await authService.signInWithGoogle()
       logContactMilestone(CONTACT_GATE_STEPS.signedIn, errand)
     } catch (err) {
+      if (isTermsRequired(err)) {
+        held = true
+        setTermsFor({ provider: 'google', email: err.email, errand })
+        return
+      }
       const info = getSocialSignInError(err)
       if (info) toast.error(info.message)
     } finally {
+      if (!held) accountCreation.end()
       setGoogleBusy(false)
+    }
+  }
+
+  async function onTermsAccepted() {
+    const pending = termsFor
+    if (!pending || finishing) return
+    if (pending.provider === 'email') {
+      setTermsFor(null)
+      await createHere(pending.email, pending.password)
+      return
+    }
+    setFinishing(true)
+    try {
+      await authService.finishNewSocialAccount()
+      logContactMilestone(CONTACT_GATE_STEPS.signedIn, pending.errand)
+      await refreshStoredProfile()
+    } catch (err) {
+      // Not created: undo the held sign-in so nothing is left half made.
+      await authService.abandonNewSocialAccount().catch(() => {})
+      toast.error(getSocialSignInError(err)?.message ?? 'No pudimos crear tu cuenta. Inténtalo de nuevo.')
+    } finally {
+      setFinishing(false)
+      setTermsFor(null)
+      accountCreation.end()
+    }
+  }
+
+  async function onTermsDeclined() {
+    const pending = termsFor
+    if (!pending || finishing) return
+    setTermsFor(null)
+    if (pending.provider === 'google') {
+      try {
+        await authService.abandonNewSocialAccount()
+      } finally {
+        accountCreation.end()
+      }
     }
   }
 
@@ -98,7 +156,9 @@ export default function PasswordLoginPage() {
 
   // "Crea tu cuenta con este correo": created right here with what was typed
   // (ADR-046 #9) — the same as the app, no second screen, no second password.
-  async function onCreateHere() {
+  // Clickwrap (2026-12-12): first the terms sheet; the account is created
+  // only after its box is ticked and CONTINUAR pressed.
+  function onCreateHere() {
     if (creating) return
     const { email, password } = getValues()
     const missing = passwordNeedsSentence(password)
@@ -108,9 +168,14 @@ export default function PasswordLoginPage() {
       return
     }
     setError(null)
+    setTermsFor({ provider: 'email', email: email.trim(), password })
+  }
+
+  async function createHere(email: string, password: string) {
+    if (creating) return
     setCreating(true)
     try {
-      await createEmailAccount(email.trim(), password)
+      await createEmailAccount(email, password, { termsAccepted: true })
       navigate('/app/verify', { replace: true })
     } catch (err) {
       if (isProfileSaveFailure(err)) {
@@ -224,6 +289,14 @@ export default function PasswordLoginPage() {
             </Button>
           </form>
         )}
+
+        <NewAccountTermsSheet
+          open={termsFor !== null}
+          email={termsFor?.email}
+          busy={finishing}
+          onContinue={onTermsAccepted}
+          onCancel={onTermsDeclined}
+        />
 
         <div className="mt-8 text-center text-sm text-text-secondary">
           <Link to="/app/register" className="text-secondary hover:text-secondary-hover">

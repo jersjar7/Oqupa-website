@@ -95,8 +95,14 @@ function renderClosed(entry = '/app/register') {
   )
 }
 
+// Clickwrap (2026-12-12): every way in waits for the terms box.
+function tickTerms() {
+  fireEvent.click(screen.getByRole('checkbox', { name: /acepto los términos/i }))
+}
+
 function renderPage() {
   const r = renderClosed()
+  tickTerms()
   fireEvent.click(screen.getByRole('button', { name: /continuar con correo/i }))
   return r
 }
@@ -162,7 +168,9 @@ describe('RegisterPage', () => {
       await waitFor(() => {
         expect(mockAuthService.registerWithEmailAndPassword).toHaveBeenCalledWith(
           'new@example.com',
-          'Password1!'
+          'Password1!',
+          // Clickwrap (2026-12-12): the ticked box travels with the request.
+          { termsAccepted: true },
         )
       })
     })
@@ -319,13 +327,20 @@ describe('RegisterPage — Google first (email sign-up fix, step 1)', () => {
 describe('RegisterPage — feature audit 2026-11-02', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  // ADR-046 #8: the same sentence under the buttons on both doors.
-  it('says what continuing accepts, with both links, under the buttons', () => {
+  // Was ADR-046 #8's passive line ("Al continuar aceptas…"). Clickwrap
+  // (Jerson, 2026-12-12): this door asks for an active tick instead.
+  it('asks for one unticked box, with both links, and no passive line', () => {
     renderClosed()
-    const line = screen.getByTestId('terms-line')
-    expect(line.textContent).toBe('Al continuar aceptas los Términos y la Política de Privacidad de Oqupa.')
+    expect(screen.queryByTestId('terms-line')).toBeNull()
+    const boxes = screen.getAllByRole('checkbox')
+    expect(boxes).toHaveLength(1)
+    expect(boxes[0]!.getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByTestId('terms-checkbox').textContent).toBe(
+      'Acepto los Términos y la Política\u00A0de\u00A0privacidad de Oqupa.',
+    )
     expect(screen.getByRole('link', { name: 'Términos' }).getAttribute('href')).toBe('/terms')
-    expect(screen.getByRole('link', { name: 'Política de Privacidad' }).getAttribute('href')).toBe('/privacy')
+    expect(screen.getByRole('link', { name: /Política.de.privacidad/ }).getAttribute('href')).toBe('/privacy')
+    expect(document.body.textContent).not.toMatch(/Meta|Analytics/)
   })
 
   // ADR-046 #7: ñ, accents and spaces are accepted.
@@ -336,7 +351,7 @@ describe('RegisterPage — feature audit 2026-11-02', () => {
     fillForm({ password: 'Contraseña 1!' })
     fireEvent.submit(document.querySelector('form')!)
     await waitFor(() =>
-      expect(mockAuthService.registerWithEmailAndPassword).toHaveBeenCalledWith('new@example.com', 'Contraseña 1!'),
+      expect(mockAuthService.registerWithEmailAndPassword).toHaveBeenCalledWith('new@example.com', 'Contraseña 1!', { termsAccepted: true }),
     )
   })
 
@@ -378,5 +393,52 @@ describe('RegisterPage — offline at the moment the account is created', () => 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/app/verify', { replace: true }))
     expect(mockAuthService.saveNewEmailProfile).toHaveBeenCalled()
     expect(mockAuthService.sendEmailVerificationToCurrentUser).toHaveBeenCalled()
+  })
+})
+
+// Clickwrap (Jerson, 2026-12-12): no account without an active tick.
+describe('RegisterPage — the terms box gates every way in', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('Google and correo are disabled until the box is ticked, then enabled', () => {
+    renderClosed()
+    const google = screen.getByRole('button', { name: /continuar con google/i }) as HTMLButtonElement
+    const correo = screen.getByRole('button', { name: /continuar con correo/i }) as HTMLButtonElement
+    expect(google.disabled).toBe(true)
+    expect(correo.disabled).toBe(true)
+    fireEvent.click(google)
+    expect(mockAuthService.signInWithGoogle).not.toHaveBeenCalled()
+    tickTerms()
+    expect(google.disabled).toBe(false)
+    expect(correo.disabled).toBe(false)
+  })
+
+  it('unticking closes the gate again', () => {
+    renderClosed()
+    tickTerms()
+    tickTerms()
+    expect((screen.getByRole('button', { name: /continuar con google/i }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('the links open the pages without ticking the box', () => {
+    renderClosed()
+    fireEvent.click(screen.getByRole('link', { name: 'Términos' }))
+    expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('ticked, Google carries the acceptance', async () => {
+    mockAuthService.signInWithGoogle.mockResolvedValue({ uid: 'g' })
+    renderClosed()
+    tickTerms()
+    fireEvent.click(screen.getByRole('button', { name: /continuar con google/i }))
+    await waitFor(() =>
+      expect(mockAuthService.signInWithGoogle).toHaveBeenCalledWith({ termsAccepted: true }),
+    )
+  })
+
+  it('Crear cuenta is disabled once the box is unticked again', () => {
+    renderPage()
+    tickTerms()
+    expect((screen.getByRole('button', { name: /crear cuenta/i }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

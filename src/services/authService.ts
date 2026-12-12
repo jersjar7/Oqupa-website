@@ -45,6 +45,7 @@ import { releaseCollidedPhone } from '@/lib/phoneRelease'
 import { clearPendingEmailChange } from '@/lib/emailChange'
 import { requestServerAccountEmail } from '@/lib/accountEmails'
 import { normalizePersonName } from '@/lib/personName'
+import { TermsRequiredError, termsAcceptanceFields } from '@/lib/termsAcceptance'
 import { getDraftAccount, setDraftAccount, useListingFormStore } from '@/stores/listingFormStore'
 import { noteDeliberateSignOut, noteSignedInAccount } from '@/lib/returnPath'
 
@@ -113,8 +114,75 @@ function newEmailProfile(email: string | null, attribution?: ReturnType<typeof s
 // Store for phone verification flow
 let recaptchaVerifier: RecaptchaVerifier | null = null
 
+/**
+ * Clickwrap (2026-12-12): a Google/Apple sign-in that found no account, held
+ * until the person accepts the terms (finishNewSocialAccount) or does not
+ * (abandonNewSocialAccount). One at a time; a new sign-in replaces it.
+ */
+let pendingSocial: { credential: UserCredential; door: SignupDoor; providerId: 'google.com' | 'apple.com' } | null = null
+
+function socialProfile(credential: UserCredential, door: SignupDoor, providerId: string) {
+  const user = credential.user
+  const now = new Date()
+  const claimMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  return {
+    email: user.email,
+    // The provider already knows the name — the pipeline then skips the
+    // name step, as the approved path says (hostile review, 2026-08-26).
+    // Saved capitalized (ADR-060).
+    ...(normalizePersonName(user.displayName) ? { name: normalizePersonName(user.displayName) } : {}),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    isActive: true,
+    isPhoneVerified: false,
+    isIdentityVerified: false,
+    isVerifiedRealtor: false,
+    claimsThisMonth: 0,
+    claimMonth,
+    authProvider: providerId,
+    // Where this account came from — write-once in the rules (A12b).
+    ...newAccountAttribution(credential, door),
+    ...termsAcceptanceFields(),
+  }
+}
+
+/**
+ * Signs in with Google or Apple. An existing account signs in as always. No
+ * account yet: with the terms accepted it is created; without, nothing is
+ * written, the sign-in is held, and TermsRequiredError is thrown so the page
+ * can ask (the "Iniciar sesión" door's terms sheet).
+ */
+async function socialSignIn(
+  provider: GoogleAuthProvider | OAuthProvider,
+  door: 'google' | 'apple',
+  providerId: 'google.com' | 'apple.com',
+  termsAccepted: boolean,
+) {
+  pendingSocial = null
+  const credential = await signInWithPopup(auth, provider, browserPopupRedirectResolver)
+  const user = credential.user
+  const existingDoc = await getDoc(doc(db, 'users', user.uid))
+  if (!existingDoc.exists()) {
+    if (!termsAccepted) {
+      pendingSocial = { credential, door, providerId }
+      throw new TermsRequiredError(door, user.email)
+    }
+    await createUserDocument(user.uid, socialProfile(credential, door, providerId))
+    await syncAuthDisplayName(user, normalizePersonName(user.displayName))
+  }
+  AnalyticsLogger.loginCompleted(door)
+  return user
+}
+
 export const authService = {
-  async registerWithEmailAndPassword(email: string, password: string) {
+  async registerWithEmailAndPassword(
+    email: string,
+    password: string,
+    { termsAccepted = false }: { termsAccepted?: boolean } = {},
+  ) {
+    // Clickwrap (2026-12-12): no account without the ticked box — refused
+    // before anything is created.
+    if (!termsAccepted) throw new TermsRequiredError('email', email)
     const credential = await createUserWithEmailAndPassword(
       auth,
       email,
@@ -127,7 +195,7 @@ export const authService = {
     // (saveNewEmailProfile), hostile review 2026-11-02 item 1a.
     const attribution = signupAttribution('email')
     try {
-      await createUserDocument(user.uid, newEmailProfile(user.email, attribution))
+      await createUserDocument(user.uid, { ...newEmailProfile(user.email, attribution), ...termsAcceptanceFields() })
     } catch (error) {
       throw Object.assign(error as object, { profileSaveFailed: true })
     }
@@ -363,7 +431,13 @@ export const authService = {
   async saveNewEmailProfile() {
     const user = auth.currentUser
     if (!user) throw new Error('No authenticated user')
-    await createProfileIfAbsent(user.uid, newEmailProfile(user.email), signupAttribution('email'))
+    // Only ever after registerWithEmailAndPassword, which required the
+    // ticked box: the retry records the same acceptance.
+    await createProfileIfAbsent(
+      user.uid,
+      { ...newEmailProfile(user.email), ...termsAcceptanceFields() },
+      signupAttribution('email'),
+    )
   },
 
   async changePassword(newPassword: string) {
@@ -485,31 +559,20 @@ export const authService = {
     const credential = await signInWithEmailLink(auth, email, url)
     const user = credential.user
 
-    // Check if Firestore doc exists; create if new user
+    // Clickwrap (2026-12-12): an old sign-in link never creates an account
+    // — that needs the ticked box on "Crea tu cuenta". A brand-new sign-in
+    // is undone; an existing account with no profile is left to the repair
+    // paths, as before this link existed.
     const existingDoc = await getDoc(doc(db, 'users', user.uid))
-    if (!existingDoc.exists()) {
-      const now = new Date()
-      const claimMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-
-      await createUserDocument(user.uid, {
-        email: user.email,
-        // The provider already knows the name — the pipeline then skips the
-        // name step, as the approved path says (hostile review, 2026-08-26).
-        // Saved capitalized (ADR-060).
-        ...(normalizePersonName(user.displayName) ? { name: normalizePersonName(user.displayName) } : {}),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        isActive: true,
-        isPhoneVerified: false,
-        isIdentityVerified: false,
-        isVerifiedRealtor: false,
-        claimsThisMonth: 0,
-        claimMonth,
-        authProvider: 'emailLink',
-        // Where this account came from — write-once in the rules (A12b).
-        ...newAccountAttribution(credential, 'email'),
-      })
-      await syncAuthDisplayName(user, normalizePersonName(user.displayName))
+    if (!existingDoc.exists() && getAdditionalUserInfo(credential)?.isNewUser) {
+      try {
+        await user.delete()
+      } catch {
+        // Signing out below still leaves no account in use.
+      }
+      await signOut(auth)
+      localStorage.removeItem('oqupa_signInEmail')
+      throw new TermsRequiredError('email', user.email)
     }
 
     localStorage.removeItem('oqupa_signInEmail')
@@ -517,79 +580,66 @@ export const authService = {
     return user
   },
 
-  async signInWithApple() {
+  async signInWithApple({ termsAccepted = false }: { termsAccepted?: boolean } = {}) {
     const provider = new OAuthProvider('apple.com')
     provider.addScope('email')
     provider.addScope('name')
-    const credential = await signInWithPopup(auth, provider, browserPopupRedirectResolver)
-    const user = credential.user
-
-    // Create Firestore doc if first time on web (mobile user logging in)
-    const existingDoc = await getDoc(doc(db, 'users', user.uid))
-    if (!existingDoc.exists()) {
-      const now = new Date()
-      const claimMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-
-      await createUserDocument(user.uid, {
-        email: user.email,
-        // The provider already knows the name — the pipeline then skips the
-        // name step, as the approved path says (hostile review, 2026-08-26).
-        // Saved capitalized (ADR-060).
-        ...(normalizePersonName(user.displayName) ? { name: normalizePersonName(user.displayName) } : {}),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        isActive: true,
-        isPhoneVerified: false,
-        isIdentityVerified: false,
-        isVerifiedRealtor: false,
-        claimsThisMonth: 0,
-        claimMonth,
-        authProvider: 'apple.com',
-        // Where this account came from — write-once in the rules (A12b).
-        ...newAccountAttribution(credential, 'apple'),
-      })
-      await syncAuthDisplayName(user, normalizePersonName(user.displayName))
-    }
-    AnalyticsLogger.loginCompleted('apple')
-    return user
+    return socialSignIn(provider, 'apple', 'apple.com', termsAccepted)
   },
 
-  async signInWithGoogle() {
+  async signInWithGoogle({ termsAccepted = false }: { termsAccepted?: boolean } = {}) {
     const provider = new GoogleAuthProvider()
     // Always let the person pick: signing out of Oqupa leaves the browser
     // signed in to Google, and without the chooser "Usar otra cuenta" would
     // return them to the account they were leaving (review 2026-10-24).
     provider.setCustomParameters({ prompt: 'select_account' })
-    const credential = await signInWithPopup(auth, provider, browserPopupRedirectResolver)
-    const user = credential.user
+    return socialSignIn(provider, 'google', 'google.com', termsAccepted)
+  },
 
-    const existingDoc = await getDoc(doc(db, 'users', user.uid))
-    if (!existingDoc.exists()) {
-      const now = new Date()
-      const claimMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  /** Whether a Google/Apple sign-in is held, waiting for the terms. */
+  hasPendingSocialAccount() {
+    return pendingSocial !== null && auth.currentUser?.uid === pendingSocial.credential.user.uid
+  },
 
-      await createUserDocument(user.uid, {
-        email: user.email,
-        // The provider already knows the name — the pipeline then skips the
-        // name step, as the approved path says (hostile review, 2026-08-26).
-        // Saved capitalized (ADR-060).
-        ...(normalizePersonName(user.displayName) ? { name: normalizePersonName(user.displayName) } : {}),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        isActive: true,
-        isPhoneVerified: false,
-        isIdentityVerified: false,
-        isVerifiedRealtor: false,
-        claimsThisMonth: 0,
-        claimMonth,
-        authProvider: 'google.com',
-        // Where this account came from — write-once in the rules (A12b).
-        ...newAccountAttribution(credential, 'google'),
-      })
-      await syncAuthDisplayName(user, normalizePersonName(user.displayName))
+  /**
+   * The person ticked the box in the terms sheet: create the held account,
+   * recording the acceptance. Refuses if nothing is held, or the browser is
+   * now signed in as someone else (another tab).
+   */
+  async finishNewSocialAccount() {
+    const held = pendingSocial
+    pendingSocial = null
+    const user = held?.credential.user
+    if (!held || !user || auth.currentUser?.uid !== user.uid) {
+      throw new Error('Tu inicio de sesión terminó. Inténtalo de nuevo.')
     }
-    AnalyticsLogger.loginCompleted('google')
+    // Create-only (never over a profile another tab saved meanwhile); a
+    // refused attribution block is dropped, as at every sign-up.
+    const { signupAttribution: attribution, ...profile } = socialProfile(held.credential, held.door, held.providerId) as Record<string, unknown>
+    await createProfileIfAbsent(user.uid, profile, attribution as Record<string, string> | undefined)
+    await syncAuthDisplayName(user, normalizePersonName(user.displayName))
+    AnalyticsLogger.loginCompleted(held.door)
     return user
+  },
+
+  /**
+   * The person closed the terms sheet: nothing is created. A sign-in that
+   * Firebase created just now is deleted; an older one is only signed out.
+   */
+  async abandonNewSocialAccount() {
+    const held = pendingSocial
+    pendingSocial = null
+    if (!held) return
+    const user = held.credential.user
+    if (auth.currentUser?.uid !== user.uid) return
+    if (getAdditionalUserInfo(held.credential)?.isNewUser) {
+      try {
+        await user.delete()
+      } catch {
+        // Signed out below either way.
+      }
+    }
+    await signOut(auth)
   },
 
   async deleteAccount() {

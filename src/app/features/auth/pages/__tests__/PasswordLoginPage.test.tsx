@@ -3,7 +3,7 @@
 // "Continuar con correo" reveals the form. A mismatch offers both ways forward,
 // because production hides whether an email has an account.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 const mockAuthService = vi.hoisted(() => ({
@@ -13,6 +13,21 @@ const mockAuthService = vi.hoisted(() => ({
   sendEmailVerificationToCurrentUser: vi.fn(),
   signInWithGoogle: vi.fn(),
   getSignInMethods: vi.fn(),
+  finishNewSocialAccount: vi.fn(),
+  abandonNewSocialAccount: vi.fn(),
+}));
+
+// jsdom has no <dialog>.showModal; the sheet's shell is replaced by one that
+// shows its content and exposes the close (×) button.
+vi.mock("@/app/components/ui/Modal", () => ({
+  default: ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title?: string; children: React.ReactNode }) =>
+    isOpen ? (
+      <div data-testid="sheet">
+        <h2>{title}</h2>
+        <button onClick={onClose}>Cerrar</button>
+        {children}
+      </div>
+    ) : null,
 }));
 vi.mock("@/services/authService", () => ({ authService: mockAuthService }));
 // The real module first, so messages added later need no stand-in here.
@@ -76,6 +91,12 @@ function openEmail() {
   fireEvent.click(
     screen.getByRole("button", { name: /continuar con correo/i }),
   );
+}
+/** The terms sheet (clickwrap, 2026-12-12): tick its box, press CONTINUAR. */
+function acceptTerms() {
+  const sheet = screen.getByTestId("sheet");
+  fireEvent.click(within(sheet).getByRole("checkbox"));
+  fireEvent.click(within(sheet).getByRole("button", { name: /^continuar$/i }));
 }
 function fillForm(email = "test@example.com", password = "password123") {
   fireEvent.change(screen.getByRole("textbox", { name: /correo/i }), {
@@ -294,14 +315,17 @@ describe("PasswordLoginPage — feature audit 2026-11-02", () => {
     await waitFor(() => expect(screen.getByText(/no coinciden/i)).toBeDefined());
   }
 
-  // ADR-046 #8: Google creates accounts from this door too.
+  // ADR-046 #8: the line stays on this door for existing accounts; a new
+  // account gets the terms sheet (clickwrap). "privacidad" in lower case,
+  // as on every page now (Jerson, 2026-12-12).
   it("says what continuing accepts, with both links, under the buttons", () => {
     renderPage();
     expect(screen.getByTestId("terms-line").textContent).toBe(
-      "Al continuar aceptas los Términos y la Política de Privacidad de Oqupa.",
+      "Al continuar aceptas los Términos y la Política de privacidad de Oqupa.",
     );
     expect(screen.getByRole("link", { name: "Términos" }).getAttribute("href")).toBe("/terms");
-    expect(screen.getByRole("link", { name: "Política de Privacidad" }).getAttribute("href")).toBe("/privacy");
+    expect(screen.getByRole("link", { name: "Política de privacidad" }).getAttribute("href")).toBe("/privacy");
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
   it("speaks to everyone: ¿Primera vez en Oqupa?", () => {
@@ -313,8 +337,13 @@ describe("PasswordLoginPage — feature audit 2026-11-02", () => {
   it("creates the account in place with what was typed, then asks for the email link", async () => {
     await mismatch("nueva@example.com", "Contraseña 1!");
     fireEvent.click(screen.getByRole("button", { name: /crea tu cuenta con este correo/i }));
+    // Clickwrap: nothing is created until the terms sheet is accepted.
+    expect(mockAuthService.registerWithEmailAndPassword).not.toHaveBeenCalled();
+    acceptTerms();
     await waitFor(() =>
-      expect(mockAuthService.registerWithEmailAndPassword).toHaveBeenCalledWith("nueva@example.com", "Contraseña 1!"),
+      expect(mockAuthService.registerWithEmailAndPassword).toHaveBeenCalledWith(
+        "nueva@example.com", "Contraseña 1!", { termsAccepted: true },
+      ),
     );
     await waitFor(() => expect(mockAuthService.sendEmailVerificationToCurrentUser).toHaveBeenCalled());
     expect(mockNavigate).toHaveBeenCalledWith("/app/verify", { replace: true });
@@ -333,6 +362,7 @@ describe("PasswordLoginPage — feature audit 2026-11-02", () => {
     mockAuthService.registerWithEmailAndPassword.mockRejectedValue({ code: "auth/email-already-in-use" });
     await mismatch("ana@example.com", "Contraseña 1!");
     fireEvent.click(screen.getByRole("button", { name: /crea tu cuenta con este correo/i }));
+    acceptTerms();
     await waitFor(() => expect(mockAuthService.registerWithEmailAndPassword).toHaveBeenCalled());
     expect(screen.getByText(/no coinciden/i)).toBeDefined();
     expect(screen.getAllByRole("link", { name: /olvidaste tu contraseña/i }).length).toBeGreaterThan(0);
@@ -357,6 +387,7 @@ describe("PasswordLoginPage — offline when 'Crea tu cuenta con este correo' cr
     fillForm("nueva@example.com", "Contraseña 1!");
     fireEvent.click(screen.getByRole("button", { name: /^continuar$/i }));
     fireEvent.click(await screen.findByRole("button", { name: /crea tu cuenta con este correo/i }));
+    acceptTerms();
     fireEvent.click(await screen.findByRole("button", { name: /reintentar/i }));
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/app/verify", { replace: true }));
     expect(mockAuthService.sendEmailVerificationToCurrentUser).toHaveBeenCalled();
@@ -396,8 +427,96 @@ describe("PasswordLoginPage — a connection failure after creating in place", (
     fillForm("nueva@example.com", "Contraseña 1!");
     fireEvent.click(screen.getByRole("button", { name: /^continuar$/i }));
     fireEvent.click(await screen.findByRole("button", { name: /crea tu cuenta con este correo/i }));
+    acceptTerms();
     await waitFor(() => expect(screen.getByText(/conexión a internet/i)).toBeDefined());
     expect(screen.queryByRole("button", { name: /crea tu cuenta con este correo/i })).toBeNull();
     expect(screen.queryByText(/Google o Apple/)).toBeNull();
+  });
+});
+
+// Clickwrap (Jerson, 2026-12-12): this door has no box, but a sign-in that
+// would create a NEW account stops at the same box in a sheet.
+describe("PasswordLoginPage — a new account asks for the terms first", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuthService.finishNewSocialAccount.mockResolvedValue({ uid: "g" });
+    mockAuthService.abandonNewSocialAccount.mockResolvedValue(undefined);
+  });
+
+  async function newGoogleAccount() {
+    const { TermsRequiredError: Real } = await import("@/lib/termsAcceptance");
+    mockAuthService.signInWithGoogle.mockRejectedValue(new Real("google", "nueva@gmail.com"));
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: /continuar con google/i }));
+    return screen.findByTestId("sheet");
+  }
+
+  it("an existing Google account signs in with no sheet", async () => {
+    mockAuthService.signInWithGoogle.mockResolvedValue({ uid: "old" });
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: /continuar con google/i }));
+    await waitFor(() => expect(mockFunnel.logContactMilestone).toHaveBeenCalled());
+    expect(screen.queryByTestId("sheet")).toBeNull();
+    expect(mockAuthService.signInWithGoogle).toHaveBeenCalledWith();
+  });
+
+  it("a new Google account shows the box, unticked, with the address; CONTINUAR waits for it", async () => {
+    const sheet = await newGoogleAccount();
+    expect(within(sheet).getByText("Crea tu cuenta")).toBeDefined();
+    expect(within(sheet).getByText(/nueva@gmail\.com/)).toBeDefined();
+    const box = within(sheet).getByRole("checkbox");
+    expect(box.getAttribute("aria-checked")).toBe("false");
+    const cont = within(sheet).getByRole("button", { name: /^continuar$/i }) as HTMLButtonElement;
+    expect(cont.disabled).toBe(true);
+    fireEvent.click(cont);
+    expect(mockAuthService.finishNewSocialAccount).not.toHaveBeenCalled();
+    fireEvent.click(box);
+    expect(cont.disabled).toBe(false);
+  });
+
+  it("accepted: the held account is created, and the sign-in counted", async () => {
+    await newGoogleAccount();
+    acceptTerms();
+    await waitFor(() => expect(mockAuthService.finishNewSocialAccount).toHaveBeenCalledOnce());
+    expect(mockFunnel.logContactMilestone).toHaveBeenCalledWith("signed_in", mockFunnel.errand);
+    expect(mockAuthService.abandonNewSocialAccount).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByTestId("sheet")).toBeNull());
+  });
+
+  it("Cancelar creates nothing and undoes the sign-in", async () => {
+    const sheet = await newGoogleAccount();
+    fireEvent.click(within(sheet).getByRole("button", { name: /cancelar/i }));
+    await waitFor(() => expect(mockAuthService.abandonNewSocialAccount).toHaveBeenCalledOnce());
+    expect(mockAuthService.finishNewSocialAccount).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("sheet")).toBeNull();
+  });
+
+  it("closing the sheet any other way is a no too", async () => {
+    const sheet = await newGoogleAccount();
+    fireEvent.click(within(sheet).getByRole("button", { name: /cerrar/i }));
+    await waitFor(() => expect(mockAuthService.abandonNewSocialAccount).toHaveBeenCalledOnce());
+    expect(mockAuthService.finishNewSocialAccount).not.toHaveBeenCalled();
+  });
+
+  it("a failed creation undoes the held sign-in and says so", async () => {
+    mockAuthService.finishNewSocialAccount.mockRejectedValue(new Error("denied"));
+    await newGoogleAccount();
+    acceptTerms();
+    await waitFor(() => expect(mockAuthService.abandonNewSocialAccount).toHaveBeenCalledOnce());
+  });
+
+  it("\"Crea tu cuenta con este correo\" declined creates nothing", async () => {
+    mockAuthService.loginWithEmailAndPassword.mockRejectedValue({ code: "auth/invalid-credential" });
+    renderPage();
+    openEmail();
+    fillForm("nueva@example.com", "Contraseña 1!");
+    fireEvent.click(screen.getByRole("button", { name: /^continuar$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /crea tu cuenta con este correo/i }));
+    const sheet = screen.getByTestId("sheet");
+    expect(within(sheet).getByText(/nueva@example\.com/)).toBeDefined();
+    fireEvent.click(within(sheet).getByRole("button", { name: /cancelar/i }));
+    expect(screen.queryByTestId("sheet")).toBeNull();
+    expect(mockAuthService.registerWithEmailAndPassword).not.toHaveBeenCalled();
+    expect(mockAuthService.abandonNewSocialAccount).not.toHaveBeenCalled();
   });
 });
