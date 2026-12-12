@@ -303,6 +303,10 @@ export default function ProfilePage() {
               </Button>
             </form>
           </Card>
+
+          {/* Google Calendar (LEAD-05): only when the server says it applies to him.
+              In the wide column: in the side one CONTINUAR CON GOOGLE wrapped. */}
+          <GoogleCalendarCard uid={user.id} />
         </div>
 
         {/* Right column (1/3 on desktop): status + meta cards */}
@@ -456,9 +460,6 @@ export default function ProfilePage() {
 
       {/* "Cambiar contraseña" for accounts that have one (ADR-046 #13) */}
       {isPasswordAccount(firebaseUser) && <ChangePasswordCard />}
-
-      {/* Google Calendar (LEAD-05): only when the server says it applies to him. */}
-      <GoogleCalendarCard uid={user.id} />
 
       {/* Account info */}
       <Card>
