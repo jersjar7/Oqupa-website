@@ -36,11 +36,13 @@ type VerificationState =
  * email template is configured to point at this same URL for both modes,
  * so we read the mode at runtime and dispatch.
  */
-export default function SetPasswordPage() {
+export default function SetPasswordPage({ mode: fixedMode }: { mode?: ActionMode } = {}) {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const oobCode = searchParams.get('oobCode')
-  const mode = (searchParams.get('mode') ?? 'resetPassword') as ActionMode
+  // PUB-11: /confirmar (the "Confirma tu correo en Oqupa" link) fixes the
+  // mode to verifyEmail, whatever the address says.
+  const mode = (fixedMode ?? searchParams.get('mode') ?? 'resetPassword') as ActionMode
 
   const [state, setState] = useState<VerificationState>({ kind: 'verifying' })
   const [submitError, setSubmitError] = useState<string | null>(null)

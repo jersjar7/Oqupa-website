@@ -116,6 +116,12 @@ export default function App() {
           <Route path="/components" element={<Suspense fallback={null}><ComponentsPage /></Suspense>} />
         )}
 
+        {/* PUB-11: "Confirma tu correo en Oqupa" links here. The same link page
+            as /app/auth/set-password, fixed to confirming an email. */}
+        <Route element={<ErrorBoundary><AppLayout /></ErrorBoundary>}>
+          <Route path="/confirmar" element={<SetPasswordPage mode="verifyEmail" />} />
+        </Route>
+
         {/* Publisher app routes */}
         <Route path="/app">
           {/* Public auth pages + verification pipeline — minimal AppLayout chrome. */}
