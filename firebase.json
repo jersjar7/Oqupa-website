@@ -80,7 +80,7 @@
         }
       },
       {
-        "//": "PUB-06: a listing's link-preview picture, /og/{listingId}/{hash}.jpg. The function sets its own year-long cache for the current hash.",
+        "//": "PUB-06: a listing's link-preview picture, /og/{listingId}/{hash}.jpg. The function sets its own one-day cache for the current hash.",
         "source": "/og/**",
         "function": {
           "functionId": "listingPreviewImage",
