@@ -31,7 +31,11 @@ describe('PrivacyPage — location for Analítica', () => {
     expect(pageText()).toMatch(/los convertimos en distritos para saber qué zonas se buscan más, y no guardamos esos puntos/)
   })
 
-  it('still says location is not tracked continuously nor shared', () => {
-    expect(pageText()).toMatch(/no se rastrea de forma continua ni en segundo plano, y no se comparte con terceros/)
+  // F-11 (2026-12-12): the Mapbox SDK in the app can collect location telemetry
+  // (it is not switched off), so "not shared with third parties" was not true.
+  it('still says location is not tracked continuously nor shared with users or advertisers, and names Mapbox', () => {
+    const text = pageText()
+    expect(text).toMatch(/no se rastrea de forma continua ni en segundo plano, y no se comparte con otros usuarios ni con anunciantes/)
+    expect(text).toMatch(/El servicio de mapas \(Mapbox\) puede recibir datos de ubicación/)
   })
 })
