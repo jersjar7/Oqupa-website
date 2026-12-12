@@ -17,6 +17,8 @@ interface BarChartProps {
   /** A new period is loading: keep the old bars faded with "Actualizando". */
   updating?: boolean
   height?: number
+  /** Space between bars in px; by default it narrows with the number of bars. */
+  gap?: number
   /** /components page: a bar drawn hovered or keyboard-focused. */
   demoActive?: number
   demoKeyboard?: boolean
@@ -32,7 +34,7 @@ const sayBar = (d: BarDatum) => `${d.label} · ${count(d.value)}`
  * others stay light. ← → move day by day.
  */
 export default function BarChart({
-  label, data, loading = false, notEnoughData = false, updating = false, height = 108, demoActive, demoKeyboard = false,
+  label, data, loading = false, notEnoughData = false, updating = false, height = 108, gap: gapProp, demoActive, demoKeyboard = false,
 }: BarChartProps) {
   const tipId = useId()
   const [active, setActive] = useState<number | null>(null)
@@ -103,7 +105,7 @@ export default function BarChart({
 
   // Bars are 16 px with 8 px gaps, and narrow (to 2 px, 1 px gaps) when a
   // long period (30 / 90 days) would not fit the width.
-  const gap = data.length > 60 ? 1 : data.length > 30 ? 2 : 8
+  const gap = gapProp ?? (data.length > 60 ? 1 : data.length > 30 ? 2 : 8)
   return (
     <div
       ref={groupRef}

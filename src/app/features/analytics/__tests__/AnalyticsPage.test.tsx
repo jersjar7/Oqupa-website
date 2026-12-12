@@ -109,7 +109,7 @@ describe('Analítica page (ADR-058)', () => {
 
   it('the funnel says WhatsApp taps are not recorded yet', () => {
     renderPage()
-    expect(within(screen.getByTestId('analytics-funnel')).getByText('Necesitamos más datos. Todavía no registramos cuándo abren WhatsApp.')).toBeTruthy()
+    expect(within(screen.getByTestId('analytics-funnel')).getByText('Necesitamos más datos. Todavía no registramos cuándo tocan WhatsApp.')).toBeTruthy()
   })
 
   it('App vs Web until arrival is recorded, and it says so', () => {

@@ -22,7 +22,7 @@ export const NOT_RECORDED: Record<string, string> = {
   places: 'dónde están las personas que miran',
   marks: 'los cambios de fotos',
   demand: 'las búsquedas en el mapa',
-  whatsapp: 'cuándo abren WhatsApp',
+  whatsapp: 'cuándo tocan WhatsApp',
 }
 
 /** What is being counted, when there are too few. */

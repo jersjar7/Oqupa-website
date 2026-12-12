@@ -97,8 +97,10 @@ export function TotalsCards({
   )
 }
 
-/** The bar chart's own sizes: 16 px bars, 8 px gaps (2 px past 30 days, 1 px past 60). */
-const barsWidth = (n: number) => n * 16 + (n - 1) * (n > 60 ? 1 : n > 30 ? 2 : 8)
+/** Gaps that leave a month's bars readable on a phone (UI-03's default leaves them 2 px wide). */
+const barGap = (n: number) => (n > 60 ? 1 : n > 14 ? 3 : 8)
+/** The bar chart's width at most: 16 px bars and those gaps. */
+const barsWidth = (n: number) => n * 16 + (n - 1) * barGap(n)
 
 /** Veces que la abrieron, por día — the UI-03 bar chart, one bar a day, the busiest day named. */
 export function OpensByDay({ series, block, propertyType }: { series: Series | undefined; block: Block; propertyType?: string | null }) {
@@ -117,7 +119,7 @@ export function OpensByDay({ series, block, propertyType }: { series: Series | u
         <span className="sm:hidden">{word === 'lo' ? 'Lo' : 'La'} abrieron, por día</span>
       </h2>
       <div className="mt-2">
-        <BarChart label={label} data={data} notEnoughData={data.length === 0} height={200} />
+        <BarChart label={label} data={data} notEnoughData={data.length === 0} height={200} gap={barGap(data.length)} />
       </div>
       {data.length > 0 && (
         // As wide as the bars (16 px each, the chart's gaps), so the days sit under them.

@@ -119,7 +119,7 @@ describe('One listing\'s numbers (PUB-10, board w-numbers)', () => {
     expect(cards[3]?.textContent).toContain('2')
     // WhatsApp taps are not recorded yet: a dash and the note, not "0".
     expect(cards[2]?.querySelector('[data-value]')?.textContent).toBe('—')
-    expect(cards[2]?.textContent).toContain('Todavía no registramos cuándo abren WhatsApp.')
+    expect(cards[2]?.textContent).toContain('Todavía no registramos cuándo tocan WhatsApp.')
     // No period before counting began: when we started, not a change.
     expect(screen.getByText('Sin comparación con el mes anterior: contamos desde el 5 nov.')).toBeTruthy()
     expect(cards[0]?.textContent).not.toContain('vs.')
