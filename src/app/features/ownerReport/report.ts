@@ -130,7 +130,7 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
  * the comparison the owner already sees, so the report shows that one, not the
  * district's figure over houses and flats (marketStats, NEG-02), which can
  * differ. Asking prices in soles, never sale prices; a price never breaks
- * between "S/" and the number. Null when there is none.
+ * between "S/." and the number (soles are written "S/." everywhere, Jerson). Null when there is none.
  */
 export function zoneLines(zone: Zone | undefined, type: string | null, side: 'venta' | 'alquiler'): { mine: string; zone: string } | null {
   if (!zone || zone.status !== 'ok') return null
@@ -142,8 +142,8 @@ export function zoneLines(zone: Zone | undefined, type: string | null, side: 've
   // converted to soles at the server's rate, said as the owner screen says it (2 #4).
   const caveat = side === 'alquiler' ? 'alquileres pedidos, no cerrados' : 'precios pedidos, no de venta'
   return {
-    mine: `S/\u00a0${fmt(zone.mine)}`,
-    zone: `${what} en ${side} ${where}: S/\u00a0${fmt(zone.median)} por m², la mediana de ${fmt(zone.n)} (${caveat}; dólares a S/\u00a0${zone.usdRate}).`,
+    mine: `S/.\u00a0${fmt(zone.mine)}`,
+    zone: `${what} en ${side} ${where}: S/.\u00a0${fmt(zone.median)} por m², la mediana de ${fmt(zone.n)} (${caveat}; dólares a S/.\u00a0${zone.usdRate}).`,
   }
 }
 

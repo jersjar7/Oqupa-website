@@ -124,13 +124,21 @@ describe('Desde dónde la abrieron', () => {
 })
 
 describe('Precio por m²', () => {
+  it('writes soles as "S/." (Jerson-approved, everywhere)', () => {
+    const lines = zoneLines({
+      status: 'ok', n: 7, mine: 1895, median: 1010, step: 100, pct: 10, bins: [], district: 'Piura', usdRate: 3.47,
+    }, 'casa', 'venta')
+    expect(lines?.mine).toBe('S/.\u00a01,895')
+    expect(lines?.zone).not.toMatch(/S\/(?!\.)/)
+  })
+
   it('shows the owner screen\'s comparison, saying what it compares with', () => {
     const lines = zoneLines({
       status: 'ok', n: 7, mine: 2640, median: 2400, step: 100, pct: 10, bins: [], district: 'Castilla', usdRate: 3.75,
     }, 'casa', 'venta')
     expect(lines).toEqual({
-      mine: 'S/\u00a02,640',
-      zone: 'Casas en venta en Castilla: S/\u00a02,400 por m², la mediana de 7 (precios pedidos, no de venta; dólares a S/\u00a03.75).',
+      mine: 'S/.\u00a02,640',
+      zone: 'Casas en venta en Castilla: S/.\u00a02,400 por m², la mediana de 7 (precios pedidos, no de venta; dólares a S/.\u00a03.75).',
     })
   })
 
@@ -139,11 +147,11 @@ describe('Precio por m²', () => {
       status: 'ok', n: 5, mine: 30, median: 28, step: 1, pct: 7, bins: [], district: 'Piura', usdRate: 3.75,
     }, 'departamento', 'alquiler')
     // No "al mes": a rent can be per night (a lodging), and the answer does not say which.
-    expect(lines?.mine).toBe('S/\u00a030')
-    expect(lines?.zone).toBe('Departamentos en alquiler en Piura: S/\u00a028 por m², la mediana de 5 (alquileres pedidos, no cerrados; dólares a S/\u00a03.75).')
+    expect(lines?.mine).toBe('S/.\u00a030')
+    expect(lines?.zone).toBe('Departamentos en alquiler en Piura: S/.\u00a028 por m², la mediana de 5 (alquileres pedidos, no cerrados; dólares a S/.\u00a03.75).')
     expect(zoneLines({
       status: 'ok', n: 5, mine: 30, median: 28, step: 1, pct: 7, bins: [], district: null, usdRate: 3.75,
-    }, null, 'venta')?.zone).toBe('Propiedades parecidas en venta en la zona: S/\u00a028 por m², la mediana de 5 (precios pedidos, no de venta; dólares a S/\u00a03.75).')
+    }, null, 'venta')?.zone).toBe('Propiedades parecidas en venta en la zona: S/.\u00a028 por m², la mediana de 5 (precios pedidos, no de venta; dólares a S/.\u00a03.75).')
   })
 
   it('is null when the server has no comparison', () => {

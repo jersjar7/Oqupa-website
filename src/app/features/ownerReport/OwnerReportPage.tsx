@@ -14,18 +14,22 @@
 //   Google Analytics / Meta never see the address (lib/privatePaths.ts);
 // - no link to the listing (the server sends no listing id), so no link can
 //   carry an owner_report tag; no WhatsApp button (decided 2026-12-12: only a
-//   business number the sender chose to show, which the server does not send).
+//   business number the sender chose to show, which the server does not send);
+// - nothing that has no data is shown, and no measuring gap is explained to
+//   the owner (design review 2026-12-12): an unrecorded WhatsApp count, too few
+//   places or no zone price leave their tile or block out. The one exception is
+//   map searches, which read "Necesitamos más datos" until PUB-38 (spec 04 §4.2,
+//   decided 2026-12-12);
+// - a slim footer (logo and one line), not the site's marketing footer.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { FileClock, Ruler, Search } from 'lucide-react'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
-import Footer from '@/components/layout/Footer'
 import Avatar from '@/app/components/ui/Avatar'
 import EmptyState from '@/app/components/ui/EmptyState'
 import { useDelayedFlag } from '@/app/components/ui/states'
 import { OpensByDay, TotalsCards } from '@/app/features/analytics/components/ListingNumbers'
-import { MoreData } from '@/app/features/analytics/components/Section'
 import type { Block, Series } from '@/app/features/analytics/types'
 import { fmt, pronoun } from '@/app/features/analytics/words'
 import { setPrivatePage } from '@/lib/analyticsSuppression'
@@ -207,8 +211,22 @@ export default function OwnerReportPage() {
           />
         </main>
       )}
-      {state.kind === 'ok' && <Footer />}
+      {state.kind === 'ok' && <SlimFooter />}
     </div>
+  )
+}
+
+/** The owner came for the report, not the site: the logo, small, and one line. */
+function SlimFooter() {
+  return (
+    <footer data-testid="report-footer" className="border-t border-border">
+      <div className={`${COLUMN} flex flex-wrap items-center gap-x-3 gap-y-1 py-6`}>
+        <Link to="/" aria-label="Oqupa" className="shrink-0">
+          <img src={logo} alt="Oqupa" className="h-5 w-auto" />
+        </Link>
+        <p className="text-[13px] text-ink-secondary">Tu próximo hogar ya está en el mapa.</p>
+      </div>
+    </footer>
   )
 }
 
@@ -258,7 +276,13 @@ function Sections({ data, type }: { data: OwnerReportOk; type: string | null }) 
   const from = data.from ?? data.daily?.start ?? null
   const to = data.to ?? null
   const marks = markLines(data.daily?.marks)
-  const showFacts = data.searches !== undefined || data.pricePerM2 !== undefined
+  // Nothing without data is shown (design review 2026-12-12). Map searches are
+  // the exception: spec 04 §4.2 has them read "Necesitamos más datos" until PUB-38.
+  const places = placeRows(data.places)
+  const hasPlaces = !!places && places.length > 0
+  const zone = data.pricePerM2 !== undefined ? zoneLines(data.pricePerM2, type, data.operationType) : null
+  const showFacts = data.searches !== undefined || zone !== null
+  const hasDaily = !!data.daily && data.daily.seen.length > 0
   return (
     <div className="mt-3 space-y-4">
       {data.numbers && from && to && (
@@ -270,14 +294,16 @@ function Sections({ data, type }: { data: OwnerReportOk; type: string | null }) 
           whatsappSince={null}
           publishedDay={null}
           isAll={false}
+          hideUnrecorded
         />
       )}
-      {data.daily && from && to && (
+      {hasDaily && data.daily && from && to && (
         <OpensByDay
           series={{ start: data.daily.start, seen: data.daily.seen, shown: [], contacts: [] } satisfies Series}
           block={{ from, to }}
           propertyType={type}
           aside={rangeLine(from, to)}
+          fill
         >
           {marks.length > 0 && (
             <ul className="mt-2 space-y-1 text-[13px] text-ink-secondary">
@@ -286,49 +312,43 @@ function Sections({ data, type }: { data: OwnerReportOk; type: string | null }) 
           )}
         </OpensByDay>
       )}
-      {(data.places || showFacts) && (
-        <div className={`grid gap-4 ${data.places && showFacts ? 'lg:grid-cols-2' : ''}`}>
-          {data.places && <PlacesCard data={data} type={type} />}
-          {showFacts && <FactsCard data={data} type={type} />}
+      {(hasPlaces || showFacts) && (
+        <div className={`grid gap-4 ${hasPlaces && showFacts ? 'lg:grid-cols-2' : ''}`}>
+          {hasPlaces && <PlacesCard rows={places} type={type} />}
+          {showFacts && <FactsCard searches={data.searches !== undefined} zone={zone} />}
         </div>
       )}
     </div>
   )
 }
 
-function PlacesCard({ data, type }: { data: OwnerReportOk; type: string | null }) {
-  const rows = placeRows(data.places)
-  const max = Math.max(1, ...(rows ?? []).map((r) => r.value))
+function PlacesCard({ rows, type }: { rows: Array<{ label: string; value: number }>; type: string | null }) {
+  const max = Math.max(1, ...rows.map((r) => r.value))
   return (
     <section className={`${CARD} p-5 sm:p-7`} data-testid="report-places">
       <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Desde dónde {pronoun(type)} abrieron</h2>
       <p className="mt-1 text-[15px] text-ink-secondary">Personas, por distrito. Solo lugares con 3 o más.</p>
-      {rows && rows.length > 0 ? (
-        <ul className="mt-4 space-y-4">
-          {rows.map((r) => (
-            <li key={r.label}>
-              <div className="flex items-baseline justify-between gap-3 text-[15px]">
-                <span className="text-ink">{r.label}</span>
-                <span className="tabular-nums text-ink">{fmt(r.value)}</span>
-              </div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-strong" aria-hidden="true">
-                <div className="h-full rounded-full bg-secondary" style={{ width: `${(r.value / max) * 100}%` }} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="mt-4"><MoreData text="Necesitamos más datos." /></div>
-      )}
+      <ul className="mt-4 space-y-4">
+        {rows.map((r) => (
+          <li key={r.label}>
+            <div className="flex items-baseline justify-between gap-3 text-[15px]">
+              <span className="text-ink">{r.label}</span>
+              <span className="tabular-nums text-ink">{fmt(r.value)}</span>
+            </div>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-strong" aria-hidden="true">
+              <div className="h-full rounded-full bg-secondary" style={{ width: `${(r.value / max) * 100}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
 
-function FactsCard({ data, type }: { data: OwnerReportOk; type: string | null }) {
-  const lines = zoneLines(data.pricePerM2, type, data.operationType)
+function FactsCard({ searches, zone }: { searches: boolean; zone: { mine: string; zone: string } | null }) {
   return (
     <section className={`${CARD} divide-y divide-border px-5 sm:px-7`}>
-      {data.searches !== undefined && (
+      {searches && (
         <div data-testid="report-searches" className="flex gap-3 py-5">
           <Search aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
           <p className="text-[15px] leading-snug text-ink">
@@ -337,19 +357,12 @@ function FactsCard({ data, type }: { data: OwnerReportOk; type: string | null })
           </p>
         </div>
       )}
-      {data.pricePerM2 !== undefined && (
+      {zone && (
         <div data-testid="report-price" className="flex gap-3 py-5">
           <Ruler aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
-          {lines ? (
-            <p className="text-[15px] leading-snug text-ink">
-              Tu precio por m²: <strong className="font-bold">{lines.mine}</strong>. {lines.zone}
-            </p>
-          ) : (
-            <p className="text-[15px] leading-snug text-ink">
-              <span className="font-medium">Precio por m² en la zona: —</span>{' '}
-              <span className="text-ink-secondary">Necesitamos más datos.</span>
-            </p>
-          )}
+          <p className="text-[15px] leading-snug text-ink">
+            Tu precio por m²: <strong className="font-bold">{zone.mine}</strong>. {zone.zone}
+          </p>
         </div>
       )}
     </section>

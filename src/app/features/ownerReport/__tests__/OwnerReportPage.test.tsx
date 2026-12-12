@@ -117,18 +117,67 @@ describe('the report', () => {
     open()
     await settle()
     const price = screen.getByTestId('report-price')
-    expect(price.textContent).toContain('Tu precio por m²: S/\u00a02,640')
-    expect(price.textContent).toContain('Casas en venta en Los Ejidos: S/\u00a02,400 por m², la mediana de 7 (precios pedidos, no de venta; dólares a S/\u00a03.75).')
+    expect(price.textContent).toContain('Tu precio por m²: S/.\u00a02,640')
+    expect(price.textContent).toContain('Casas en venta en Los Ejidos: S/.\u00a02,400 por m², la mediana de 7 (precios pedidos, no de venta; dólares a S/.\u00a03.75).')
   })
 
-  it('shows "—" when there is no zone price', async () => {
+  it('hides the zone price when there is none: the owner sees no measuring gaps', async () => {
     svc.fetchOwnerReport.mockResolvedValue(okAnswer({ pricePerM2: { status: 'too-few', n: 2, min: 5 } }))
     open()
     await settle()
-    const price = screen.getByTestId('report-price')
-    expect(price.textContent).toContain('Precio por m² en la zona: —')
-    expect(price.textContent).toContain('Necesitamos más datos')
-    expect(price.textContent).not.toContain('S/')
+    expect(screen.queryByTestId('report-price')).toBeNull()
+    // Map searches stay: spec 04 §4.2 (decided 2026-12-12) says it reads "Necesitamos más datos" until PUB-38.
+    expect(screen.getByTestId('report-searches').textContent).toContain('Necesitamos más datos')
+  })
+
+  it('hides the WhatsApp tile while WhatsApp taps are not recorded, and never explains it', async () => {
+    svc.fetchOwnerReport.mockResolvedValue(okAnswer({ numbers: { shown: 640, seen: 84, saved: 12, whatsapp: null } }))
+    open()
+    await settle()
+    const totals = screen.getByTestId('numbers-totals')
+    expect(totals.querySelectorAll('li')).toHaveLength(3)
+    expect(totals.textContent).not.toContain('Tocaron WhatsApp')
+    expect(document.body.textContent).not.toContain('Todavía no registramos')
+  })
+
+  it('hides Desde dónde la abrieron when there are too few places', async () => {
+    svc.fetchOwnerReport.mockResolvedValue(okAnswer({ places: { status: 'too-few', n: 2, min: 3 } }))
+    open()
+    await settle()
+    expect(screen.queryByTestId('report-places')).toBeNull()
+  })
+
+  it('says "Necesitamos más datos" only once: for map searches', async () => {
+    svc.fetchOwnerReport.mockResolvedValue(okAnswer({
+      numbers: { shown: 640, seen: 84, saved: 12, whatsapp: null },
+      places: { status: 'too-few', n: 2, min: 3 },
+      pricePerM2: { status: 'too-few', n: 2, min: 5 },
+    }))
+    open()
+    await settle()
+    expect(document.body.textContent?.match(/Necesitamos más datos/g)).toHaveLength(1)
+  })
+
+  it('draws the daily bars across the card\'s full width, in solid Pacific Green', async () => {
+    open()
+    await settle()
+    const bars = screen.getByTestId('numbers-by-day').querySelectorAll('[data-bars] li')
+    expect(bars.length).toBe(30)
+    for (const bar of Array.from(bars)) {
+      expect(bar.className).not.toContain('max-w-4')
+      expect(bar.className).toMatch(/\bbg-secondary\b|\bbg-green-d\b/)
+      expect(bar.className).not.toContain('bg-green-soft2')
+    }
+  })
+
+  it('ends with a slim footer: the logo and one line, not the site\'s marketing footer', async () => {
+    open()
+    await settle()
+    expect(screen.queryByText('pie')).toBeNull()
+    const footer = screen.getByTestId('report-footer')
+    expect(footer.querySelector('img[alt="Oqupa"]')).toBeTruthy()
+    expect(footer.querySelectorAll('p')).toHaveLength(1)
+    expect(footer.querySelectorAll('a').length).toBeLessThanOrEqual(1)
   })
 
   it('leaves out the sections the sender did not choose', async () => {

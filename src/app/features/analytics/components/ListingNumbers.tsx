@@ -38,7 +38,7 @@ export function NumbersHeader({ listing, today, aside }: { listing: OwnerListing
 
 /** The four totals: Se mostró, La abrieron, Tocaron WhatsApp, La guardaron (ADR-054 words, digits). */
 export function TotalsCards({
-  block, period, propertyType, countingSince, whatsappSince, publishedDay, isAll,
+  block, period, propertyType, countingSince, whatsappSince, publishedDay, isAll, hideUnrecorded = false,
 }: {
   block: Block
   period: PeriodKey
@@ -49,6 +49,8 @@ export function TotalsCards({
   publishedDay: string | null | undefined
   /** The period is "Todo": nothing before it to compare with. */
   isAll: boolean
+  /** The owner report: a number not recorded yet is left out, never explained. */
+  hideUnrecorded?: boolean
 }) {
   const t = block.totals
   const cmp = comparison(block, period, { isAll, publishedDay, countingSince, propertyType })
@@ -71,11 +73,15 @@ export function TotalsCards({
     },
     { key: 'saved', label: `${it} guardaron`, value: t.saved, line: changeLine(t.saved, p?.saved, period, null) },
   ]
+  const shown = hideUnrecorded ? cards.filter((c) => c.value !== null) : cards
+  // Three left (the owner report without WhatsApp): two and one full width on a phone, a row of three on a computer.
+  const three = shown.length === 3
+  const cols = three ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'
   return (
     <div>
-    <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" data-testid="numbers-totals">
-      {cards.map((c) => (
-        <li key={c.key} className={`${CARD} flex flex-col p-4 sm:p-5`}>
+    <ul className={`grid ${cols} gap-3 sm:gap-4`} data-testid="numbers-totals">
+      {shown.map((c) => (
+        <li key={c.key} className={`${CARD} flex flex-col p-4 sm:p-5 ${three ? 'last:col-span-2 lg:last:col-span-1' : ''}`}>
           <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <span data-value="" className="font-serif text-[30px] font-normal leading-none text-ink sm:text-[40px]">
               {c.value === null ? '—' : fmt(c.value)}
@@ -105,7 +111,7 @@ const barGap = (n: number) => (n > 60 ? 1 : n > 14 ? 3 : 8)
 const barsWidth = (n: number) => n * 16 + (n - 1) * barGap(n)
 
 /** Veces que la abrieron, por día — the UI-03 bar chart, one bar a day, the busiest day named. */
-export function OpensByDay({ series, block, propertyType, publishedDay, aside, children }: {
+export function OpensByDay({ series, block, propertyType, publishedDay, aside, children, fill = false }: {
   series: Series | undefined
   block: Pick<Block, 'from' | 'to'>
   propertyType?: string | null
@@ -114,6 +120,8 @@ export function OpensByDay({ series, block, propertyType, publishedDay, aside, c
   aside?: ReactNode
   /** Under the busiest-day line. */
   children?: ReactNode
+  /** The owner report: solid bars across the card's whole width. */
+  fill?: boolean
 }) {
   const word = pronoun(propertyType)
   // From the day it was published: earlier days are not days nobody opened it.
@@ -135,11 +143,11 @@ export function OpensByDay({ series, block, propertyType, publishedDay, aside, c
         {aside && <p className="text-[15px] text-ink-secondary">{aside}</p>}
       </div>
       <div className="mt-2">
-        <BarChart label={label} data={data} notEnoughData={data.length === 0} height={200} gap={barGap(data.length)} />
+        <BarChart label={label} data={data} notEnoughData={data.length === 0} height={200} gap={barGap(data.length)} fill={fill} tone={fill ? 'solid' : 'soft'} />
       </div>
       {data.length > 0 && (
         // As wide as the bars (16 px each, the chart's gaps), so the days sit under them.
-        <div aria-hidden="true" className="mt-2 flex justify-between text-[13px] text-ink-tertiary" style={{ maxWidth: barsWidth(data.length) }}>
+        <div aria-hidden="true" className="mt-2 flex justify-between text-[13px] text-ink-tertiary" style={fill ? undefined : { maxWidth: barsWidth(data.length) }}>
           <span>{first ? shortDay(first.day) : ''}</span>
           {points.length > 6 && middle && <span className="hidden sm:inline">{shortDay(middle.day)}</span>}
           <span>{last && last !== first ? shortDay(last.day) : ''}</span>
