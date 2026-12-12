@@ -68,8 +68,9 @@ function DashboardShellInner() {
   // while only the content area scrolls. `min-h-0` on flex children is the
   // standard fix for allowing them to shrink below their intrinsic size so
   // `overflow-y-auto` kicks in instead of the outer document scrolling.
+  // --app-sidebar-w: the sidebar's width from md up, so toasts start after it.
   return (
-    <div className="h-screen flex flex-col overflow-hidden print:h-auto print:overflow-visible">
+    <div className="h-screen flex flex-col overflow-hidden md:[--app-sidebar-w:220px] print:h-auto print:overflow-visible">
       <div className="flex-1 flex bg-background min-h-0 print:block">
         <Sidebar
           caps={effective}

@@ -78,7 +78,7 @@ export function ToastView({ kind, message, action, onClose, onPointerEnter, onPo
 
 /**
  * Toasts say what just happened (UI-03, board b-w-modal). One at a time,
- * bottom left, above everything. Done leaves after 4 s; with an action
+ * bottom left of the content (after the app sidebar, --app-sidebar-w), above everything. Done leaves after 4 s; with an action
  * (Deshacer) 6 s, and hover keeps it open; a failed toast stays until closed
  * with ×. Success is always a toast, never a window.
  */
@@ -114,7 +114,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
         role="status"
         style={liftPx ? { bottom: `calc(1rem + ${liftPx}px)` } : undefined}
-        className="pointer-events-none fixed bottom-4 left-4 right-4 z-[200] flex sm:bottom-6 sm:left-6 sm:right-auto"
+        className="pointer-events-none fixed bottom-4 left-4 right-4 z-[200] flex sm:bottom-6 sm:left-[calc(var(--app-sidebar-w,0px)+1.5rem)] sm:right-auto"
       >
         {toast && (
           <ToastView

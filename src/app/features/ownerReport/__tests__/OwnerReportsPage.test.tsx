@@ -107,7 +107,8 @@ describe('OwnerReportsPage — the switch', () => {
     expect(state.meta).toEqual({ title: 'Informe para el dueño' })
     expect(screen.getByRole('heading', { name: 'Nuevo informe para un dueño' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Tus informes' })).toBeTruthy()
-    expect(screen.getByText('Una página que se actualiza sola.')).toBeTruthy()
+    // Filler removed (design review 2026-12-12): the page updating itself is said in the WhatsApp message.
+    expect(screen.queryByText('Una página que se actualiza sola.')).toBeNull()
     expect(screen.getByText('Verás cuándo lo abre.')).toBeTruthy()
   })
 })

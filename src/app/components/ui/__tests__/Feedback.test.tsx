@@ -170,6 +170,12 @@ describe('Toast', () => {
     expect(region.className).toMatch(/bottom-/)
     expect(region.className).toMatch(/left-/)
   })
+
+  it('starts after the app sidebar, so it never covers it (computer widths)', () => {
+    render(<ToastProvider><ToastButtons /></ToastProvider>)
+    fireEvent.click(screen.getByText('done'))
+    expect(screen.getByTestId('toast-region').className).toContain('var(--app-sidebar-w')
+  })
 })
 
 describe('Banner', () => {

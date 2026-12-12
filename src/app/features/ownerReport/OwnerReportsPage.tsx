@@ -403,8 +403,6 @@ function NewReport({
 
       </fieldset>
 
-      <p className="mt-3 text-base text-ink-secondary">Una página que se actualiza sola.</p>
-
       {error && (
         <p role="alert" className="mt-3 rounded-[12px] bg-red-soft px-4 py-3 font-sans text-[15px] leading-5 text-error-strong">{error}</p>
       )}

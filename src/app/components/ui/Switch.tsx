@@ -70,7 +70,7 @@ export default function Switch({ label, checked, onChange, onError, disabledReas
 
   const describedBy = disabledReason ? `${id}-why` : failed ? `${id}-err` : undefined
   const track = `relative inline-block h-8 w-[52px] shrink-0 rounded-full transition-colors duration-150 ${
-    disabled ? 'bg-surface-strong' : on ? 'bg-secondary' : 'bg-separator group-hover:bg-ink-tertiary group-data-[demo=hover]:bg-ink-tertiary'
+    disabled ? 'bg-surface-strong' : on ? 'bg-secondary' : 'bg-ink-tertiary group-hover:bg-ink-secondary group-data-[demo=hover]:bg-ink-secondary'
   }`
 
   return (

@@ -12,6 +12,13 @@ import ChoiceGroup from '../ChoiceGroup'
 afterEach(cleanup)
 
 describe('Switch', () => {
+  it('an off switch has a track of 3:1 or more on white (ink-tertiary, never the beige separator)', () => {
+    render(<Switch label="Avisos" checked={false} onChange={vi.fn()} />)
+    const track = screen.getByRole('switch').querySelector('span[aria-hidden="true"]') as HTMLElement
+    expect(track.className).toContain('bg-ink-tertiary')
+    expect(track.className).not.toContain('bg-separator')
+  })
+
   it('is a switch with its label in the click area; Space toggles', async () => {
     const onChange = vi.fn()
     render(<Switch label="Avisarme de nuevas en Castilla" checked={false} onChange={onChange} />)

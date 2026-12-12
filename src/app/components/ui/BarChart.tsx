@@ -22,6 +22,10 @@ interface BarChartProps {
   /** /components page: a bar drawn hovered or keyboard-focused. */
   demoActive?: number
   demoKeyboard?: boolean
+  /** Bars widen to span the whole width (the owner report), instead of stopping at 16 px. */
+  fill?: boolean
+  /** 'solid': Pacific Green bars, 3:1 or more on white (the owner report); 'soft' (default): pale bars. */
+  tone?: 'soft' | 'solid'
 }
 
 const count = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'vez' : 'veces'}`
@@ -34,7 +38,7 @@ const sayBar = (d: BarDatum) => `${d.label} · ${count(d.value)}`
  * others stay light. ← → move day by day.
  */
 export default function BarChart({
-  label, data, loading = false, notEnoughData = false, updating = false, height = 108, gap: gapProp, demoActive, demoKeyboard = false,
+  label, data, loading = false, notEnoughData = false, updating = false, height = 108, gap: gapProp, demoActive, demoKeyboard = false, fill = false, tone = 'soft',
 }: BarChartProps) {
   const tipId = useId()
   const [active, setActive] = useState<number | null>(null)
@@ -154,8 +158,8 @@ export default function BarChart({
               data-active={on ? 'true' : 'false'}
               onMouseEnter={() => { setKeyboard(false); setActive(i) }}
               onMouseLeave={() => setActive(null)}
-              className={`min-w-[2px] max-w-4 flex-[1_1_0] cursor-default rounded-t-[5px] rounded-b-[2px] transition-colors ${
-                on ? 'bg-green-d' : 'bg-green-soft2'
+              className={`min-w-[2px] ${fill ? '' : 'max-w-4'} flex-[1_1_0] cursor-default rounded-t-[5px] rounded-b-[2px] transition-colors ${
+                on ? (tone === 'solid' ? 'bg-ink' : 'bg-green-d') : tone === 'solid' ? 'bg-secondary' : 'bg-green-soft2'
               } ${on && kbd ? 'ring-2 ring-secondary ring-offset-3 ring-offset-white' : ''}`}
               style={{ height: Math.max(3, Math.round((d.value / max) * height)) }}
             />
