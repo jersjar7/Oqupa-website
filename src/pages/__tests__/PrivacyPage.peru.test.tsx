@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 // @vitest-environment jsdom
 // The privacy page carries what Peru's data-protection reglamento
 // (DS 016-2024-JUS) requires a privacy policy to say. Each test names the
@@ -124,5 +126,14 @@ describe('PrivacyPage — Peru (Ley 29733, DS 016-2024-JUS)', () => {
 
   it('cross-references point at the right section numbers', () => {
     expect(sectionText(/Con Quién Compartimos tus Datos/)).toMatch(/indicados en la sección 9/)
+  })
+})
+
+describe('company postal address (Jerson, 2026-12-12)', () => {
+  it('Privacidad and Términos publish the postal address', () => {
+    for (const f of ['PrivacyPage.tsx', 'TermsPage.tsx']) {
+      const src = readFileSync(resolve(__dirname, '..', f), 'utf8')
+      expect(src).toContain('4915 NE 57th Court, Vancouver, WA 98661, Estados Unidos')
+    }
   })
 })
