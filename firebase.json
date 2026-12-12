@@ -80,6 +80,22 @@
         }
       },
       {
+        "//": "PUB-06: a listing's link-preview picture, /og/{listingId}/{hash}.jpg. The function sets its own year-long cache for the current hash.",
+        "source": "/og/**",
+        "function": {
+          "functionId": "listingPreviewImage",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "//": "NOT-03: the unsubscribe page and the one-click unsubscribe POST (RFC 8058). Placeholder text until V-14.",
+        "source": "/correo/baja",
+        "function": {
+          "functionId": "mailUnsubscribe",
+          "region": "southamerica-east1"
+        }
+      },
+      {
         "//": "Must sit ABOVE the ** catch-all. Without this rewrite, /sitemap.xml falls through to index.html and returns HTTP 200 carrying the app's markup \u2014 which is exactly what it did until 2026-08-05. Google fetched HTML where XML belongs and discarded it, so the site had no sitemap at all and nothing reported it.",
         "source": "/sitemap.xml",
         "function": {
@@ -137,7 +153,7 @@
         ]
       },
       {
-        "source": "/!(assets|property)/**",
+        "source": "/!(assets|property|og)/**",
         "headers": [
           {
             "key": "Cache-Control",
