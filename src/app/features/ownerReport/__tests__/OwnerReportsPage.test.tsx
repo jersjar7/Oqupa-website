@@ -4,7 +4,7 @@
 // includes), sent from the person's own WhatsApp or copied as a link; and
 // "Tus informes", each with when it was made, whether it was opened, and a
 // switch. Behind the `ownerReports` server switch (off on production).
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { SentReport } from '../sender'
@@ -67,6 +67,18 @@ const renderPage = (path = '/app/analitica/informes') =>
       </Routes>
     </MemoryRouter>,
   )
+
+// jsdom has no window.open: every test gets a null window (the after-the-reply path)
+// unless it gives its own; globals are put back even when a test fails.
+let openSpy: ReturnType<typeof vi.spyOn>
+beforeEach(() => {
+  openSpy = vi.spyOn(window, 'open').mockReturnValue(null)
+})
+afterEach(() => {
+  openSpy.mockRestore()
+  vi.unstubAllGlobals()
+  Reflect.deleteProperty(navigator, 'clipboard')
+})
 
 beforeEach(() => {
   state.switchState = true
@@ -210,6 +222,13 @@ describe('Nuevo informe para un dueño', () => {
     expect(screen.queryByText('La propiedad que abriste no puede tener informe. Elige otra.')).toBeNull()
   })
 
+  it('the note also leaves once Enviar de nuevo fills the form', () => {
+    state.reports.data = [report({ id: 'R2', listingId: 'L2', availableUntil: new Date(Date.now() - DAY) })]
+    renderPage('/app/analitica/informes?propiedad=NOPE')
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar de nuevo' }))
+    expect(screen.queryByText('La propiedad que abriste no puede tener informe. Elige otra.')).toBeNull()
+  })
+
   it('Enviar de nuevo does nothing while a report is being made', async () => {
     state.reports.data = [report({ id: 'R2', listingId: 'L2', ownerName: 'Jaime Ruiz', availableUntil: new Date(Date.now() - DAY) })]
     let resolve: (v: unknown) => void = () => {}
@@ -226,7 +245,7 @@ describe('Nuevo informe para un dueño', () => {
   describe('inside the tap (real browsers)', () => {
     it('WhatsApp: an empty window opens at once and is sent on once the link exists', async () => {
       const win = { opener: {}, location: { href: 'about:blank' }, close: vi.fn() }
-      const open = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+      const open = openSpy.mockReturnValue(win as unknown as Window)
       let resolve: (v: unknown) => void = () => {}
       svc.create.mockReturnValue(new Promise((r) => { resolve = r }))
       renderPage('/app/analitica/informes?propiedad=L1')
@@ -238,18 +257,16 @@ describe('Nuevo informe para un dueño', () => {
       expect(decodeURIComponent(win.location.href)).toContain(`${window.location.origin}/informe/R9`)
       expect(win.close).not.toHaveBeenCalled()
       expect(kit.open).not.toHaveBeenCalled()
-      open.mockRestore()
     })
 
     it('WhatsApp: a refused report closes the empty window', async () => {
       const win = { opener: {}, location: { href: 'about:blank' }, close: vi.fn() }
-      const open = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+      openSpy.mockReturnValue(win as unknown as Window)
       svc.create.mockResolvedValue({ ok: false, code: 'invalid', message: 'Esta publicación no puede tener informe ahora.' })
       renderPage()
       fireEvent.click(screen.getByRole('button', { name: 'Enviar por WhatsApp' }))
       await screen.findByRole('alert')
       expect(win.close).toHaveBeenCalled()
-      open.mockRestore()
     })
 
     it('Copiar enlace: the clipboard is handed the link to come inside the tap', async () => {
@@ -267,8 +284,6 @@ describe('Nuevo informe para un dueño', () => {
       expect(await screen.findByText('Enlace copiado')).toBeTruthy()
       expect(await writes[0]!.then((b) => b.text())).toBe(`${window.location.origin}/informe/R9`)
       expect(kit.copy).not.toHaveBeenCalled()
-      vi.unstubAllGlobals()
-      Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
     })
   })
 

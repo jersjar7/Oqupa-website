@@ -140,6 +140,7 @@ function ReportsBody() {
       show({ kind: 'error', message: 'Esa propiedad ya no puede tener informe.' })
       return
     }
+    setPickedByHand(true)
     setListingId(r.listingId)
     setOwnerName(r.ownerName ?? '')
     setInclude({ ...r.include })
@@ -181,7 +182,7 @@ function ReportsBody() {
               nameRef={nameRef}
               busyRef={creatingRef}
               unknownWanted={!!wanted && !byId.has(wanted) && !pickedByHand}
-              onCreated={() => { void reports.refetch() }}
+              onCreated={() => { setPickedByHand(true); void reports.refetch() }}
               say={show}
             />
           )}
