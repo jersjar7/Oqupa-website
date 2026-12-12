@@ -41,3 +41,43 @@ export function takeReportFragment(): string | null {
   reportFragment = null
   return f
 }
+
+/**
+ * LEAD-05 — Google sends the browser back to /app/calendario?state&code (or
+ * &error). The code must never reach analytics (both record the page
+ * address), the attribution or the history: it is taken out of the address
+ * bar at start-up (main.tsx), before anything else runs, and kept here until
+ * the signed-in page sends it to the server once.
+ */
+export interface CalendarReturn {
+  state: string
+  code?: string
+  error?: string
+}
+let calendarReturn: CalendarReturn | null = null
+
+export function stripCalendarReturn(
+  win: Pick<Window, 'location' | 'history'> = window,
+): void {
+  try {
+    if (win.location.pathname !== '/app/calendario' || !win.location.search) return
+    const q = new URLSearchParams(win.location.search)
+    const code = q.get('code')
+    const error = q.get('error')
+    calendarReturn = {
+      state: q.get('state') ?? '',
+      ...(code !== null ? { code } : {}),
+      ...(error !== null ? { error } : {}),
+    }
+    win.history.replaceState(win.history.state, '', win.location.pathname)
+  } catch {
+    /* the page drops it itself once it loads */
+  }
+}
+
+/** What Google put in the address, once; null when there was none. */
+export function takeCalendarReturn(): CalendarReturn | null {
+  const r = calendarReturn
+  calendarReturn = null
+  return r
+}

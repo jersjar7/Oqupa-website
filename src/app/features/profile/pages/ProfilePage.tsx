@@ -15,6 +15,7 @@ import { CheckCircle, Clock, XCircle, Phone, LifeBuoy } from 'lucide-react'
 import { useSignOutConfirm } from '@/app/components/SignOutConfirm'
 import ChangePasswordCard, { isPasswordAccount } from '../components/ChangePasswordCard'
 import DialogActions from '@/app/components/ui/DialogActions'
+import GoogleCalendarCard from '@/app/features/calendar/GoogleCalendarCard'
 
 type PhoneMode = 'idle' | 'enter-phone' | 'enter-code'
 
@@ -455,6 +456,9 @@ export default function ProfilePage() {
 
       {/* "Cambiar contraseña" for accounts that have one (ADR-046 #13) */}
       {isPasswordAccount(firebaseUser) && <ChangePasswordCard />}
+
+      {/* Google Calendar (LEAD-05): only when the server says it applies to him. */}
+      <GoogleCalendarCard uid={user.id} />
 
       {/* Account info */}
       <Card>
