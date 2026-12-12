@@ -24,7 +24,7 @@ describe('the catalogue copy', () => {
     // the same hash, so a catalogue change there fails until it is copied here.
     const raw = readFileSync(resolve(__dirname, '../notification-catalogue.json'))
     expect(createHash('sha256').update(raw).digest('hex')).toBe(
-      '7b4f51ba5a618100f60b9352234e8717f61df43e6b15e2e5ff2ca483cf96d76b',
+      '8f568c7dcc5459268e0b958e085daedfef1ebd1d96d680930e65303db65a9211',
     )
   })
 
