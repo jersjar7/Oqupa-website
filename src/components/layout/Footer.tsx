@@ -78,7 +78,7 @@ export default function Footer() {
                     to="/privacy"
                     className="text-sm text-white/80 transition-colors duration-200 hover:text-white"
                   >
-                    Política de Privacidad
+                    Política de privacidad
                   </Link>
                 </li>
                 <li>

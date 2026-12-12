@@ -92,7 +92,7 @@ export default function PrivacyPage() {
   // a canonical link. Every route serves the same index.html, so without one
   // Google sees this page and the homepage as the same document.
   useDocumentMeta({
-    title: 'Política de Privacidad - Oqupa',
+    title: 'Política de privacidad - Oqupa',
     description: 'Cómo Oqupa recoge, usa y protege tus datos personales.',
     url: 'https://oqupa.com/privacy',
   })
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 pt-32 pb-16 sm:px-6 lg:px-8">
       <h1 className="font-serif text-[28px] font-normal text-text-primary">
-        Política de Privacidad
+        Política de privacidad
       </h1>
       <p className="mt-2 font-serif italic font-light text-sm text-text-secondary">
         Última actualización: {privacyLastUpdated}
@@ -954,7 +954,7 @@ export default function PrivacyPage() {
 
         <Section id="cambios" title="17. Cambios a esta Política">
           <P>
-            Podemos actualizar esta Política de Privacidad, por ejemplo cuando agregamos funciones o
+            Podemos actualizar esta Política de privacidad, por ejemplo cuando agregamos funciones o
             cambia la ley. Publicaremos la versión actualizada con su fecha. Si un cambio es
             importante, te avisaremos por el Servicio o por correo antes de que se aplique, y si un
             nuevo uso de tus datos requiere tu consentimiento, te lo pediremos.
@@ -963,7 +963,7 @@ export default function PrivacyPage() {
 
         <Section id="contacto" title="18. Contáctanos">
           <P>
-            Si tienes preguntas o inquietudes sobre esta Política de Privacidad, puedes contactarnos
+            Si tienes preguntas o inquietudes sobre esta Política de privacidad, puedes contactarnos
             en <Mail />.
           </P>
           <P>

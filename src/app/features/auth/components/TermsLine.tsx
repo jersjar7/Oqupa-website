@@ -1,6 +1,11 @@
 import { Link } from 'react-router-dom'
 
-/** Under the buttons on both sign-up doors (ADR-046 #8). The app says the same. */
+/**
+ * Under the buttons on the "Entra a Oqupa" door (ADR-046 #8), for existing
+ * accounts; a new account reached from there gets the terms sheet. The
+ * "Crea tu cuenta" door has the terms box instead (clickwrap, 2026-12-12).
+ * The app says the same.
+ */
 export default function TermsLine() {
   return (
     <p data-testid="terms-line" className="mt-6 text-center text-sm text-text-secondary">
@@ -10,7 +15,7 @@ export default function TermsLine() {
       </Link>{' '}
       y la{' '}
       <Link to="/privacy" className="underline hover:text-text-primary">
-        Política de Privacidad
+        Política de privacidad
       </Link>{' '}
       de Oqupa.
     </p>

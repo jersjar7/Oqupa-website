@@ -100,6 +100,7 @@ vi.mock('firebase/firestore', () => ({
   setDoc: (...args: unknown[]) => setDocMock(...args),
   updateDoc: (...args: unknown[]) => updateDocMock(...args),
   getDoc: (...args: unknown[]) => getDocMock(...args),
+  getDocFromServer: (...args: unknown[]) => getDocMock(...args),
   serverTimestamp: vi.fn(() => ({ _isServerTimestamp: true })),
 }))
 
@@ -184,26 +185,37 @@ describe('authService', () => {
     it('calls createUserWithEmailAndPassword with email and password', async () => {
       const user = makeUser('uid-1')
       createUserMock.mockResolvedValue(makeCredential(user))
-      await authService.registerWithEmailAndPassword('user@test.com', 'pass123')
+      await authService.registerWithEmailAndPassword('user@test.com', 'pass123', { termsAccepted: true })
       expect(createUserMock).toHaveBeenCalledWith(expect.anything(), 'user@test.com', 'pass123')
     })
 
     it('creates a Firestore user document after registration', async () => {
       const user = makeUser('uid-1')
       createUserMock.mockResolvedValue(makeCredential(user))
-      await authService.registerWithEmailAndPassword('user@test.com', 'pass123')
+      await authService.registerWithEmailAndPassword('user@test.com', 'pass123', { termsAccepted: true })
       expect(setDocMock).toHaveBeenCalledOnce()
       const payload = setDocMock.mock.calls[0]![1]
       expect(payload.email).toBe('uid-1@test.com')
       expect(payload.isActive).toBe(true)
       expect(payload.isPhoneVerified).toBe(false)
       expect(payload.authProvider).toBe('password')
+      // Clickwrap (2026-12-12): the acceptance is recorded with the account.
+      expect(payload.termsAcceptedAt).toEqual({ _isServerTimestamp: true })
+      expect(payload.termsVersion).toBe('2026-12-12')
+    })
+
+    it('without the ticked box, refuses and creates nothing (clickwrap)', async () => {
+      await expect(
+        authService.registerWithEmailAndPassword('user@test.com', 'pass123'),
+      ).rejects.toMatchObject({ name: 'TermsRequiredError', provider: 'email' })
+      expect(createUserMock).not.toHaveBeenCalled()
+      expect(setDocMock).not.toHaveBeenCalled()
     })
 
     it('saves where the new account came from, with its door (A12b)', async () => {
       const user = makeUser('uid-1')
       createUserMock.mockResolvedValue(makeCredential(user))
-      await authService.registerWithEmailAndPassword('user@test.com', 'pass123')
+      await authService.registerWithEmailAndPassword('user@test.com', 'pass123', { termsAccepted: true })
       const payload = setDocMock.mock.calls[0]![1]
       expect(payload.signupAttribution).toMatchObject({ platform: 'web', door: 'email' })
     })
@@ -211,7 +223,7 @@ describe('authService', () => {
     it('puts the campaign and listing slots on the sign-up event (A12b)', async () => {
       const user = makeUser('uid-1')
       createUserMock.mockResolvedValue(makeCredential(user))
-      await authService.registerWithEmailAndPassword('user@test.com', 'pass123')
+      await authService.registerWithEmailAndPassword('user@test.com', 'pass123', { termsAccepted: true })
       expect(analyticsRegistrationMock).toHaveBeenCalledWith(
         expect.objectContaining({ campaign: null, refListingId: null }),
       )
@@ -226,7 +238,7 @@ describe('authService', () => {
       setDocMock
         .mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'permission-denied' }))
         .mockResolvedValueOnce(undefined)
-      await authService.registerWithEmailAndPassword('user@test.com', 'pass123')
+      await authService.registerWithEmailAndPassword('user@test.com', 'pass123', { termsAccepted: true })
       expect(setDocMock).toHaveBeenCalledTimes(2)
       const retry = setDocMock.mock.calls[1]![1]
       expect(retry.signupAttribution).toBeUndefined()
@@ -240,7 +252,7 @@ describe('authService', () => {
       createUserMock.mockResolvedValue(makeCredential(user))
       setDocMock.mockRejectedValueOnce(Object.assign(new Error('offline'), { code: 'unavailable' }))
       await expect(
-        authService.registerWithEmailAndPassword('user@test.com', 'pass123'),
+        authService.registerWithEmailAndPassword('user@test.com', 'pass123', { termsAccepted: true }),
       ).rejects.toMatchObject({ code: 'unavailable', profileSaveFailed: true })
     })
 
@@ -253,6 +265,8 @@ describe('authService', () => {
       expect(payload.authProvider).toBe('password')
       expect(payload.isPhoneVerified).toBe(false)
       expect(payload.email).toBe('uid-7@test.com')
+      // Only ever reached after an accepted sign-up: records the same acceptance.
+      expect(payload.termsVersion).toBe('2026-12-12')
     })
 
     // Item 4: the first save may have landed after all — then the retry is
@@ -268,7 +282,7 @@ describe('authService', () => {
       createUserMock.mockResolvedValue(makeCredential(user))
       setDocMock.mockRejectedValueOnce(Object.assign(new Error('offline'), { code: 'unavailable' }))
       await expect(
-        authService.registerWithEmailAndPassword('user@test.com', 'pass123'),
+        authService.registerWithEmailAndPassword('user@test.com', 'pass123', { termsAccepted: true }),
       ).rejects.toThrow('offline')
       expect(setDocMock).toHaveBeenCalledOnce()
     })
@@ -276,14 +290,14 @@ describe('authService', () => {
     it('fires the registration analytics event', async () => {
       const user = makeUser('uid-1')
       createUserMock.mockResolvedValue(makeCredential(user))
-      await authService.registerWithEmailAndPassword('user@test.com', 'pass123')
+      await authService.registerWithEmailAndPassword('user@test.com', 'pass123', { termsAccepted: true })
       expect(analyticsRegistrationMock).toHaveBeenCalledOnce()
     })
 
     it('returns the new user', async () => {
       const user = makeUser('uid-1')
       createUserMock.mockResolvedValue(makeCredential(user))
-      const result = await authService.registerWithEmailAndPassword('user@test.com', 'pass123')
+      const result = await authService.registerWithEmailAndPassword('user@test.com', 'pass123', { termsAccepted: true })
       expect(result).toBe(user)
     })
   })
@@ -567,27 +581,45 @@ describe('authService', () => {
   // ── completeMagicLinkSignIn ──────────────────────────────────────────────
 
   describe('completeMagicLinkSignIn', () => {
-    it('creates a Firestore doc when the user is new', async () => {
-      const user = makeUser('uid-9')
+    // Clickwrap (2026-12-12): an old sign-in link had no terms box, so it no
+    // longer creates an account — it used to create the profile here.
+    it('a brand-new address creates no account: the sign-in is deleted and signed out', async () => {
+      const user = { ...makeUser('uid-9'), delete: vi.fn().mockResolvedValue(undefined) }
       signInWithEmailLinkMock.mockResolvedValue(makeCredential(user))
       getDocMock.mockResolvedValue(makeFirestoreDoc(false)) // new user
-      await authService.completeMagicLinkSignIn('user@test.com', 'https://magic-link')
-      expect(setDocMock).toHaveBeenCalledOnce()
-      const payload = setDocMock.mock.calls[0]![1]
-      expect(payload.authProvider).toBe('emailLink')
-      expect(payload.signupAttribution).toMatchObject({ platform: 'web', door: 'email' })
+      await expect(
+        authService.completeMagicLinkSignIn('user@test.com', 'https://magic-link'),
+      ).rejects.toMatchObject({ name: 'TermsRequiredError' })
+      expect(setDocMock).not.toHaveBeenCalled()
+      expect(user.delete).toHaveBeenCalledOnce()
+      expect(signOutMock).toHaveBeenCalledOnce()
     })
 
-    it('a missing doc for an OLD account gets no attribution (A12b review)', async () => {
-      // Only a brand-new sign-in is a sign-up; a long-standing account whose
-      // profile is missing would otherwise be counted as today's web sign-up.
-      const user = makeUser('uid-9')
+    it('holds account creation in every tab while it runs, and releases it after', async () => {
+      const { accountCreation } = await import('@/lib/accountCreation')
+      const user = { ...makeUser('uid-9'), delete: vi.fn().mockResolvedValue(undefined) }
+      let heldDuring = false
+      signInWithEmailLinkMock.mockImplementation(async () => {
+        heldDuring = accountCreation.isInFlight() && localStorage.getItem('oqupa_account_creation') !== null
+        return makeCredential(user)
+      })
+      getDocMock.mockResolvedValue(makeFirestoreDoc(false))
+      await authService.completeMagicLinkSignIn('user@test.com', 'https://magic-link').catch(() => {})
+      expect(heldDuring).toBe(true)
+      expect(accountCreation.isInFlight()).toBe(false)
+      expect(localStorage.getItem('oqupa_account_creation')).toBeNull()
+    })
+
+    it('a missing doc for an OLD account is not written here (the repair path owns it)', async () => {
+      // Was: created here without attribution. Now no profile is written by
+      // the link at all; the store's repair recreates an email account's.
+      const user = { ...makeUser('uid-9'), delete: vi.fn() }
       signInWithEmailLinkMock.mockResolvedValue(makeCredential(user))
       getDocMock.mockResolvedValue(makeFirestoreDoc(false))
       getAdditionalUserInfoMock.mockReturnValue({ isNewUser: false })
       await authService.completeMagicLinkSignIn('user@test.com', 'https://magic-link')
-      expect(setDocMock).toHaveBeenCalledOnce()
-      expect(setDocMock.mock.calls[0]![1].signupAttribution).toBeUndefined()
+      expect(setDocMock).not.toHaveBeenCalled()
+      expect(user.delete).not.toHaveBeenCalled()
     })
 
     it('skips Firestore doc creation for existing users', async () => {
@@ -615,13 +647,7 @@ describe('authService', () => {
       expect(analyticsLoginMock).toHaveBeenCalledWith('emailLink')
     })
 
-    it('includes name in doc when displayName is non-empty (line 299 true branch)', async () => {
-      const user = { ...makeUser('uid-9b'), displayName: 'Magic User' }
-      signInWithEmailLinkMock.mockResolvedValue({ user })
-      getDocMock.mockResolvedValue(makeFirestoreDoc(false))
-      await authService.completeMagicLinkSignIn('user@test.com', 'https://magic-link')
-      expect(setDocMock.mock.calls[0]![1].name).toBe('Magic User')
-    })
+
   })
 
   // ── signInWithGoogle ─────────────────────────────────────────────────────
@@ -639,10 +665,11 @@ describe('authService', () => {
       const user = makeUser('uid-10')
       signInWithPopupMock.mockResolvedValue(makeCredential(user))
       getDocMock.mockResolvedValue(makeFirestoreDoc(false))
-      await authService.signInWithGoogle()
+      await authService.signInWithGoogle({ termsAccepted: true })
       expect(setDocMock).toHaveBeenCalledOnce()
       expect(setDocMock.mock.calls[0]![1].authProvider).toBe('google.com')
       expect(setDocMock.mock.calls[0]![1].signupAttribution).toMatchObject({ door: 'google' })
+      expect(setDocMock.mock.calls[0]![1].termsVersion).toBe('2026-12-12')
     })
 
     // Hostile review 2026-10-24: signing out of Oqupa does not sign the
@@ -660,7 +687,7 @@ describe('authService', () => {
       signInWithPopupMock.mockResolvedValue(makeCredential(user))
       getDocMock.mockResolvedValue(makeFirestoreDoc(false))
       getAdditionalUserInfoMock.mockReturnValue({ isNewUser: false })
-      await authService.signInWithGoogle()
+      await authService.signInWithGoogle({ termsAccepted: true })
       expect(setDocMock.mock.calls[0]![1].signupAttribution).toBeUndefined()
     })
 
@@ -684,7 +711,7 @@ describe('authService', () => {
       const user = { ...makeUser('uid-10b'), displayName: 'Google User' }
       signInWithPopupMock.mockResolvedValue({ user })
       getDocMock.mockResolvedValue(makeFirestoreDoc(false))
-      await authService.signInWithGoogle()
+      await authService.signInWithGoogle({ termsAccepted: true })
       expect(setDocMock.mock.calls[0]![1].name).toBe('Google User')
     })
   })
@@ -704,7 +731,7 @@ describe('authService', () => {
       const user = makeUser('uid-11')
       signInWithPopupMock.mockResolvedValue(makeCredential(user))
       getDocMock.mockResolvedValue(makeFirestoreDoc(false))
-      await authService.signInWithApple()
+      await authService.signInWithApple({ termsAccepted: true })
       expect(setDocMock.mock.calls[0]![1].authProvider).toBe('apple.com')
       expect(setDocMock.mock.calls[0]![1].signupAttribution).toMatchObject({ door: 'apple' })
     })
@@ -721,8 +748,119 @@ describe('authService', () => {
       const user = { ...makeUser('uid-11b'), displayName: 'Apple User' }
       signInWithPopupMock.mockResolvedValue({ user })
       getDocMock.mockResolvedValue(makeFirestoreDoc(false))
-      await authService.signInWithApple()
+      await authService.signInWithApple({ termsAccepted: true })
       expect(setDocMock.mock.calls[0]![1].name).toBe('Apple User')
+    })
+  })
+
+  // ── Clickwrap: a new Google/Apple account waits for the terms ───────────
+
+  describe('a new Google/Apple account without the ticked box (clickwrap 2026-12-12)', () => {
+    function signInNew(uid = 'uid-20', isNewUser = true) {
+      const user = { ...makeUser(uid), displayName: 'ana torres', delete: vi.fn().mockResolvedValue(undefined) }
+      signInWithPopupMock.mockResolvedValue(makeCredential(user))
+      getDocMock.mockResolvedValue(makeFirestoreDoc(false))
+      getAdditionalUserInfoMock.mockReturnValue({ isNewUser })
+      _currentUser = user
+      return user
+    }
+
+    it('writes nothing, holds the sign-in and asks for the terms', async () => {
+      createIfAbsentMock.mockReset()
+      signInNew()
+      await expect(authService.signInWithGoogle()).rejects.toMatchObject({
+        name: 'TermsRequiredError', provider: 'google', email: 'uid-20@test.com',
+      })
+      expect(setDocMock).not.toHaveBeenCalled()
+      expect(createIfAbsentMock).not.toHaveBeenCalled()
+      expect(signOutMock).not.toHaveBeenCalled()
+      expect(authService.hasPendingSocialAccount()).toBe(true)
+    })
+
+    it('Apple asks too', async () => {
+      signInNew()
+      await expect(authService.signInWithApple()).rejects.toMatchObject({ provider: 'apple' })
+      expect(setDocMock).not.toHaveBeenCalled()
+    })
+
+    it('accepted: creates the profile once, with the acceptance', async () => {
+      createIfAbsentMock.mockReset().mockResolvedValue('created')
+      signInNew()
+      await authService.signInWithGoogle().catch(() => {})
+      await authService.finishNewSocialAccount()
+      expect(createIfAbsentMock).toHaveBeenCalledOnce()
+      const [uid, payload, attribution] = createIfAbsentMock.mock.calls[0]!
+      expect(uid).toBe('uid-20')
+      expect(payload.authProvider).toBe('google.com')
+      expect(payload.name).toBe('Ana Torres')
+      expect(payload.termsAcceptedAt).toEqual({ _isServerTimestamp: true })
+      expect(payload.termsVersion).toBe('2026-12-12')
+      expect(attribution).toMatchObject({ door: 'google' })
+      expect(authService.hasPendingSocialAccount()).toBe(false)
+      // A second CONTINUAR creates nothing more.
+      await expect(authService.finishNewSocialAccount()).rejects.toThrow()
+      expect(createIfAbsentMock).toHaveBeenCalledOnce()
+    })
+
+    it('accepted after the browser changed account (another tab): creates nothing', async () => {
+      createIfAbsentMock.mockReset()
+      signInNew()
+      await authService.signInWithGoogle().catch(() => {})
+      _currentUser = makeUser('someone-else')
+      await expect(authService.finishNewSocialAccount()).rejects.toThrow()
+      expect(createIfAbsentMock).not.toHaveBeenCalled()
+    })
+
+    it('a failed save keeps the hold, so declining after it undoes the sign-in (hostile review)', async () => {
+      createIfAbsentMock.mockReset().mockRejectedValue(new Error('offline'))
+      const user = signInNew()
+      await authService.signInWithGoogle().catch(() => {})
+      await expect(authService.finishNewSocialAccount()).rejects.toThrow('offline')
+      await authService.abandonNewSocialAccount()
+      expect(user.delete).toHaveBeenCalledOnce()
+      expect(signOutMock).toHaveBeenCalledOnce()
+    })
+
+    it('declined: a sign-in made just now is deleted and signed out', async () => {
+      const user = signInNew()
+      await authService.signInWithGoogle().catch(() => {})
+      await authService.abandonNewSocialAccount()
+      expect(user.delete).toHaveBeenCalledOnce()
+      expect(signOutMock).toHaveBeenCalledOnce()
+      expect(setDocMock).not.toHaveBeenCalled()
+    })
+
+    it('declined: a sign-in whose profile exists now (another tab finished it) is never deleted', async () => {
+      const user = signInNew()
+      await authService.signInWithGoogle().catch(() => {})
+      getDocMock.mockResolvedValue(makeFirestoreDoc(true))
+      await authService.abandonNewSocialAccount()
+      expect(user.delete).not.toHaveBeenCalled()
+      expect(signOutMock).toHaveBeenCalledOnce()
+    })
+
+    it('declined: a sign-in is never deleted when the profile cannot be read', async () => {
+      const user = signInNew()
+      await authService.signInWithGoogle().catch(() => {})
+      getDocMock.mockRejectedValue(new Error('offline'))
+      await authService.abandonNewSocialAccount()
+      expect(user.delete).not.toHaveBeenCalled()
+      expect(signOutMock).toHaveBeenCalledOnce()
+    })
+
+    it('declined: an older sign-in is never deleted, only signed out', async () => {
+      const user = signInNew('uid-21', false)
+      await authService.signInWithGoogle().catch(() => {})
+      await authService.abandonNewSocialAccount()
+      expect(user.delete).not.toHaveBeenCalled()
+      expect(signOutMock).toHaveBeenCalledOnce()
+    })
+
+    it('an existing account signs in with no question', async () => {
+      signInWithPopupMock.mockResolvedValue(makeCredential(makeUser('uid-22')))
+      getDocMock.mockResolvedValue(makeFirestoreDoc(true))
+      await expect(authService.signInWithGoogle()).resolves.toMatchObject({ uid: 'uid-22' })
+      expect(authService.hasPendingSocialAccount()).toBe(false)
     })
   })
 

@@ -34,11 +34,16 @@ async function afterProfileSaved(): Promise<void> {
  * isProfileSaveFailure() true and the page stays held: it shows why and
  * offers retryNewProfile(). Hostile review 2026-11-02, item 1a.
  */
-export async function createEmailAccount(email: string, password: string): Promise<void> {
+export async function createEmailAccount(
+  email: string,
+  password: string,
+  { termsAccepted = false }: { termsAccepted?: boolean } = {},
+): Promise<void> {
   const errand = pendingContactErrand()
   accountCreation.begin()
   try {
-    await authService.registerWithEmailAndPassword(email, password)
+    // Clickwrap (2026-12-12): refused, creating nothing, unless the box was ticked.
+    await authService.registerWithEmailAndPassword(email, password, { termsAccepted })
   } catch (err) {
     if (!isProfileSaveFailure(err)) accountCreation.end()
     throw err
@@ -51,4 +56,14 @@ export async function createEmailAccount(email: string, password: string): Promi
 export async function retryNewProfile(): Promise<void> {
   await authService.saveNewEmailProfile()
   await afterProfileSaved()
+}
+
+/**
+ * Re-reads the profile into the auth store after a Google/Apple account was
+ * created (the store read it before it existed). Imported when needed, as
+ * above.
+ */
+export async function refreshStoredProfile(): Promise<void> {
+  const { useAuthStore } = await import('@/stores/authStore')
+  await useAuthStore.getState().refreshUser().catch(() => {})
 }

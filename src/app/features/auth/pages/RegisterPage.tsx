@@ -9,15 +9,19 @@ import { getRegisterAuthError, getSocialSignInError } from '@/lib/authErrors'
 import { Button, Input } from '@/app/components/ui'
 import PasswordRequirements from '@/app/components/ui/PasswordRequirements'
 import { CONTACT_GATE_STEPS, logContactMilestone, pendingContactErrand } from '@/app/features/listings/contactFunnel'
-import { createEmailAccount, isProfileSaveFailure } from '../lib/createEmailAccount'
+import { createEmailAccount, isProfileSaveFailure, refreshStoredProfile } from '../lib/createEmailAccount'
 import ProfileSaveRetry from '../components/ProfileSaveRetry'
-import TermsLine from '../components/TermsLine'
+import TermsCheckbox from '../components/TermsCheckbox'
+import { accountCreation } from '@/lib/accountCreation'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [error, setError] = useState<string | null>(null)
   const [profileSaveFailed, setProfileSaveFailed] = useState(false)
+  // Clickwrap (Jerson, 2026-12-12): the one acceptance, unticked until the
+  // person ticks it; Google, correo and Crear cuenta wait for it.
+  const [accepted, setAccepted] = useState(false)
   // Google first, email one tap away — the same screen as sign-in and the
   // app's (email sign-up fix, step 1). Someone who already typed their email
   // on the sign-in screen gets the form open.
@@ -39,7 +43,7 @@ export default function RegisterPage() {
   async function onSubmit(data: RegisterFormData) {
     setError(null)
     try {
-      await createEmailAccount(data.email, data.password)
+      await createEmailAccount(data.email, data.password, { termsAccepted: accepted })
       navigate('/app/verify', { replace: true })
     } catch (err) {
       if (isProfileSaveFailure(err)) {
@@ -62,28 +66,48 @@ export default function RegisterPage() {
           Empieza a publicar en Oqupa
         </p>
 
+        <div className="mt-8">
+          <TermsCheckbox checked={accepted} onChange={setAccepted} />
+        </div>
+
         <button
           type="button"
+          disabled={!accepted}
           onClick={async () => {
+            if (!accepted) return
             setError(null)
             const errand = pendingContactErrand()
+            // Held while the account is created, so the page is not sent on
+            // (nor the half-made sign-in signed out) before its profile exists.
+            accountCreation.begin()
             try {
-              await authService.signInWithGoogle()
+              await authService.signInWithGoogle({ termsAccepted: accepted })
               logContactMilestone(CONTACT_GATE_STEPS.signedIn, errand)
+              await refreshStoredProfile()
             } catch (err) {
               const info = getSocialSignInError(err)
               if (info) toast.error(info.message)
+            } finally {
+              accountCreation.end()
             }
           }}
-          className="mt-8 flex h-12 w-full items-center justify-center rounded-full bg-primary font-sans text-base font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-primary-hover"
+          className={`mt-6 flex h-12 w-full items-center justify-center gap-3 rounded-full font-sans text-base font-bold uppercase tracking-[1px] transition-colors ${
+            accepted ? 'bg-primary text-white hover:bg-primary-hover' : 'cursor-not-allowed bg-surface-strong text-ink-tertiary'
+          }`}
         >
+          <GoogleMark />
           Continuar con Google
         </button>
         {!showEmail && (
           <button
             type="button"
+            disabled={!accepted}
             onClick={() => setShowEmail(true)}
-            className="mt-3 flex h-12 w-full items-center justify-center rounded-full border-[1.5px] border-secondary font-sans text-base font-medium uppercase text-secondary transition-colors hover:border-secondary-hover hover:text-secondary-hover"
+            className={`mt-3 flex h-12 w-full items-center justify-center rounded-full border-[1.5px] font-sans text-base font-medium uppercase transition-colors ${
+              accepted
+                ? 'border-secondary text-secondary hover:border-secondary-hover hover:text-secondary-hover'
+                : 'cursor-not-allowed border-black/20 text-ink-tertiary'
+            }`}
           >
             Continuar con correo
           </button>
@@ -113,15 +137,13 @@ export default function RegisterPage() {
             {error && <p className="text-sm text-error">{error}</p>}
             {profileSaveFailed && <ProfileSaveRetry onDone={() => navigate('/app/verify', { replace: true })} />}
 
-            <Button type="submit" isLoading={isSubmitting} className="w-full">
+            <Button type="submit" isLoading={isSubmitting} disabled={!accepted} className="w-full">
               Crear cuenta
             </Button>
           </form>
         )}
 
-        <TermsLine />
-
-        <div className="mt-4 text-center">
+        <div className="mt-6 text-center">
           <span className="text-base text-text-secondary">
             ¿Ya tienes cuenta?{' '}
           </span>
@@ -134,5 +156,14 @@ export default function RegisterPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** Same mark as the sign-in screen's button; follows the label colour so it dims with it. */
+function GoogleMark() {
+  return (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M21.35 11.1H12v2.9h5.35c-.25 1.4-1.6 4.1-5.35 4.1a6.1 6.1 0 1 1 0-12.2c1.75 0 2.9.75 3.55 1.4l2.4-2.3A9.6 9.6 0 0 0 12 2.4a9.6 9.6 0 1 0 0 19.2c5.55 0 9.2-3.9 9.2-9.4 0-.6-.05-1.05-.15-1.1z" />
+    </svg>
   )
 }

@@ -50,7 +50,7 @@ function Mail() {
   )
 }
 
-function Privacy({ children = 'Política de Privacidad' }: { children?: ReactNode }) {
+function Privacy({ children = 'Política de privacidad' }: { children?: ReactNode }) {
   return (
     <Link to="/privacy" className={LINK}>
       {children}
@@ -196,7 +196,7 @@ export default function TermsPage() {
             logotipo de Oqupa o un código QR), traducir, distribuir, exhibir y promocionar tu
             Contenido, en Oqupa y fuera de ella (incluidos sitios web, redes sociales y publicidad),
             en cualquier medio y formato. Esta licencia no incluye tus datos personales, como tu
-            número de teléfono o tu correo, que tratamos solo según nuestra Política de Privacidad.
+            número de teléfono o tu correo, que tratamos solo según nuestra Política de privacidad.
           </P>
           <P>
             La licencia dura mientras el Contenido esté en Oqupa y el tiempo razonable que sea
@@ -561,7 +561,7 @@ export default function TermsPage() {
 
         <Section id="generales" title="24. Disposiciones generales">
           <P>
-            Estos Términos, junto con la Política de Privacidad y las condiciones que se muestran al
+            Estos Términos, junto con la Política de privacidad y las condiciones que se muestran al
             contratar una función de pago, constituyen el acuerdo completo entre tú y Oqupa sobre el
             Servicio. Si alguna disposición es inválida o no puede aplicarse según la ley que
             corresponda, se aplicará en la medida permitida y las demás seguirán vigentes. Que no
