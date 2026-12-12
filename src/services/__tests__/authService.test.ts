@@ -100,6 +100,7 @@ vi.mock('firebase/firestore', () => ({
   setDoc: (...args: unknown[]) => setDocMock(...args),
   updateDoc: (...args: unknown[]) => updateDocMock(...args),
   getDoc: (...args: unknown[]) => getDocMock(...args),
+  getDocFromServer: (...args: unknown[]) => getDocMock(...args),
   serverTimestamp: vi.fn(() => ({ _isServerTimestamp: true })),
 }))
 
@@ -827,6 +828,24 @@ describe('authService', () => {
       expect(user.delete).toHaveBeenCalledOnce()
       expect(signOutMock).toHaveBeenCalledOnce()
       expect(setDocMock).not.toHaveBeenCalled()
+    })
+
+    it('declined: a sign-in whose profile exists now (another tab finished it) is never deleted', async () => {
+      const user = signInNew()
+      await authService.signInWithGoogle().catch(() => {})
+      getDocMock.mockResolvedValue(makeFirestoreDoc(true))
+      await authService.abandonNewSocialAccount()
+      expect(user.delete).not.toHaveBeenCalled()
+      expect(signOutMock).toHaveBeenCalledOnce()
+    })
+
+    it('declined: a sign-in is never deleted when the profile cannot be read', async () => {
+      const user = signInNew()
+      await authService.signInWithGoogle().catch(() => {})
+      getDocMock.mockRejectedValue(new Error('offline'))
+      await authService.abandonNewSocialAccount()
+      expect(user.delete).not.toHaveBeenCalled()
+      expect(signOutMock).toHaveBeenCalledOnce()
     })
 
     it('declined: an older sign-in is never deleted, only signed out', async () => {

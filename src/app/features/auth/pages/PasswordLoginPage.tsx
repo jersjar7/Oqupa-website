@@ -301,7 +301,9 @@ export default function PasswordLoginPage() {
 
         <NewAccountTermsSheet
           open={termsFor !== null}
-          email={termsFor?.email}
+          // "No account with this address" only where it is known (Google
+          // found none); an email sign-in may simply have had a wrong password.
+          email={termsFor?.provider === 'google' ? termsFor.email : null}
           busy={finishing}
           onContinue={onTermsAccepted}
           onCancel={onTermsDeclined}

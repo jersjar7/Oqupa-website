@@ -42,8 +42,11 @@ export default function NewAccountTermsSheet({
       dataAttributes={{ 'data-sheet': 'new-account-terms' }}
     >
       {email && (
+        // The address on its own line, so it never breaks at a hyphen; only
+        // one too long for the width breaks, anywhere (design review).
         <p className="font-sans text-[15px] leading-[21px] text-text-secondary">
-          Aún no hay una cuenta de Oqupa con {email}.
+          Aún no hay una cuenta de Oqupa con
+          <span className="block break-all text-ink">{email}.</span>
         </p>
       )}
       <div className="mt-4">

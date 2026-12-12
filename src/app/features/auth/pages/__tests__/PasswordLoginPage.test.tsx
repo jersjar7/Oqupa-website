@@ -513,7 +513,9 @@ describe("PasswordLoginPage — a new account asks for the terms first", () => {
     fireEvent.click(screen.getByRole("button", { name: /^continuar$/i }));
     fireEvent.click(await screen.findByRole("button", { name: /crea tu cuenta con este correo/i }));
     const sheet = screen.getByTestId("sheet");
-    expect(within(sheet).getByText(/nueva@example\.com/)).toBeDefined();
+    // The sign-in only failed (maybe a wrong password on a real account):
+    // the sheet never claims there is no account.
+    expect(within(sheet).queryByText(/Aún no hay una cuenta/)).toBeNull();
     fireEvent.click(within(sheet).getByRole("button", { name: /cancelar/i }));
     expect(screen.queryByTestId("sheet")).toBeNull();
     expect(mockAuthService.registerWithEmailAndPassword).not.toHaveBeenCalled();

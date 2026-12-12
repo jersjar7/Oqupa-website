@@ -35,6 +35,7 @@ import {
   updateDoc,
   serverTimestamp,
   getDoc,
+  getDocFromServer,
 } from 'firebase/firestore'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { auth, db } from '@/lib/firebase'
@@ -144,6 +145,21 @@ function socialProfile(credential: UserCredential, door: SignupDoor, providerId:
     // Where this account came from — write-once in the rules (A12b).
     ...newAccountAttribution(credential, door),
     ...termsAcceptanceFields(),
+  }
+}
+
+/**
+ * True only when the server says there is no profile. While the terms sheet
+ * was open another tab or device may have finished this same sign-up, or a
+ * failed save may have landed after all: then the sign-in belongs to a real
+ * account and must never be deleted (hostile review 2026-12-12, round 2). A
+ * read that fails counts as "may exist".
+ */
+async function profileSurelyAbsent(uid: string): Promise<boolean> {
+  try {
+    return !(await getDocFromServer(doc(db, 'users', uid))).exists()
+  } catch {
+    return false
   }
 }
 
@@ -646,7 +662,7 @@ export const authService = {
     if (!held) return
     const user = held.credential.user
     if (auth.currentUser?.uid !== user.uid) return
-    if (getAdditionalUserInfo(held.credential)?.isNewUser) {
+    if (getAdditionalUserInfo(held.credential)?.isNewUser && (await profileSurelyAbsent(user.uid))) {
       try {
         await user.delete()
       } catch {
