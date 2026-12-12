@@ -57,6 +57,9 @@ function formatPrice(amount: number, currency: string): string {
   return `${symbol} ${amount.toLocaleString('es-PE')}`
 }
 
+/** The statuses ownerAnalytics builds numbers for (functions/lib/owner-analytics.js OWNER_STATUSES). */
+const NUMBERS_STATUSES = new Set<string>(['active', 'deactivated', 'expired', 'sold', 'rented'])
+
 export default function ListingCard({ listing, property, apariciones }: ListingCardProps) {
   const toggleStatus = useToggleListingStatus()
   const deleteListing = useDeleteListing()
@@ -202,16 +205,23 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
         )}
 
         {/* View count */}
-        <div className="mt-3 flex items-center gap-1 text-xs text-text-tertiary">
+        <div className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-text-tertiary">
           <Eye className="h-3.5 w-3.5" />
-          <span>{openedPhrase(listing.viewCount ?? 0, property.propertyType)}</span>
+          <span className="whitespace-nowrap">{openedPhrase(listing.viewCount ?? 0, property.propertyType)}</span>
           {/* ADR-051: the owner's second number; hidden while unknown, never a false 0. */}
           {apariciones !== undefined && (
             <>
               <span aria-hidden="true">·</span>
-              <span>{shownPhrase(apariciones)}</span>
+              <span className="whitespace-nowrap">{shownPhrase(apariciones)}</span>
             </>
           )}
+          {/* PUB-10: this listing's numbers (the concept's VER NÚMEROS), for the statuses the server counts. */}
+          {NUMBERS_STATUSES.has(listing.status) && <Link
+            to={`/app/listings/${listing.id}/numeros`}
+            className="ml-auto inline-flex min-h-6 shrink-0 items-center whitespace-nowrap rounded pl-2 font-sans text-xs font-bold uppercase tracking-[1px] text-secondary underline-offset-2 hover:text-secondary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+          >
+            Ver números
+          </Link>}
         </div>
 
         {/* Actions: one main button and "⋯" with the rest, as in the app

@@ -170,3 +170,13 @@ describe('EmptyState and PageSkeleton', () => {
     expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
   })
 })
+
+describe('BarChart gap (PUB-10)', () => {
+  it('takes a gap when given, else narrows with the number of bars', () => {
+    const days = Array.from({ length: 30 }, (_, i) => ({ label: `${i + 1} nov`, value: i }))
+    const { container, rerender } = render(<BarChart label="x" data={days} gap={3} />)
+    expect((container.querySelector('[data-bars]') as HTMLElement).style.gap).toBe('3px')
+    rerender(<BarChart label="x" data={days} />)
+    expect((container.querySelector('[data-bars]') as HTMLElement).style.gap).toBe('8px')
+  })
+})

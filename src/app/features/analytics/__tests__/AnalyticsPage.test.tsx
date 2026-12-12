@@ -109,7 +109,7 @@ describe('Analítica page (ADR-058)', () => {
 
   it('the funnel says WhatsApp taps are not recorded yet', () => {
     renderPage()
-    expect(within(screen.getByTestId('analytics-funnel')).getByText('Necesitamos más datos. Todavía no registramos cuándo abren WhatsApp.')).toBeTruthy()
+    expect(within(screen.getByTestId('analytics-funnel')).getByText('Necesitamos más datos. Todavía no registramos cuándo tocan WhatsApp.')).toBeTruthy()
   })
 
   it('App vs Web until arrival is recorded, and it says so', () => {
@@ -185,11 +185,11 @@ describe('Analítica page (ADR-058)', () => {
     expect(screen.getByText('Todavía estamos preparando los números de esta propiedad. Vuelve en unos minutos.')).toBeTruthy()
   })
 
-  it('picking a listing narrows Tu cartera to it (break-it web #8)', () => {
+  it('picking a listing shows no other listing\'s row (break-it web #8; PUB-10: one listing has no Tu cartera)', () => {
     renderPage()
     fireEvent.change(screen.getByLabelText('Propiedad'), { target: { value: 'L1' } })
-    const portfolio = screen.getByTestId('analytics-portfolio')
-    expect(within(portfolio).queryAllByText('Casa L2')).toHaveLength(0)
+    expect(screen.queryByTestId('analytics-portfolio')).toBeNull()
+    expect(screen.queryAllByText('Casa L2').filter((el) => el.tagName !== 'OPTION')).toHaveLength(0)
   })
 
   it('says when the numbers were built (break-it web #7)', () => {

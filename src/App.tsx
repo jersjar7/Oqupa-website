@@ -150,6 +150,19 @@ export default function App() {
             <Route path="listings/:id/edit" element={<VerifiedGuard><EditListingPage /><WizardBackButton forEdit /></VerifiedGuard>} />
             <Route path="listings/:id/agent-edit" element={<VerifiedGuard><AgentEditListingPage /></VerifiedGuard>} />
             <Route path="listings/:id/agents" element={<VerifiedGuard><InterestedAgentsPage /></VerifiedGuard>} />
+            {/* PUB-10: one listing's numbers — the same Analítica page, opened on that listing. */}
+            <Route
+              path="listings/:id/numeros"
+              element={(
+                <Suspense fallback={(
+                  <div className="flex min-h-[60vh] items-center justify-center">
+                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                  </div>
+                )}>
+                  <AnalyticsPage />
+                </Suspense>
+              )}
+            />
             <Route
               path="analitica"
               element={(

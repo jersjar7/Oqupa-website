@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Spinner from '@/app/components/ui/Spinner'
+import SegmentedControl from '@/app/components/ui/SegmentedControl'
+import BackLink from '@/app/components/ui/BackLink'
 import { useListingAnalytics, useOwnerAnalytics } from '../useOwnerAnalytics'
 import { focusListingId, medianDays, normalizeBlock, portfolioRows, trendSeries } from '../selectors'
 import type { OwnerAnalytics, PeriodKey } from '../types'
-import { shortDay } from '../words'
+import { pronoun, shortDay } from '../words'
 import Cards from '../components/Cards'
 import Trend from '../components/Trend'
 import Funnel from '../components/Funnel'
@@ -18,6 +20,8 @@ import Demand from '../components/Demand'
 import Portfolio from '../components/Portfolio'
 import Section, { MoreData } from '../components/Section'
 import BetaNotice from '../components/BetaNotice'
+import { HowTheyArrived, NumbersHeader, OpensByDay, TotalsCards } from '../components/ListingNumbers'
+import { liveFrom, periodOptions } from '../numbers'
 
 const PERIODS: Array<{ key: PeriodKey; label: string }> = [
   { key: '7', label: '7 días' },
@@ -26,6 +30,7 @@ const PERIODS: Array<{ key: PeriodKey; label: string }> = [
 ]
 
 const NOT_READY = 'Todavía estamos preparando los números de esta propiedad. Vuelve en unos minutos.'
+const NOT_FOUND = 'No encontramos los números de esta propiedad.'
 const NOT_READY_ALL = 'Todavía estamos preparando tus números. Vuelve en unos minutos.'
 
 /** "11 nov a las 4:05 a. m." in Lima time, from the page's build time. */
@@ -63,6 +68,9 @@ function uniqueNames(listings: OwnerAnalytics['listings']): Record<string, strin
  * section the server could not fill says "Necesitamos más datos…".
  */
 export default function AnalyticsPage() {
+  // PUB-10: /app/listings/:id/numeros opens this page on one listing (Mis propiedades → Ver números).
+  const { id: routeId } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const { user } = useAuthStore()
   const state = useOwnerAnalytics(user?.id)
   const [period, setPeriod] = useState<PeriodKey>('30')
@@ -81,20 +89,29 @@ export default function AnalyticsPage() {
   }, [])
 
   const data = state.status === 'ready' ? state.data : null
-  const focusId = data ? focusListingId(data, data.listings.length === 1 && data.listings[0] ? data.listings[0].id : scope) : null
+  // A listing in the address that is not one of this owner's shows nobody's numbers.
+  const routeUnknown = !!routeId && !!data && !data.listings.some((l) => l.id === routeId)
+  // An owner with one listing is spoken to about that listing (break-it web 3 #1).
+  const effectiveScope = routeId ?? (data && data.listings.length === 1 && data.listings[0] ? data.listings[0].id : scope)
+  const focusId = data && !routeUnknown ? focusListingId(data, effectiveScope) : null
   const focus = useListingAnalytics(focusId)
 
-  // An owner with one listing is spoken to about that listing (break-it web 3 #1).
-  const effectiveScope = data && data.listings.length === 1 && data.listings[0] ? data.listings[0].id : scope
   const many = !data || effectiveScope === 'all' || !data.listings.some((l) => l.id === effectiveScope)
   const focusListing = data?.listings.find((l) => l.id === focusId)
 
   const listingNames = useMemo(() => uniqueNames(data?.listings ?? []), [data])
 
-  useSetPageMeta({
+  // One listing: the 90 days read "Todo" while they hold everything counted for it.
+  const longest = data && focusListing ? (normalizeBlock(focus.data?.periods?.['90']) ?? normalizeBlock(data.periods?.['90'])) : undefined
+  const longestIsAll = !!longest && !!data && !!focusListing && (
+    longest.from === data.countingSince?.counts
+  )
+  const periodWords = !many && period === '90' && longestIsAll ? 'todo lo contado' : `últimos ${period} días`
+
+  useSetPageMeta(routeId ? { title: 'Mis propiedades' } : {
     title: 'Analítica',
     subtitle: data
-      ? `${many ? (data.listings.length === 1 ? 'Tu propiedad' : `Tus ${data.listings.length} propiedades`) : (focusId ? listingNames[focusId] : '') ?? ''} · últimos ${period} días`
+      ? `${many ? (data.listings.length === 1 ? 'Tu propiedad' : `Tus ${data.listings.length} propiedades`) : (focusId ? listingNames[focusId] : '') ?? ''} · ${periodWords}`
       : undefined,
   })
 
@@ -113,11 +130,20 @@ export default function AnalyticsPage() {
     return (
       <>
       {noticeAbove}
+      {routeId && <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"><BackLink to="/app/listings">Mis propiedades</BackLink></div>}
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <p className="font-serif text-[22px] text-text-primary">No pudimos abrir tu analítica.</p>
         <p className="mt-2 text-text-secondary">Vuelve a intentarlo en unos minutos.</p>
       </div>
       </>
+    )
+  }
+  if (routeUnknown || (routeId && state.status === 'none')) {
+    return (
+      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+        <BackLink to="/app/listings">Mis propiedades</BackLink>
+        <Section title={NOT_FOUND}><MoreData text="Si la publicaste hoy, sus números aparecen mañana." /></Section>
+      </div>
     )
   }
   if (state.status === 'none' || !data || data.listings.length === 0) {
@@ -145,10 +171,9 @@ export default function AnalyticsPage() {
   const listingMissing = !many && !focus.loading && !listingBlock
   const normalPage = normalizeBlock(pageBlock)
   const rows = normalPage
-    ? portfolioRows(data, period, normalPage).filter((r) => many || r.listing.id === focusId)
+    ? portfolioRows(data, period, normalPage)
     : []
-  const saves = many ? data.listings.reduce((s, l) => s + (l.saves ?? 0), 0) : (focusListing?.saves ?? 0)
-  const zoneDays = !many && listingBlock?.daysToClose?.status === 'ok' ? listingBlock.daysToClose.median : null
+  const saves = data.listings.reduce((s, l) => s + (l.saves ?? 0), 0)
   const built = builtText(data.builtAt)
   const side: 'venta' | 'alquiler' = focusListing?.operationType === 'alquiler' ? 'alquiler' : 'venta'
 
@@ -179,29 +204,143 @@ export default function AnalyticsPage() {
         </div>
       )
 
+  const onPick = (value: string) => {
+    if (!routeId) { setScope(value); return }
+    navigate(value === 'all' ? '/app/analitica' : `/app/listings/${value}/numeros`)
+  }
+
+  const periodLine = (
+    <p className="text-sm text-text-secondary" aria-live="polite">
+      {block ? `Del ${shortDay(block.from)} al ${shortDay(block.to)}` : ''}
+      {block && block.from === data.countingSince?.counts ? ` · contamos desde el ${shortDay(block.from)}` : ''}
+      {built ? ` · actualizado el ${built}` : ''}
+      {state.refreshing ? ' · actualizando…' : ''}
+    </p>
+  )
+  const picker = data.listings.length > 1 && (
+    <>
+      <label className="sr-only" htmlFor="analytics-scope">Propiedad</label>
+      <select
+        id="analytics-scope"
+        value={many ? 'all' : (focusId ?? 'all')}
+        onChange={(e) => onPick(e.target.value)}
+        className="h-11 w-full max-w-full truncate rounded-full sm:w-auto sm:max-w-[26rem] border border-border bg-white px-4 text-sm text-text-primary"
+      >
+        <option value="all">Todas tus propiedades</option>
+        {data.listings.map((l) => <option key={l.id} value={l.id}>{listingNames[l.id] ?? l.name}</option>)}
+      </select>
+    </>
+  )
+  const printButton = (
+    <button
+      type="button"
+      onClick={() => window.print()}
+      className="h-11 rounded-full border-[1.5px] border-secondary px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary hover:border-secondary-hover hover:text-secondary-hover"
+    >
+      Descargar reporte
+    </button>
+  )
+  const printHeading = (
+    <div className="hidden print:block">
+      <p className="font-serif text-[28px]">Analítica — {many ? 'todas tus propiedades' : (focusId ? listingNames[focusId] : '')}</p>
+      <p className="text-sm">
+        Datos de Oqupa · {block ? `del ${shortDay(!many && series ? liveFrom(series, block, focusListing?.publishedDay) : block.from)} al ${shortDay(block.to)}` : ''}
+        {' · '}reporte del {shortDay(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }))}
+      </p>
+    </div>
+  )
+  const teamNote = (
+    <p className="pb-4 text-center font-serif text-xs font-light italic text-text-tertiary">
+      Las visitas del equipo de Oqupa no cuentan en estos números.
+    </p>
+  )
+
+  // PUB-10 — one listing, in the concept's look (board w-numbers).
+  if (!many && focusListing) {
+    // Days before the listing existed are not days nobody opened it (review 2 #5).
+    const shownFrom = block ? liveFrom(series, block, focusListing.publishedDay) : undefined
+    // Published after the last counted day (periods end yesterday): its 0s would mean "unknown" (review 3 #2).
+    const notYet = !!block && !!focusListing.publishedDay && focusListing.publishedDay > block.to
+    return (
+      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:px-0">
+        <BetaNotice />
+        {routeId && <div className="print:hidden"><BackLink to="/app/listings">Mis propiedades</BackLink></div>}
+        <NumbersHeader
+          listing={focusListing}
+          today={data.today}
+          aside={(
+            <div className="flex flex-col gap-2 print:hidden lg:items-end">
+              {/* On Analítica the picker stays where it was used; from Mis propiedades it waits below (review 2 #6). */}
+              {!routeId && picker && <div className="flex flex-wrap items-center gap-2">{picker}</div>}
+              <SegmentedControl
+                label="Periodo"
+                options={periodOptions(longestIsAll)}
+                value={period}
+                onChange={setPeriod}
+                className="w-full lg:w-[300px]"
+              />
+            </div>
+          )}
+        />
+        <p className="text-sm text-text-secondary" aria-live="polite">
+          {block && shownFrom && !notYet ? `Del ${shortDay(shownFrom)} al ${shortDay(block.to)}` : ''}
+          {notYet ? '' : block && shownFrom === focusListing.publishedDay ? ` · ${pronoun(focusListing.propertyType)} publicaste el ${shortDay(shownFrom)}` : block && block.from === data.countingSince?.counts ? ` · contamos desde el ${shortDay(block.from)}` : ''}
+          {built ? ` · actualizado el ${built}` : ''}
+          {state.refreshing ? ' · actualizando…' : ''}
+        </p>
+        {printHeading}
+
+        {listingWaiting ? (
+          <div className="flex min-h-[30vh] items-center justify-center"><Spinner /></div>
+        ) : listingMissing || !block ? (
+          <Section title={listingNames[focusListing.id] ?? 'Analítica'}><MoreData text={NOT_READY} /></Section>
+        ) : notYet ? (
+          <Section title={listingNames[focusListing.id] ?? 'Analítica'}><MoreData text={`Si ${pronoun(focusListing.propertyType)} publicaste hoy, sus números aparecen mañana.`} /></Section>
+        ) : (
+          <>
+            <TotalsCards
+              block={block}
+              period={period}
+              propertyType={focusListing.propertyType}
+              countingSince={data.countingSince?.counts}
+              whatsappSince={data.countingSince?.whatsapp}
+              publishedDay={focusListing.publishedDay}
+              isAll={period === '90' && longestIsAll}
+            />
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start print:block print:space-y-5">
+              <OpensByDay series={series} block={block} propertyType={focusListing.propertyType} publishedDay={focusListing.publishedDay} />
+              <HowTheyArrived sources={block.sources} opens={block.totals.seen} propertyType={focusListing.propertyType} />
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-3">
+              <div className="min-w-0 lg:col-span-2"><HeatMap heat={block.heat} /></div>
+              <Funnel totals={block.totals} many={false} propertyType={focusListing.propertyType} whatsappFrom={block.whatsappFrom} />
+            </div>
+
+            <PlacesMap places={block.places} listingDistricts={[focusListing.district]} />
+            {comparisons}
+            <Demand demand={listingBlock?.demand} side={side} />
+          </>
+        )}
+        {/* The other listings and the printed report: below the numbers, as the concept keeps the top for them. */}
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {routeId && picker}
+          {printButton}
+        </div>
+        {!listingWaiting && !listingMissing && block && teamNote}
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:px-0">
       <BetaNotice />
 
       {/* Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-text-secondary" aria-live="polite">
-          {block ? `Del ${shortDay(block.from)} al ${shortDay(block.to)}` : ''}
-          {block && block.from === data.countingSince?.counts ? ` · contamos desde el ${shortDay(block.from)}` : ''}
-          {built ? ` · actualizado el ${built}` : ''}
-          {state.refreshing ? ' · actualizando…' : ''}
-        </p>
+        {periodLine}
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {data.listings.length > 1 && <label className="sr-only" htmlFor="analytics-scope">Propiedad</label>}
-          {data.listings.length > 1 && <select
-            id="analytics-scope"
-            value={many ? 'all' : scope}
-            onChange={(e) => setScope(e.target.value)}
-            className="h-11 w-full max-w-full truncate rounded-full sm:w-auto sm:max-w-[26rem] border border-border bg-white px-4 text-sm text-text-primary"
-          >
-            <option value="all">Todas tus propiedades</option>
-            {data.listings.map((l) => <option key={l.id} value={l.id}>{listingNames[l.id] ?? l.name}</option>)}
-          </select>}
+          {picker}
           <div role="group" aria-label="Periodo" className="inline-flex rounded-full border border-border bg-white p-1">
             {PERIODS.map((p) => (
               <button
@@ -215,38 +354,22 @@ export default function AnalyticsPage() {
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="h-11 rounded-full border-[1.5px] border-secondary px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary hover:border-secondary-hover hover:text-secondary-hover"
-          >
-            Descargar reporte
-          </button>
+          {printButton}
         </div>
       </div>
 
-      {/* The report's own heading when printed */}
-      <div className="hidden print:block">
-        <p className="font-serif text-[28px]">Analítica — {many ? 'todas tus propiedades' : (focusId ? listingNames[focusId] : '')}</p>
-        <p className="text-sm">
-          Datos de Oqupa · {block ? `del ${shortDay(block.from)} al ${shortDay(block.to)}` : ''}
-          {' · '}reporte del {shortDay(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }))}
-        </p>
-      </div>
+      {printHeading}
 
-      {listingWaiting ? (
-        <div className="flex min-h-[30vh] items-center justify-center"><Spinner /></div>
-      ) : listingMissing || !block ? (
-        <Section title={many ? 'Analítica' : (focusId ? listingNames[focusId] ?? 'Analítica' : 'Analítica')}><MoreData text={many ? NOT_READY_ALL : NOT_READY} /></Section>
+      {!block ? (
+        <Section title="Analítica"><MoreData text={NOT_READY_ALL} /></Section>
       ) : (
         <>
           <Cards
             block={block}
             saves={saves}
-            daysPublished={many ? medianDays(data.listings) : (focusListing?.daysPublished ?? null)}
-            zoneDays={zoneDays}
-            many={many}
-            propertyType={focusListing?.propertyType}
+            daysPublished={medianDays(data.listings)}
+            zoneDays={null}
+            many
           />
 
           <div className="grid gap-5 lg:grid-cols-3 print:block print:space-y-5">
@@ -254,13 +377,12 @@ export default function AnalyticsPage() {
               <Trend
                 points={trendSeries(series, block)}
                 marks={block.marks}
-                many={many}
-                propertyType={focusListing?.propertyType}
+                many
                 listingNames={listingNames}
                 fixedWidth={printing ? 640 : undefined}
               />
             </div>
-            <Funnel totals={block.totals} many={many} propertyType={focusListing?.propertyType} whatsappFrom={block.whatsappFrom} />
+            <Funnel totals={block.totals} many whatsappFrom={block.whatsappFrom} />
           </div>
 
           <div className="grid gap-5 lg:grid-cols-3">
@@ -268,9 +390,9 @@ export default function AnalyticsPage() {
             <Sources sources={block.sources} />
           </div>
 
-          <PlacesMap places={block.places} listingDistricts={(many ? data.listings : focusListing ? [focusListing] : []).map((l) => l.district)} />
+          <PlacesMap places={block.places} listingDistricts={data.listings.map((l) => l.district)} />
 
-          {many && focusListing && (
+          {focusListing && (
             <p className="text-sm text-text-secondary">
               Las comparaciones de abajo son de <strong className="font-medium text-text-primary">{listingNames[focusListing.id] ?? focusListing.name}</strong>, la que más abrieron en 30 días.
               Elige otra arriba para verla.
@@ -284,9 +406,7 @@ export default function AnalyticsPage() {
 
           <Portfolio rows={rows} days={Number(period)} names={listingNames} />
 
-          <p className="pb-4 text-center font-serif text-xs font-light italic text-text-tertiary">
-            Las visitas del equipo de Oqupa no cuentan en estos números.
-          </p>
+          {teamNote}
         </>
       )}
     </div>

@@ -85,7 +85,7 @@ export function funnelSteps(t: Block['totals']): FunnelStep[] {
     ['seen', 'Las abrieron', t.seen],
     ['saved', 'La guardaron', t.saved],
     ['contacts', 'Pidieron tu número', t.contacts],
-    ['whatsapp', 'Abrieron WhatsApp', t.whatsapp],
+    ['whatsapp', 'Tocaron WhatsApp', t.whatsapp],
   ]
   // Saving and asking for the number both come after opening it: each is measured against the vistas.
   const base: Record<FunnelStep['key'], number | null> = {
