@@ -294,3 +294,36 @@ describe('"Rechazar" clears the measurement cookies', () => {
     expect(document.cookie).toMatch(/oqupa_other=keep/)
   })
 })
+
+describe('an owner report page never reaches Google or Meta (NEG-05)', () => {
+  // Its address is the report's key (spec 04 §4.1); GA and Meta record the page address.
+  it('a page load on /informe/<id> sends nothing, even with "Aceptar" and no team account', async () => {
+    window.history.replaceState(null, '', '/informe/abcdefghijklmnopqrstuv')
+    const m = await freshModule()
+    m.applyAnalyticsAccount(null)
+    const send = vi.fn()
+    m.whenAnalyticsAllowed(send)
+    expect(m.isAnalyticsAllowed()).toBe(false)
+    expect(send).not.toHaveBeenCalled()
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('stops the senders once a report was on screen, for the rest of the page load', async () => {
+    window.history.replaceState(null, '', '/')
+    const m = await freshModule()
+    m.applyAnalyticsAccount(null)
+    const listener = vi.fn()
+    m.onAnalyticsSuppressionChange(listener)
+    m.setPrivatePage(true)
+    expect(m.isAnalyticsAllowed()).toBe(false)
+    expect(listener).toHaveBeenLastCalledWith(true)
+    const send = vi.fn()
+    m.whenAnalyticsAllowed(send)
+    // Leaving the report in the same page load does not start them again:
+    // Back would put the report's address in the bar before React re-renders.
+    m.setPrivatePage(false)
+    expect(m.isAnalyticsAllowed()).toBe(false)
+    m.whenAnalyticsAllowed(send)
+    expect(send).not.toHaveBeenCalled()
+  })
+})

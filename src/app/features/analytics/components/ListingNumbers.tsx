@@ -105,7 +105,16 @@ const barGap = (n: number) => (n > 60 ? 1 : n > 14 ? 3 : 8)
 const barsWidth = (n: number) => n * 16 + (n - 1) * barGap(n)
 
 /** Veces que la abrieron, por día — the UI-03 bar chart, one bar a day, the busiest day named. */
-export function OpensByDay({ series, block, propertyType, publishedDay }: { series: Series | undefined; block: Block; propertyType?: string | null; publishedDay?: string | null }) {
+export function OpensByDay({ series, block, propertyType, publishedDay, aside, children }: {
+  series: Series | undefined
+  block: Pick<Block, 'from' | 'to'>
+  propertyType?: string | null
+  publishedDay?: string | null
+  /** Beside the title, e.g. the days shown ("7 nov – 6 dic", the owner report). */
+  aside?: ReactNode
+  /** Under the busiest-day line. */
+  children?: ReactNode
+}) {
   const word = pronoun(propertyType)
   // From the day it was published: earlier days are not days nobody opened it.
   const start = liveFrom(series, block, publishedDay)
@@ -118,10 +127,13 @@ export function OpensByDay({ series, block, propertyType, publishedDay }: { seri
   const label = `Veces que ${word} abrieron, por día`
   return (
     <section className={`${CARD} p-5 sm:p-7`} data-testid="numbers-by-day">
-      <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">
-        <span className="hidden sm:inline">{label}</span>
-        <span className="sm:hidden">{word === 'lo' ? 'Lo' : 'La'} abrieron, por día</span>
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">
+          <span className="hidden sm:inline">{label}</span>
+          <span className="sm:hidden">{word === 'lo' ? 'Lo' : 'La'} abrieron, por día</span>
+        </h2>
+        {aside && <p className="text-[15px] text-ink-secondary">{aside}</p>}
+      </div>
       <div className="mt-2">
         <BarChart label={label} data={data} notEnoughData={data.length === 0} height={200} gap={barGap(data.length)} />
       </div>
@@ -134,6 +146,7 @@ export function OpensByDay({ series, block, propertyType, publishedDay }: { seri
         </div>
       )}
       {busiest && <p className="mt-4 text-[15px] text-ink-secondary">{busiest}</p>}
+      {children}
     </section>
   )
 }

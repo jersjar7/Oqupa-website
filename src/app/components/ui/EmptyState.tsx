@@ -23,6 +23,8 @@ interface EmptyStateProps {
   action?: EmptyAction
   /** `green` for empty pages, `muted` for failed or locked ones. */
   tone?: 'green' | 'muted'
+  /** h1 when the state is the whole page (the owner report), else h2. */
+  titleAs?: 'h1' | 'h2'
   className?: string
 }
 
@@ -32,7 +34,7 @@ interface EmptyStateProps {
  * short line, one action. Old links to closed listings lead to the zone,
  * never to a dead end (the caller's action).
  */
-export default function EmptyState({ icon, title, line, action, tone = 'green', className = '' }: EmptyStateProps) {
+export default function EmptyState({ icon, title, line, action, tone = 'green', titleAs: Title = 'h2', className = '' }: EmptyStateProps) {
   const Icon = typeof icon === 'string' && icon in ICONS ? ICONS[icon as keyof typeof ICONS] : null
   return (
     <div className={`flex flex-col items-center gap-2 text-center ${className}`}>
@@ -42,7 +44,7 @@ export default function EmptyState({ icon, title, line, action, tone = 'green', 
       >
         {Icon ? <Icon className="h-[26px] w-[26px]" strokeWidth={2} /> : (icon as ReactNode)}
       </span>
-      <h2 className="max-w-[300px] font-serif text-[19px] font-normal leading-[25px] text-ink [text-wrap:balance]">{title}</h2>
+      <Title className="max-w-[300px] font-serif text-[19px] font-normal leading-[25px] text-ink [text-wrap:balance]">{title}</Title>
       {line && <p className="max-w-[290px] text-[15px] leading-5 text-ink-secondary">{line}</p>}
       {action && (
         <Button variant={actionVariant(action)} className="mt-1" onClick={action.onClick}>

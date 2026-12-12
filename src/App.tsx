@@ -15,6 +15,8 @@ import ExplorePage from '@/pages/ExplorePage'
 const MetricsPage = lazy(() => import('@/app/features/metrics/pages/MetricsPage'))
 // Owner Analítica (ADR-058): charts and the district map load only when opened.
 const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/AnalyticsPage'))
+// NEG-05: the owner report page, opened from a link on WhatsApp (no account).
+const OwnerReportPage = lazy(() => import('@/app/features/ownerReport/OwnerReportPage'))
 // Design tokens page (UI-01): staging and local development only. MODE is
 // replaced at build time, so the production build has neither the route nor
 // the chunk.
@@ -108,6 +110,9 @@ export default function App() {
               MetricsGuard so only allowlisted teammates can reach it. */}
           <Route path="/numbers" element={<Navigate to="/app/numbers" replace />} />
         </Route>
+
+        {/* NEG-05: its own page (logo, report, footer), outside the site header. */}
+        <Route path="/informe/:reportId" element={<ErrorBoundary><Suspense fallback={null}><OwnerReportPage /></Suspense></ErrorBoundary>} />
 
         {TokensPage && (
           <Route path="/tokens" element={<Suspense fallback={null}><TokensPage /></Suspense>} />

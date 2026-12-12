@@ -29,6 +29,7 @@
  * acts. Recording only the last would credit the ad with nothing.
  */
 
+import { redactPrivatePath } from './privatePaths'
 import { peekReturnUrl } from '@/lib/utils'
 
 const STORAGE_KEY = 'oqupa_attribution_v1'
@@ -134,7 +135,8 @@ function currentTouch(): Touch {
     term: readParam(params, 'utm_term'),
     clickId,
     referrer: referrer ? referrer.slice(0, 200) : null,
-    landingPath: window.location.pathname,
+    // An owner report's address is its key: never kept (NEG-05).
+    landingPath: redactPrivatePath(window.location.pathname),
     at: new Date().toISOString(),
   }
 }

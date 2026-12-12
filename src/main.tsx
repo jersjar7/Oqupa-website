@@ -12,6 +12,11 @@ import { auth } from '@/lib/firebase'
 import { captureAttribution } from '@/lib/attribution'
 import { captureArrival } from '@/lib/arrival'
 import { watchDraftOwner } from '@/stores/draftOwnerWatch'
+import { stripReportFragment } from '@/lib/privatePaths'
+
+// NEG-05: an owner report link's '#<senderKey>' leaves the address bar before
+// anything else runs, not when the page's own code has downloaded.
+stripReportFragment()
 
 // Buffer recent client errors so the /reportar form can auto-attach them.
 initErrorBuffer()

@@ -43,6 +43,7 @@
  *   still works and the account check still applies once sign-in is known.
  */
 import { isTeamEmail } from '@/app/features/access/people'
+import { isPrivatePath } from './privatePaths'
 
 type TeamState = 'pending' | 'on' | 'off'
 export type CookieChoice = 'accepted' | 'rejected'
@@ -122,12 +123,26 @@ function clearMeasurementCookies(): void {
 }
 
 let team: TeamState = readFlag() ? 'off' : 'pending'
+/**
+ * PRIVATE PAGE (NEG-05): an owner report's address is its key, and Google
+ * Analytics and Meta both record the page address. Nothing loads and nothing is
+ * sent while one is on screen — set at load from the address, and by the page
+ * itself as it opens and closes.
+ */
+let privatePage = (() => {
+  try {
+    return isPrivatePath(window.location.pathname)
+  } catch {
+    return false
+  }
+})()
 let consent: CookieChoice | null = readConsent()
 let held: Array<() => void> = []
 const listeners = new Set<(suppressed: boolean) => void>()
 const consentListeners = new Set<(choice: CookieChoice | null) => void>()
 
 function effective(): Effective {
+  if (privatePage) return 'off'
   if (consent !== 'accepted') return 'off'
   return team
 }
@@ -194,6 +209,20 @@ export function setAnalyticsSuppressed(suppressed: boolean): void {
   writeFlag(suppressed)
   team = suppressed ? 'off' : 'on'
   settle(before, teamWasPending)
+}
+
+/**
+ * An owner report page opened: see PRIVATE PAGE above. One way, for the rest
+ * of this page load: once a report was on screen, Back can put its address
+ * in the bar before the page re-renders, and a sender started after leaving
+ * would record it (break-it NEG-05 #1). A new page load starts fresh.
+ */
+export function setPrivatePage(on: boolean): void {
+  if (!on || privatePage) return
+  const before = effective()
+  privatePage = on
+  if (on) held = []
+  settle(before, false)
 }
 
 /** The visitor's cookie choice, or null before one is made (or after a version bump). */
