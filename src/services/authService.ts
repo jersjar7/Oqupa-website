@@ -294,6 +294,12 @@ export const authService = {
   // emailVerified flag on the Firebase Auth user.
   async checkEmailVerificationCode(oobCode: string): Promise<string> {
     const info = await checkActionCode(auth, oobCode)
+    // PUB-11 review r2 #4: only an email-confirmation code is applied here.
+    // An undo-email-change code sent to the old (maybe mistyped) address must
+    // never come in through /confirmar or mode=verifyEmail.
+    if (info.operation && info.operation !== 'VERIFY_EMAIL') {
+      throw Object.assign(new Error('auth/invalid-action-code'), { code: 'auth/invalid-action-code' })
+    }
     return info.data.email ?? ''
   },
 
