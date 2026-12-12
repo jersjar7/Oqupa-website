@@ -40,11 +40,14 @@ export default function TermsCheckbox({ checked, onChange }: { checked: boolean;
           Términos
         </Link>{' '}
         y la{' '}
-        <Link to="/privacy" target="_blank" className="font-medium text-secondary underline hover:text-secondary-hover">
-          {/* No break inside the link (review round 1). */}
-          Política{'\u00A0'}de{'\u00A0'}privacidad
-        </Link>{' '}
-        {'de\u00A0Oqupa.'}
+        {/* "Política de privacidad de Oqupa." stays whole on one line (design review 2). */}
+        <span className="whitespace-nowrap">
+          <Link to="/privacy" target="_blank" className="font-medium text-secondary underline hover:text-secondary-hover">
+            {/* No break inside the link (review round 1). */}
+            Política{'\u00A0'}de{'\u00A0'}privacidad
+          </Link>{' '}
+          de Oqupa.
+        </span>
       </span>
     </label>
   )
