@@ -3,7 +3,7 @@
 // server sent (ADR-058); nothing estimated. Counts read as digits, 0 stays 0
 // (ADR-053/054).
 
-import type { PeriodKey, Sources } from './types'
+import type { Block, PeriodKey, Sources } from './types'
 import { fmt, moreDataText, pronoun, shortDay, SOURCE_LABELS, TYPE_SINGULAR } from './words'
 
 const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre']
@@ -48,11 +48,47 @@ export function changeLine(
 ): { text: string; up: boolean | null } | null {
   if (current === null) return null
   if (previous === null || previous === undefined) {
-    return countingSince ? { text: `Contamos desde el ${shortDay(countingSince)}`, up: null } : null
+    return countingSince ? { text: `Sin comparación: contamos desde el ${shortDay(countingSince)}`, up: null } : null
   }
   const diff = current - previous
   if (diff === 0) return { text: `Igual que ${THE[period]} ${BEFORE[period]}`, up: null }
   return { text: `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))} vs. ${BEFORE[period]}`, up: diff > 0 }
+}
+
+/** One line under the four totals when the period before started before counting did. */
+export function noComparisonText(period: PeriodKey, countingSince: string): string {
+  return `Sin comparación con ${THE[period]} ${BEFORE[period]}: contamos desde el ${shortDay(countingSince)}.`
+}
+
+const addDays = (day: string, n: number) => {
+  const d = new Date(`${day}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+/** The first day of the period before: as many days as this one, right before it. */
+export function previousFrom(block: Pick<Block, 'from' | 'to'>): string {
+  const len = Math.round((Date.parse(`${block.to}T00:00:00Z`) - Date.parse(`${block.from}T00:00:00Z`)) / 86_400_000) + 1
+  return addDays(block.from, -len)
+}
+
+/**
+ * Whether the four totals may show a change, and the one line said instead
+ * when not (review 1 #2): never under "Todo"; never against days the listing
+ * was not yet published (its 0s would read as growth); never against a period
+ * before counting began.
+ */
+export function comparison(
+  block: Pick<Block, 'from' | 'to' | 'previous'>,
+  period: PeriodKey,
+  opts: { isAll: boolean; publishedDay: string | null | undefined; countingSince: string | null | undefined },
+): { compare: boolean; note: string | null } {
+  if (opts.isAll) return { compare: false, note: null }
+  if (!block.previous) return { compare: false, note: opts.countingSince ? noComparisonText(period, opts.countingSince) : null }
+  if (opts.publishedDay && opts.publishedDay > previousFrom(block)) {
+    return { compare: false, note: `Sin comparación con ${THE[period]} ${BEFORE[period]}: la publicaste el ${shortDay(opts.publishedDay)}.` }
+  }
+  return { compare: true, note: null }
 }
 
 /** "El día con más: 24 nov, 5 veces." — a tie names the latest day. */
@@ -96,11 +132,14 @@ export function arrivalRows(sources: Sources | undefined, opens: number): Arriva
   const n = (k: string) => Number(parts[k]) || 0
 
   if (s.kind === 'platform') {
-    const rows = [
-      { key: 'app', label: 'En la app', value: n('app') },
+    // The server files the Apple TV app with the phone apps (ADR-059).
+    const rows: ArrivalRow[] = [
+      { key: 'app', label: 'En las apps (celular o TV)', value: n('app') },
       { key: 'web', label: 'En la web', value: n('web') },
     ]
-    return { kind: 'platform', rows, total: rows.reduce((t, r) => t + r.value, 0) }
+    const recorded = rows.reduce((t, r) => t + r.value, 0)
+    if (opens > recorded) rows.push({ key: 'unknown', label: 'Sin dato', value: opens - recorded })
+    return { kind: 'platform', rows, total: Math.max(recorded, opens) }
   }
 
   const shared = SHARED.filter((k) => n(k) > 0)

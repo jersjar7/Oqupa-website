@@ -123,6 +123,7 @@ export default function AnalyticsPage() {
     return (
       <>
       {noticeAbove}
+      {routeId && <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"><BackLink to="/app/listings">Mis propiedades</BackLink></div>}
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <p className="font-serif text-[22px] text-text-primary">No pudimos abrir tu analítica.</p>
         <p className="mt-2 text-text-secondary">Vuelve a intentarlo en unos minutos.</p>
@@ -274,13 +275,7 @@ export default function AnalyticsPage() {
             </div>
           )}
         />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {periodLine}
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            {picker}
-            {printButton}
-          </div>
-        </div>
+        {periodLine}
         {printHeading}
 
         {listingWaiting ? (
@@ -295,6 +290,8 @@ export default function AnalyticsPage() {
               propertyType={focusListing.propertyType}
               countingSince={data.countingSince?.counts}
               whatsappSince={data.countingSince?.whatsapp}
+              publishedDay={focusListing.publishedDay}
+              isAll={period === '90' && longestIsAll}
             />
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start print:block print:space-y-5">
               <OpensByDay series={series} block={block} propertyType={focusListing.propertyType} />
@@ -309,9 +306,14 @@ export default function AnalyticsPage() {
             <PlacesMap places={block.places} listingDistricts={[focusListing.district]} />
             {comparisons}
             <Demand demand={listingBlock?.demand} side={side} />
-            {teamNote}
           </>
         )}
+        {/* The other listings and the printed report: below the numbers, as the concept keeps the top for them. */}
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {picker}
+          {printButton}
+        </div>
+        {!listingWaiting && !listingMissing && block && teamNote}
       </div>
     )
   }

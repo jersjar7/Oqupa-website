@@ -121,7 +121,8 @@ describe('One listing\'s numbers (PUB-10, board w-numbers)', () => {
     expect(cards[2]?.querySelector('[data-value]')?.textContent).toBe('—')
     expect(cards[2]?.textContent).toContain('Todavía no registramos cuándo abren WhatsApp.')
     // No period before counting began: when we started, not a change.
-    expect(cards[0]?.textContent).toContain('Contamos desde el 5 nov')
+    expect(screen.getByText('Sin comparación con el mes anterior: contamos desde el 5 nov.')).toBeTruthy()
+    expect(cards[0]?.textContent).not.toContain('vs.')
   })
 
   it('the change against the period before, as a plain difference', () => {
@@ -199,5 +200,43 @@ describe('One listing\'s numbers (PUB-10, board w-numbers)', () => {
     renderAt('/app/analitica')
     expect(screen.getByRole('heading', { level: 1, name: 'Números de tu departamento en Castilla' })).toBeTruthy()
     expect(screen.getByTestId('numbers-totals')).toBeTruthy()
+  })
+})
+
+describe('One listing\'s numbers — review round 1', () => {
+  beforeEach(() => {
+    hooks.owner = { status: 'ready', data: pageData(), refreshing: false }
+    hooks.listingCalls = []
+  })
+
+  it('published inside the period before: no change lines, one line saying why', () => {
+    const data = pageData()
+    data.listings = [listing('L1', { publishedDay: '2026-11-08' }), listing('L2')]
+    hooks.owner = { status: 'ready', data, refreshing: false }
+    hooks.listing = { data: listingData(), loading: false, missing: false }
+    renderAt('/app/listings/L1/numeros')
+    fireEvent.click(screen.getByRole('radio', { name: '7 días' }))
+    const cards = within(screen.getByTestId('numbers-totals')).getAllByRole('listitem')
+    expect(cards.some((c) => /vs\./.test(c.textContent ?? ''))).toBe(false)
+    expect(screen.getByText('Sin comparación con la semana anterior: la publicaste el 8 nov.')).toBeTruthy()
+  })
+
+  it('WhatsApp recorded only part of the period before: no change for it', () => {
+    const data = pageData()
+    data.countingSince = { ...data.countingSince, whatsapp: '2026-11-10' }
+    data.listings = [listing('L1', { publishedDay: '2026-10-01' }), listing('L2')]
+    hooks.owner = { status: 'ready', data, refreshing: false }
+    hooks.listing = { data: listingData({ totals: { shown: 50, seen: 5, contacts: 0, saved: 1, whatsapp: 3 }, previous: { shown: 40, seen: 7, contacts: 0, saved: 1, whatsapp: 1 } }), loading: false, missing: false }
+    renderAt('/app/listings/L1/numeros')
+    fireEvent.click(screen.getByRole('radio', { name: '7 días' }))
+    const cards = within(screen.getByTestId('numbers-totals')).getAllByRole('listitem')
+    expect(cards[0]?.textContent).toContain('vs. semana anterior')
+    expect(cards[2]?.textContent).not.toContain('vs.')
+  })
+
+  it('a load error on one listing keeps the way back', () => {
+    hooks.owner = { status: 'error' }
+    renderAt('/app/listings/L1/numeros')
+    expect(screen.getByRole('link', { name: 'Mis propiedades' }).getAttribute('href')).toBe('/app/listings')
   })
 })

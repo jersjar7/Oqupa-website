@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 
 /**
  * PUB-10: each owner card leads to that listing's numbers, beside its counts
@@ -40,7 +40,6 @@ import ListingCard from '../ListingCard'
 import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
 
-const DAY = 24 * 60 * 60 * 1000
 
 function setup(listing: Partial<Listing> = {}) {
   const l = {
@@ -60,5 +59,10 @@ describe('ListingCard — Ver números', () => {
     setup({ status: status as Listing['status'] })
     const link = screen.getByRole('link', { name: 'Ver números' })
     expect(link.getAttribute('href')).toBe('/app/listings/L1/numeros')
+  })
+
+  it('a status the server keeps no numbers for has no link to an empty page (review 1)', () => {
+    setup({ status: 'pending' as Listing['status'] })
+    expect(screen.queryByRole('link', { name: 'Ver números' })).toBeNull()
   })
 })

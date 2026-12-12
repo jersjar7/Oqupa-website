@@ -1,7 +1,7 @@
 // PUB-10 — one listing's numbers in the concept's look (board w-numbers). The
 // words and the arithmetic the page shows, in one place.
 import { describe, it, expect } from 'vitest'
-import { arrivalRows, busiestDayText, changeLine, longDay, numbersTitle, periodOptions } from '../numbers'
+import { arrivalRows, busiestDayText, changeLine, comparison, longDay, noComparisonText, numbersTitle, periodOptions, previousFrom } from '../numbers'
 
 describe('numbersTitle', () => {
   it('names the property the way an owner says it', () => {
@@ -41,12 +41,41 @@ describe('changeLine', () => {
   })
 
   it('nothing to compare: says when counting began, never a made-up change', () => {
-    expect(changeLine(41, null, '30', '2026-11-05')).toEqual({ text: 'Contamos desde el 5 nov', up: null })
+    expect(changeLine(41, null, '30', '2026-11-05')).toEqual({ text: 'Sin comparación: contamos desde el 5 nov', up: null })
     expect(changeLine(41, undefined, '30', null)).toBeNull()
   })
 
   it('a number we do not record yet has no change', () => {
     expect(changeLine(null, 3, '30', '2026-11-05')).toBeNull()
+  })
+})
+
+describe('noComparisonText', () => {
+  it('one line for the four totals, with the article of the period', () => {
+    expect(noComparisonText('30', '2026-11-05')).toBe('Sin comparación con el mes anterior: contamos desde el 5 nov.')
+    expect(noComparisonText('7', '2026-11-05')).toBe('Sin comparación con la semana anterior: contamos desde el 5 nov.')
+    expect(noComparisonText('90', '2026-11-05')).toBe('Sin comparación con los 90 días anteriores: contamos desde el 5 nov.')
+  })
+})
+
+describe('comparison (review 1 #2)', () => {
+  const b = { from: '2026-11-11', to: '2026-12-10', previous: { shown: 1, seen: 1, contacts: 0, saved: 0, whatsapp: null } }
+  it('the period before is the same length, right before', () => {
+    expect(previousFrom(b)).toBe('2026-10-12')
+  })
+  it('compares when the listing was published before the period before', () => {
+    expect(comparison(b, '30', { isAll: false, publishedDay: '2026-10-01', countingSince: '2026-09-01' })).toEqual({ compare: true, note: null })
+  })
+  it('published inside the period before: its 0s are not growth', () => {
+    expect(comparison(b, '30', { isAll: false, publishedDay: '2026-11-02', countingSince: '2026-09-01' }))
+      .toEqual({ compare: false, note: 'Sin comparación con el mes anterior: la publicaste el 2 nov.' })
+  })
+  it('"Todo" never compares and says nothing', () => {
+    expect(comparison(b, '90', { isAll: true, publishedDay: '2026-10-01', countingSince: '2026-09-01' })).toEqual({ compare: false, note: null })
+  })
+  it('no period before: when counting began', () => {
+    expect(comparison({ ...b, previous: null }, '30', { isAll: false, publishedDay: null, countingSince: '2026-11-05' }))
+      .toEqual({ compare: false, note: 'Sin comparación con el mes anterior: contamos desde el 5 nov.' })
   })
 })
 
@@ -120,7 +149,10 @@ describe('arrivalRows — Cómo llegaron adds up to the opens', () => {
   it('before arrivals are recorded: app and web, which also add up to the opens', () => {
     const r = arrivalRows({ status: 'ok', kind: 'platform', n: 15, parts: { app: 10, web: 5 } }, 15)
     if (r.kind !== 'platform') throw new Error(r.kind)
-    expect(r.rows.map((x) => [x.label, x.value])).toEqual([['En la app', 10], ['En la web', 5]])
+    expect(r.rows.map((x) => [x.label, x.value])).toEqual([['En las apps (celular o TV)', 10], ['En la web', 5]])
+    const short = arrivalRows({ status: 'ok', kind: 'platform', n: 15, parts: { app: 10, web: 5 } }, 18)
+    if (short.kind !== 'platform') throw new Error(short.kind)
+    expect(short.rows.map((x) => [x.label, x.value])).toEqual([['En las apps (celular o TV)', 10], ['En la web', 5], ['Sin dato', 3]])
   })
 
   it('too few: the ADR-058 note, never a chart of two people', () => {

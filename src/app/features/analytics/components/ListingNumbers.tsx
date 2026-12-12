@@ -4,7 +4,7 @@ import { imageUrl } from '@/lib/imageUrl'
 import type { Block, OwnerListing, PeriodKey, Series } from '../types'
 import { trendSeries } from '../selectors'
 import { fmt, moreDataText, pronoun, shortDay } from '../words'
-import { arrivalRows, busiestDayText, changeLine, longDay, numbersTitle } from '../numbers'
+import { arrivalRows, busiestDayText, changeLine, comparison, longDay, numbersTitle, previousFrom } from '../numbers'
 import { MoreData } from './Section'
 
 // PUB-10 — one listing's numbers in the concept's look (board w-numbers; at
@@ -36,7 +36,7 @@ export function NumbersHeader({ listing, today, aside }: { listing: OwnerListing
 
 /** The four totals: Se mostró, La abrieron, Tocaron WhatsApp, La guardaron (ADR-054 words, digits). */
 export function TotalsCards({
-  block, period, propertyType, countingSince, whatsappSince,
+  block, period, propertyType, countingSince, whatsappSince, publishedDay, isAll,
 }: {
   block: Block
   period: PeriodKey
@@ -44,13 +44,19 @@ export function TotalsCards({
   /** The first counted day, said when there is no period before to compare with. */
   countingSince: string | null | undefined
   whatsappSince: string | null | undefined
+  publishedDay: string | null | undefined
+  /** The period is "Todo": nothing before it to compare with. */
+  isAll: boolean
 }) {
   const t = block.totals
-  const p = block.previous
+  const cmp = comparison(block, period, { isAll, publishedDay, countingSince })
+  const p = cmp.compare ? block.previous : null
+  // WhatsApp taps compare only when they were recorded for the whole period before (review 1 #1).
+  const whatsappWhole = !!whatsappSince && whatsappSince <= previousFrom(block)
   const it = pronoun(propertyType) === 'lo' ? 'Lo' : 'La'
   const cards: Array<{ key: string; label: string; value: number | null; line: ReturnType<typeof changeLine>; note?: string }> = [
-    { key: 'shown', label: 'Se mostró', value: t.shown, line: changeLine(t.shown, p?.shown, period, countingSince) },
-    { key: 'seen', label: `${it} abrieron`, value: t.seen, line: changeLine(t.seen, p?.seen, period, countingSince) },
+    { key: 'shown', label: 'Se mostró', value: t.shown, line: changeLine(t.shown, p?.shown, period, null) },
+    { key: 'seen', label: `${it} abrieron`, value: t.seen, line: changeLine(t.seen, p?.seen, period, null) },
     {
       key: 'whatsapp',
       label: 'Tocaron WhatsApp',
@@ -58,17 +64,18 @@ export function TotalsCards({
       // Counted only from the day recording began; before that, no change to show.
       line: block.whatsappFrom
         ? { text: `Contamos desde el ${shortDay(block.whatsappFrom)}`, up: null }
-        : changeLine(t.whatsapp, p?.whatsapp, period, whatsappSince),
+        : p && whatsappWhole ? changeLine(t.whatsapp, p.whatsapp, period, null) : null,
       note: t.whatsapp === null ? moreDataText('whatsapp', { status: 'not-recorded' }) : undefined,
     },
-    { key: 'saved', label: `${it} guardaron`, value: t.saved, line: changeLine(t.saved, p?.saved, period, countingSince) },
+    { key: 'saved', label: `${it} guardaron`, value: t.saved, line: changeLine(t.saved, p?.saved, period, null) },
   ]
   return (
+    <div>
     <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" data-testid="numbers-totals">
       {cards.map((c) => (
         <li key={c.key} className={`${CARD} flex flex-col p-4 sm:p-5`}>
-          <p className="flex items-baseline gap-2">
-            <span data-value="" className="font-serif text-[34px] font-normal leading-none text-ink sm:text-[40px]">
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span data-value="" className="font-serif text-[30px] font-normal leading-none text-ink sm:text-[40px]">
               {c.value === null ? '—' : fmt(c.value)}
             </span>
             {c.value !== null && <span className="text-[15px] text-ink-secondary">{c.value === 1 ? 'vez' : 'veces'}</span>}
@@ -84,8 +91,14 @@ export function TotalsCards({
         </li>
       ))}
     </ul>
+    {/* No period before to compare with: said once, not on every card. */}
+    {cmp.note && <p className="mt-3 text-sm text-ink-secondary">{cmp.note}</p>}
+    </div>
   )
 }
+
+/** The bar chart's own sizes: 16 px bars, 8 px gaps (2 px past 30 days, 1 px past 60). */
+const barsWidth = (n: number) => n * 16 + (n - 1) * (n > 60 ? 1 : n > 30 ? 2 : 8)
 
 /** Veces que la abrieron, por día — the UI-03 bar chart, one bar a day, the busiest day named. */
 export function OpensByDay({ series, block, propertyType }: { series: Series | undefined; block: Block; propertyType?: string | null }) {
@@ -99,7 +112,7 @@ export function OpensByDay({ series, block, propertyType }: { series: Series | u
   const label = `Veces que ${word} abrieron, por día`
   return (
     <section className={`${CARD} p-5 sm:p-7`} data-testid="numbers-by-day">
-      <h2 className="font-sans text-lg font-medium text-ink">
+      <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">
         <span className="hidden sm:inline">{label}</span>
         <span className="sm:hidden">{word === 'lo' ? 'Lo' : 'La'} abrieron, por día</span>
       </h2>
@@ -107,7 +120,8 @@ export function OpensByDay({ series, block, propertyType }: { series: Series | u
         <BarChart label={label} data={data} notEnoughData={data.length === 0} height={200} />
       </div>
       {data.length > 0 && (
-        <div aria-hidden="true" className="mt-2 flex justify-between text-[13px] text-ink-tertiary">
+        // As wide as the bars (16 px each, the chart's gaps), so the days sit under them.
+        <div aria-hidden="true" className="mt-2 flex justify-between text-[13px] text-ink-tertiary" style={{ maxWidth: barsWidth(data.length) }}>
           <span>{first ? shortDay(first.day) : ''}</span>
           {points.length > 6 && middle && <span className="hidden sm:inline">{shortDay(middle.day)}</span>}
           <span>{last && last !== first ? shortDay(last.day) : ''}</span>
@@ -124,7 +138,7 @@ export function HowTheyArrived({ sources, opens, propertyType }: { sources: Bloc
   const a = arrivalRows(sources, opens)
   return (
     <section className={`${CARD} p-5 sm:p-7`} data-testid="numbers-arrivals">
-      <h2 className="font-sans text-lg font-medium text-ink">Cómo llegaron</h2>
+      <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Cómo llegaron</h2>
       {a.kind === 'thin' ? (
         <div className="mt-4"><MoreData text={a.text} /></div>
       ) : (
