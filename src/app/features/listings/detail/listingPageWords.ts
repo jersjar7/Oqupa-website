@@ -2,7 +2,8 @@
 // board w-listing, w-x-share, w-x-share-phone, w-x-gallery, w-sold), kept out
 // of the components so each rule has one test.
 import type { Listing } from '@/types/listing'
-import type { ListingStatus } from '@/types/enums'
+import { CURRENCY_SYMBOLS, type ListingStatus, type RentalDurationType } from '@/types/enums'
+import { getPriceSuffix } from '@/lib/formatters'
 import type { ListingWithProperty } from '@/types/explore'
 import { mapPointOf } from '@/lib/map/mapPoint'
 
@@ -118,4 +119,28 @@ export function shareMode(nav: { share?: unknown }, coarsePointer: boolean): 'sh
 
 export function mailtoFor(title: string, link: string): string {
   return `mailto:?subject=${encodeURIComponent(`${title} · Oqupa`)}&body=${encodeURIComponent(link)}`
+}
+
+/** "US$ 1,200" / "S/. 150,000" — in the listing's own currency. */
+export function priceInItsCurrency(price: { amount?: number; currency?: string } | undefined): string {
+  if (!price?.amount) return 'Precio no disponible'
+  const symbol = CURRENCY_SYMBOLS[price.currency as keyof typeof CURRENCY_SYMBOLS] ?? 'S/.'
+  return `${symbol} ${price.amount.toLocaleString('es-PE')}`
+}
+
+/** "US$ 182,000" or "S/. 1,800 /mes": the price as a buyer reads it, with a rental's period. */
+export function priceWithPeriod(
+  price: { amount?: number; currency?: string } | undefined,
+  operationType: string,
+  rentalDurationType?: RentalDurationType,
+): string {
+  const suffix = getPriceSuffix(operationType, rentalDurationType)
+  const base = priceInItsCurrency(price)
+  return suffix && price?.amount ? `${base} ${suffix}` : base
+}
+
+/** Where a card says a listing is: never the street; only the district when it hides its address. */
+export function publicPlace(showExactLocation: boolean | undefined, location: { urbanizacion?: string; distrito?: string } | undefined): string {
+  if (showExactLocation === false) return location?.distrito ?? ''
+  return [location?.urbanizacion, location?.distrito].filter(Boolean).join(', ')
 }

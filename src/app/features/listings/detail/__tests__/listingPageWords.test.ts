@@ -4,6 +4,8 @@ import {
   listingShareLink,
   mailtoFor,
   offererOf,
+  priceWithPeriod,
+  publicPlace,
   publishedAgo,
   shareMode,
   similarHeading,
@@ -152,5 +154,18 @@ describe('Compartir', () => {
     expect(mailtoFor('Casa en Castilla', 'https://oqupa.com/property/x')).toBe(
       'mailto:?subject=Casa%20en%20Castilla%20%C2%B7%20Oqupa&body=https%3A%2F%2Foqupa.com%2Fproperty%2Fx',
     )
+  })
+})
+
+describe('prices and places on the page and its cards', () => {
+  it('the price in its own currency, with a rental period', () => {
+    expect(priceWithPeriod({ amount: 182000, currency: 'USD' }, 'venta')).toBe('US$ 182,000')
+    expect(priceWithPeriod({ amount: 1800, currency: 'PEN' }, 'alquiler', 'longTerm')).toBe('S/. 1,800 /mes')
+    expect(priceWithPeriod(undefined, 'alquiler')).toBe('Precio no disponible')
+  })
+  it('a card never names the street; a hidden address shows the district only', () => {
+    const loc = { urbanizacion: 'Urb. Miraflores', distrito: 'Castilla', calle: 'Calle 1' }
+    expect(publicPlace(true, loc)).toBe('Urb. Miraflores, Castilla')
+    expect(publicPlace(false, loc)).toBe('Castilla')
   })
 })

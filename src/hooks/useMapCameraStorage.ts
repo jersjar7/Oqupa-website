@@ -39,3 +39,15 @@ export function useMapCameraStorage() {
 
   return { savedCamera, saveCamera }
 }
+
+/**
+ * Sets where the map opens next (DISC-04: Ya se vendió's VER PARECIDAS CERCA
+ * opens it where the sold home was). The same record the map saves itself.
+ */
+export function rememberMapCamera(lat: number, lng: number, zoom: number): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ lat, lng, zoom }))
+  } catch {
+    // Storage blocked: the map opens where it would have anyway.
+  }
+}
