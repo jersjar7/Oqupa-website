@@ -69,6 +69,8 @@ import HelpPage from '@/app/features/help/HelpPage'
 import PaymentHistoryPage from '@/app/features/boost/pages/PaymentHistoryPage'
 import AccountGuardadosPage from '@/app/features/guardados/pages/AccountGuardadosPage'
 import ActivityPage from '@/app/features/activity/pages/ActivityPage'
+import NotificationsPage from '@/app/features/notifications/pages/NotificationsPage'
+import NotificationSettingsPage from '@/app/features/notifications/pages/NotificationSettingsPage'
 import PapeleraPage from '@/app/features/papelera/pages/PapeleraPage'
 import CreateInmobiliariaPage from '@/app/features/inmobiliaria/pages/CreateInmobiliariaPage'
 import InstagramPreviewPage from '@/app/features/channelPreviews/pages/InstagramPreviewPage'
@@ -219,6 +221,9 @@ export default function App() {
             <Route path="lists" element={<AccountGuardadosPage />} />
             {/* F-03b: the plain Actividad list, behind the activityList switch (the page checks it). */}
             <Route path="actividad" element={<ActivityPage />} />
+            {/* DISC-19: Todas las notificaciones and Ajustes de notificaciones. */}
+            <Route path="notificaciones" element={<NotificationsPage />} />
+            <Route path="notificaciones/ajustes" element={<NotificationSettingsPage />} />
             {/* F-06: Papelera, behind the papelera switch (the page checks it). */}
             <Route path="papelera" element={<PapeleraPage />} />
             {/* ACC-03: Crear mi inmobiliaria, behind three switches (the page checks them). */}

@@ -1,0 +1,95 @@
+// DISC-19 — Todas las notificaciones (concept w-x-notifs), the website's
+// /app/notificaciones: the newest 50 records, grouped by day as the app's list
+// (Hoy, Esta semana, Anteriores), "Marcar todo como leído", and "Ajustes" while
+// the notification-preferences switch is on. A row opens its screen
+// (notificationPath) and is marked read; a type whose screen is not built yet
+// opens this list, so the click only marks it read. Unlike the app, opening
+// the page does not mark everything read: the dots stay until a row is opened
+// or "Marcar todo como leído" is pressed (concept w-x-notifs).
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { BellOff, Settings } from 'lucide-react'
+import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import { NotificationRow } from '@/app/components/ui/Notifications'
+import EmptyState from '@/app/components/ui/EmptyState'
+import { FOCUS_RING } from '@/app/components/ui/states'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { NOTIFICATIONS_PAGE_PATH } from '@/lib/notificationPath'
+import { useNotificationFeed } from '../useNotificationFeed'
+import { groupNotifications } from '../notificationWords'
+import { toRowItem } from '../notificationView'
+import { MARK_ALL_ERROR } from '../components/NotificationBell'
+import { NOTIFICATION_PREFS_SWITCH, NOTIFICATION_SETTINGS_PATH } from '../notificationPrefsSwitch'
+
+const LINK = `inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded font-sans text-[15px] font-medium text-secondary hover:underline hover:underline-offset-2 ${FOCUS_RING}`
+
+export default function NotificationsPage() {
+  useSetPageMeta({ title: 'Notificaciones' })
+  const { status, items, unread, markRead, markAllRead } = useNotificationFeed()
+  const prefsOn = useCapabilitySwitch(NOTIFICATION_PREFS_SWITCH)
+  const navigate = useNavigate()
+  const [failed, setFailed] = useState(false)
+
+  const now = new Date()
+  const rows = new Map(items.map((r) => [r.id, toRowItem(r, now)]))
+  const groups = groupNotifications(items, now)
+
+  const onOpen = (id: string) => {
+    void markRead(id)
+    const path = rows.get(id)?.path
+    if (path && path !== NOTIFICATIONS_PAGE_PATH) navigate(path)
+  }
+  const onMarkAll = async () => {
+    setFailed(false)
+    if (!(await markAllRead())) setFailed(true)
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-[760px] px-4 py-5 sm:px-6 sm:py-7">
+      {(unread > 0 || prefsOn) && (
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-x-6 gap-y-1">
+          {unread > 0 && status === 'ready' && (
+            <button type="button" onClick={() => { void onMarkAll() }} className={LINK}>Marcar todo como leído</button>
+          )}
+          {prefsOn && (
+            <Link to={NOTIFICATION_SETTINGS_PATH} className={LINK}>
+              <Settings className="size-[18px]" aria-hidden="true" />
+              Ajustes
+            </Link>
+          )}
+        </div>
+      )}
+      {failed && <p role="alert" className="mb-3 text-[15px] leading-5 text-error-strong">{MARK_ALL_ERROR}</p>}
+
+      {status === 'ready' && items.length === 0 ? (
+        <EmptyState
+          icon={<BellOff className="h-[26px] w-[26px]" strokeWidth={2} />}
+          title="Sin notificaciones"
+          line="Te avisaremos cuando haya actualizaciones importantes sobre tus propiedades."
+          className="py-12"
+        />
+      ) : (
+        <section aria-label="Notificaciones" className="rounded-[18px] bg-white px-2 py-3 shadow-card inset-ring-1 inset-ring-border sm:px-4 sm:py-4">
+          {status === 'ready' ? (
+            groups.map((g, gi) => (
+              <div key={g.label} className={gi > 0 ? 'mt-4' : ''}>
+                <h2 className="px-3 pb-1.5 font-sans text-[13px] font-medium uppercase tracking-[1px] text-ink-secondary">{g.label}</h2>
+                <ul className="flex flex-col divide-y divide-border">
+                  {g.items.map((r) => (
+                    <li key={r.id} className="py-1">
+                      <NotificationRow item={rows.get(r.id)!} onOpen={onOpen} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          ) : (
+            <p className="px-3 py-4 text-[15px] leading-5 text-ink-secondary">
+              {status === 'error' ? 'No pudimos cargar tus notificaciones.' : 'Cargando…'}
+            </p>
+          )}
+        </section>
+      )}
+    </div>
+  )
+}
