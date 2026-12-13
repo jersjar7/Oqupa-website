@@ -53,7 +53,7 @@ export default function ContactRow({ contact, now, onBook }: { contact: Contact;
           </div>
         </div>
         {contact.canBook && contact.listing.active && (
-          <Button variant="outline" size="sm" className="w-full lg:w-auto" onClick={() => onBook(contact)}>
+          <Button variant="outline" size="sm" className="w-full lg:w-[232px]" onClick={() => onBook(contact)}>
             {contact.hasVisit ? 'Agendar otra visita' : 'Agendar visita'}
           </Button>
         )}

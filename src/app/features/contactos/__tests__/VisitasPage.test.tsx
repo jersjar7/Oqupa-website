@@ -183,6 +183,22 @@ describe('the page', () => {
     expect(within(a!).queryByRole('button', { name: /^agendar visita$/i })).toBeNull()
   })
 
+  it('on a computer every row button has the same width, so the column lines up', async () => {
+    svc.listContacts.mockResolvedValue(listOk([
+      contact({ hasVisit: true, canBook: true }),
+      contact({ leadId: 'lead-2', canBook: true }),
+    ]))
+    renderPage()
+    await screen.findByRole('list', { name: 'Contactos' })
+    const [a, b] = rows()
+    const otra = within(a!).getByRole('button', { name: /^agendar otra visita$/i })
+    const una = within(b!).getByRole('button', { name: /^agendar visita$/i })
+    // The shared Button moves width classes onto its outer wrapper.
+    const widthOf = (el: HTMLElement) => el.closest('[class*="lg:w-["]')?.className.match(/lg:w-\[\d+px\]/)?.[0]
+    expect(widthOf(otra)).toBeTruthy()
+    expect(widthOf(otra)).toBe(widthOf(una))
+  })
+
   it('a listing that exists but is not active: no button and "Publicación no activa"', async () => {
     svc.listContacts.mockResolvedValue(listOk([
       contact({ listing: { title: 'Casa en Castilla', photo: null, active: false }, canBook: false }),
