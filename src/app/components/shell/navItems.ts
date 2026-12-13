@@ -8,6 +8,7 @@ import {
   LineChart,
   CalendarDays,
   History,
+  CalendarCheck,
   type LucideIcon,
 } from 'lucide-react'
 import type { Capabilities } from './capabilities'
@@ -31,6 +32,7 @@ const ITEMS = {
   misAnuncios:        { id: 'misAnuncios',        label: 'Mis propiedades', to: '/app/listings',               icon: Briefcase } as NavItem,
   actividad:          { id: 'actividad',          label: 'Actividad',     to: '/app/actividad',                icon: History } as NavItem,
   analitica:          { id: 'analitica',          label: 'Analítica',     to: '/app/analitica',                icon: LineChart, beta: true } as NavItem,
+  visitas:            { id: 'visitas',            label: 'Visitas',       to: '/app/visitas',                  icon: CalendarCheck } as NavItem,
   misListas:          { id: 'misListas',          label: 'Guardados',     to: '/app/lists',                    icon: Heart } as NavItem,
   pagos:              { id: 'pagos',              label: 'Pagos',         to: '/app/payments',                 icon: CreditCard } as NavItem,
   miPerfil:           { id: 'miPerfil',           label: 'Mi perfil',     to: '/app/profile',                  icon: User } as NavItem,
@@ -59,7 +61,14 @@ function internalItems(caps: Capabilities): NavItem[] {
  * Single-role users get a flat list (no section headers); dual-role users get grouped.
  */
 export function getNavGroups(caps: Capabilities): NavGroup[] {
-  const groups = navGroupsByRole(caps)
+  let groups = navGroupsByRole(caps)
+  // LEAD-07: Visitas just before Guardados, only while the `leads` switch is on.
+  if (caps.showVisitas) {
+    groups = groups.map((g) => {
+      const i = g.items.findIndex((it) => it.id === 'misListas')
+      return i === -1 ? g : { ...g, items: [...g.items.slice(0, i), ITEMS.visitas, ...g.items.slice(i)] }
+    })
+  }
   // F-03b: Actividad right after Mis propiedades, only while its switch is on.
   if (!caps.showActivity) return groups
   return groups.map((g) => {
@@ -111,7 +120,11 @@ export function getMobileNavItems(caps: Capabilities): NavItem[] {
     caps.isAdmin                   ? [dashboard, aplicaciones, misAnuncios, pagos, miPerfil] :
                                      [dashboard, misAnuncios, misListas, pagos, miPerfil]
 
-  return withInternalTabs(base, internalItems(caps))
+  const tabs = withInternalTabs(base, internalItems(caps))
+  // LEAD-07: while the `leads` switch is on, Visitas takes the tab just before
+  // Mi perfil; what it squeezes out stays in the desktop sidebar.
+  if (!caps.showVisitas) return tabs
+  return [...tabs.slice(0, -2), ITEMS.visitas, ...tabs.slice(-1)]
 }
 
 /**

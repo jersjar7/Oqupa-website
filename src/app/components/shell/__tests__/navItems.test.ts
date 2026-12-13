@@ -246,3 +246,47 @@ describe('Actividad (F-03b, behind the activityList switch)', () => {
     expect(itemIds(getMobileNavItems({ ...noCaps, showActivity: true }))).not.toContain('actividad')
   })
 })
+
+// LEAD-07: Visitas (Contactos today) appears only for a signed-in person while
+// the `leads` server switch is on (showVisitas, read in DashboardShell).
+describe('Visitas (LEAD-07, behind the leads switch)', () => {
+  const allRoles = [noCaps, realtorOnly, adminOnly, adminAndRealtor]
+  it('is nowhere while the switch is off', () => {
+    for (const caps of allRoles) {
+      expect(itemIds(flatItems(caps))).not.toContain('visitas')
+      expect(itemIds(flatItems({ ...caps, showVisitas: false }))).not.toContain('visitas')
+      expect(itemIds(getMobileNavItems({ ...caps, showVisitas: false }))).not.toContain('visitas')
+    }
+  })
+  it('sits just before Guardados in the sidebar for every role', () => {
+    for (const caps of allRoles) {
+      const ids = itemIds(flatItems({ ...caps, showVisitas: true }))
+      expect(ids).toContain('visitas')
+      expect(ids.indexOf('visitas')).toBe(ids.indexOf('misListas') - 1)
+    }
+  })
+  it('points at /app/visitas, labelled Visitas', () => {
+    const item = flatItems({ ...noCaps, showVisitas: true }).find((i) => i.id === 'visitas')
+    expect(item?.to).toBe('/app/visitas')
+    expect(item?.label).toBe('Visitas')
+  })
+  it('is the phone tab just before Mi perfil, still five tabs at most', () => {
+    for (const caps of [...allRoles, teamMember, { ...noCaps, isTeamMember: true, isMetricsViewer: true }]) {
+      const items = getMobileNavItems({ ...caps, showVisitas: true })
+      const ids = itemIds(items)
+      expect(ids).toContain('visitas')
+      expect(ids.indexOf('visitas')).toBe(ids.length - 2)
+      expect(items.length).toBeLessThanOrEqual(5)
+      expect(ids[0]).toBe('dashboard')
+      expect(ids[ids.length - 1]).toBe('miPerfil')
+      // Only the slot it takes changes.
+      const without = itemIds(getMobileNavItems(caps))
+      expect(ids.filter((id) => id !== 'visitas')).toEqual(without.filter((_, i) => i !== without.length - 2))
+    }
+  })
+  it('works beside Actividad', () => {
+    const ids = itemIds(flatItems({ ...noCaps, showActivity: true, showVisitas: true }))
+    expect(ids.indexOf('actividad')).toBe(ids.indexOf('misAnuncios') + 1)
+    expect(ids.indexOf('visitas')).toBe(ids.indexOf('misListas') - 1)
+  })
+})

@@ -20,6 +20,11 @@ export type Capabilities = {
    * are protected by the `activityRead` rules flag.
    */
   showActivity?: boolean
+  /**
+   * LEAD-07: Visitas (Contactos) is shown — the server switch `leads`, read in
+   * DashboardShell. The page and the server check it again.
+   */
+  showVisitas?: boolean
   // everyone is implicitly a property owner
 }
 
