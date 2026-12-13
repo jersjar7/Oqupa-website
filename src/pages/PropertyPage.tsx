@@ -573,10 +573,13 @@ export default function PropertyPage() {
             {location && (
               <p className="mt-1.5 flex items-start gap-1.5 font-sans text-base text-ink-secondary">
                 <MapPin aria-hidden="true" className="mt-[3px] h-[18px] w-[18px] shrink-0" />
-                <span className="min-w-0">{location}</span>
-                {!showExact && (
-                  <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-sm font-medium text-ink-secondary">Ubicación aproximada</span>
-                )}
+                {/* The chip drops under the place when both do not fit; it never squeezes the place. */}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>{location}</span>
+                  {!showExact && (
+                    <span className="rounded-full bg-surface-muted px-2 py-0.5 text-sm font-medium text-ink-secondary">Ubicación aproximada</span>
+                  )}
+                </span>
               </p>
             )}
 
