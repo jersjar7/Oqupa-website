@@ -5,6 +5,7 @@ import { useScrollToHash } from '@/hooks/useScrollToHash'
 import { privacyLastUpdated } from '@/lib/legalLastUpdated'
 import { openCookieSettings } from '@/lib/cookieSettings'
 import Button from '@/app/components/ui/Button'
+import { H3, LegalLayout, LINK, P, Section, UL } from './legal/LegalLayout'
 
 // Rewritten 2026-12-12 (build plan F-11, Jerson: the legal text comes from a
 // lawyer-role agent protecting Oqupa, on the pattern of US companies operating
@@ -15,40 +16,6 @@ import Button from '@/app/components/ui/Button'
 // and push notifications — and keeps every item Peru's reglamento
 // (DS 016-2024-JUS art. 6.1) requires. Full record, reasoning and review rounds:
 // Oqupa-Platform docs/legal/2026-12-12-privacy-and-terms.md.
-
-const LINK = 'text-primary hover:text-primary-hover hover:underline'
-
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 id={id} className="scroll-mt-28 font-serif text-sm font-normal text-text-primary">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
-function H3({ id, children }: { id?: string; children: ReactNode }) {
-  return (
-    <h3
-      id={id}
-      className="mt-6 scroll-mt-28 font-sans text-sm font-medium uppercase tracking-wide text-text-primary"
-    >
-      {children}
-    </h3>
-  )
-}
-
-function P({ children }: { children: ReactNode }) {
-  return <p className="mt-3 text-text-secondary leading-relaxed">{children}</p>
-}
-
-function UL({ children }: { children: ReactNode }) {
-  return (
-    <ul className="mt-3 list-disc space-y-2 pl-6 text-text-secondary leading-relaxed">{children}</ul>
-  )
-}
 
 function Mail() {
   return (
@@ -102,17 +69,13 @@ export default function PrivacyPage() {
   useScrollToHash()
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-32 pb-16 sm:px-6 lg:px-8">
-      <h1 className="font-serif text-[28px] font-normal text-text-primary">
-        Política de privacidad
-      </h1>
-      <p className="mt-2 font-serif italic font-light text-sm text-text-secondary">
-        Última actualización: {privacyLastUpdated}
-      </p>
-
-      <div className="mt-8 space-y-6 font-serif text-xs font-light">
+    <LegalLayout
+      title="Política de privacidad"
+      updated={<>Última actualización: {privacyLastUpdated}</>}
+      contents={CONTENTS}
+    >
         <div>
-          <p className="text-text-secondary leading-relaxed">
+          <p>
             Esta política explica qué datos personales trata Oqupa cuando usas la aplicación, el
             sitio web oqupa.com y los demás servicios de Oqupa (el &quot;Servicio&quot;), para qué
             los usa, con quién los comparte, cuánto tiempo los guarda y cómo puedes ejercer tus
@@ -122,17 +85,6 @@ export default function PrivacyPage() {
             </Link>
             .
           </p>
-          <nav aria-label="Contenido" className="mt-4">
-            <ol className="list-decimal space-y-1 pl-6 text-text-secondary">
-              {CONTENTS.map(([id, label]) => (
-                <li key={id}>
-                  <a href={`#${id}`} className={LINK}>
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
         </div>
 
         {/* 1 — identity of the controller (DS 016-2024-JUS art. 6.1 items 1
@@ -153,7 +105,7 @@ export default function PrivacyPage() {
             en el Perú.
           </P>
 
-          <H3>Bases de datos personales</H3>
+          <H3 id="bases-de-datos">Bases de datos personales</H3>
           <P>Tus datos se guardan en las siguientes bases de datos personales de Oqupa LLC:</P>
           <UL>
             <li>
@@ -244,7 +196,7 @@ export default function PrivacyPage() {
 
           {/* DS 016-2024-JUS art. 6.1 items 5 and 6: which answers are
               required, and what happens if you don't give them */}
-          <H3>Qué datos son obligatorios</H3>
+          <H3 id="datos-obligatorios">Qué datos son obligatorios</H3>
           <P>
             Puedes explorar el mapa y ver anuncios sin crear una cuenta. En ese caso no te pedimos
             nombre, correo ni teléfono, pero sí recibimos los datos técnicos y de uso descritos
@@ -368,7 +320,7 @@ export default function PrivacyPage() {
             <li>Cumplir obligaciones legales y atender requerimientos de autoridades.</li>
           </UL>
 
-          <H3>Con qué base los usamos</H3>
+          <H3 id="base-legal">Con qué base los usamos</H3>
           <P>
             Tratamos tus datos (a) porque son necesarios para prestarte el Servicio que pediste,
             conforme a los Términos de Servicio; (b) para cumplir obligaciones legales; y (c) con tu
@@ -515,7 +467,7 @@ export default function PrivacyPage() {
             User Data Policy, including the Limited Use requirements.)
           </P>
 
-          <H3>Cómo supimos que llegaste</H3>
+          <H3 id="como-llegaste">Cómo supimos que llegaste</H3>
           <P>
             Guardamos en tu navegador o teléfono una nota de cómo llegaste a Oqupa por primera vez —
             por ejemplo &quot;desde un anuncio de Facebook&quot; o &quot;desde una búsqueda en
@@ -575,7 +527,7 @@ export default function PrivacyPage() {
             número de WhatsApp, y tú ves su nombre y su teléfono.
           </P>
 
-          <H3>Interesados y visitas</H3>
+          <H3 id="interesados-y-visitas">Interesados y visitas</H3>
           <P>
             Cuando pides el contacto de un anuncio o tocas WhatsApp, Oqupa registra para quien
             atiende ese anuncio — su dueño, o el agente inmobiliario o la inmobiliaria que lo
@@ -589,7 +541,7 @@ export default function PrivacyPage() {
             tu nombre se anotan también en su calendario de Google, bajo las condiciones de Google.
           </P>
 
-          <H3>Informes para dueños</H3>
+          <H3 id="informes-para-duenos">Informes para dueños</H3>
           <P>
             Un agente inmobiliario o un dueño puede crear un enlace con las cifras de un anuncio para
             el dueño de la casa. Quien tenga el enlace puede abrirlo sin cuenta. El informe muestra
@@ -602,7 +554,7 @@ export default function PrivacyPage() {
             envió le avisamos como máximo una vez al día que se abrió, sin decir quién lo abrió.
           </P>
 
-          <H3>Enlaces e imágenes que compartes</H3>
+          <H3 id="enlaces-e-imagenes">Enlaces e imágenes que compartes</H3>
           <P>
             Cuando compartes un anuncio, Oqupa prepara un enlace con una imagen de vista previa
             (la primera foto, el precio, el tipo y el distrito; nunca la calle) y, si lo pides,
@@ -610,7 +562,7 @@ export default function PrivacyPage() {
             otras apps queda sujeto a esas apps y a quienes lo reciban.
           </P>
 
-          <H3>Equipo, proveedores y otros casos</H3>
+          <H3 id="otros-casos">Equipo, proveedores y otros casos</H3>
           <P>
             El personal autorizado de Oqupa y quienes actúan en nuestro nombre pueden acceder a tu
             información, incluidos tus datos de contacto, cuando sea necesario para operar,
@@ -734,7 +686,7 @@ export default function PrivacyPage() {
             </li>
           </UL>
 
-          <H3>Quitar una publicación</H3>
+          <H3 id="quitar-una-publicacion">Quitar una publicación</H3>
           <P>
             Cuando quitas una publicación, deja de verse en Oqupa y pasa a tu Papelera durante 30
             días, donde puedes restaurarla. Pasados los 30 días, o al eliminar tu cuenta, borramos
@@ -917,7 +869,7 @@ export default function PrivacyPage() {
           {/* DS 016-2024-JUS art. 6.1 item 10; arts. 63–65 (request and
               identity), 69 (response times), 88–89 and the Fourth Final
               Complementary Provision (complaint to the ANPD) */}
-          <H3>Cómo ejercer tus derechos</H3>
+          <H3 id="ejercer-derechos">Cómo ejercer tus derechos</H3>
           <P>
             Escríbenos a <Mail />, el correo que atiende nuestro representante en el Perú. Es
             gratuito. Indica tu nombre completo, qué derecho quieres ejercer y un correo o dirección
@@ -972,7 +924,7 @@ export default function PrivacyPage() {
             4915 NE 57th Court, Vancouver, WA 98661, Estados Unidos
           </P>
 
-          <H3>Representante en el Perú</H3>
+          <H3 id="representante">Representante en el Perú</H3>
           <P>
             Conforme al artículo VII del Reglamento de la Ley N° 29733, Oqupa LLC designa como su
             representante para el territorio peruano a <strong>Jerson Jaramillo Garcia</strong>,
@@ -986,7 +938,6 @@ export default function PrivacyPage() {
             Correo para comunicaciones y contacto con el representante: <Mail />.
           </P>
         </Section>
-      </div>
-    </div>
+    </LegalLayout>
   )
 }

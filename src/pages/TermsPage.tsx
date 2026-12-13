@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useScrollToHash } from '@/hooks/useScrollToHash'
 import { termsLastUpdated } from '@/lib/legalLastUpdated'
+import { LegalLayout, LINK, P, Section, UL } from './legal/LegalLayout'
 
 // Rewritten 2026-11-28 on the pattern of large marketplaces (ADR-064), and
 // again 2026-12-12 (build plan F-11): a lawyer-role agent protecting Oqupa,
@@ -18,29 +19,6 @@ import { termsLastUpdated } from '@/lib/legalLastUpdated'
 // (ADR-014). Peruvian consumers' mandatory rights are preserved in every
 // limiting clause. Record and review rounds: Oqupa-Platform
 // docs/legal/2026-12-12-privacy-and-terms.md.
-
-const LINK = 'text-primary hover:text-primary-hover hover:underline'
-
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 id={id} className="scroll-mt-28 font-serif text-sm font-normal text-text-primary">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
-function P({ children }: { children: ReactNode }) {
-  return <p className="mt-3 text-text-secondary leading-relaxed">{children}</p>
-}
-
-function UL({ children }: { children: ReactNode }) {
-  return (
-    <ul className="mt-3 list-disc space-y-2 pl-6 text-text-secondary leading-relaxed">{children}</ul>
-  )
-}
 
 function Mail() {
   return (
@@ -101,27 +79,11 @@ export default function TermsPage() {
   useScrollToHash()
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-32 pb-16 sm:px-6 lg:px-8">
-      <h1 className="font-serif text-[28px] font-normal text-text-primary">
-        Términos de Servicio
-      </h1>
-      <p className="mt-2 font-serif italic font-light text-sm text-text-secondary">
-        Última actualización: {termsLastUpdated}
-      </p>
-
-      <div className="mt-8 space-y-6 font-serif text-xs font-light">
-        <nav aria-label="Contenido">
-          <ol className="list-decimal space-y-1 pl-6 text-text-secondary">
-            {CONTENTS.map(([id, label]) => (
-              <li key={id}>
-                <a href={`#${id}`} className={LINK}>
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
+    <LegalLayout
+      title="Términos de Servicio"
+      updated={<>Última actualización: {termsLastUpdated}</>}
+      contents={CONTENTS}
+    >
         <Section id="aceptacion" title="1. Aceptación de los Términos">
           <P>
             Estos Términos de Servicio (los &quot;Términos&quot;) son un contrato entre tú y{' '}
@@ -589,7 +551,6 @@ export default function TermsPage() {
         <Section id="creditos" title="26. Créditos de datos">
           <P>Límites distritales: Instituto Geográfico Nacional (IGN), Perú, vía OCHA HDX.</P>
         </Section>
-      </div>
-    </div>
+    </LegalLayout>
   )
 }
