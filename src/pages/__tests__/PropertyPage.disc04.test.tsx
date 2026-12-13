@@ -103,6 +103,12 @@ describe('the open listing (w-listing)', () => {
     expect(screen.getByText('Urb. Los Robles, Los Ejidos, Piura')).toBeTruthy()
   })
 
+  it('Piura as district and department is said once', () => {
+    mockProperty.property = { ...PROPERTY, location: { ...PROPERTY.location, distrito: 'Piura' } }
+    renderPage()
+    expect(screen.getByText('Urb. Los Robles, Piura')).toBeTruthy()
+  })
+
   it('a hidden address shows the district and "Ubicación aproximada"', () => {
     mockProperty.listing = { ...LISTING, showExactLocation: false }
     renderPage()

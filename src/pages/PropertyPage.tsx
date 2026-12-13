@@ -387,10 +387,10 @@ export default function PropertyPage() {
         property.location?.distrito,
         property.location?.departamento,
       ]
-        .filter(Boolean)
+        .filter((part, i, all) => Boolean(part) && part !== all[i - 1])
         .join(', ')
     : [property.location?.distrito, property.location?.provincia]
-        .filter(Boolean)
+        .filter((part, i, all) => Boolean(part) && part !== all[i - 1])
         .join(', ')
   const propertyTypeLabel =
     PROPERTY_TYPE_LABELS[property.propertyType] ?? property.propertyType
@@ -542,9 +542,9 @@ export default function PropertyPage() {
 
         <ListingPhotos images={images} onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }} boosted={isBoostLive(listing)} />
 
-        <div className="mt-5 grid grid-cols-1 gap-6 lg:mt-6 lg:grid-cols-[1fr_400px] lg:gap-12">
-          {/* Left column — the home */}
-          <div className="min-w-0">
+        <div className="mt-5 grid grid-cols-1 gap-6 lg:mt-6 lg:grid-cols-[1fr_400px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-6">
+          {/* Left column, top — the home at a glance */}
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
             {view === 'owner-only' && (
               <div role="status" className="mb-4 rounded-xl border border-border bg-cream-strong px-4 py-3">
                 <p className="text-sm text-ink">{ownerOnlyNote(listing.status)}</p>
@@ -596,23 +596,10 @@ export default function PropertyPage() {
               </span>
             </p>
 
-            {listing.description && (
-              <section className="mt-7">
-                <h2 className="font-serif text-[22px] font-normal text-ink">{aboutHeading(property.propertyType)}</h2>
-                <p className="mt-2 max-w-[640px] whitespace-pre-line font-sans text-base leading-relaxed text-ink">{listing.description}</p>
-              </section>
-            )}
-
-            {/* Reportar, as in the app (ADR-046 #5). Not on your own. */}
-            {!isOwner && view !== 'owner-only' && (
-              <div className="mt-6">
-                <ReportListing listingId={listing.id} ownerUserId={listing.ownerId} />
-              </div>
-            )}
           </div>
 
           {/* Right column — who offers it, and the way to reach them */}
-          <aside className="space-y-4 lg:sticky lg:top-24 lg:h-fit lg:self-start">
+          <aside className="space-y-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-fit lg:self-start">
             <OfferersPanel
               offerer={offerer}
               since={null}
@@ -630,7 +617,12 @@ export default function PropertyPage() {
                       className={`inline-flex h-[52px] flex-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-secondary px-5 font-sans text-button font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 lg:w-full ${FOCUS_RING}`}
                     >
                       <WhatsAppGlyph size={20} />
-                      {contactLoading ? 'Abriendo WhatsApp…' : 'Escríbele por WhatsApp'}
+                      {contactLoading ? 'Abriendo WhatsApp…' : (
+                        <>
+                          <span className="lg:hidden">WhatsApp</span>
+                          <span className="hidden lg:inline">Escríbele por WhatsApp</span>
+                        </>
+                      )}
                     </button>
                   </div>
                   <p className="mt-3 hidden font-sans text-sm leading-relaxed text-ink-secondary lg:block">
@@ -684,6 +676,24 @@ export default function PropertyPage() {
               </BoostPurchaseFlow>
             </>)}
           </aside>
+
+          {/* The rest of the home — under the panel on a phone, under the top part on a computer */}
+          <div className="min-w-0 lg:col-start-1">
+            {listing.description && (
+              <section className="lg:mt-1">
+                <h2 className="font-serif text-[22px] font-normal text-ink">{aboutHeading(property.propertyType)}</h2>
+                <p className="mt-2 max-w-[640px] whitespace-pre-line font-sans text-base leading-relaxed text-ink">{listing.description}</p>
+              </section>
+            )}
+
+            {/* Reportar, as in the app (ADR-046 #5). Not on your own. */}
+            {!isOwner && view !== 'owner-only' && (
+              <div className={listing.description ? 'mt-6' : ''}>
+                <ReportListing listingId={listing.id} ownerUserId={listing.ownerId} />
+              </div>
+            )}
+          </div>
+
         </div>
       </div>
 
