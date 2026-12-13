@@ -1,13 +1,13 @@
 // LEAD-07 — one contact on Visitas → Contactos: the listing photo, who (or
 // "Persona interesada"), which listing (or "Publicación eliminada"), how they
 // came, VISITA AGENDADA when one was booked, and AGENDAR VISITA only where the
-// server says canBook. Green outline button, so the list is not a wall of orange.
+// server says canBook (else, when its asesor agendas the visits, a line saying so). Green outline button, so the list is not a wall of orange.
 import { Fragment, useState } from 'react'
 import { House } from 'lucide-react'
 import { Button } from '@/app/components/ui'
 import { thumbnail } from '@/lib/imageUrl'
 import type { Contact } from '../contactosService'
-import { LISTING_INACTIVE, howParts, listingLine, personLine } from '../contactosWords'
+import { AGENDA_ELSEWHERE, LISTING_INACTIVE, howParts, listingLine, personLine } from '../contactosWords'
 
 export default function ContactRow({ contact, now, onBook }: { contact: Contact; now: Date; onBook: (c: Contact) => void }) {
   // An R2 key goes through the CDN; a legacy https URL is used as it is
@@ -43,6 +43,9 @@ export default function ContactRow({ contact, now, onBook }: { contact: Contact;
             </p>
             {contact.listing.title !== null && !contact.listing.active && (
               <p className="mt-0.5 text-[13px] leading-[18px] text-ink-tertiary">{LISTING_INACTIVE}</p>
+            )}
+            {contact.agendaElsewhere && contact.listing.active && (
+              <p className="mt-0.5 text-[13px] leading-[18px] text-ink-tertiary">{AGENDA_ELSEWHERE}</p>
             )}
             {contact.hasVisit && (
               <p className="mt-1.5 inline-flex items-center gap-1.5 font-sans text-xs font-medium uppercase tracking-[0.5px] text-secondary">

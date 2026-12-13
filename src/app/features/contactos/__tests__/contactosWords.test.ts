@@ -16,7 +16,7 @@ const contact = (over: Partial<Contact> = {}): Contact => ({
   listing: { title: 'Casa en Castilla', photo: null, active: true },
   name: null, kinds: ['contact_gate'], arrival: 'facebook',
   firstAt: '2026-12-12T14:00:00Z', lastAt: '2026-12-12T14:00:00Z',
-  status: 'nuevo', hasVisit: false, canBook: true,
+  status: 'nuevo', hasVisit: false, canBook: true, agendaElsewhere: false,
   ...over,
 })
 

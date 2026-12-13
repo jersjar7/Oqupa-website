@@ -9,6 +9,8 @@ export const EMPTY_LINE = 'Aquí verás a quien pida tu contacto en tus publicac
 export const NO_SLOTS = 'No hay horarios libres en los próximos 14 días.'
 export const PICK_A_SLOT = 'ELIGE UN HORARIO'
 export const LISTING_INACTIVE = 'Publicación no activa'
+/** A listing whose visits go in its asesor's agenda, not the publisher's (04 §3.5). */
+export const AGENDA_ELSEWHERE = 'Las visitas las agenda quien la atiende'
 
 const KINDS: Record<string, string> = {
   contact_gate: 'Pidió tu contacto',
