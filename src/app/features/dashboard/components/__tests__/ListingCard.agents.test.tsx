@@ -39,7 +39,7 @@ import ListingCard from '../ListingCard'
 import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
 
-function setup(listing: Partial<Listing>) {
+function setup(listing: Partial<Listing>, chosenAsesorName?: string) {
   const l = {
     id: 'L1', propertyId: 'P1', status: 'active', viewCount: 0, isBoosted: false,
     price: { amount: 100, currency: 'PEN' }, description: '', wantsRealtorHelp: false, currentClaimsCount: 0,
@@ -49,11 +49,11 @@ function setup(listing: Partial<Listing>) {
     operationType: 'venta', propertyType: 'casa', location: { distrito: 'Castilla' },
     specs: { totalAreaInSquareMeters: 0 }, media: { photoKeys: [] },
   } as unknown as Property
-  render(<ListingCard listing={l} property={property} />)
+  render(<ListingCard listing={l} property={property} chosenAsesorName={chosenAsesorName} />)
 }
 
 // Since 2026-11-08 the agents page is reached from the card's ⋯ menu, as in
-// the app ("Ver agentes interesados (N)").
+// the app — "Asesores interesados (N)" since PUB-15/PUB-16.
 const agentsLinks = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
   return screen.queryAllByRole('link').filter((a) => a.getAttribute('href') === '/app/listings/L1/agents')
@@ -64,7 +64,7 @@ describe('ListingCard — agents', () => {
     setup({ wantsRealtorHelp: true, assignedRealtorId: 'R1', assignmentStatus: 'accepted', currentClaimsCount: 1 })
     const links = agentsLinks()
     expect(links).toHaveLength(1)
-    expect(links[0]!.textContent).toBe('Ver agentes interesados (1)')
+    expect(links[0]!.textContent).toBe('Asesores interesados (1)')
   })
 
   it('an agent assigned with the help request since turned off is still reachable', () => {
@@ -76,11 +76,23 @@ describe('ListingCard — agents', () => {
     setup({ wantsRealtorHelp: true })
     const links = agentsLinks()
     expect(links).toHaveLength(1)
-    expect(links[0]!.textContent).toBe('Ver agentes interesados (0)')
+    expect(links[0]!.textContent).toBe('Asesores interesados (0)')
   })
 
   it('no agent help and no agent: nothing', () => {
     setup({})
     expect(agentsLinks()).toHaveLength(0)
+  })
+
+  // PUB-16 (concept w-mispropschosen): the card says who she works with.
+  it('an asesor accepted: "Con Miguel Castro" on the card, and no dot on ⋯', () => {
+    setup({ wantsRealtorHelp: true, assignedRealtorId: 'R1', assignmentStatus: 'accepted', currentClaimsCount: 2 }, 'Miguel Castro')
+    expect(screen.getByText('Con Miguel Castro')).toBeTruthy()
+    expect(screen.queryByTestId('interested-agents-dot')).toBeNull()
+  })
+
+  it('an invitation pending: no "Con …" line (buyers still reach her)', () => {
+    setup({ wantsRealtorHelp: true, assignedRealtorId: 'R1', assignmentStatus: 'pending_acceptance' }, 'Miguel Castro')
+    expect(screen.queryByText('Con Miguel Castro')).toBeNull()
   })
 })

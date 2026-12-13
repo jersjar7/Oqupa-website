@@ -194,11 +194,11 @@ describe('ListingCard — one main button and ⋯', () => {
 })
 
 describe('ListingCard — agents live in ⋯, as in the app', () => {
-  it('interested agents: an orange dot on ⋯ and "Ver agentes interesados (2)" inside', () => {
+  it('interested agents: an orange dot on ⋯ and "Asesores interesados (2)" inside', () => {
     setup({ wantsRealtorHelp: true, currentClaimsCount: 2 })
     expect(screen.getByTestId('interested-agents-dot')).toBeTruthy()
     open()
-    const link = within(menu()).getByRole('link', { name: 'Ver agentes interesados (2)' })
+    const link = within(menu()).getByRole('link', { name: 'Asesores interesados (2)' })
     expect(link.getAttribute('href')).toBe('/app/listings/L1/agents')
   })
 
@@ -206,13 +206,13 @@ describe('ListingCard — agents live in ⋯, as in the app', () => {
     setup({ wantsRealtorHelp: true, currentClaimsCount: 0 })
     expect(screen.queryByTestId('interested-agents-dot')).toBeNull()
     open()
-    expect(within(menu()).getByRole('link', { name: 'Ver agentes interesados (0)' })).toBeTruthy()
+    expect(within(menu()).getByRole('link', { name: 'Asesores interesados (0)' })).toBeTruthy()
   })
 
   it('no help and no agent: no agents entry', () => {
     setup()
     open()
-    expect(menuEntries().some((t) => t?.startsWith('Ver agentes'))).toBe(false)
+    expect(menuEntries().some((t) => t?.startsWith('Asesores interesados'))).toBe(false)
   })
 
   // The app's AYUDA DE AGENTES box: shown on the card, explained, one button.

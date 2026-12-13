@@ -9,6 +9,8 @@ import React from 'react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 
 // ── Mocks — keep the render hermetic ───────────────────────────────────────
+// PUB-16: the toast lift above the phone tabs is always mounted now (asesor notices use the toast too).
+vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => true }))
 vi.mock('@/stores/authStore', () => ({
   useAuthStore: (selector?: (s: unknown) => unknown) => {
     const state = { user: null, firebaseUser: null, isInitialized: true }

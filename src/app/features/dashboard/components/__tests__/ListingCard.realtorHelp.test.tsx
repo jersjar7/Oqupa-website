@@ -116,6 +116,13 @@ describe('ListingCard — agent help after publishing (D10)', () => {
     expect(screen.queryByRole('button', { name: 'Desactivar ayuda de agentes' })).toBeNull()
   })
 
+  // PUB-16, as the app (PUB-15): the switch is hidden only while an asesor is
+  // ACCEPTED — never deleted; an older app's invitation still pending keeps it.
+  it('an invitation still pending: the help switch stays on the card', () => {
+    setup({ wantsRealtorHelp: true, assignedRealtorId: 'R1', assignmentStatus: 'pending_acceptance' })
+    expect(screen.getByRole('button', { name: 'Desactivar ayuda de agentes' })).toBeTruthy()
+  })
+
   it('not offered on a listing that is not active', () => {
     setup({ status: 'deactivated' })
     expect(screen.queryByText('AYUDA DE AGENTES')).toBeNull()
