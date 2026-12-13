@@ -1,0 +1,144 @@
+// LEAD-07 — Visitas (/app/visitas). One section today, CONTACTOS: the people
+// who asked for the signed-in person's contact on their listings, newest
+// first, from the gateway's `lead.list`. The day agenda (ASI-01) comes later.
+//
+// Behind the `leads` server switch: while it is off there is no Visitas entry
+// and this page sends the person to Mi panel. The server checks the same
+// switch; if it says not_available the page shows nothing and does the same.
+//
+// Refresh rule (lead.list allows 20 in a burst, then one every 6 s): loaded on
+// open, again when the window gets focus or the tab comes back, and after a
+// booking. No timers.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Navigate } from 'react-router-dom'
+import { useAuthStore } from '@/stores/authStore'
+import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import { Button, PageSkeleton, ToastProvider, useToast } from '@/app/components/ui'
+import { useToastLift } from '@/app/components/ui/Toast'
+import { useIsDesktop } from '@/hooks/useMediaQuery'
+import { LEADS_SWITCH } from '../leadsSwitch'
+import { listContacts, type Contact } from '../contactosService'
+import { EMPTY_LINE, bookedMessage } from '../contactosWords'
+import ContactRow from '../components/ContactRow'
+import BookVisitModal from '../components/BookVisitModal'
+
+const PAGE = 'mx-auto w-full max-w-3xl px-4 py-8 sm:px-6'
+
+export default function VisitasPage() {
+  const on = useCapabilitySwitchState(LEADS_SWITCH)
+  useSetPageMeta({ title: 'Visitas' })
+
+  if (on === 'loading') {
+    return (
+      <div className={PAGE}>
+        <PageSkeleton rows={3} />
+      </div>
+    )
+  }
+  if (!on) return <Navigate to="/app" replace />
+  return (
+    <ToastProvider>
+      <div className={PAGE}>
+        <ContactosSection />
+      </div>
+    </ToastProvider>
+  )
+}
+
+// Above the phone's bottom tabs (56 px + the home line).
+const TOAST_LIFT_PX = 64
+
+type View =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'not_available' }
+  | { kind: 'ready'; contacts: Contact[] }
+
+function ContactosSection() {
+  const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
+  const toast = useToast()
+  useToastLift(useIsDesktop() ? 0 : TOAST_LIFT_PX)
+  const [view, setView] = useState<View>({ kind: 'loading' })
+  const [booking, setBooking] = useState<Contact | null>(null)
+  const inFlight = useRef(false)
+  // A refresh asked for while one is out (a booking during a focus refresh):
+  // one more read when it comes back, so the list is never older than the booking.
+  const again = useRef(false)
+  const shown = useRef(false)
+
+  /** `quiet`: a refresh with rows on screen — a failure keeps them. */
+  const load = useCallback(async (quiet: boolean) => {
+    if (!uid) return
+    if (inFlight.current) {
+      again.current = true
+      return
+    }
+    inFlight.current = true
+    if (!quiet) setView({ kind: 'loading' })
+    const out = await listContacts(uid)
+    inFlight.current = false
+    if (out.ok) {
+      shown.current = true
+      setView({ kind: 'ready', contacts: out.contacts })
+    } else if (out.code === 'not_available') {
+      setView({ kind: 'not_available' })
+    } else if (!(quiet && shown.current)) {
+      setView({ kind: 'error', message: out.message })
+    }
+    if (again.current) {
+      again.current = false
+      void loadRef.current(true)
+    }
+  }, [uid])
+  const loadRef = useRef(load)
+  loadRef.current = load
+
+  useEffect(() => {
+    void load(false)
+    const onFocus = () => void load(true)
+    const onVisible = () => { if (document.visibilityState === 'visible') void load(true) }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [load])
+
+  const onBooked = useCallback((local: string) => {
+    setBooking(null)
+    toast.show({ kind: 'done', message: bookedMessage(local) })
+    void load(true)
+  }, [toast, load])
+
+  if (view.kind === 'not_available') return <Navigate to="/app" replace />
+
+  const now = new Date()
+  return (
+    <section aria-labelledby="contactos-label">
+      <h2 id="contactos-label" className="mb-3 font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">
+        Contactos
+      </h2>
+      {view.kind === 'loading' ? (
+        <PageSkeleton rows={3} />
+      ) : view.kind === 'error' ? (
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-[15px] leading-5 text-ink-secondary">{view.message}</p>
+          <Button variant="outline" size="sm" onClick={() => void load(false)}>
+            Reintentar
+          </Button>
+        </div>
+      ) : view.contacts.length === 0 ? (
+        <p className="text-[15px] leading-5 text-ink-secondary">{EMPTY_LINE}</p>
+      ) : (
+        <ul aria-label="Contactos" className="flex flex-col gap-3">
+          {view.contacts.map((c) => (
+            <ContactRow key={c.leadId} contact={c} now={now} onBook={setBooking} />
+          ))}
+        </ul>
+      )}
+      <BookVisitModal contact={booking} onClose={() => setBooking(null)} onBooked={onBooked} />
+    </section>
+  )
+}
