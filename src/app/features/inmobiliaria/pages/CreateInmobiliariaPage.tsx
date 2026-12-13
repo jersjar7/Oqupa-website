@@ -302,7 +302,8 @@ function ClaimCard({ claim }: { claim: Claim | null }) {
   if (!claim) return null
   return (
     <div className="rounded-card border border-border bg-white p-5">
-      <h2 className="font-serif text-[22px] font-normal leading-7 text-ink">Este RUC ya tiene una página en Oqupa</h2>
+      <p className="font-sans text-sm font-medium uppercase text-ink">RUC ya registrado</p>
+      <h2 className="mt-1 font-serif text-[22px] font-normal leading-7 text-ink">Este RUC ya tiene una página en Oqupa</h2>
       <div className="mt-4 flex items-center gap-3">
         {claim.logoKey ? (
           <img

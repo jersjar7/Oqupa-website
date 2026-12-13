@@ -456,8 +456,12 @@ describe('CreateInmobiliariaPage — CREAR INMOBILIARIA', () => {
     fireEvent.click(createButton())
     const heading = await screen.findByRole('heading', { name: 'Este RUC ya tiene una página en Oqupa' })
     for (const c of ['font-serif', 'font-normal', 'text-[22px]']) expect(heading.className).toContain(c)
+    // A neutral label above the heading says it in words — not a red error.
+    const label = screen.getByText('RUC ya registrado')
+    for (const c of ['font-sans', 'text-sm', 'font-medium', 'uppercase', 'text-ink']) expect(label.className).toContain(c)
+    expect(label.className).not.toMatch(/error|red/)
+    expect(label.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // The card is the whole answer: neutral RUC field, no name, no button.
-    expect(screen.queryByText('RUC ya registrado')).toBeNull()
     expect(rucBox().getAttribute('aria-invalid')).not.toBe('true')
     expect(screen.queryByLabelText('Nombre que verá la gente')).toBeNull()
     expect(screen.queryByRole('button', { name: /crear inmobiliaria/i })).toBeNull()
@@ -492,6 +496,7 @@ describe('CreateInmobiliariaPage — CREAR INMOBILIARIA', () => {
     await screen.findByText('Este RUC ya tiene una página en Oqupa')
     typeRuc('2099999995')
     expect(screen.queryByText('Este RUC ya tiene una página en Oqupa')).toBeNull()
+    expect(screen.queryByText('RUC ya registrado')).toBeNull()
     expect(nameBox().value).toBe('Brisa del Valle Inmobiliaria')
     expect(createButton()).toBeTruthy()
   })
