@@ -97,10 +97,16 @@ describe('the open listing (w-listing)', () => {
     expect(screen.getByRole('heading', { name: 'Sobre esta casa' })).toBeTruthy()
   })
 
-  it('the street is never printed — the location line stops at the urbanización', () => {
+  it('an owner who shows the exact address gets the street line above the place', () => {
+    renderPage()
+    expect(screen.getByText('Calle Los Robles 123')).toBeTruthy()
+    expect(screen.getByText('Urb. Los Robles, Los Ejidos, Piura')).toBeTruthy()
+  })
+
+  it('a hidden address never prints the street', () => {
+    mockProperty.listing = { ...LISTING, showExactLocation: false }
     renderPage()
     expect(document.body.textContent).not.toContain('Calle Los Robles 123')
-    expect(screen.getByText('Urb. Los Robles, Los Ejidos, Piura')).toBeTruthy()
   })
 
   it('a large area reads with its thousands comma', () => {

@@ -392,6 +392,8 @@ export default function PropertyPage() {
     : [property.location?.distrito, property.location?.provincia]
         .filter((part, i, all) => Boolean(part) && part !== all[i - 1])
         .join(', ')
+  // The owner's switch "Mostrar la dirección exacta": the street only when it is on.
+  const street = showExact ? property.location?.calle?.trim() ?? '' : ''
   const propertyTypeLabel =
     PROPERTY_TYPE_LABELS[property.propertyType] ?? property.propertyType
   // Kept only to decide whether this listing advertises a contact at all.
@@ -575,7 +577,10 @@ export default function PropertyPage() {
                 <MapPin aria-hidden="true" className="mt-[3px] h-[18px] w-[18px] shrink-0" />
                 {/* The chip drops under the place when both do not fit; it never squeezes the place. */}
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <span>{location}</span>
+                  <span>
+                    {street && <span className="block font-medium text-ink">{street}</span>}
+                    <span className="block">{location}</span>
+                  </span>
                   {!showExact && (
                     <span className="rounded-full bg-surface-muted px-2 py-0.5 text-sm font-medium text-ink-secondary">Ubicación aproximada</span>
                   )}
