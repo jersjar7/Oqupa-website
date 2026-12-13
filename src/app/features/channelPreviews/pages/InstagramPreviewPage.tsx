@@ -32,7 +32,7 @@ export default function InstagramPreviewPage() {
 }
 
 function Page() {
-  useSetPageMeta({ title: COPY.igTitle })
+  useSetPageMeta({ title: COPY.sectionTitle })
   return (
     <div className={PAGE}>
       <BackLink to={BACK_HOME.to}>{BACK_HOME.label}</BackLink>

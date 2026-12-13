@@ -51,7 +51,7 @@ export default function AccountsPreviewPage() {
 }
 
 function Page() {
-  useSetPageMeta({ title: COPY.accountsTitle })
+  useSetPageMeta({ title: COPY.sectionTitle })
   return (
     <div className={PAGE}>
       <BackLink to={CHANNEL_PREVIEW_ROUTES.instagram}>{COPY.igTitle}</BackLink>

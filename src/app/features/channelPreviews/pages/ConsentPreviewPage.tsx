@@ -44,7 +44,7 @@ function Page({ channel }: { channel: Channel }) {
   const name = channel === 'instagram' ? COPY.ig : COPY.fb
   const words = COPY.consent[channel]
   const close = () => navigate(CHANNEL_PREVIEW_ROUTES.accounts)
-  useSetPageMeta({ title: COPY.consentTitle(name) })
+  useSetPageMeta({ title: COPY.sectionTitle })
   return (
     <>
       <AccountsPreviewUnder />

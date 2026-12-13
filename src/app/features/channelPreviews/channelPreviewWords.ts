@@ -18,6 +18,8 @@ export const CHANNEL_PREVIEW_ROUTES = {
 export const BACK_HOME = { to: '/app', label: 'Inicio' } as const
 
 export const COPY = {
+  /** The top bar's title; each page's own heading says which channel. */
+  sectionTitle: 'Canales',
   soon: 'Próximamente',
   cannotConnect: 'Todavía no se puede conectar',
   preview: 'Así será. Todavía no se puede conectar.',

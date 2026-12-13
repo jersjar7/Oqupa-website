@@ -86,7 +86,7 @@ describe('the switch', () => {
 describe('Instagram · próximamente (w-ch-ig)', () => {
   it('says Próximamente and lists what will be needed', () => {
     renderAt(R.instagram)
-    expect(state.meta).toMatchObject({ title: 'Instagram' })
+    expect(state.meta).toMatchObject({ title: 'Canales' })
     expect(screen.getByText('Próximamente')).toBeTruthy()
     expect(screen.getByText('Responde tus mensajes directos')).toBeTruthy()
     expect(screen.getByText('Tu cuenta es profesional')).toBeTruthy()
@@ -109,7 +109,7 @@ describe('Instagram · próximamente (w-ch-ig)', () => {
 describe('Cuentas que podrás elegir (w-ch-assets)', () => {
   it('shows example accounts, marked as examples, none selectable', () => {
     renderAt(R.accounts)
-    expect(state.meta).toMatchObject({ title: 'Cuentas que podrás elegir' })
+    expect(state.meta).toMatchObject({ title: 'Canales' })
     expect(screen.getByText('Próximamente')).toBeTruthy()
     expect(screen.getByText('Así será. Todavía no se puede conectar.')).toBeTruthy()
     expect(screen.getAllByText(/ejemplo/i).length).toBeGreaterThan(0)
