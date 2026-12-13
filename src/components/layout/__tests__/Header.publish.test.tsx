@@ -18,6 +18,10 @@ vi.mock('@/hooks/useMobileMenu', () => ({
   useMobileMenu: () => ({ isOpen: false, toggle: vi.fn(), close: vi.fn(), menuRef: { current: null }, toggleRef: { current: null } }),
 }))
 vi.mock('@/assets/images/Oqupa_FullLogo_multicolor.webp', () => ({ default: 'logo.webp' }))
+// DISC-19: the header now holds the notifications bell; keep Firebase out of this test.
+vi.mock('@/app/features/notifications/notificationsService', () => ({
+  watchNotifications: () => () => {}, markNotificationRead: vi.fn(), markAllNotificationsRead: vi.fn(),
+}))
 
 const { default: Header } = await import('@/components/layout/Header')
 

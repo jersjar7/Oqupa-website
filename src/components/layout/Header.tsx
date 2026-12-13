@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import GuardadosLink from './GuardadosLink'
+import NotificationBell from '@/app/features/notifications/components/NotificationBell'
 import { Link, useLocation } from 'react-router-dom'
 import { Home, LifeBuoy, LogOut } from 'lucide-react'
 import { useSignOutConfirm } from '@/app/components/SignOutConfirm'
@@ -272,6 +273,7 @@ export default function Header({
                 )
               )}
               <GuardadosLink />
+              <NotificationBell />
               <PublishCta className="whitespace-nowrap md:px-4 md:text-sm lg:px-6 lg:text-base" />
               <AuthBlock />
             </nav>
@@ -286,6 +288,7 @@ export default function Header({
                   register page and the WhatsApp gate both say
                   "¿Ya tienes cuenta?". Hostile review 2026-08-26. */}
               <GuardadosLink />
+              <NotificationBell />
               <PublishCta className="whitespace-nowrap" />
               <div className="hidden sm:flex">
                 <AuthBlock />
@@ -297,8 +300,9 @@ export default function Header({
               visitor's saves are one tap away on every page (ADR-034 item 6;
               it was missing here, 2026-10-25). */}
           {variant === 'full' && (
-            <div className="ml-auto mr-1 md:hidden">
+            <div className="ml-auto mr-1 flex items-center md:hidden">
               <GuardadosLink />
+              <NotificationBell />
             </div>
           )}
 

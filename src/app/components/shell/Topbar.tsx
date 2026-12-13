@@ -2,6 +2,7 @@ import type { Capabilities } from './capabilities'
 import { useViewAs } from './viewAsContext'
 import ViewAsMenu from './ViewAsMenu'
 import AccessListButton from './AccessListButton'
+import NotificationBell from '@/app/features/notifications/components/NotificationBell'
 import type { AccessArea } from '@/app/features/access/people'
 
 type Props = {
@@ -59,6 +60,8 @@ export default function Topbar({ title, subtitle, caps, actions, accessArea }: P
         <div className="flex items-center gap-2 shrink-0">
           <ViewAsMenu caps={caps} />
           {actions}
+          {/* DISC-19: the bell on every signed-in page, as on the phone. */}
+          <NotificationBell />
         </div>
       </div>
     </header>
