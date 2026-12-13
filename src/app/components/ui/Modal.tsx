@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X } from 'lucide-react'
 
@@ -35,6 +35,7 @@ export default function Modal({
   size = 'md',
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -80,6 +81,8 @@ export default function Modal({
           ref={dialogRef}
           className={dialogClass}
           aria-label={title ? undefined : ariaLabel}
+          // Named by its title, so a screen reader (and a test) knows which window it is.
+          aria-labelledby={title ? titleId : undefined}
           {...dataAttributes}
           onClick={(e) => {
             if (e.target === dialogRef.current) onClose()
@@ -97,7 +100,7 @@ export default function Modal({
               <div className="flex items-center justify-between">
                 {title && (
                   // Roboto Serif Regular, as the app's dialogs — never Gotham, never bold on serif (ADR-038).
-                  <h2 className="font-serif text-[22px] font-normal leading-snug text-text-primary">{title}</h2>
+                  <h2 id={titleId} className="font-serif text-[22px] font-normal leading-snug text-text-primary">{title}</h2>
                 )}
                 <button
                   onClick={onClose}

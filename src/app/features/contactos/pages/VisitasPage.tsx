@@ -1,6 +1,9 @@
-// LEAD-07 — Visitas (/app/visitas). One section today, CONTACTOS: the people
-// who asked for the signed-in person's contact on their listings, newest
-// first, from the gateway's `lead.list`. The day agenda (ASI-01) comes later.
+// LEAD-07 — Visitas (/app/visitas). Since ASI-02 the week's agenda comes
+// first (visit chips, the visit drawer, move, cancel, the notice left ready —
+// features/visitas) and CONTACTOS under it: the people who asked for the
+// signed-in person's contact on their listings, newest first, from the
+// gateway's `lead.list`. With the server's `visits` switch off the agenda
+// draws nothing and the page is LEAD-07's.
 //
 // Behind the `leads` server switch: while it is off there is no Visitas entry
 // and this page sends the person to Mi panel. The server checks the same
@@ -9,23 +12,27 @@
 // Refresh rule (lead.list allows 20 in a burst, then one every 6 s): loaded on
 // open, again when the window gets focus or the tab comes back, and after a
 // booking. No timers.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { Button, PageSkeleton, ToastProvider, useToast } from '@/app/components/ui'
 import { useToastLift } from '@/app/components/ui/Toast'
-import { useIsDesktop } from '@/hooks/useMediaQuery'
+import { useIsDesktop, useMediaQuery } from '@/hooks/useMediaQuery'
 import { LEADS_SWITCH } from '../leadsSwitch'
 import { listContacts, type Contact } from '../contactosService'
 import { EMPTY_LINE, bookedMessage } from '../contactosWords'
 import ContactRow from '../components/ContactRow'
 import BookVisitModal from '../components/BookVisitModal'
+import AgendaSection, { type AgendaHandle } from '@/app/features/visitas/components/AgendaSection'
 
 // Left-aligned under the shell's title (as Mis propiedades), not centred: on a
-// computer a centred column sat ~260 px right of "Visitas".
-const PAGE = 'w-full max-w-3xl px-4 py-8 sm:px-6'
+// computer a centred column sat ~260 px right of "Visitas". The week needs
+// the room; Contactos keeps its column.
+const PAGE = 'w-full max-w-[1200px] px-4 py-8 sm:px-6'
+const COLUMN = 'max-w-3xl'
+const WEEK_GRID_QUERY = '(min-width: 1100px)'
 
 export default function VisitasPage() {
   const on = useCapabilitySwitchState(LEADS_SWITCH)
@@ -41,10 +48,24 @@ export default function VisitasPage() {
   if (!on) return <Navigate to="/app" replace />
   return (
     <ToastProvider>
-      <div className={PAGE}>
-        <ContactosSection />
-      </div>
+      <VisitasBody />
     </ToastProvider>
+  )
+}
+
+function VisitasBody() {
+  const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
+  // Seven columns need a computer's width; below it (a tablet beside the
+  // sidebar too) the week is the phone's day strip, never cut-off chips.
+  const desktop = useMediaQuery(WEEK_GRID_QUERY)
+  const agenda = useRef<AgendaHandle>(null)
+  return (
+    <div className={PAGE}>
+      {uid && <AgendaSection ref={agenda} uid={uid} desktop={desktop} />}
+      <div className={COLUMN}>
+        <ContactosSection agenda={agenda} />
+      </div>
+    </div>
   )
 }
 
@@ -57,7 +78,7 @@ type View =
   | { kind: 'not_available' }
   | { kind: 'ready'; contacts: Contact[] }
 
-function ContactosSection() {
+function ContactosSection({ agenda }: { agenda: RefObject<AgendaHandle | null> }) {
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const toast = useToast()
   useToastLift(useIsDesktop() ? 0 : TOAST_LIFT_PX)
@@ -112,7 +133,9 @@ function ContactosSection() {
     setBooking(null)
     toast.show({ kind: 'done', message: bookedMessage(local) })
     void load(true)
-  }, [toast, load])
+    // The new visit shows on the week too.
+    agenda.current?.refresh()
+  }, [toast, load, agenda])
 
   if (view.kind === 'not_available') return <Navigate to="/app" replace />
 
