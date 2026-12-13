@@ -71,6 +71,10 @@ import AccountGuardadosPage from '@/app/features/guardados/pages/AccountGuardado
 import ActivityPage from '@/app/features/activity/pages/ActivityPage'
 import PapeleraPage from '@/app/features/papelera/pages/PapeleraPage'
 import CreateInmobiliariaPage from '@/app/features/inmobiliaria/pages/CreateInmobiliariaPage'
+import InstagramPreviewPage from '@/app/features/channelPreviews/pages/InstagramPreviewPage'
+import AccountsPreviewPage from '@/app/features/channelPreviews/pages/AccountsPreviewPage'
+import ConsentPreviewPage from '@/app/features/channelPreviews/pages/ConsentPreviewPage'
+import { CHANNEL_PREVIEW_ROUTES } from '@/app/features/channelPreviews/channelPreviewWords'
 import GuardadosInitializer from '@/components/lists/GuardadosInitializer'
 import AnalyticsLabelsInitializer from '@/components/analytics/AnalyticsLabelsInitializer'
 import SaveNudge from '@/components/lists/SaveNudge'
@@ -219,6 +223,11 @@ export default function App() {
             <Route path="papelera" element={<PapeleraPage />} />
             {/* ACC-03: Crear mi inmobiliaria, behind three switches (the page checks them). */}
             <Route path="inmobiliaria/crear" element={<VerifiedGuard><CreateInmobiliariaPage /></VerifiedGuard>} />
+            {/* IA-17: Instagram and Facebook "Próximamente" previews in Canales, behind the channelPreviews switch (off); each page checks it. */}
+            <Route path={CHANNEL_PREVIEW_ROUTES.instagram} element={<VerifiedGuard><InstagramPreviewPage /></VerifiedGuard>} />
+            <Route path={CHANNEL_PREVIEW_ROUTES.accounts} element={<VerifiedGuard><AccountsPreviewPage /></VerifiedGuard>} />
+            <Route path={CHANNEL_PREVIEW_ROUTES.consentInstagram} element={<VerifiedGuard><ConsentPreviewPage channel="instagram" /></VerifiedGuard>} />
+            <Route path={CHANNEL_PREVIEW_ROUTES.consentFacebook} element={<VerifiedGuard><ConsentPreviewPage channel="facebook" /></VerifiedGuard>} />
             {/* Named lists are gone: one Guardados (ADR-046 #1). Old links land on it. */}
             <Route path="lists/:listId" element={<Navigate to="/app/lists" replace />} />
             <Route path="buenas-practicas" element={<GuidelinesPage />} />
