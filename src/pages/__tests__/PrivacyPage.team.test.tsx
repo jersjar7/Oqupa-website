@@ -36,14 +36,17 @@ describe('PrivacyPage — the Oqupa team', () => {
   })
 })
 
-describe('legal pages are set in the small legal type (Jerson, 2026-11-28)', () => {
+// Jerson 2026-11-28: the legal pages use the deck's Legal style (Roboto Serif
+// Light). DISC-16 (build plan, 2026-12-12) keeps that typeface and sets it at
+// 16 px with 25 px lines, so the text reads in one column on a phone.
+describe('legal pages are set in the Legal type, at a readable 16 px (Jerson 2026-11-28, DISC-16)', () => {
   it.each([
     ['privacy', PrivacyPage],
     ['terms', TermsPage],
   ])('%s body uses the Legal style', (_label, Page) => {
     render(<MemoryRouter><Page /></MemoryRouter>)
     const body = screen.getAllByRole('heading', { level: 2 })[0]!.closest('section')!.parentElement!
-    expect(body.className).toMatch(/text-xs/)
+    expect(body.className).toMatch(/\btext-base\b/)
     expect(body.className).toMatch(/font-serif/)
     expect(body.className).toMatch(/font-light/)
   })

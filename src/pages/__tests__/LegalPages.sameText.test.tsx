@@ -33,7 +33,8 @@ const words = (s: string) => s.replace(/\s+/g, ' ').trim().split(' ').filter(Boo
 
 /**
  * The words a reader sees. `index` is the section index (every <nav>, by its
- * link labels, in order); `body` is everything else. Block elements are
+ * link labels, in order); `body` is everything else, without the index and the
+ * control that opens it ([data-legal-index], whose words the layout test pins). Block elements are
  * separated by a space so "Título" + "Párrafo" never read as one word; inline
  * elements (links, bold) are joined as the reader sees them.
  */
@@ -44,6 +45,7 @@ export function legalText(container: HTMLElement) {
     nav.querySelectorAll('a').forEach((a) => index.push(words(a.textContent ?? '').join(' ')))
     nav.remove()
   })
+  clone.querySelectorAll('[data-legal-index]').forEach((el) => el.remove())
   // Decorative pieces (icons) carry aria-hidden and no words.
   clone.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove())
   clone.querySelectorAll('*').forEach((el) => {
@@ -84,7 +86,7 @@ if (process.env.WRITE_LEGAL_BASELINE) {
   describe('DISC-16 — the legal text is unchanged word for word', () => {
     it.each(PAGES)('%s: the legal body is the same words, in the same order', (name, Page) => {
       const { body } = textOf(Page)
-      const before = baseline[name].body.split(' ')
+      const before = baseline[name]!.body.split(' ')
       // Report the first difference, not two thousand-word strings.
       const n = Math.max(before.length, body.length)
       let at = -1
@@ -95,7 +97,7 @@ if (process.env.WRITE_LEGAL_BASELINE) {
     })
 
     it.each(PAGES)('%s: the section index lists the same sections', (name, Page) => {
-      expect(textOf(Page).index).toEqual(baseline[name].index)
+      expect(textOf(Page).index).toEqual(baseline[name]!.index)
     })
   })
 }
