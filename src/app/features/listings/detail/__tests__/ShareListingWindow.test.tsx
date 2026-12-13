@@ -40,7 +40,8 @@ describe('Compartir on a computer (w-x-share)', () => {
     expect(screen.getByText('Casa en Los Ejidos')).toBeTruthy()
     expect(screen.getByText('US$ 182,000')).toBeTruthy()
     const field = screen.getByRole('textbox', { name: 'Enlace de la propiedad' }) as HTMLInputElement
-    expect(field.value).toBe('https://oqupa.com/property/listing_1?utm_source=share&utm_medium=web&utm_content=copy')
+    // Shown as a person reads it; COPIAR copies the whole link.
+    expect(field.value).toBe('oqupa.com/property/listing_1?utm_source=share&utm_medium=web&utm_content=copy')
     expect(field.readOnly).toBe(true)
     expect(screen.getByRole('button', { name: /copiar/i })).toBeTruthy()
     expect(screen.getByRole('link', { name: /whatsapp/i })).toBeTruthy()

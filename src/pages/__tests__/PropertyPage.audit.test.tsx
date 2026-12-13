@@ -165,7 +165,8 @@ describe('after the gate: the number with LLAMAR and COPIAR (ADR-046 #6)', () =>
   it('the tip no longer promises the address is in the message', () => {
     renderPage()
     expect(document.body.textContent).not.toMatch(/ya incluye la dirección/)
-    expect(document.body.textContent).toMatch(/Consejo: cuéntale cuándo te gustaría visitarla\./)
+    // DISC-04 design review: the panel does one job — the Consejo line is gone (no helper notes).
+    expect(document.body.textContent).not.toMatch(/Consejo:/)
   })
 })
 

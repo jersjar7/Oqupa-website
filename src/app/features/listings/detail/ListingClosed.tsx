@@ -46,13 +46,14 @@ export default function ListingClosed({ listing, property, photoUrl, candidates 
   const point = mapPointOf(self)
   const typeLabel = PROPERTY_TYPE_LABELS[property.propertyType] ?? property.propertyType
   const where = property.location?.distrito
+  // The status badge's name, as on every card (Vendido / Alquilado — root CLAUDE.md).
   const label = closedLabel(listing.status)
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 lg:px-10 lg:pt-10">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-12">
         <div className="relative -mx-4 h-[260px] overflow-hidden bg-surface-muted sm:mx-0 sm:h-[360px] sm:rounded-[24px] lg:w-[520px] lg:flex-none">
-          {photoUrl && <img src={photoUrl} alt="" className="h-full w-full object-cover grayscale-[.5]" />}
+          {photoUrl && <img src={photoUrl} alt="" className="h-full w-full object-cover grayscale-[.85]" />}
           {label && (
             <span role="status" className="absolute left-4 top-4 inline-flex h-7 items-center rounded-full bg-ink px-3 font-sans text-[12.5px] font-bold uppercase leading-none tracking-[0.6px] text-white">
               {label}
@@ -60,7 +61,7 @@ export default function ListingClosed({ listing, property, photoUrl, candidates 
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="font-serif text-[32px] font-normal leading-[1.15] text-ink lg:text-[38px]">
+          <h1 className="font-serif text-[28px] font-normal leading-[1.15] text-ink sm:text-[32px] lg:text-[38px]">
             {closedHeadline(listing.status, property.propertyType)}
           </h1>
           <p className="mt-2 font-sans text-base text-ink-secondary">{where ? `${typeLabel} en ${where}` : typeLabel}</p>

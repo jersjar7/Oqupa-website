@@ -62,7 +62,7 @@ export default function GalleryModal({ images, startIndex, onClose, actions }: G
           type="button"
           onClick={onClose}
           aria-label="Cerrar"
-          className="inline-flex min-h-12 items-center gap-2 justify-self-start rounded-full px-2 font-sans text-base font-medium text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 justify-self-start rounded-full px-2 font-sans text-base font-medium text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <X aria-hidden="true" className="h-6 w-6" />
           <span aria-hidden="true" className="hidden sm:inline">Cerrar</span>

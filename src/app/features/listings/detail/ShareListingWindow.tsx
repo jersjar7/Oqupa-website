@@ -11,7 +11,7 @@ import { FOCUS_RING } from '@/app/components/ui/states'
 import { AnalyticsLogger } from '@/lib/analytics'
 import { WhatsAppGlyph } from '@/app/features/share/WhatsAppGlyph'
 import { copyText, whatsAppShareUrl } from '@/app/features/share/shareKit'
-import { listingShareLink, mailtoFor } from './listingPageWords'
+import { listingShareLink, mailtoFor, linkForReading } from './listingPageWords'
 
 interface Props {
   isOpen: boolean
@@ -67,7 +67,7 @@ export default function ShareListingWindow({
         <input
           id="share-link"
           readOnly
-          value={copyLink}
+          value={linkForReading(copyLink)}
           onFocus={(e) => e.currentTarget.select()}
           className={`h-[52px] min-w-0 flex-1 truncate rounded-[14px] border border-border bg-white px-4 font-sans text-base text-ink-secondary ${FOCUS_RING}`}
         />

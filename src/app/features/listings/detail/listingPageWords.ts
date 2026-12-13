@@ -65,6 +65,11 @@ export function closedHeadline(status: ListingStatus, propertyType: string): str
   return `${THIS_ONE[propertyType] ?? 'Esta propiedad'} ya se ${verb}`
 }
 
+/** The link as a person reads it in the Compartir box: no "https://". */
+export function linkForReading(link: string): string {
+  return link.replace(/^https?:\/\//, '')
+}
+
 function distanceSq(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const dLat = a.lat - b.lat
   const dLng = (a.lng - b.lng) * Math.cos((a.lat * Math.PI) / 180)

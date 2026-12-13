@@ -39,7 +39,8 @@ export default function OfferersPanel({ offerer, since, contact }: Props) {
           ))}
         </div>
       </div>
-      {contact && <div className="mt-4">{contact}</div>}
+      {/* On a phone the contact bar is fixed to the screen's foot, so it takes no room here. */}
+      {contact && <div className="lg:mt-4">{contact}</div>}
     </section>
   )
 }

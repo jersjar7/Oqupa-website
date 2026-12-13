@@ -515,10 +515,11 @@ export default function PropertyPage() {
       onClick={() => void handleShare()}
       className={light
         ? 'inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-sans text-base font-medium text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white'
-        : `inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-white px-4 font-sans text-sm font-medium uppercase tracking-wide text-ink-secondary transition-colors hover:bg-cream-strong ${FOCUS_RING}`}
+        : `inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-border bg-white font-sans text-sm font-medium uppercase tracking-wide text-ink-secondary transition-colors hover:bg-cream-strong sm:px-4 ${FOCUS_RING}`}
+      aria-label={light ? undefined : 'Compartir'}
     >
-      <Share2 aria-hidden="true" className="h-4 w-4" />
-      Compartir
+      <Share2 aria-hidden="true" className={light ? 'h-4 w-4' : 'h-[18px] w-[18px] sm:h-4 sm:w-4'} />
+      {light ? 'Compartir' : <span aria-hidden="true" className="hidden sm:inline">Compartir</span>}
     </button>
   )
 
@@ -531,7 +532,7 @@ export default function PropertyPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-36 pt-20 lg:pb-12">
+    <div className="min-h-screen bg-background pb-28 pt-20 lg:pb-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 sm:pt-5">
         <p className="mb-3 hidden items-center gap-2 font-sans text-sm text-ink-secondary sm:flex">
           <Link to="/explorar" className={`inline-flex min-h-11 items-center gap-2 font-medium text-secondary hover:text-green-d ${FOCUS_RING}`}>
@@ -556,14 +557,17 @@ export default function PropertyPage() {
                 {listing.operationType === 'alquiler' ? 'Alquiler' : 'Venta'}
               </span>
               {since && <span className="font-sans text-sm text-ink-secondary">{since}</span>}
-              <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+              <div className="ml-auto flex items-center gap-2">
                 {view !== 'owner-only' && shareButton()}
-                {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 bg-white" />}
+                {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 min-w-11 justify-center bg-white max-sm:px-0 max-sm:[&>span]:sr-only" />}
               </div>
             </div>
 
             <p className="mt-4 whitespace-nowrap font-serif text-[28px] font-normal leading-tight text-secondary lg:text-[40px]">
-              {priceText}
+              {priceInItsCurrency(listing.price)}
+              {priceText !== priceInItsCurrency(listing.price) && (
+                <span className="ml-1.5 font-sans text-base text-ink-secondary lg:text-lg">{priceText.slice(priceInItsCurrency(listing.price).length).trim()}</span>
+              )}
             </p>
             <h1 className="mt-1 font-serif text-[22px] font-normal leading-snug text-ink">{title}</h1>
             {location && (
@@ -579,9 +583,9 @@ export default function PropertyPage() {
             {facts.length > 0 && (
               <ul className="mt-5 grid max-w-[640px] auto-cols-fr grid-flow-col rounded-[18px] bg-white py-3.5 shadow-card inset-ring-1 inset-ring-border/70">
                 {facts.map((f, i) => (
-                  <li key={f.label} className={`flex flex-col items-center justify-center gap-1 px-2 text-center sm:flex-row sm:gap-2 ${i ? 'border-l border-border' : ''}`}>
+                  <li key={f.label} className={`flex flex-col items-center justify-center gap-1 px-1 text-center sm:flex-row sm:gap-2 sm:px-2 ${i ? 'border-l border-border' : ''}`}>
                     <span aria-hidden="true" className="text-secondary [&>svg]:h-[22px] [&>svg]:w-[22px]">{f.icon}</span>
-                    <span className="font-sans text-[15px] font-medium text-ink">{f.label}</span>
+                    <span className="whitespace-nowrap font-sans text-sm font-medium text-ink sm:text-[15px]">{f.label}</span>
                   </li>
                 ))}
               </ul>
@@ -625,9 +629,6 @@ export default function PropertyPage() {
                       )}
                     </button>
                   </div>
-                  <p className="mt-3 hidden font-sans text-sm leading-relaxed text-ink-secondary lg:block">
-                    <span className="font-medium text-ink">Consejo:</span> cuéntale cuándo te gustaría visitarla.
-                  </p>
                 </div>
               ) : null}
             />

@@ -3,6 +3,7 @@ import {
   aboutHeading,
   parkingLabel,
   closedHeadline,
+  linkForReading,
   listingShareLink,
   mailtoFor,
   offererOf,
@@ -183,5 +184,11 @@ describe('section words', () => {
     expect(parkingLabel(1)).toBe('1 cochera')
     expect(parkingLabel(0)).toBeNull()
     expect(parkingLabel(undefined)).toBeNull()
+  })
+})
+
+describe('linkForReading', () => {
+  it('the link as a person reads it: no https://', () => {
+    expect(linkForReading('https://oqupa.com/property/x?utm_source=share')).toBe('oqupa.com/property/x?utm_source=share')
   })
 })
