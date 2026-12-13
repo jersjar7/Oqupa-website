@@ -9,12 +9,12 @@ import { MemoryRouter } from 'react-router-dom'
 const BODY =
   'Con tu permiso usamos cookies de Meta y Google Analytics para medir nuestros anuncios y cómo se usa Oqupa. Las necesarias para que el sitio funcione siempre están activas.'
 
-async function renderBanner() {
+async function renderBanner(path = '/') {
   vi.resetModules()
   const { default: CookieBanner } = await import('../CookieBanner')
   const suppression = await import('@/lib/analyticsSuppression')
   const settings = await import('@/lib/cookieSettings')
-  render(<MemoryRouter><CookieBanner /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={[path]}><CookieBanner /></MemoryRouter>)
   return { suppression, settings }
 }
 
@@ -27,6 +27,14 @@ afterEach(() => {
 })
 
 describe('CookieBanner', () => {
+  // VAR-07: the owner report loads no tracker whatever the choice (a private
+  // page), so asking would be pointless, and at phone width the card covered
+  // the report's numbers.
+  it('never shows on the owner report page, where nothing it asks about can load', async () => {
+    await renderBanner('/informe/abcdefghijklmnopqrstuv')
+    expect(screen.queryByRole('region', { name: 'Cookies' })).toBeNull()
+  })
+
   it('shows the exact title, text and link before a choice', async () => {
     await renderBanner()
     expect(screen.getByRole('heading', { name: 'Cookies' })).toBeTruthy()

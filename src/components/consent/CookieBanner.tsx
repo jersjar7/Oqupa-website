@@ -8,6 +8,7 @@ import {
   type CookieChoice,
 } from '@/lib/analyticsSuppression'
 import { onOpenCookieSettings } from '@/lib/cookieSettings'
+import { isPrivatePath } from '@/lib/privatePaths'
 
 /** Gap between the card and whatever it sits above. */
 const GAP = 12
@@ -85,7 +86,9 @@ export default function CookieBanner() {
     }
   }, [open])
 
-  if (!open) return null
+  // A private page (the owner report) loads no tracker whatever the choice, so
+  // there is nothing to ask; on a phone the card covered the report (VAR-07).
+  if (!open || isPrivatePath(location.pathname)) return null
 
   const choose = (next: CookieChoice) => {
     setCookieConsent(next)
