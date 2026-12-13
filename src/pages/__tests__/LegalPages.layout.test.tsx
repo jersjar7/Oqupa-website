@@ -99,4 +99,21 @@ describe('DISC-16 — legal pages in the concept layout', () => {
       expect(h.className).not.toMatch(/font-(bold|semibold|medium)/)
     }
   })
+  it.each(PAGES)('%s: index rows are 44 px tap targets, two columns on a computer (review round 1)', (_n, Page) => {
+    const c = renderPage(Page)
+    const ol = c.querySelector('details nav ol')!
+    expect(ol.className).toContain('md:columns-2')
+    // 22 px line + 11 px above and below = 44 px.
+    expect(ol.className).toContain('leading-[22px]')
+    for (const a of ol.querySelectorAll('a')) expect(a.className).toContain('py-[11px]')
+    for (const li of ol.querySelectorAll('li')) expect(li.className).toContain('break-inside-avoid')
+  })
+
+  it.each(PAGES)('%s: a jump never shows a slice of the part above under the header (review round 1)', (_n, Page) => {
+    const c = renderPage(Page)
+    // 64 px header + 32 px clear space, less than the 40 px between parts.
+    for (const h of c.querySelectorAll('h2')) expect(h.className).toContain('scroll-mt-24')
+    // Sub-headings have 24 px above them.
+    for (const h of c.querySelectorAll('[data-legal-body] h3')) expect(h.className).toContain('scroll-mt-[88px]')
+  })
 })

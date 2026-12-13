@@ -19,7 +19,7 @@ export function Section({ id, title, children }: { id: string; title: string; ch
     <section>
       <h2
         id={id}
-        className="scroll-mt-28 font-serif text-[22px] font-normal leading-[28px] text-text-primary"
+        className="scroll-mt-24 font-serif text-[22px] font-normal leading-[28px] text-text-primary"
       >
         {title}
       </h2>
@@ -32,7 +32,7 @@ export function H3({ id, children }: { id: string; children: ReactNode }) {
   return (
     <h3
       id={id}
-      className="mt-6 scroll-mt-28 font-sans text-sm font-medium uppercase tracking-wide text-text-primary"
+      className="mt-6 scroll-mt-[88px] font-sans text-sm font-medium uppercase tracking-wide text-text-primary"
     >
       {children}
     </h3>
@@ -78,12 +78,12 @@ function JumpList({ contents }: { contents: Array<[string, string]> }) {
         />
       </summary>
       <nav aria-label="En esta página" onClick={closeOnChoice} className="border-t border-border px-4 pb-3 pt-2">
-        <ol className="list-decimal pl-6 font-sans text-[15px] leading-[22px] text-text-secondary">
+        <ol className="list-decimal pl-6 md:columns-2 md:gap-8 font-sans text-[15px] leading-[22px] text-text-secondary">
           {contents.map(([id, label]) => (
-            <li key={id}>
+            <li key={id} className="break-inside-avoid">
               <a
                 href={`#${id}`}
-                className="block py-[9px] text-text-primary hover:text-secondary hover:underline"
+                className="block py-[11px] text-text-primary hover:text-secondary hover:underline"
               >
                 {label}
               </a>
@@ -114,7 +114,7 @@ export function LegalLayout({
       <JumpList contents={contents} />
       <div
         data-legal-body
-        className="mt-8 space-y-10 font-serif text-base font-light leading-[25px] text-text-primary [overflow-wrap:anywhere] [&_strong]:font-medium"
+        className="mt-8 space-y-10 font-serif text-base font-light leading-[25px] text-text-primary [overflow-wrap:anywhere] [&_strong]:font-medium [&_code]:text-[0.875em]"
       >
         {children}
       </div>
