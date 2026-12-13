@@ -14,11 +14,12 @@ vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel?: (s: unknown) => unkn
 const sw = vi.hoisted(() => ({ on: true as boolean | 'loading' }))
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: () => sw.on }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: vi.fn() }))
-const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn() }))
+const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), saveEmail: vi.fn() }))
 vi.mock('../notificationPrefsService', async (orig) => ({
   ...(await orig<typeof import('../notificationPrefsService')>()),
   getNotificationPrefs: (...a: unknown[]) => api.get(...a),
   saveKindChoice: (...a: unknown[]) => api.save(...a),
+  saveKindEmail: (...a: unknown[]) => api.saveEmail(...a),
 }))
 
 import NotificationSettingsPage from '../pages/NotificationSettingsPage'
@@ -27,7 +28,8 @@ import type { KindPrefs } from '../notificationPrefsService'
 
 const k = (id: string, label: string, over: Partial<KindPrefs> = {}): KindPrefs => ({
   id, label, hint: `${label} pista`, audience: 'owner', on: true, push: true, frequency: 'now',
-  frequencies: ['now', 'daily', 'weekly'], locked: false, keepsRecord: false, ...over,
+  frequencies: ['now', 'daily', 'weekly'], locked: false, keepsRecord: false,
+  emailOffered: false, byEmail: false, ...over,
 })
 const KINDS = [
   k('tusPropiedades', 'Tus propiedades'),
@@ -52,6 +54,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   api.get.mockReset()
   api.save.mockReset()
+  api.saveEmail.mockReset()
   sw.on = true
   auth.state = { firebaseUser: { uid: 'u1' }, user: { id: 'u1', isVerifiedRealtor: false } }
 })
@@ -153,5 +156,65 @@ describe('Ajustes de notificaciones', () => {
     loaded()
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByRole('combobox', { name: 'Guardados' })).toBeTruthy()
+  })
+
+  describe('También por correo', () => {
+    const AGENT = () => { auth.state = { firebaseUser: { uid: 'u1' }, user: { id: 'u1', isVerifiedRealtor: true } } }
+    const MAIL = [
+      k('oportunidades', 'Oportunidades', { audience: 'agent', emailOffered: true, byEmail: true, frequencies: ['now', 'daily'] }),
+      k('propiedadesQueAtiendes', 'Propiedades que atiendes', { audience: 'agent', emailOffered: true, byEmail: false, frequencies: ['now', 'daily'] }),
+      k('guardados', 'Guardados', { audience: 'buyer' }),
+      k('pagos', 'Plan y pagos', { audience: 'everyone', locked: true, frequencies: ['now'] }),
+    ]
+    const sw = (name = 'También por correo', row = 'Oportunidades') =>
+      within(screen.getByText(row).closest('li')!).getByRole('switch', { name }) as HTMLElement
+    it('shows the switch only on the kinds that offer it, with the app words', async () => {
+      AGENT(); loaded(MAIL)
+      renderPage()
+      await screen.findByRole('combobox', { name: 'Oportunidades' })
+      expect(screen.getAllByRole('switch').length).toBe(2)
+      expect(sw().getAttribute('aria-checked')).toBe('true')
+      expect(sw('También por correo', 'Propiedades que atiendes').getAttribute('aria-checked')).toBe('false')
+      expect(within(screen.getByText('Oportunidades').closest('li')!).getByText('Te escribimos a tu correo.')).toBeTruthy()
+      expect(within(screen.getByText('Guardados').closest('li')!).queryByRole('switch')).toBeNull()
+    })
+    it('a tap saves byEmail alone with the version read', async () => {
+      AGENT(); loaded(MAIL, 3)
+      api.saveEmail.mockResolvedValueOnce({ ok: true, version: 4 })
+      renderPage()
+      await screen.findByRole('combobox', { name: 'Oportunidades' })
+      await act(async () => { fireEvent.click(sw()) })
+      expect(api.saveEmail).toHaveBeenCalledWith('u1', 'oportunidades', false, 3, expect.any(String))
+      expect(sw().getAttribute('aria-checked')).toBe('false')
+    })
+    it('a refused save puts it back and shows the reason', async () => {
+      AGENT(); loaded(MAIL)
+      api.saveEmail.mockResolvedValueOnce({ ok: false, code: 'invalid', message: 'No pudimos guardar tus avisos. Vuelve a intentarlo.' })
+      renderPage()
+      await screen.findByRole('combobox', { name: 'Oportunidades' })
+      await act(async () => { fireEvent.click(sw()) })
+      await waitFor(() => expect(sw().getAttribute('aria-checked')).toBe('true'))
+      expect(screen.getByText('No pudimos guardar tus avisos. Vuelve a intentarlo.')).toBeTruthy()
+    })
+    it('Apagadas: the switch is off, cannot be pressed, and says why', async () => {
+      AGENT(); loaded(MAIL.map((x) => (x.id === 'oportunidades' ? { ...x, on: false } : x)))
+      renderPage()
+      await screen.findByRole('combobox', { name: 'Oportunidades' })
+      expect(sw().getAttribute('aria-checked')).toBe('false')
+      expect(sw().getAttribute('aria-disabled')).toBe('true')
+      expect(screen.getByText('Apagadas: tampoco te escribimos.')).toBeTruthy()
+      await act(async () => { fireEvent.click(sw()) })
+      expect(api.saveEmail).not.toHaveBeenCalled()
+    })
+    it('choosing Apagadas turns it off at once; choosing back on restores the saved email choice', async () => {
+      AGENT(); loaded(MAIL)
+      api.save.mockResolvedValue({ ok: true, version: 4 })
+      renderPage()
+      await screen.findByRole('combobox', { name: 'Oportunidades' })
+      await act(async () => { fireEvent.change(select('Oportunidades'), { target: { value: 'off' } }) })
+      expect(sw().getAttribute('aria-checked')).toBe('false')
+      await act(async () => { fireEvent.change(select('Oportunidades'), { target: { value: 'now' } }) })
+      expect(sw().getAttribute('aria-checked')).toBe('true')
+    })
   })
 })

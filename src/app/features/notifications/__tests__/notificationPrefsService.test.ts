@@ -11,7 +11,7 @@ vi.mock('firebase/functions', () => ({
 }))
 
 import {
-  PREFS_LOAD_ERROR, PREFS_SAVE_ERROR, getNotificationPrefs, saveKindChoice, choiceOf, choicesFor, patchFor,
+  PREFS_LOAD_ERROR, PREFS_SAVE_ERROR, getNotificationPrefs, saveKindChoice, saveKindEmail, choiceOf, choicesFor, patchFor,
   CHOICE_LABELS, type KindPrefs,
 } from '../notificationPrefsService'
 
@@ -24,7 +24,8 @@ const rawKind = (over: Record<string, unknown> = {}) => ({
 })
 const kind = (over: Partial<KindPrefs> = {}): KindPrefs => ({
   id: 'guardados', label: 'Guardados', hint: 'Bajó de precio', audience: 'buyer', on: true, push: true,
-  frequency: 'now', frequencies: ['now', 'daily', 'weekly'], locked: false, keepsRecord: false, ...over,
+  frequency: 'now', frequencies: ['now', 'daily', 'weekly'], locked: false, keepsRecord: false,
+  emailOffered: false, byEmail: false, ...over,
 })
 
 beforeEach(() => { call.mockReset() })
@@ -109,5 +110,32 @@ describe('one choice per kind', () => {
     expect(patchFor('off')).toEqual({ on: false })
     expect(patchFor('bell')).toEqual({ on: true, push: false })
     expect(patchFor('weekly')).toEqual({ on: true, push: true, frequency: 'weekly' })
+  })
+})
+
+describe('También por correo', () => {
+  it('offered only where the server says the email is optional', async () => {
+    answer({ status: 'ok', version: 3, kinds: [
+      rawKind({ id: 'oportunidades', emailMode: 'optional', byEmail: true }),
+      rawKind({ id: 'pagos', emailMode: 'always', byEmail: true }),
+      rawKind({ id: 'guardados', emailMode: 'none', byEmail: false }),
+      rawKind({ id: 'sinCampo' }),
+      rawKind({ id: 'bloqueada', emailMode: 'optional', locked: true, byEmail: true }),
+    ] })
+    const out = await getNotificationPrefs('me')
+    if (!out.ok) throw new Error('x')
+    expect(out.prefs.kinds.map((k) => [k.id, k.emailOffered, k.byEmail])).toEqual([
+      ['oportunidades', true, true], ['pagos', false, true], ['guardados', false, false],
+      ['sinCampo', false, false], ['bloqueada', false, true],
+    ])
+  })
+  it('saves byEmail alone, with the version read', async () => {
+    answer({ status: 'applied', version: 5, eventId: 'e1' })
+    const out = await saveKindEmail('me', 'oportunidades', false, 4, 'key-2')
+    expect(sent(0)).toMatchObject({
+      command: 'notificationPrefs.set', accountKey: 'me', target: { kind: 'user', id: 'me' },
+      args: { kinds: { oportunidades: { byEmail: false } } }, expectedVersion: 4, idempotencyKey: 'key-2',
+    })
+    expect(out).toEqual({ ok: true, version: 5 })
   })
 })
