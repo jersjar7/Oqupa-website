@@ -22,11 +22,18 @@ const svc = vi.hoisted(() => ({
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: (name: string) => (name === 'leads' ? state.switchState : false) }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: (m: unknown) => { state.meta = m } }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'me' } }) }))
-vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => false }))
+vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => false, useMediaQuery: () => false }))
 vi.mock('../contactosService', () => ({
   listContacts: (...a: unknown[]) => svc.listContacts(...a),
   offerVisitSlots: (...a: unknown[]) => svc.offerVisitSlots(...a),
   bookVisit: (...a: unknown[]) => svc.bookVisit(...a),
+}))
+
+// ASI-02 put the week above Contactos; these LEAD-07 tests run with the
+// `visits` switch off (the server answers not_available), the LEAD-07 page.
+vi.mock('@/app/features/visitas/visitasService', async (orig) => ({
+  ...(await orig<typeof import('@/app/features/visitas/visitasService')>()),
+  getAgenda: vi.fn(async () => ({ ok: false, code: 'not_available', message: 'No disponible.' })),
 }))
 
 import VisitasPage from '../pages/VisitasPage'

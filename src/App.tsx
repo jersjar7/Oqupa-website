@@ -51,6 +51,7 @@ import AgentEditListingPage from '@/app/features/listings/pages/AgentEditListing
 import ProfilePage from '@/app/features/profile/pages/ProfilePage'
 import CalendarReturnPage from '@/app/features/calendar/CalendarReturnPage'
 import VisitasPage from '@/app/features/contactos/pages/VisitasPage'
+import VisitHoursPage from '@/app/features/visitas/pages/VisitHoursPage'
 import RealtorRegistrationPage from '@/app/features/realtor/pages/RealtorRegistrationPage'
 import AdminGuard from '@/app/components/guards/AdminGuard'
 import RealtorGuard from '@/app/components/guards/RealtorGuard'
@@ -208,6 +209,8 @@ export default function App() {
             <Route path="calendario" element={<CalendarReturnPage />} />
             {/* LEAD-07: Visitas → Contactos, behind the leads switch (the page checks it). */}
             <Route path="visitas" element={<VisitasPage />} />
+            {/* ASI-02: Horario de visitas, behind the leads switch; the visits switch off sends it back to Visitas. */}
+            <Route path="visitas/horario" element={<VisitHoursPage />} />
             <Route path="payments" element={<PaymentHistoryPage />} />
             <Route path="lists" element={<AccountGuardadosPage />} />
             {/* F-03b: the plain Actividad list, behind the activityList switch (the page checks it). */}

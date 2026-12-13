@@ -50,12 +50,17 @@ export type Failure = { ok: false; code: string; message: string }
 
 type Target = { kind: string; id: string }
 
-async function send(command: string, accountKey: string, target: Target, args: object, idempotencyKey: string, fallback: string):
-  Promise<{ ok: true; data: Record<string, unknown> } | Failure> {
+/**
+ * One gateway command. Exported for Visitas' agenda (ASI-02), which sends the
+ * same envelope; `expectedVersion` only for a command that changes a record.
+ */
+export async function send(command: string, accountKey: string, target: Target, args: object, idempotencyKey: string, fallback: string,
+  expectedVersion?: number): Promise<{ ok: true; data: Record<string, unknown> } | Failure> {
   let data: unknown
   try {
     const call = httpsCallable<unknown, unknown>(getFunctions(undefined, 'southamerica-east1'), 'runCommand')
-    ;({ data } = await call({ command, accountKey, target, args, idempotencyKey, client: { app: 'web' } }))
+    const envelope = { command, accountKey, target, args, idempotencyKey, client: { app: 'web' } }
+    ;({ data } = await call(expectedVersion === undefined ? envelope : { ...envelope, expectedVersion }))
   } catch {
     return { ok: false, code: 'error', message: fallback }
   }
