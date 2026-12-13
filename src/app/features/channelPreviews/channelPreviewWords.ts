@@ -46,10 +46,10 @@ export const COPY = {
   fb: 'Facebook',
   accounts: {
     instagram: [
-      { eligible: true, name: '@soldelnorte.piura', sub: 'Cuenta profesional' },
-      { eligible: false, name: '@carla.zapata', sub: 'Cuenta personal. Pásala a profesional en Instagram para elegirla.' },
+      { eligible: true, name: '@tu.inmobiliaria', sub: 'Cuenta profesional' },
+      { eligible: false, name: '@tu.cuenta.personal', sub: 'Cuenta personal. Pásala a profesional en Instagram para elegirla.' },
     ],
-    facebook: [{ eligible: true, name: 'Sol del Norte Inmobiliaria', sub: 'Página que administras' }],
+    facebook: [{ eligible: true, name: 'Tu inmobiliaria (Página de ejemplo)', sub: 'Página que administras' }],
   },
   seePermission: (channel: string) => `Ver el permiso de ${channel}`,
 

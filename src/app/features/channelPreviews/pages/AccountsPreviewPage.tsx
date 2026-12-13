@@ -60,7 +60,7 @@ function Page() {
         <Group channel="instagram" name={COPY.ig} rows={COPY.accounts.instagram} to={CHANNEL_PREVIEW_ROUTES.consentInstagram} />
         <Group channel="facebook" name={COPY.fb} rows={COPY.accounts.facebook} to={CHANNEL_PREVIEW_ROUTES.consentFacebook} />
       </div>
-      <p className="mt-3 font-sans text-small text-ink-secondary">{COPY.exampleNote}</p>
+      <p className="mt-3 font-sans text-small text-ink">{COPY.exampleNote}</p>
       <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <PreviewStrip className="sm:max-w-[520px]" />
         <Button variant="main" disabled reason={COPY.cannotConnect} className="w-full sm:w-auto sm:min-w-[240px]">

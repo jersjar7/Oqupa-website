@@ -3,7 +3,7 @@
 // the app's (IA-16, through the notification preferences); the website has no
 // such record to write yet, so the button is not drawn here.
 import { Link } from 'react-router-dom'
-import { CircleAlert } from 'lucide-react'
+import { Info } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { BackLink, Card } from '@/app/components/ui'
 import { FOCUS_RING } from '@/app/components/ui/states'
@@ -12,7 +12,7 @@ import { PAGE, PageTitle, PreviewGate, SoonBadge } from '../components/PreviewPa
 
 // A neutral mark on every line: these are what will be needed, never a check of the person's own account.
 function Need({ title, sub }: { ok?: boolean; title: string; sub?: string }) {
-  const Icon = CircleAlert
+  const Icon = Info
   return (
     <li className="flex items-start gap-3 border-t border-border py-3">
       <Icon aria-hidden="true" className="mt-0.5 h-[22px] w-[22px] shrink-0 text-ink-secondary" strokeWidth={2} />
@@ -48,7 +48,7 @@ function Page() {
           </ul>
         </Card>
         <Card className="lg:w-[360px] lg:shrink-0">
-          <h2 className="font-sans text-base font-medium text-ink">{COPY.howItWillBe}</h2>
+          <h2 className="font-serif text-h3 font-normal text-ink">{COPY.howItWillBe}</h2>
           <p className="mt-0.5 font-sans text-small text-ink-secondary">{COPY.howItWillBeSub}</p>
           <Link
             to={CHANNEL_PREVIEW_ROUTES.accounts}
