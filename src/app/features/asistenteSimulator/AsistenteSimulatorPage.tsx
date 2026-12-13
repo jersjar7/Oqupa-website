@@ -34,6 +34,8 @@ export const COPY = {
   cancelled: 'No enviado',
   turn: 'Último turno',
   cost: (micros: number) => `US$ ${(micros / 1_000_000).toFixed(4).replace('.', ',')}`,
+  usage: (u: { in: number; cacheRead: number; cacheWrite: number; out: number; calls: number; judgeCalls: number }) =>
+    `${u.calls + u.judgeCalls} llamadas · tokens: ${u.in} nuevos, ${u.cacheRead} de caché, ${u.cacheWrite} a caché, ${u.out} de salida`,
   photo: 'Foto de la publicación',
 }
 
@@ -52,6 +54,7 @@ const OUTCOMES: Record<string, string> = {
   cancelled_at_reserve: 'No envió nada (el agente tomó el chat)',
   off: 'No respondió (apagada para este agente)',
   not_hers: 'No respondió (el chat lo tiene el agente)',
+  stock_reply: 'Respuesta fija (saludo o agradecimiento)',
 }
 
 export default function AsistenteSimulatorPage() {
@@ -203,6 +206,7 @@ function Simulator() {
               {state.lastTurn.tools.length ? ` · ${state.lastTurn.tools.join(', ')}` : ''}
               {state.lastTurn.failures.length ? ` · revisión: ${state.lastTurn.failures.join(', ')}` : ''}
               {` · ${COPY.cost(state.lastTurn.costMicros)}`}
+              {state.lastTurn.usage ? ` · ${COPY.usage(state.lastTurn.usage)}` : ''}
             </p>
           )}
         </Card>

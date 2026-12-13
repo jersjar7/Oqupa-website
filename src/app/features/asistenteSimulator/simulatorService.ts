@@ -33,7 +33,10 @@ export interface SimState {
   handoff: { reason: string } | null
   optedOut: boolean
   pending: boolean
-  lastTurn: { outcome: string | null; fallback: boolean; failures: string[]; tools: string[]; costMicros: number } | null
+  lastTurn: {
+    outcome: string | null; fallback: boolean; failures: string[]; tools: string[]; costMicros: number
+    usage: TurnUsage | null
+  } | null
 }
 
 const MESSAGES: Record<string, string> = {
@@ -115,8 +118,19 @@ function parseState(d: unknown): SimState | null {
       failures: Array.isArray(lt.failures) ? lt.failures.filter(isStr) : [],
       tools: Array.isArray(lt.tools) ? lt.tools.filter(isStr) : [],
       costMicros: typeof lt.costMicros === 'number' ? lt.costMicros : 0,
+      usage: parseUsage(lt.usage),
     } : null,
   }
+}
+
+/** Tokens of the last turn, by kind (research 2026-12-13: measure real chats). */
+export type TurnUsage = { in: number; cacheRead: number; cacheWrite: number; out: number; calls: number; judgeCalls: number }
+
+function parseUsage(u: unknown): TurnUsage | null {
+  if (!u || typeof u !== 'object') return null
+  const o = u as Record<string, unknown>
+  const n = (k: string) => (typeof o[k] === 'number' && Number.isFinite(o[k] as number) ? (o[k] as number) : 0)
+  return { in: n('in'), cacheRead: n('cacheRead'), cacheWrite: n('cacheWrite'), out: n('out'), calls: n('calls'), judgeCalls: n('judgeCalls') }
 }
 
 export async function readSimulation(convId: string): Promise<{ ok: true; state: SimState } | Failure> {

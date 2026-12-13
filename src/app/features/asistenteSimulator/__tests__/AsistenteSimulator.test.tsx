@@ -92,14 +92,17 @@ describe('AsistenteSimulatorPage', () => {
       responder: 'asesor',
       handoff: { reason: 'price_negotiation' },
       questions: [{ question: '¿Tiene cochera?', auto: false }],
-      lastTurn: { outcome: 'handoff', fallback: false, failures: [], tools: ['handoff_to_agent'], costMicros: 1200 },
+      lastTurn: {
+        outcome: 'handoff', fallback: false, failures: [], tools: ['handoff_to_agent'], costMicros: 1200,
+        usage: { in: 900, cacheRead: 18000, cacheWrite: 0, out: 120, calls: 1, judgeCalls: 1 },
+      },
     }))
     fireEvent.click(screen.getByRole('button', { name: COPY.send }))
 
     await screen.findByText('Eso lo ve directamente Jorge; ya le aviso para que le escriba.')
     expect(screen.getByText(COPY.handoff('Jorge'))).toBeTruthy()
     expect(screen.getByText(COPY.questions('Jorge'))).toBeTruthy()
-    expect(screen.getByText(/Pasó el chat · handoff_to_agent · US\$ 0,0012/)).toBeTruthy()
+    expect(screen.getByText(/Pasó el chat · handoff_to_agent · US\$ 0,0012 · 2 llamadas · tokens: 900 nuevos, 18000 de caché, 0 a caché, 120 de salida/)).toBeTruthy()
     const send = call.mock.calls.find((c) => c[0].action === 'send')![0]
     expect(send).toMatchObject({ action: 'send', convId: 'sim_abc', text: '¿Me hace un descuento?' })
     expect(send.messageId).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
