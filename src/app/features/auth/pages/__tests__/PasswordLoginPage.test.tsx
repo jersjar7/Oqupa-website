@@ -477,7 +477,8 @@ describe("PasswordLoginPage — a new account asks for the terms first", () => {
   it("accepted: the held account is created, and the sign-in counted", async () => {
     await newGoogleAccount();
     acceptTerms();
-    await waitFor(() => expect(mockAuthService.finishNewSocialAccount).toHaveBeenCalledOnce());
+    // CI runners are slow here (failed at the 1 s default on 2026-12-13); same expectation, longer wait.
+    await waitFor(() => expect(mockAuthService.finishNewSocialAccount).toHaveBeenCalledOnce(), { timeout: 5000 });
     expect(mockFunnel.logContactMilestone).toHaveBeenCalledWith("signed_in", mockFunnel.errand);
     expect(mockAuthService.abandonNewSocialAccount).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByTestId("sheet")).toBeNull());
