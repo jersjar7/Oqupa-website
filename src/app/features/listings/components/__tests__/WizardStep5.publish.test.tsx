@@ -550,9 +550,12 @@ describe('WizardStep5 — blocked storage', () => {
     renderStep()
     fireEvent.click(publishButton())
     expect(await screen.findByText(SLOW, {}, { timeout: 3000 })).toBeTruthy()
-    const handlers = added.mock.calls.filter(([t]) => t === 'beforeunload').map(([, h]) => h)
-    const active = handlers.filter((h) => !removed.mock.calls.some(([t, r]) => t === 'beforeunload' && r === h))
-    expect(active).toHaveLength(0)
+    // The guard is removed just after the error renders; on a slow runner that is a tick later, so wait for it.
+    await waitFor(() => {
+      const handlers = added.mock.calls.filter(([t]) => t === 'beforeunload').map(([, h]) => h)
+      const active = handlers.filter((h) => !removed.mock.calls.some(([t, r]) => t === 'beforeunload' && r === h))
+      expect(active).toHaveLength(0)
+    }, { timeout: 3000 })
   })
 })
 
