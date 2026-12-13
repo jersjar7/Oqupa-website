@@ -26,12 +26,21 @@ export interface KindPrefs {
   frequencies: Frequency[]
   locked: boolean
   keepsRecord: boolean
+  /** An email of its own the person may stop (server emailMode 'optional'): "También por correo". */
+  emailOffered: boolean
+  /** The saved email choice; shown only while the kind is on. */
+  byEmail: boolean
 }
 
 export interface NotificationPrefs {
   version: number
   kinds: KindPrefs[]
 }
+
+/** The app's words for the email choice (DISC-18). */
+export const EMAIL_TITLE = 'También por correo'
+export const EMAIL_LINE = 'Te escribimos a tu correo.'
+export const EMAIL_OFF_REASON = 'Apagadas: tampoco te escribimos.'
 
 export const CHOICE_LABELS: Record<Choice, string> = {
   now: 'Al momento',
@@ -64,6 +73,8 @@ function parseKind(raw: unknown): KindPrefs | null {
     frequencies,
     locked: r.locked === true,
     keepsRecord: r.keepsRecord === true,
+    emailOffered: r.locked !== true && r.emailMode === 'optional',
+    byEmail: r.byEmail === true,
   }
 }
 
@@ -98,6 +109,15 @@ export function patchFor(choice: Choice): { on: boolean; push?: boolean; frequen
 export async function saveKindChoice(uid: string, kindId: string, choice: Choice, expectedVersion: number,
   idempotencyKey: string): Promise<{ ok: true; version: number } | Failure> {
   const out = await send('notificationPrefs.set', uid, target(uid), { kinds: { [kindId]: patchFor(choice) } },
+    idempotencyKey, PREFS_SAVE_ERROR, expectedVersion)
+  if (!out.ok) return out
+  const version = Number.isInteger(out.data.version) ? (out.data.version as number) : expectedVersion + 1
+  return { ok: true, version }
+}
+
+export async function saveKindEmail(uid: string, kindId: string, byEmail: boolean, expectedVersion: number,
+  idempotencyKey: string): Promise<{ ok: true; version: number } | Failure> {
+  const out = await send('notificationPrefs.set', uid, target(uid), { kinds: { [kindId]: { byEmail } } },
     idempotencyKey, PREFS_SAVE_ERROR, expectedVersion)
   if (!out.ok) return out
   const version = Number.isInteger(out.data.version) ? (out.data.version as number) : expectedVersion + 1
