@@ -505,7 +505,7 @@ export default function PropertyPage() {
     bathroomsLabel(property.specs?.bathroomCount) ? { icon: <Bath />, label: bathroomsLabel(property.specs?.bathroomCount)! } : null,
     property.propertyType === 'habitacion' && property.specs?.hasPrivateBathroom != null
       ? { icon: <Bath />, label: property.specs.hasPrivateBathroom ? 'Baño privado' : 'Baño compartido' } : null,
-    property.specs?.totalAreaInSquareMeters != null ? { icon: <Ruler />, label: `${property.specs.totalAreaInSquareMeters} m²` } : null,
+    property.specs?.totalAreaInSquareMeters != null ? { icon: <Ruler />, label: `${property.specs.totalAreaInSquareMeters.toLocaleString('es-PE')} m²` } : null,
     parkingLabel(property.specs?.availableParkingSpaces) ? { icon: <Car />, label: parkingLabel(property.specs?.availableParkingSpaces)! } : null,
   ].filter(Boolean) as { icon: ReactNode; label: string }[]
 
@@ -571,19 +571,19 @@ export default function PropertyPage() {
             </p>
             <h1 className="mt-1 font-serif text-[22px] font-normal leading-snug text-ink">{title}</h1>
             {location && (
-              <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-sans text-base text-ink-secondary">
-                <MapPin aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
-                <span>{location}</span>
+              <p className="mt-1.5 flex items-start gap-1.5 font-sans text-base text-ink-secondary">
+                <MapPin aria-hidden="true" className="mt-[3px] h-[18px] w-[18px] shrink-0" />
+                <span className="min-w-0">{location}</span>
                 {!showExact && (
-                  <span className="ml-1 rounded-full bg-surface-muted px-2 py-0.5 text-sm font-medium text-ink-secondary">Ubicación aproximada</span>
+                  <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-sm font-medium text-ink-secondary">Ubicación aproximada</span>
                 )}
               </p>
             )}
 
             {facts.length > 0 && (
-              <ul className="mt-5 grid max-w-[640px] auto-cols-fr grid-flow-col rounded-[18px] bg-white py-3.5 shadow-card inset-ring-1 inset-ring-border/70">
+              <ul className="mt-5 flex max-w-[640px] rounded-[18px] sm:grid sm:auto-cols-fr sm:grid-flow-col bg-white py-3.5 shadow-card inset-ring-1 inset-ring-border/70">
                 {facts.map((f, i) => (
-                  <li key={f.label} className={`flex flex-col items-center justify-center gap-1 px-1 text-center sm:flex-row sm:gap-2 sm:px-2 ${i ? 'border-l border-border' : ''}`}>
+                  <li key={f.label} className={`flex flex-auto flex-col items-center justify-center gap-1 px-1.5 text-center sm:flex-row sm:gap-2 sm:px-2 ${i ? 'border-l border-border' : ''}`}>
                     <span aria-hidden="true" className="text-secondary [&>svg]:h-[22px] [&>svg]:w-[22px]">{f.icon}</span>
                     <span className="whitespace-nowrap font-sans text-sm font-medium text-ink sm:text-[15px]">{f.label}</span>
                   </li>

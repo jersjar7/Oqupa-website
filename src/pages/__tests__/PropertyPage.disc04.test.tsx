@@ -103,6 +103,12 @@ describe('the open listing (w-listing)', () => {
     expect(screen.getByText('Urb. Los Robles, Los Ejidos, Piura')).toBeTruthy()
   })
 
+  it('a large area reads with its thousands comma', () => {
+    mockProperty.property = { ...PROPERTY, specs: { ...PROPERTY.specs, totalAreaInSquareMeters: 1250 } }
+    renderPage()
+    expect(screen.getByText('1,250 m²')).toBeTruthy()
+  })
+
   it('Piura as district and department is said once', () => {
     mockProperty.property = { ...PROPERTY, location: { ...PROPERTY.location, distrito: 'Piura' } }
     renderPage()
