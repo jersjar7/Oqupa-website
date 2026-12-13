@@ -16,6 +16,7 @@ import { useSignOutConfirm } from '@/app/components/SignOutConfirm'
 import ChangePasswordCard, { isPasswordAccount } from '../components/ChangePasswordCard'
 import DialogActions from '@/app/components/ui/DialogActions'
 import GoogleCalendarCard from '@/app/features/calendar/GoogleCalendarCard'
+import CrearInmobiliariaLink from '@/app/features/inmobiliaria/components/CrearInmobiliariaLink'
 
 type PhoneMode = 'idle' | 'enter-phone' | 'enter-code'
 
@@ -457,6 +458,9 @@ export default function ProfilePage() {
           )}
         </div>
       </Card>
+
+      {/* ACC-03: the way to Crear mi inmobiliaria, behind its three switches */}
+      <CrearInmobiliariaLink />
 
       {/* "Cambiar contraseña" for accounts that have one (ADR-046 #13) */}
       {isPasswordAccount(firebaseUser) && <ChangePasswordCard />}
