@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { openedPhrase, shownPhrase } from '@/lib/countWords'
 import { bathroomsLabel, bedroomsLabel } from '@/lib/roomCounts'
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Eye, Sparkles } from 'lucide-react'
+import { ArrowLeft, Bath, BedDouble, Car, Eye, Image as ImageIcon, LayoutGrid, MapPin, Ruler, Share2, Sparkles } from 'lucide-react'
 import { useProperty } from '@/hooks/useProperty'
 import { useGallery } from '@/hooks/useGallery'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -13,9 +13,7 @@ import { arrivalVia } from '@/lib/arrival'
 import { useListingsApariciones } from '@/hooks/useListingApariciones'
 import { useAuthStore } from '@/stores/authStore'
 import { setReturnUrl } from '@/lib/utils'
-import { getPriceSuffix } from '@/lib/formatters'
-import { fullSize } from '@/lib/imageUrl'
-import { OwnerCard } from '@/app/features/listings/components/OwnerCard'
+import { card as cardImage, fullSize } from '@/lib/imageUrl'
 import { contactGateCopy, contactReturnUrl, wantsAutoContact } from '@/app/features/listings/contactGate'
 import {
   CONTACT_GATE_STEPS,
@@ -24,16 +22,14 @@ import {
   logContactRevealFailed,
   logContactTapped,
 } from '@/app/features/listings/contactFunnel'
-import { PROPERTY_TYPE_LABELS, CURRENCY_SYMBOLS } from '@/types/enums'
+import { PROPERTY_TYPE_LABELS } from '@/types/enums'
 import { BOOST_TIER_LABELS } from '@/types/boost'
 import { AnalyticsLogger, priceBandFor, type ListingSegmentParams } from '@/lib/analytics'
 import { AnimatedImage, Button } from '@/app/components/ui'
-import ShareFormatModal from '@/components/ShareFormatModal'
 import PublishedSharePrompt from '@/components/PublishedSharePrompt'
 import { useJustPublished } from '@/hooks/useJustPublished'
 import GalleryModal from '@/app/components/GalleryModal'
 import BoostPurchaseFlow from '@/app/features/boost/components/BoostPurchaseFlow'
-import AppStoreBadges from '@/components/AppStoreBadges'
 import SaveButton from '@/components/lists/SaveButton'
 import { toast } from 'sonner'
 import { authService } from '@/services/authService'
@@ -42,6 +38,24 @@ import ProfileNotFoundDialog from '@/app/features/listings/components/ProfileNot
 import { contactFollowUpCoordinator } from '@/lib/contactFollowUpCoordinator'
 import { contactService, ContactDenied } from '@/services/contactService'
 import { closedLabel, listingPageView, ownerOnlyNote } from '@/app/features/listings/listingVisibility'
+import { FOCUS_RING } from '@/app/components/ui/states'
+import { WhatsAppGlyph } from '@/app/features/share/WhatsAppGlyph'
+import OfferersPanel from '@/app/features/listings/detail/OfferersPanel'
+import ShareListingWindow from '@/app/features/listings/detail/ShareListingWindow'
+import ListingClosed from '@/app/features/listings/detail/ListingClosed'
+import { useExploreListings } from '@/hooks/useExploreListings'
+import type { Listing } from '@/types/listing'
+import type { Property } from '@/types/property'
+import {
+  aboutHeading,
+  listingShareLink,
+  offererOf,
+  parkingLabel,
+  priceInItsCurrency,
+  priceWithPeriod,
+  publishedAgo,
+  shareMode,
+} from '@/app/features/listings/detail/listingPageWords'
 import DestacadoBadge from '@/app/components/ui/DestacadoBadge'
 import RevealedContact from '@/app/features/listings/components/RevealedContact'
 import ReportListing from '@/app/features/listings/components/ReportListing'
@@ -49,14 +63,6 @@ import { contactFailureMessage, whatsappGreeting } from '@/app/features/listings
 import { OFFLINE_MESSAGE } from '@/lib/friendlyErrors'
 import { isBoostLive } from '@/lib/boostState'
 import { boostDaysLeft } from '@/app/features/boost/lib/boostDaysLeft'
-
-/** "US$ 1,200" / "S/. 150,000" — in the listing's own currency (the page
- *  showed every price in soles). */
-function priceInItsCurrency(price: { amount?: number; currency?: string } | undefined): string {
-  if (!price?.amount) return 'Precio no disponible'
-  const symbol = CURRENCY_SYMBOLS[price.currency as keyof typeof CURRENCY_SYMBOLS] ?? 'S/.'
-  return `${symbol} ${price.amount.toLocaleString('es-PE')}`
-}
 
 /** A phone opens WhatsApp in place: a new tab opened after the server call is
  *  outside the tap, and iPhone Safari can block it silently (audit 2026-11-02). */
@@ -68,44 +74,39 @@ function isPhone(): boolean {
   }
 }
 
-function PropertyGallery({ images }: { images: string[] }) {
-  const [modalOpen, setModalOpen] = useState(false)
-  const [modalStartIndex, setModalStartIndex] = useState(0)
-  const mobileCarousel = useGallery(images.length)
-
-  const openModal = (index: number) => {
-    setModalStartIndex(index)
-    setModalOpen(true)
-  }
+/** Phone: one photo at a time, swiped, with "1 / 12". Computer: one large
+ *  photo and four small ones, with "Ver las N fotos" (concept board w-listing). */
+function ListingPhotos({ images, onOpen, boosted }: { images: string[]; onOpen: (index: number) => void; boosted: boolean }) {
+  const phone = useGallery(images.length)
 
   if (images.length === 0) {
     return (
-      <div className="flex h-[300px] w-full items-center justify-center bg-surface-muted md:h-[400px]">
-        <span className="text-text-secondary">Sin imágenes</span>
+      <div className="flex h-[300px] w-full items-center justify-center bg-surface-muted sm:h-[400px] sm:rounded-[24px]">
+        <span className="text-ink-secondary">Sin imágenes</span>
       </div>
     )
   }
 
-  const visibleImages = images.slice(0, 5)
-  const hasMore = images.length > 5
-
-  const getRightImageClass = (index: number, totalRight: number): string => {
-    if (totalRight === 1) return 'col-span-2 row-span-2'
-    if (totalRight === 2) return 'row-span-2'
-    if (totalRight === 3 && index === 2) return 'col-span-2'
+  const visible = images.slice(0, 5)
+  const rightCount = visible.length - 1
+  const rightClass = (i: number): string => {
+    if (rightCount === 1) return 'col-span-2 row-span-2'
+    if (rightCount === 2) return 'row-span-2'
+    if (rightCount === 3 && i === 2) return 'col-span-2'
     return ''
   }
+  const badge = boosted ? <div className="absolute left-3.5 top-3.5"><DestacadoBadge withStar /></div> : null
 
   return (
     <>
-      {/* Mobile carousel */}
-      <div className="relative w-full overflow-hidden bg-black md:hidden">
+      {/* Phone */}
+      <div className="relative -mx-4 overflow-hidden bg-surface-muted sm:hidden">
         <div
-          ref={mobileCarousel.trackRef}
-          className="flex transition-transform duration-300 ease-in-out"
-          style={{ transform: `translateX(-${mobileCarousel.currentSlide * 100}%)` }}
-          onTouchStart={mobileCarousel.onTouchStart}
-          onTouchEnd={mobileCarousel.onTouchEnd}
+          ref={phone.trackRef}
+          className="flex transition-transform duration-300 ease-in-out motion-reduce:transition-none"
+          style={{ transform: `translateX(-${phone.currentSlide * 100}%)` }}
+          onTouchStart={phone.onTouchStart}
+          onTouchEnd={phone.onTouchEnd}
         >
           {images.map((url, i) => (
             <button
@@ -113,139 +114,61 @@ function PropertyGallery({ images }: { images: string[] }) {
               type="button"
               aria-label={`Ver foto ${i + 1} en pantalla completa`}
               className="block h-[300px] w-full shrink-0 cursor-pointer border-0 p-0"
-              onClick={() => openModal(i)}
+              onClick={() => onOpen(i)}
             >
-              <AnimatedImage
-                src={url}
-                alt={`Foto ${i + 1}`}
-                className="h-full w-full object-cover"
-                loading={i === 0 ? 'eager' : 'lazy'}
-                decoding="async"
-              />
+              <AnimatedImage src={url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
             </button>
           ))}
         </div>
+        {badge}
+        <span className="pointer-events-none absolute bottom-3 right-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 font-sans text-sm font-medium text-ink shadow-card">
+          <ImageIcon aria-hidden="true" className="h-4 w-4" /> {phone.currentSlide + 1} / {images.length}
+        </span>
+      </div>
 
-        {images.length > 1 && (
-          <div className="absolute top-4 right-4 rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white">
-            {mobileCarousel.currentSlide + 1} / {images.length}
-          </div>
-        )}
-
-        {images.length > 1 && (
-          <button
-            onClick={mobileCarousel.prev}
-            className="absolute top-1/2 left-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white transition-colors hover:bg-black/60"
-            aria-label="Imagen anterior"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
+      {/* Computer */}
+      <div className="relative hidden sm:block">
+        {images.length === 1 ? (
+          <button type="button" aria-label="Ver foto 1 en pantalla completa" className="group block h-[400px] w-full cursor-pointer overflow-hidden rounded-[24px] border-0 p-0" onClick={() => onOpen(0)}>
+            <AnimatedImage src={images[0]} alt="Foto 1" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" decoding="async" />
           </button>
-        )}
-
-        {images.length > 1 && (
-          <button
-            onClick={mobileCarousel.next}
-            className="absolute top-1/2 right-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white transition-colors hover:bg-black/60"
-            aria-label="Siguiente imagen"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        )}
-
-        {images.length > 1 && (
-          <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
-            {images.map((_, i) => (
+        ) : (
+          <div className="grid h-[400px] grid-cols-[2fr_1fr_1fr] grid-rows-2 gap-2 overflow-hidden rounded-[24px]">
+            <button type="button" aria-label="Ver foto 1 en pantalla completa" className="group row-span-2 block cursor-pointer overflow-hidden border-0 p-0" onClick={() => onOpen(0)}>
+              <AnimatedImage src={images[0]} alt="Foto 1" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" decoding="async" />
+            </button>
+            {visible.slice(1).map((url, i) => (
               <button
-                key={i}
-                onClick={() => mobileCarousel.goTo(i)}
-                className="flex items-center justify-center p-2"
-                aria-label={`Ir a imagen ${i + 1}`}
+                key={i + 1}
+                type="button"
+                aria-label={`Ver foto ${i + 2} en pantalla completa`}
+                className={`group block cursor-pointer overflow-hidden border-0 p-0 ${rightClass(i)}`}
+                onClick={() => onOpen(i + 1)}
               >
-                <span
-                  className={`block h-3 w-3 rounded-full transition-all duration-300 ${
-                    i === mobileCarousel.currentSlide ? 'scale-100 bg-white' : 'scale-75 bg-white/50'
-                  }`}
-                />
+                <AnimatedImage src={url} alt={`Foto ${i + 2}`} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
               </button>
             ))}
           </div>
         )}
-      </div>
-
-      {/* Desktop grid */}
-      <div className="mx-auto hidden max-w-6xl px-4 pt-6 md:block">
-        {images.length === 1 ? (
+        {badge}
+        {images.length > 1 && (
           <button
             type="button"
-            aria-label="Ver foto 1 en pantalla completa"
-            className="group block h-[420px] w-full cursor-pointer overflow-hidden rounded-xl border-0 p-0"
-            onClick={() => openModal(0)}
+            onClick={() => onOpen(0)}
+            className={`absolute bottom-3 right-3 inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 font-sans text-base font-medium text-ink shadow-float hover:bg-cream-strong ${FOCUS_RING}`}
           >
-            <AnimatedImage src={images[0]} alt="Foto 1" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" decoding="async" />
+            <LayoutGrid aria-hidden="true" className="h-4 w-4" /> Ver las {images.length} fotos
           </button>
-        ) : (
-          <div className="grid h-[420px] grid-cols-4 grid-rows-2 gap-1 overflow-hidden rounded-xl">
-            <button
-              type="button"
-              aria-label="Ver foto 1 en pantalla completa"
-              className="group col-span-2 row-span-2 block cursor-pointer overflow-hidden border-0 p-0"
-              onClick={() => openModal(0)}
-            >
-              <AnimatedImage src={images[0]} alt="Foto 1" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" decoding="async" />
-            </button>
-            {visibleImages.slice(1).map((url, i) => {
-              const imageIndex = i + 1
-              const totalRight = visibleImages.length - 1
-              const isLast = i === totalRight - 1
-              const gridClass = getRightImageClass(i, totalRight)
-
-              return (
-                <button
-                  key={imageIndex}
-                  type="button"
-                  aria-label={
-                    isLast && hasMore
-                      ? `Ver todas las ${images.length} fotos`
-                      : `Ver foto ${imageIndex + 1} en pantalla completa`
-                  }
-                  className={`group relative block cursor-pointer overflow-hidden border-0 p-0 ${gridClass}`}
-                  onClick={() => openModal(imageIndex)}
-                >
-                  <AnimatedImage
-                    src={url}
-                    alt={`Foto ${imageIndex + 1}`}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  {isLast && hasMore && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                      <span className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-text-primary">
-                        Ver todas las {images.length} fotos
-                      </span>
-                    </div>
-                  )}
-                </button>
-              )
-            })}
-          </div>
         )}
       </div>
-
-      {/* Full-screen modal */}
-      {modalOpen && (
-        <GalleryModal
-          images={images}
-          startIndex={modalStartIndex}
-          onClose={() => setModalOpen(false)}
-        />
-      )}
     </>
   )
+}
+
+/** Ya se vendió, with the similar homes loaded only for a closed listing. */
+function ClosedWithSimilar({ listing, property, photoUrl }: { listing: Listing; property: Property; photoUrl: string | null }) {
+  const { data, isLoading } = useExploreListings(listing.operationType)
+  return <ListingClosed listing={listing} property={property} photoUrl={photoUrl} candidates={isLoading ? undefined : data} />
 }
 
 export default function PropertyPage() {
@@ -269,6 +192,9 @@ export default function PropertyPage() {
   // page, which shows the number as verified.
   const [phoneNeedsReverification, setPhoneNeedsReverification] = useState(false)
   const [showShareModal, setShowShareModal] = useState(false)
+  // Full-screen photos (DISC-04, w-x-gallery), opened from the page's photos.
+  const [galleryOpen, setGalleryOpen] = useState(false)
+  const [galleryStart, setGalleryStart] = useState(0)
   // Arrived straight from publishing (ADR-043): offer to share, once.
   const { justPublished, dismiss: dismissPublished } = useJustPublished()
   // MUST stay up here with the other hooks. This lived further down, next to
@@ -382,8 +308,21 @@ export default function PropertyPage() {
     }
   }, [images])
 
-  const handleShare = () => {
-    if (!listing || !property) return
+  // Compartir (DISC-04): a phone browser opens the phone's own share sheet
+  // (w-x-share-phone); a computer opens Oqupa's window (w-x-share).
+  const handleShare = async () => {
+    if (!listing || !property || !id) return
+    if (shareMode(navigator, isPhone()) === 'sheet') {
+      const title = `${PROPERTY_TYPE_LABELS[property.propertyType] ?? property.propertyType} en ${property.location?.distrito ?? 'Piura'} · Oqupa`
+      try {
+        await navigator.share({ title, url: listingShareLink(window.location.origin, id) })
+        AnalyticsLogger.shareListing(id, listing.operationType, 'native')
+      } catch (err) {
+        // Closing the sheet is not a failure; anything else falls back to the window.
+        if (!(err instanceof Error && err.name === 'AbortError')) setShowShareModal(true)
+      }
+      return
+    }
     setShowShareModal(true)
   }
 
@@ -436,7 +375,6 @@ export default function PropertyPage() {
   const view = listingPageView(listing.status, isOwner)
   // Only an active listing can be contacted; the server refuses the rest.
   const canContact = view === 'open'
-  const closed = closedLabel(listing.status)
   const gate = contactGateCopy({
     signedIn: Boolean(firebaseUser),
     emailVerified: firebaseUser?.emailVerified ?? false,
@@ -557,205 +495,154 @@ export default function PropertyPage() {
         .join(', ')
     : property.location?.distrito ?? ''
 
+  const offerer = offererOf(listing)
+  const since = publishedAgo(listing.publishedAt ?? listing.createdAt)
+  const priceText = priceWithPeriod(listing.price, listing.operationType, property.rentalDurationType)
+  const title = property.location?.distrito ? `${propertyTypeLabel} en ${property.location.distrito}` : propertyTypeLabel
+  const photo = photoRefs[0] ? cardImage(photoRefs[0]) : null
+  const facts: { icon: ReactNode; label: string }[] = [
+    property.specs?.bedroomCount != null ? { icon: <BedDouble />, label: bedroomsLabel(property.specs.bedroomCount, { propertyType: property.propertyType }) } : null,
+    bathroomsLabel(property.specs?.bathroomCount) ? { icon: <Bath />, label: bathroomsLabel(property.specs?.bathroomCount)! } : null,
+    property.propertyType === 'habitacion' && property.specs?.hasPrivateBathroom != null
+      ? { icon: <Bath />, label: property.specs.hasPrivateBathroom ? 'Baño privado' : 'Baño compartido' } : null,
+    property.specs?.totalAreaInSquareMeters != null ? { icon: <Ruler />, label: `${property.specs.totalAreaInSquareMeters} m²` } : null,
+    parkingLabel(property.specs?.availableParkingSpaces) ? { icon: <Car />, label: parkingLabel(property.specs?.availableParkingSpaces)! } : null,
+  ].filter(Boolean) as { icon: ReactNode; label: string }[]
+
+  const shareButton = (light = false) => (
+    <button
+      type="button"
+      onClick={() => void handleShare()}
+      className={light
+        ? 'inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-sans text-base font-medium text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white'
+        : `inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-white px-4 font-sans text-sm font-medium uppercase tracking-wide text-ink-secondary transition-colors hover:bg-cream-strong ${FOCUS_RING}`}
+    >
+      <Share2 aria-hidden="true" className="h-4 w-4" />
+      Compartir
+    </button>
+  )
+
+  if (view === 'closed') {
+    return (
+      <div className="min-h-screen bg-background pb-12 pt-20">
+        <ClosedWithSimilar listing={listing} property={property} photoUrl={photo} />
+      </div>
+    )
+  }
+
   return (
-    <div className="min-h-screen bg-background pb-8 pt-20">
-      {/* Gallery */}
-      <PropertyGallery images={images} />
+    <div className="min-h-screen bg-background pb-36 pt-20 lg:pb-12">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 sm:pt-5">
+        <p className="mb-3 hidden items-center gap-2 font-sans text-sm text-ink-secondary sm:flex">
+          <Link to="/explorar" className={`inline-flex min-h-11 items-center gap-2 font-medium text-secondary hover:text-green-d ${FOCUS_RING}`}>
+            <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" /> Volver al mapa
+          </Link>
+          {property.location?.distrito && <span>· {property.location.distrito} · {propertyTypeLabel}</span>}
+        </p>
 
-      {/* Content — animated entrance */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: 'easeOut', delay: 0.1 }}
-        className="mx-auto max-w-6xl px-4 pt-6 sm:px-6"
-      >
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          {/* Left column — listing details */}
-          <div className="lg:col-span-2">
-            {/* Status: Vendido / Alquilado for everyone; for the owner, a note
-                on a listing nobody else can see. */}
-            {closed ? (
-              <div
-                role="status"
-                className="mb-4 rounded-xl bg-secondary px-4 py-3 text-white"
-              >
-                <p className="font-sans text-sm font-bold uppercase tracking-[1px]">{closed}</p>
-              </div>
-            ) : view === 'owner-only' ? (
-              <div
-                role="status"
-                className="mb-4 rounded-xl border border-border bg-background-secondary px-4 py-3"
-              >
-                <p className="text-sm text-text-primary">{ownerOnlyNote(listing.status)}</p>
-              </div>
-            ) : null}
+        <ListingPhotos images={images} onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }} boosted={isBoostLive(listing)} />
 
-            {/* Price + Destacado badge + views / save / share.
-                One row from sm up. On a phone the price takes its own line —
-                squeezed into the row it wrapped to "S/." / "540,000" and pushed
-                Compartir off-screen (Jerson, staging, 2026-08-26). */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <p className="whitespace-nowrap font-serif text-[28px] font-normal leading-tight text-secondary">
-                {priceInItsCurrency(listing.price)}
-                {(() => {
-                  const suffix = getPriceSuffix(property.operationType, property.rentalDurationType)
-                  return suffix ? <span className="font-sans text-lg font-normal text-text-secondary"> {suffix}</span> : null
-                })()}
-              </p>
-              {isBoostLive(listing) && (
-                <DestacadoBadge withStar />
-              )}
-              <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto sm:w-auto">
-                <span className="mr-auto inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-text-secondary sm:mr-0">
-                  <Eye className="h-4 w-4 shrink-0" />
-                  {openedPhrase(listing.viewCount ?? 0, property.propertyType)}
-                  {/* ADR-051: the owner's second number, owner-only. */}
-                  {viewerIsOwner && ownerApariciones.total !== undefined && (
-                    <> · {shownPhrase(ownerApariciones.total)}</>
-                  )}
-                </span>
-                {canContact && <SaveButton listingId={listing.id} variant="page" />}
-{view !== 'owner-only' && (
-                <button
-                  onClick={handleShare}
-                  className="whitespace-nowrap rounded-full border border-border px-4 py-1.5 font-sans text-sm font-medium uppercase tracking-wide text-text-secondary transition-colors hover:bg-black/5"
-                  aria-label="Compartir"
-                >
-                  Compartir
-                </button>
-                )}
-              </div>
-            </div>
-
-            {/* Location */}
-            {location && (
-              <div className="mt-2 flex items-center gap-1.5 text-text-secondary">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-4 w-4 shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-                <span className="text-sm">{location}</span>
-                {!showExact && (
-                  <span className="ml-2 rounded bg-surface-muted px-1.5 py-0.5 text-xs font-medium text-text-secondary">
-                    Ubicación aproximada
-                  </span>
-                )}
+        <div className="mt-5 grid grid-cols-1 gap-6 lg:mt-6 lg:grid-cols-[1fr_400px] lg:gap-12">
+          {/* Left column — the home */}
+          <div className="min-w-0">
+            {view === 'owner-only' && (
+              <div role="status" className="mb-4 rounded-xl border border-border bg-cream-strong px-4 py-3">
+                <p className="text-sm text-ink">{ownerOnlyNote(listing.status)}</p>
               </div>
             )}
 
-            {/* Feature badges */}
-            <div className="mt-4 flex flex-wrap gap-2">
-              {property.specs?.bedroomCount != null && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-1.5 text-sm font-medium text-secondary">
-                  <span aria-hidden="true">&#x1F6CF;&#xFE0F;</span>
-                  {bedroomsLabel(property.specs.bedroomCount, { propertyType: property.propertyType })}
-                </span>
-              )}
-              {(property.specs?.bathroomCount ?? 0) > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-1.5 text-sm font-medium text-secondary">
-                  <span aria-hidden="true">&#x1F6BF;</span>
-                  {bathroomsLabel(property.specs.bathroomCount)}
-                </span>
-              )}
-              {property.specs?.totalAreaInSquareMeters != null && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-1.5 text-sm font-medium text-secondary">
-                  <span aria-hidden="true">&#x1F4CF;</span>
-                  {property.specs.totalAreaInSquareMeters} m²
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-1.5 text-sm font-medium text-secondary">
-                <span aria-hidden="true">&#x1F3E0;</span>
-                {propertyTypeLabel}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="inline-flex h-7 items-center rounded-full bg-green-soft px-3 font-sans text-sm font-medium uppercase tracking-[0.6px] text-green-d">
+                {listing.operationType === 'alquiler' ? 'Alquiler' : 'Venta'}
               </span>
-              {property.propertyType === 'habitacion' && property.specs?.hasPrivateBathroom != null && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-1.5 text-sm font-medium text-secondary">
-                  <span aria-hidden="true">&#x1F6BF;</span>
-                  {property.specs.hasPrivateBathroom ? 'Baño privado' : 'Baño compartido'}
-                </span>
-              )}
+              {since && <span className="font-sans text-sm text-ink-secondary">{since}</span>}
+              <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+                {view !== 'owner-only' && shareButton()}
+                {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 bg-white" />}
+              </div>
             </div>
 
-            {/* Description */}
+            <p className="mt-4 whitespace-nowrap font-serif text-[28px] font-normal leading-tight text-secondary lg:text-[40px]">
+              {priceText}
+            </p>
+            <h1 className="mt-1 font-serif text-[22px] font-normal leading-snug text-ink">{title}</h1>
+            {location && (
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-sans text-base text-ink-secondary">
+                <MapPin aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+                <span>{location}</span>
+                {!showExact && (
+                  <span className="ml-1 rounded-full bg-surface-muted px-2 py-0.5 text-sm font-medium text-ink-secondary">Ubicación aproximada</span>
+                )}
+              </p>
+            )}
+
+            {facts.length > 0 && (
+              <ul className="mt-5 grid max-w-[640px] auto-cols-fr grid-flow-col rounded-[18px] bg-white py-3.5 shadow-card inset-ring-1 inset-ring-border/70">
+                {facts.map((f, i) => (
+                  <li key={f.label} className={`flex flex-col items-center justify-center gap-1 px-2 text-center sm:flex-row sm:gap-2 ${i ? 'border-l border-border' : ''}`}>
+                    <span aria-hidden="true" className="text-secondary [&>svg]:h-[22px] [&>svg]:w-[22px]">{f.icon}</span>
+                    <span className="font-sans text-[15px] font-medium text-ink">{f.label}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <p className="mt-3 inline-flex items-center gap-1.5 font-sans text-sm text-ink-secondary">
+              <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span>
+                {openedPhrase(listing.viewCount ?? 0, property.propertyType)}
+                {/* ADR-051: the owner's second number, owner-only. */}
+                {viewerIsOwner && ownerApariciones.total !== undefined && <> · {shownPhrase(ownerApariciones.total)}</>}
+              </span>
+            </p>
+
             {listing.description && (
+              <section className="mt-7">
+                <h2 className="font-serif text-[22px] font-normal text-ink">{aboutHeading(property.propertyType)}</h2>
+                <p className="mt-2 max-w-[640px] whitespace-pre-line font-sans text-base leading-relaxed text-ink">{listing.description}</p>
+              </section>
+            )}
+
+            {/* Reportar, as in the app (ADR-046 #5). Not on your own. */}
+            {!isOwner && view !== 'owner-only' && (
               <div className="mt-6">
-                <h2 className="font-serif text-lg font-normal text-text-primary">
-                  Sobre esta propiedad
-                </h2>
-                <p className="mt-2 whitespace-pre-line text-text-secondary leading-relaxed">
-                  {listing.description}
-                </p>
+                <ReportListing listingId={listing.id} ownerUserId={listing.ownerId} />
               </div>
             )}
           </div>
 
-          {/* Right column — sticky widgets */}
-          <aside className="space-y-4 lg:sticky lg:top-24 lg:col-span-1 lg:h-fit lg:self-start lg:border-l lg:border-border lg:pl-8">
-            {/* WhatsApp button + helper notes — only while the listing is up */}
-            {!canContact && closed && (
-              <Link
-                to="/explorar"
-                className="flex w-full items-center justify-center rounded-xl bg-primary px-4 py-4 font-sans text-sm font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-primary-hover"
-              >
-                Ver propiedades disponibles
-              </Link>
-            )}
-            {canContact && (
-              <div>
-              <button
-                onClick={() => handleWhatsAppClick()}
-                disabled={contactLoading}
-                aria-busy={contactLoading}
-                className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#25D366] px-4 py-4 text-sm font-bold uppercase tracking-wider text-white transition-all duration-200 hover:bg-[#1DA851] hover:shadow-medium active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-                </svg>
-                {contactLoading ? 'Abriendo WhatsApp…' : 'Escríbele por WhatsApp'}
-              </button>
-              <div className="mt-3 space-y-2 px-1 text-xs leading-relaxed text-text-secondary">
-                <p>
-                  Tu mensaje llega directamente a quien publica el aviso. En Oqupa no hay intermediarios.
-                </p>
-                <p>
-                  <span className="font-medium text-text-primary">Consejo:</span> cuéntale cuándo te gustaría visitarla.
-                </p>
-              </div>
-              {revealedPhone && <RevealedContact phone={revealedPhone} whatsappUrl={revealedWhatsAppUrl} onWhatsApp={() => { if (id) listingCounts.add(id, 'whatsapp') }} />}
-              </div>
-            )}
-
-            {/* Who published it — from the listing's own copy of the owner's identity */}
-            <OwnerCard listing={listing} />
-
-            {/* Reportar anuncio, as in the app (ADR-046 #5). Not on your own. */}
-            {!isOwner && view !== 'owner-only' && (
-              <ReportListing listingId={listing.id} ownerUserId={listing.ownerId} />
-            )}
+          {/* Right column — who offers it, and the way to reach them */}
+          <aside className="space-y-4 lg:sticky lg:top-24 lg:h-fit lg:self-start">
+            <OfferersPanel
+              offerer={offerer}
+              since={null}
+              contact={canContact ? (
+                // On a phone this bar sits at the foot of the screen; on a computer, in the panel.
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-float lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+                  {revealedPhone && <RevealedContact phone={revealedPhone} whatsappUrl={revealedWhatsAppUrl} onWhatsApp={() => { if (id) listingCounts.add(id, 'whatsapp') }} />}
+                  <div className={`flex items-center gap-3 ${revealedPhone ? 'mt-3' : ''}`}>
+                    <p className="min-w-0 flex-1 truncate font-sans text-lg font-bold text-ink lg:hidden">{priceText}</p>
+                    <button
+                      type="button"
+                      onClick={() => handleWhatsAppClick()}
+                      disabled={contactLoading}
+                      aria-busy={contactLoading}
+                      className={`inline-flex h-[52px] flex-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-secondary px-5 font-sans text-button font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 lg:w-full ${FOCUS_RING}`}
+                    >
+                      <WhatsAppGlyph size={20} />
+                      {contactLoading ? 'Abriendo WhatsApp…' : 'Escríbele por WhatsApp'}
+                    </button>
+                  </div>
+                  <p className="mt-3 hidden font-sans text-sm leading-relaxed text-ink-secondary lg:block">
+                    <span className="font-medium text-ink">Consejo:</span> cuéntale cuándo te gustaría visitarla.
+                  </p>
+                </div>
+              ) : null}
+            />
 
             {/* Owner boost section */}
             {isOwner && listing.status === 'active' && (<>
               {isBoostLive(listing) && (
-                // Boost status for owner
                 <div className="rounded-xl border border-boost/40 bg-boost/10 p-4">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-5 w-5 text-boost" />
@@ -763,7 +650,7 @@ export default function PropertyPage() {
                       Tu publicación está destacada
                     </span>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-3 text-xs text-text-secondary">
+                  <div className="mt-2 flex flex-wrap gap-3 text-xs text-ink-secondary">
                     {listing.boostTier && (
                       <span>Plan: {BOOST_TIER_LABELS[listing.boostTier]}</span>
                     )}
@@ -796,35 +683,35 @@ export default function PropertyPage() {
                 )}
               </BoostPurchaseFlow>
             </>)}
-
-            {/* App download banner */}
-            <div className="overflow-hidden rounded-2xl bg-gradient-to-r from-secondary to-[#2E5544] p-6 text-white">
-              <h3 className="text-lg font-bold">
-                Descarga la app de Oqupa
-              </h3>
-              <p className="mt-1 text-sm text-white/80">
-                Busca propiedades y publica las tuyas desde tu celular.
-              </p>
-              <AppStoreBadges className="mt-4 justify-center" />
-            </div>
           </aside>
         </div>
-      </motion.div>
+      </div>
+
+      {/* Full-screen photos (w-x-gallery) */}
+      {galleryOpen && (
+        <GalleryModal
+          images={images}
+          startIndex={galleryStart}
+          onClose={() => setGalleryOpen(false)}
+          actions={view !== 'owner-only' ? shareButton(true) : null}
+        />
+      )}
 
       {/* Just published: the share prompt the wizard used to show */}
       {justPublished && isOwner && (
         <PublishedSharePrompt listing={listing} property={property} onClose={dismissPublished} />
       )}
 
-      {/* Share format modal */}
-      {listing && property && (
-        <ShareFormatModal
-          isOpen={showShareModal}
-          onClose={() => setShowShareModal(false)}
-          listing={listing}
-          property={property}
-        />
-      )}
+      {/* Compartir on a computer (w-x-share) */}
+      <ShareListingWindow
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        listingId={listing.id}
+        operationType={listing.operationType}
+        title={title}
+        price={priceText}
+        photoUrl={photo}
+      />
 
       {showProfileNotFound && <ProfileNotFoundDialog onClose={() => setShowProfileNotFound(false)} />}
 

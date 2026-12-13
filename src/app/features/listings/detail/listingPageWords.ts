@@ -144,3 +144,15 @@ export function publicPlace(showExactLocation: boolean | undefined, location: { 
   if (showExactLocation === false) return location?.distrito ?? ''
   return [location?.urbanizacion, location?.distrito].filter(Boolean).join(', ')
 }
+
+/** "Sobre esta casa" — the description's heading, named after the kind of home. */
+export function aboutHeading(propertyType: string): string {
+  const one = THIS_ONE[propertyType] ?? 'Esta propiedad'
+  return `Sobre ${one.charAt(0).toLowerCase()}${one.slice(1)}`
+}
+
+/** "2 cocheras"; nothing when there are none. */
+export function parkingLabel(count: number | null | undefined): string | null {
+  if (count == null || !(count > 0)) return null
+  return `${count} ${count === 1 ? 'cochera' : 'cocheras'}`
+}

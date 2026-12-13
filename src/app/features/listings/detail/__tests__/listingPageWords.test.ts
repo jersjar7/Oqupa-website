@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  aboutHeading,
+  parkingLabel,
   closedHeadline,
   listingShareLink,
   mailtoFor,
@@ -167,5 +169,19 @@ describe('prices and places on the page and its cards', () => {
     const loc = { urbanizacion: 'Urb. Miraflores', distrito: 'Castilla', calle: 'Calle 1' }
     expect(publicPlace(true, loc)).toBe('Urb. Miraflores, Castilla')
     expect(publicPlace(false, loc)).toBe('Castilla')
+  })
+})
+
+describe('section words', () => {
+  it('"Sobre esta casa" / "Sobre este departamento"', () => {
+    expect(aboutHeading('casa')).toBe('Sobre esta casa')
+    expect(aboutHeading('departamento')).toBe('Sobre este departamento')
+    expect(aboutHeading('raro')).toBe('Sobre esta propiedad')
+  })
+  it('cocheras: none shows nothing', () => {
+    expect(parkingLabel(2)).toBe('2 cocheras')
+    expect(parkingLabel(1)).toBe('1 cochera')
+    expect(parkingLabel(0)).toBeNull()
+    expect(parkingLabel(undefined)).toBeNull()
   })
 })

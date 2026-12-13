@@ -43,6 +43,8 @@ const mockProperty = {
 vi.mock('@/hooks/useProperty', () => ({ useProperty: () => mockProperty }))
 vi.mock('@/hooks/useListingCounts', () => ({ useCountSeenWhileOpen: () => {}, useCountShownWhenVisible: () => () => {} }))
 vi.mock('@/hooks/useListingApariciones', () => ({ useListingsApariciones: () => ({ byId: {}, total: undefined, isLoading: false, isError: false }) }))
+// DISC-04: a closed listing loads similar homes; no Firestore here.
+vi.mock('@/hooks/useExploreListings', () => ({ useExploreListings: () => ({ data: [], isLoading: false }) }))
 vi.mock('@/hooks/useDocumentMeta', () => ({ useDocumentMeta: (m: unknown) => documentMetaMock(m) }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => mockAuth }))
 vi.mock('@/lib/analytics', async (importOriginal) => {
@@ -125,7 +127,8 @@ describe('a sold or rented listing, seen by a stranger', () => {
     expect(screen.getByRole('status').textContent).toContain(word)
     expect(screen.queryByRole('button', { name: /whatsapp/i })).toBeNull()
     expect(screen.queryByRole('button', { name: 'GUARDAR' })).toBeNull()
-    expect(screen.getByRole('link', { name: /ver propiedades disponibles/i }).getAttribute('href')).toBe('/explorar')
+    // DISC-04 (w-sold): the way on is VER PARECIDAS CERCA, to the map.
+    expect(screen.getByRole('link', { name: /ver parecidas cerca/i }).getAttribute('href')).toBe('/explorar')
   })
 
   it('coming back from sign-up to contact (#contactar) does not ask for the number', async () => {
