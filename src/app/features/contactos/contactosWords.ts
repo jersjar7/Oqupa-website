@@ -73,14 +73,19 @@ export function whenLabel(iso: string, now: Date): string {
   return p.y === parts(today).y ? base : `${base} ${p.y}`
 }
 
-/** How they came: kinds, then where from, then when — joined with " · ". */
-export function howLine(c: Contact, now: Date): string {
+/** How they came, part by part: kinds, then where from, then when. */
+export function howParts(c: Contact, now: Date): string[] {
   const bits = c.kinds.map((k) => KINDS[k]).filter((w): w is string => !!w)
   const from = c.arrival ? ARRIVALS[c.arrival] : undefined
   if (from) bits.push(from)
   const when = whenLabel(c.lastAt, now)
   if (when) bits.push(when)
-  return bits.join(' · ')
+  return bits
+}
+
+/** How they came, joined with " · ". */
+export function howLine(c: Contact, now: Date): string {
+  return howParts(c, now).join(' · ')
 }
 
 /** 'YYYY-MM-DD' of a slot's Lima wall time ('YYYY-MM-DD HH:MM'). */

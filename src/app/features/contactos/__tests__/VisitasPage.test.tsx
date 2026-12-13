@@ -5,6 +5,7 @@
 // failed states, not_available showing nothing, the refresh rule (open, focus,
 // back to the tab, after a booking — no timers) and the Agendar visita window.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { StrictMode } from 'react'
 import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { Contact, Slot } from '../contactosService'
@@ -55,18 +56,22 @@ const slots: Slot[] = [
 
 const listOk = (contacts: Contact[], visitsOn = true) => ({ ok: true, contacts, visitsOn })
 
-const renderPage = () =>
-  render(
+const renderPage = ({ strict = false } = {}) => {
+  const tree = (
     <MemoryRouter initialEntries={['/app/visitas']}>
       <Routes>
         <Route path="/app/visitas" element={<VisitasPage />} />
         <Route path="/app" element={<div>PANEL</div>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   )
+  return render(strict ? <StrictMode>{tree}</StrictMode> : tree)
+}
 
 const rows = () => within(screen.getByRole('list', { name: 'Contactos' })).getAllByRole('listitem')
 const dialog = () => screen.getByRole('dialog')
+/** A line drawn in parts (spans), matched by its whole text. */
+const line = (text: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === text
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -111,9 +116,9 @@ describe('the page', () => {
     const [a, b] = rows()
     expect(within(a!).getByText('Persona interesada')).toBeTruthy()
     expect(within(a!).getByText('Casa en Castilla')).toBeTruthy()
-    expect(within(a!).getByText('Pidió tu contacto · Desde Facebook · Hace 3 h')).toBeTruthy()
+    expect(within(a!).getByText(line('Pidió tu contacto · Desde Facebook · Hace 3 h'))).toBeTruthy()
     expect(within(b!).getByText('Nombre Ficticio')).toBeTruthy()
-    expect(within(b!).getByText('Abrió WhatsApp · Ayer')).toBeTruthy()
+    expect(within(b!).getByText(line('Abrió WhatsApp · Ayer'))).toBeTruthy()
   })
 
   it('the listing photo through the image CDN, or a muted tile with a house', async () => {
@@ -127,6 +132,39 @@ describe('the page', () => {
     expect(img.getAttribute('src')).toContain('property-photos/p1/1-0.webp')
     expect(container.querySelectorAll('img')).toHaveLength(1)
     expect(within(rows()[1]!).getByTestId('no-photo')).toBeTruthy()
+  })
+
+  it('a legacy https photo is used as it is; a photo that fails to load falls back to the house tile', async () => {
+    const legacy = 'https://firebasestorage.googleapis.com/v0/b/x/o/property-photos%2Fa.webp?alt=media&token=t'
+    svc.listContacts.mockResolvedValue(listOk([contact({ listing: { title: 'Depa', photo: legacy, active: true } })]))
+    const { container } = renderPage()
+    await screen.findByRole('list', { name: 'Contactos' })
+    const img = container.querySelector('img')!
+    expect(img.getAttribute('src')).toBe(legacy)
+    expect(within(rows()[0]!).queryByTestId('no-photo')).toBeNull()
+    fireEvent.error(img)
+    expect(container.querySelector('img')).toBeNull()
+    const tile = within(rows()[0]!).getByTestId('no-photo')
+    expect(tile.querySelector('svg')).toBeTruthy()
+  })
+
+  it('each part of how they came stays on one line ("Hace 3 min" never splits)', async () => {
+    svc.listContacts.mockResolvedValue(listOk([contact({ lastAt: '2026-12-12T16:57:00Z' })]))
+    renderPage()
+    const when = await screen.findByText('Hace 3 min')
+    expect(when.className).toContain('whitespace-nowrap')
+    expect(screen.getByText('Desde Facebook').className).toContain('whitespace-nowrap')
+  })
+
+  it('works under StrictMode (effects run twice in dev): rows, then the booking window leaves its spinner', async () => {
+    svc.listContacts.mockResolvedValue(listOk([contact()]))
+    svc.offerVisitSlots.mockResolvedValue({ ok: true, slots })
+    renderPage({ strict: true })
+    await screen.findByRole('list', { name: 'Contactos' })
+    fireEvent.click(within(rows()[0]!).getByRole('button', { name: /agendar visita/i }))
+    const days = await within(dialog()).findByRole('group', { name: 'Día' })
+    expect(within(days).getAllByRole('button').map((b) => b.textContent)).toEqual(['Hoy', 'Lun 14', 'Mié 16'])
+    expect(within(dialog()).queryByRole('status')).toBeNull()
   })
 
   it('a deleted listing reads "Publicación eliminada"', async () => {

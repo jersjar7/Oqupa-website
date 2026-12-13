@@ -47,7 +47,12 @@ function BookVisitBody({ contact, onBooked }: { contact: Contact; onBooked: (loc
   const key = useRef<{ for: string; value: string } | null>(null)
   const inFlight = useRef(false)
   const alive = useRef(true)
-  useEffect(() => () => { alive.current = false }, [])
+  // Set again on every mount: React's StrictMode unmounts and remounts once in
+  // dev, and a flag only ever cleared would drop every answer (the endless spinner).
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
 
   const fetchSlots = useCallback(async () => {
     setLoad({ phase: 'loading' })
