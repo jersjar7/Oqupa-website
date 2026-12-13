@@ -23,6 +23,10 @@ export default function OfferersPanel({ offerer, since, contact }: Props) {
       <div className="mt-3 flex items-center gap-3">
         {offerer.photoKey ? (
           <img src={thumbnail(offerer.photoKey)} alt="" className="h-12 w-12 flex-none rounded-full object-cover" />
+        ) : offerer.kind === 'asesor' ? (
+          <div aria-hidden="true" data-testid="offerer-initial" className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-green-soft font-serif text-lg text-green-d">
+            {offerer.name.charAt(0).toUpperCase()}
+          </div>
         ) : (
           <div aria-hidden="true" className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-green-soft text-secondary">
             <House className="h-[22px] w-[22px]" strokeWidth={1.9} />

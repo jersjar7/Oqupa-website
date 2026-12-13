@@ -25,4 +25,8 @@ describe('the offerers side panel (DISC-04, one offerer until shared houses)', (
     render(<OfferersPanel offerer={{ kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy: 'Lo atiende un asesor' }} since={null} contact={null} />)
     expect(screen.getByRole('region', { name: 'Lo ofrece' }).textContent).toContain('Lo atiende un asesor')
   })
+  it('an asesor with no photo: his initial, never the house mark', () => {
+    render(<OfferersPanel offerer={{ kind: 'asesor', name: 'Miguel Castro', photoKey: null, handledBy: null }} since={null} contact={null} />)
+    expect(screen.getByTestId('offerer-initial').textContent).toBe('M')
+  })
 })
