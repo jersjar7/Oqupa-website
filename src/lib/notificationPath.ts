@@ -21,6 +21,7 @@ type WebTarget =
   | 'home'
   | 'notifications'
   | 'activity'
+  | 'contactos'
 
 const TARGETS: ReadonlyMap<string, WebTarget> = new Map(
   catalogue.types.map((t) => [t.type, t.web as WebTarget]),
@@ -37,6 +38,8 @@ const FIXED: Record<Exclude<WebTarget, 'propertyDetail'>, string> = {
   home: '/explorar',
   notifications: NOTIFICATIONS_PAGE_PATH,
   activity: '/app/actividad',
+  // LEAD-07: a new lead opens Visitas, whose one section today is Contactos.
+  contactos: '/app/visitas',
 }
 
 const property = (id: string) => `/property/${encodeURIComponent(id)}`

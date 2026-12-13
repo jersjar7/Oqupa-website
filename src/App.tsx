@@ -50,6 +50,7 @@ import EditListingPage from '@/app/features/listings/pages/EditListingPage'
 import AgentEditListingPage from '@/app/features/listings/pages/AgentEditListingPage'
 import ProfilePage from '@/app/features/profile/pages/ProfilePage'
 import CalendarReturnPage from '@/app/features/calendar/CalendarReturnPage'
+import VisitasPage from '@/app/features/contactos/pages/VisitasPage'
 import RealtorRegistrationPage from '@/app/features/realtor/pages/RealtorRegistrationPage'
 import AdminGuard from '@/app/components/guards/AdminGuard'
 import RealtorGuard from '@/app/components/guards/RealtorGuard'
@@ -205,6 +206,8 @@ export default function App() {
             <Route path="profile" element={<ProfilePage />} />
             {/* LEAD-05: Google sends the browser back here after its consent screen. */}
             <Route path="calendario" element={<CalendarReturnPage />} />
+            {/* LEAD-07: Visitas → Contactos, behind the leads switch (the page checks it). */}
+            <Route path="visitas" element={<VisitasPage />} />
             <Route path="payments" element={<PaymentHistoryPage />} />
             <Route path="lists" element={<AccountGuardadosPage />} />
             {/* F-03b: the plain Actividad list, behind the activityList switch (the page checks it). */}

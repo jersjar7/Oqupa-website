@@ -11,6 +11,7 @@ import { useViewAs, ViewAsProvider } from './viewAsContext'
 import { PageMetaProvider, usePageMeta } from './pageMetaContext'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { ACTIVITY_SWITCH } from '@/app/features/activity/activitySwitch'
+import { LEADS_SWITCH } from '@/app/features/contactos/leadsSwitch'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -30,6 +31,7 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
   if (pathname === '/app/analitica/informes')           return { title: 'Informe para el dueño' }
   if (pathname === '/app/actividad')                    return { title: 'Actividad',     subtitle: 'Los cambios en tus publicaciones.' }
   if (pathname === '/app/papelera')                     return { title: 'Papelera' }
+  if (pathname === '/app/visitas')                      return { title: 'Visitas' }
   return { title: 'Oqupa' }
 }
 
@@ -46,7 +48,9 @@ function DashboardShellInner() {
   const { viewAs } = useViewAs()
   // F-03b: the Actividad tab follows its website switch (off on production).
   const activityOn = useCapabilitySwitch(ACTIVITY_SWITCH)
-  const effective = { ...effectiveCapabilities(rawCaps, viewAs), showActivity: activityOn }
+  // LEAD-07: Visitas follows the `leads` server switch.
+  const visitasOn = useCapabilitySwitch(LEADS_SWITCH)
+  const effective = { ...effectiveCapabilities(rawCaps, viewAs), showActivity: activityOn, showVisitas: visitasOn }
 
   const meta = usePageMeta()
 
