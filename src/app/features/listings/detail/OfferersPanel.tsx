@@ -1,0 +1,41 @@
+// DISC-04 — "Lo ofrece", the side panel of the listing page (concept board
+// w-listing). One offerer until shared houses exist; then it becomes "Lo
+// ofrecen N", one row per offer. A private owner is "Dueño directo": no name,
+// no photo, no profile (concept rule 4). The contact button is the page's
+// own (contact gate, lead recording), passed in.
+import type { ReactNode } from 'react'
+import { House } from 'lucide-react'
+import { thumbnail } from '@/lib/imageUrl'
+import type { Offerer } from './listingPageWords'
+
+interface Props {
+  offerer: Offerer
+  /** "Publicado hace 2 días" */
+  since: string | null
+  contact: ReactNode
+}
+
+export default function OfferersPanel({ offerer, since, contact }: Props) {
+  const lines = [offerer.kind === 'asesor' ? 'Asesor' : null, offerer.handledBy, since].filter(Boolean) as string[]
+  return (
+    <section aria-labelledby="offerers-title" className="rounded-card bg-white p-5 shadow-card inset-ring-1 inset-ring-border/70">
+      <h2 id="offerers-title" className="font-serif text-[22px] font-normal leading-snug text-ink">Lo ofrece</h2>
+      <div className="mt-3 flex items-center gap-3">
+        {offerer.photoKey ? (
+          <img src={thumbnail(offerer.photoKey)} alt="" className="h-12 w-12 flex-none rounded-full object-cover" />
+        ) : (
+          <div aria-hidden="true" className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-green-soft text-secondary">
+            <House className="h-[22px] w-[22px]" strokeWidth={1.9} />
+          </div>
+        )}
+        <div className="min-w-0">
+          <p className="truncate font-sans text-base font-medium text-ink">{offerer.name}</p>
+          {lines.map((l) => (
+            <p key={l} className="font-sans text-sm text-ink-secondary">{l}</p>
+          ))}
+        </div>
+      </div>
+      {contact && <div className="mt-4">{contact}</div>}
+    </section>
+  )
+}
