@@ -62,13 +62,15 @@ function KindRow({ kind, disabled, onChoose, onEmail }: {
       )}
       {kind.emailOffered && (
         <div className="basis-full border-t border-border pt-2">
-          <Switch
-            label={EMAIL_TITLE}
-            checked={kind.on && kind.byEmail}
-            onChange={onEmail}
-            disabledReason={kind.on ? undefined : EMAIL_OFF_REASON}
-          />
-          {kind.on && <p className="pl-[72px] text-[15px] leading-5 text-ink-secondary">{EMAIL_LINE}</p>}
+          <div className="-ml-2.5">
+            <Switch
+              label={EMAIL_TITLE}
+              checked={kind.on && kind.byEmail}
+              onChange={onEmail}
+              disabledReason={kind.on ? undefined : EMAIL_OFF_REASON}
+            />
+          </div>
+          {kind.on && <p className="pl-[62px] text-[15px] leading-5 text-ink-secondary">{EMAIL_LINE}</p>}
         </div>
       )}
     </li>
@@ -177,7 +179,7 @@ export default function NotificationSettingsPage() {
     <div className="mx-auto w-full max-w-[760px] px-4 py-5 sm:px-6 sm:py-7">
       <BackLink to={NOTIFICATIONS_PAGE_PATH}>Notificaciones</BackLink>
       <p className="mt-3 text-base leading-6 text-ink">
-        Todas quedan en Notificaciones. Aquí eliges cuándo te avisamos en el celular.
+        Todas quedan en Notificaciones. Aquí eliges cuándo te avisamos en el celular y por correo.
       </p>
       {notice && <p role="alert" className="mt-3 text-[15px] leading-5 text-error-strong">{notice}</p>}
       {load.state === 'loading' || on === 'loading' ? (
