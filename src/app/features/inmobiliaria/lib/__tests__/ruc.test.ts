@@ -51,6 +51,14 @@ describe('onlyDigits', () => {
 describe('suggestPublicName', () => {
   const RUC20 = '20999999957'
 
+  it('keeps Roman numerals in capitals (staging proof 2026-12-13)', () => {
+    expect(suggestPublicName('INVERSIONES SOL DE PRUEBA II S.A.C.', RUC20)).toBe('Inversiones Sol de Prueba II')
+    expect(suggestPublicName('PRUEBA NORTE XIV E.I.R.L.', RUC20)).toBe('Prueba Norte XIV')
+    expect(suggestPublicName('PRUEBA IV Y VI S.R.L.', RUC20)).toBe('Prueba IV y VI')
+    // Not numerals: ordinary words made only of those letters stay Title Case.
+    expect(suggestPublicName('MIX CIVIL S.A.C.', RUC20)).toBe('Mix Civil')
+  })
+
   it('drops the company form and writes it in Title Case', () => {
     expect(suggestPublicName('BRISA DEL VALLE INMOBILIARIA S.A.C.', RUC20)).toBe('Brisa del Valle Inmobiliaria')
   })

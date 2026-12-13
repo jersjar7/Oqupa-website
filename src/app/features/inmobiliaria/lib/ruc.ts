@@ -36,9 +36,15 @@ const TRAILING_FORM = new RegExp(`(?:^|[\\s,\\-]+)(?:${FORMS.map(formPattern).jo
 
 const PARTICLES = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e'])
 
+// A Roman numeral from II to XXXIX ("INVERSIONES NORTE II"): kept in capitals.
+// A lone I, V or X is left alone (too often a plain letter).
+const ROMAN_NUMERAL = /^(?=[IVX]{2,}$)X{0,3}(IX|IV|V?I{0,3})$/
+
 function titleWord(word: string, first: boolean): string {
   const lower = word.toLocaleLowerCase('es-PE')
   if (!first && PARTICLES.has(lower)) return lower
+  const upper = word.toLocaleUpperCase('es-PE')
+  if (ROMAN_NUMERAL.test(upper)) return upper
   return lower.charAt(0).toLocaleUpperCase('es-PE') + lower.slice(1)
 }
 
