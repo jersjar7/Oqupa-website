@@ -24,7 +24,8 @@ describe('the catalogue copy', () => {
     // the same hash, so a catalogue change there fails until it is copied here.
     const raw = readFileSync(resolve(__dirname, '../notification-catalogue.json'))
     expect(createHash('sha256').update(raw).digest('hex')).toBe(
-      'de41ac2d09dcaaa910b8c9f4c869ed854e29c1a07596fc1a2c6b1e986ab2e7a4',
+      // Changed by design (LEAD-07): newLead now opens Visitas → Contactos.
+      'e5c886db5c3422cab2f8d37f0e5394db379403d65646c73fb42738c1df78d2e1',
     )
   })
 
@@ -52,8 +53,13 @@ describe('notificationPath', () => {
       home: '/explorar',
       notifications: NOTIFICATIONS_PAGE_PATH,
       activity: '/app/actividad',
+      contactos: '/app/visitas',
     }
     expect(path).toBe(expected[web])
+  })
+
+  it('a new lead opens Visitas → Contactos (LEAD-07)', () => {
+    expect(notificationPath('newLead', { leadId: 'd-1', listingId: 'l-1' })).toBe('/app/visitas')
   })
 
   it('an unknown type opens the notifications list', () => {
