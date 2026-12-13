@@ -43,6 +43,7 @@ const OUTCOMES: Record<string, string> = {
   front_door_handoff: 'Pasó el chat (pidió hablar con una persona)',
   turn_limit: 'Pasó el chat (límite de mensajes del día)',
   never_silent: 'Respuesta fija (no tenía qué decir)',
+  privacy_line: 'Respuesta fija de privacidad (le preguntaron por otras personas)',
   blocked: 'Respuesta de respaldo (no pasó la revisión)',
   refusal: 'Respuesta de respaldo (el modelo se negó)',
   error: 'Respuesta de respaldo (el modelo no respondió)',
