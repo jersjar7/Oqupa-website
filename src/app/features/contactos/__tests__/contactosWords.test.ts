@@ -100,13 +100,15 @@ describe('slots: day chips, button, toast', () => {
     expect(dayKeyOf('2026-12-14 10:00')).toBe('2026-12-14')
     expect(timeOf('2026-12-14 10:00')).toBe('10:00')
   })
-  it('Hoy, Mañana, else a capitalised 3-letter weekday and the day', () => {
+  // Design review round 1: the full weekday ("Mar 15" read as March).
+  it('Hoy, Mañana, else the full weekday, capitalised, and the day', () => {
     expect(dayChipLabel('2026-12-12', NOW)).toBe('Hoy')
     expect(dayChipLabel('2026-12-13', NOW)).toBe('Mañana')
-    expect(dayChipLabel('2026-12-14', NOW)).toBe('Lun 14')
-    expect(dayChipLabel('2026-12-16', NOW)).toBe('Mié 16')
-    expect(dayChipLabel('2026-12-19', NOW)).toBe('Sáb 19')
-    expect(dayChipLabel('2027-01-01', NOW)).toBe('Vie 1')
+    expect(dayChipLabel('2026-12-14', NOW)).toBe('Lunes 14')
+    expect(dayChipLabel('2026-12-15', NOW)).toBe('Martes 15')
+    expect(dayChipLabel('2026-12-16', NOW)).toBe('Miércoles 16')
+    expect(dayChipLabel('2026-12-19', NOW)).toBe('Sábado 19')
+    expect(dayChipLabel('2027-01-01', NOW)).toBe('Viernes 1')
   })
   it('Hoy follows Lima, not UTC: at 20:00 Lima the 13th is still Mañana', () => {
     const late = new Date('2026-12-13T01:00:00Z') // 20:00 Lima on the 12th
@@ -115,13 +117,16 @@ describe('slots: day chips, button, toast', () => {
   })
   it('the button: ELIGE UN HORARIO until a slot is chosen, then AGENDAR <DAY>, <TIME>', () => {
     expect(bookButtonLabel(null, NOW)).toBe('ELIGE UN HORARIO')
-    expect(bookButtonLabel('2026-12-14 10:00', NOW)).toBe('AGENDAR LUN 14, 10:00')
+    expect(bookButtonLabel('2026-12-14 10:00', NOW)).toBe('AGENDAR LUNES 14, 10:00')
+    expect(bookButtonLabel('2026-12-15 10:00', NOW)).toBe('AGENDAR MARTES 15, 10:00')
     expect(bookButtonLabel('2026-12-12 16:30', NOW)).toBe('AGENDAR HOY, 16:30')
     expect(bookButtonLabel('2026-12-13 09:00', NOW)).toBe('AGENDAR MAÑANA, 09:00')
   })
-  it('the toast after booking: the whole day in words', () => {
-    expect(bookedMessage('2026-12-14 10:00')).toBe('Visita agendada: lunes 14 de diciembre, 10:00')
-    expect(bookedMessage('2027-01-02 15:30')).toBe('Visita agendada: sábado 2 de enero, 15:30')
+  // Design review round 1: short weekday and month, lowercase.
+  it('the toast after booking: short weekday and month', () => {
+    expect(bookedMessage('2026-12-14 11:00')).toBe('Visita agendada: lun 14 dic, 11:00')
+    expect(bookedMessage('2027-01-02 15:30')).toBe('Visita agendada: sáb 2 ene, 15:30')
+    expect(bookedMessage('2026-12-16 09:00')).toBe('Visita agendada: mié 16 dic, 09:00')
   })
   it('a slot refusal is one that asks to pick another time', () => {
     expect(isSlotRefusal('Ese horario ya no está disponible. Elige otro.')).toBe(true)

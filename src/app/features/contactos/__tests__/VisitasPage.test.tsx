@@ -153,7 +153,7 @@ describe('the page', () => {
     renderPage()
     const when = await screen.findByText('Hace 3 min')
     expect(when.className).toContain('whitespace-nowrap')
-    expect(screen.getByText('Desde Facebook').className).toContain('whitespace-nowrap')
+    expect(screen.getByText('Desde Facebook ·').className).toContain('whitespace-nowrap')
   })
 
   it('works under StrictMode (effects run twice in dev): rows, then the booking window leaves its spinner', async () => {
@@ -163,7 +163,7 @@ describe('the page', () => {
     await screen.findByRole('list', { name: 'Contactos' })
     fireEvent.click(within(rows()[0]!).getByRole('button', { name: /agendar visita/i }))
     const days = await within(dialog()).findByRole('group', { name: 'Día' })
-    expect(within(days).getAllByRole('button').map((b) => b.textContent)).toEqual(['Hoy', 'Lun 14', 'Mié 16'])
+    expect(within(days).getAllByRole('button').map((b) => b.textContent)).toEqual(['Hoy', 'Lunes 14', 'Miércoles 16'])
     expect(within(dialog()).queryByRole('status')).toBeNull()
   })
 
@@ -171,6 +171,54 @@ describe('the page', () => {
     svc.listContacts.mockResolvedValue(listOk([contact({ listing: { title: null, photo: null, active: false }, canBook: false })]))
     renderPage()
     expect(await screen.findByText('Publicación eliminada')).toBeTruthy()
+  })
+
+  it('a booked row keeps VISITA AGENDADA and offers AGENDAR OTRA VISITA', async () => {
+    svc.listContacts.mockResolvedValue(listOk([contact({ hasVisit: true, canBook: true })]))
+    renderPage()
+    await screen.findByRole('list', { name: 'Contactos' })
+    const [a] = rows()
+    expect(within(a!).getByText(/visita agendada/i)).toBeTruthy()
+    expect(within(a!).getByRole('button', { name: /^agendar otra visita$/i })).toBeTruthy()
+    expect(within(a!).queryByRole('button', { name: /^agendar visita$/i })).toBeNull()
+  })
+
+  it('a listing that exists but is not active: no button and "Publicación no activa"', async () => {
+    svc.listContacts.mockResolvedValue(listOk([
+      contact({ listing: { title: 'Casa en Castilla', photo: null, active: false }, canBook: false }),
+      contact({ leadId: 'lead-2', listing: { title: null, photo: null, active: false }, canBook: false }),
+    ]))
+    renderPage()
+    await screen.findByRole('list', { name: 'Contactos' })
+    const [a, b] = rows()
+    expect(within(a!).getByText('Publicación no activa')).toBeTruthy()
+    expect(within(a!).queryByRole('button')).toBeNull()
+    expect(within(b!).queryByText('Publicación no activa')).toBeNull()
+  })
+
+  it('a line never starts with "·": the separator stays with the part before it', async () => {
+    svc.listContacts.mockResolvedValue(listOk([contact({ kinds: ['contact_gate', 'whatsapp_tap'] })]))
+    renderPage()
+    const when = await screen.findByText('Hace 3 h')
+    const parts = [...when.parentElement!.querySelectorAll('span')].map((x) => x.textContent)
+    expect(parts).toEqual(['Pidió tu contacto ·', 'Abrió WhatsApp ·', 'Desde Facebook ·', 'Hace 3 h'])
+    for (const x of when.parentElement!.querySelectorAll('span')) expect(x.className).toContain('whitespace-nowrap')
+  })
+
+  it('photos load at once (no lazy loading a screenshot or a short list never triggers)', async () => {
+    svc.listContacts.mockResolvedValue(listOk([contact()]))
+    const { container } = renderPage()
+    await screen.findByRole('list', { name: 'Contactos' })
+    expect(container.querySelector('img')!.getAttribute('loading')).not.toBe('lazy')
+  })
+
+  it('the content column lines up with the page title (left, not centred)', async () => {
+    svc.listContacts.mockResolvedValue(listOk([]))
+    renderPage()
+    const section = await screen.findByRole('region', { name: 'Contactos' })
+    const column = section.parentElement!
+    expect(column.className).not.toContain('mx-auto')
+    expect(column.className).toContain('max-w-3xl')
   })
 
   it('AGENDAR VISITA only where the server says canBook; VISITA AGENDADA where one was booked', async () => {
@@ -275,11 +323,11 @@ describe('Agendar visita', () => {
     svc.offerVisitSlots.mockResolvedValue({ ok: true, slots })
     await openFor()
     const days = await within(dialog()).findByRole('group', { name: 'Día' })
-    expect(within(days).getAllByRole('button').map((b) => b.textContent)).toEqual(['Hoy', 'Lun 14', 'Mié 16'])
+    expect(within(days).getAllByRole('button').map((b) => b.textContent)).toEqual(['Hoy', 'Lunes 14', 'Miércoles 16'])
     expect(within(days).getByRole('button', { name: 'Hoy' }).getAttribute('aria-pressed')).toBe('true')
     const times = within(dialog()).getByRole('group', { name: 'Hora' })
     expect(within(times).getAllByRole('button').map((b) => b.textContent)).toEqual(['16:00'])
-    fireEvent.click(within(days).getByRole('button', { name: 'Lun 14' }))
+    fireEvent.click(within(days).getByRole('button', { name: 'Lunes 14' }))
     expect(within(times).getAllByRole('button').map((b) => b.textContent)).toEqual(['10:00', '11:30'])
   })
 
@@ -291,10 +339,10 @@ describe('Agendar visita', () => {
     expect(book.getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(book)
     expect(svc.bookVisit).not.toHaveBeenCalled()
-    fireEvent.click(within(days).getByRole('button', { name: 'Lun 14' }))
+    fireEvent.click(within(days).getByRole('button', { name: 'Lunes 14' }))
     fireEvent.click(within(dialog()).getByRole('button', { name: '10:00' }))
     expect(within(dialog()).getByRole('button', { name: '10:00' }).getAttribute('aria-pressed')).toBe('true')
-    expect(within(dialog()).getByRole('button', { name: 'AGENDAR LUN 14, 10:00' }).getAttribute('aria-disabled')).toBeNull()
+    expect(within(dialog()).getByRole('button', { name: 'AGENDAR LUNES 14, 10:00' }).getAttribute('aria-disabled')).toBeNull()
   })
 
   it('an anonymous row has an optional name field; a named row has none', async () => {
@@ -317,16 +365,16 @@ describe('Agendar visita', () => {
     svc.bookVisit.mockResolvedValue({ ok: true })
     await openFor()
     await within(dialog()).findByRole('group', { name: 'Día' })
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'Lun 14' }))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Lunes 14' }))
     fireEvent.click(within(dialog()).getByRole('button', { name: '10:00' }))
     fireEvent.change(within(dialog()).getByLabelText('Nombre (opcional)'), { target: { value: 'Persona Ficticia' } })
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'AGENDAR LUN 14, 10:00' }))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'AGENDAR LUNES 14, 10:00' }))
     await waitFor(() => expect(svc.bookVisit).toHaveBeenCalledTimes(1))
     const arg = svc.bookVisit.mock.calls[0]![0]
     expect(arg).toMatchObject({ slotToken: 't-lun-10', buyerName: 'Persona Ficticia' })
     expect(arg.row).toMatchObject({ leadId: 'lead-1' })
     expect(typeof arg.idempotencyKey).toBe('string')
-    expect(await screen.findByText('Visita agendada: lunes 14 de diciembre, 10:00')).toBeTruthy()
+    expect(await screen.findByText('Visita agendada: lun 14 dic, 10:00')).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(svc.listContacts).toHaveBeenCalledTimes(2))
   })
@@ -369,7 +417,7 @@ describe('Agendar visita', () => {
     await waitFor(() => expect(svc.offerVisitSlots).toHaveBeenCalledTimes(2))
     expect(await within(dialog()).findByText('Ese horario ya no está disponible. Elige otro.')).toBeTruthy()
     const days = await within(dialog()).findByRole('group', { name: 'Día' })
-    expect(within(days).getAllByRole('button').map((b) => b.textContent)).toEqual(['Lun 14', 'Mié 16'])
+    expect(within(days).getAllByRole('button').map((b) => b.textContent)).toEqual(['Lunes 14', 'Miércoles 16'])
     expect(within(dialog()).getByRole('button', { name: 'ELIGE UN HORARIO' })).toBeTruthy()
   })
 

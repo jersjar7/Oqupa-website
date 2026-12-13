@@ -7,7 +7,7 @@ import { House } from 'lucide-react'
 import { Button } from '@/app/components/ui'
 import { thumbnail } from '@/lib/imageUrl'
 import type { Contact } from '../contactosService'
-import { howParts, listingLine, personLine } from '../contactosWords'
+import { LISTING_INACTIVE, howParts, listingLine, personLine } from '../contactosWords'
 
 export default function ContactRow({ contact, now, onBook }: { contact: Contact; now: Date; onBook: (c: Contact) => void }) {
   // An R2 key goes through the CDN; a legacy https URL is used as it is
@@ -17,10 +17,12 @@ export default function ContactRow({ contact, now, onBook }: { contact: Contact;
   const photo = src && failed !== src ? src : ''
   return (
     <li className="rounded-2xl border border-border bg-white p-3 shadow-card sm:p-4">
+      {/* The button shares the line only when the text keeps 360 px (a computer);
+          otherwise it goes full width underneath, so no unbroken part is covered. */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex min-w-0 flex-1 basis-[240px] items-start gap-3">
+        <div className="flex min-w-0 flex-1 basis-[360px] items-start gap-3">
           {photo ? (
-            <img src={photo} alt="" loading="lazy" onError={() => setFailed(photo)} className="size-14 shrink-0 rounded-xl bg-surface-muted object-cover" />
+            <img src={photo} alt="" decoding="async" onError={() => setFailed(photo)} className="size-14 shrink-0 rounded-xl bg-surface-muted object-cover" />
           ) : (
             <span data-testid="no-photo" aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-ink-tertiary">
               <House className="h-6 w-6" strokeWidth={1.8} />
@@ -29,15 +31,19 @@ export default function ContactRow({ contact, now, onBook }: { contact: Contact;
           <div className="min-w-0 flex-1">
             <p className="truncate font-sans text-[15.5px] font-medium leading-5 text-ink">{personLine(contact)}</p>
             <p className="mt-0.5 truncate text-sm leading-5 text-ink-secondary">{listingLine(contact)}</p>
-            {/* Lines break only between the parts: "Hace 3 min" or "11 dic" never splits. */}
+            {/* Lines break only between the parts, after the "·": "Hace 3 min" or
+                "11 dic" never splits and no line starts with "·". */}
             <p className="mt-0.5 text-sm leading-5 text-ink-secondary">
-              {howParts(contact, now).map((part, i) => (
+              {howParts(contact, now).map((part, i, all) => (
                 <Fragment key={i}>
-                  {i > 0 && ' · '}
-                  <span className="whitespace-nowrap">{part}</span>
+                  {i > 0 && ' '}
+                  <span className="whitespace-nowrap">{i < all.length - 1 ? `${part} ·` : part}</span>
                 </Fragment>
               ))}
             </p>
+            {contact.listing.title !== null && !contact.listing.active && (
+              <p className="mt-0.5 text-[13px] leading-[18px] text-ink-tertiary">{LISTING_INACTIVE}</p>
+            )}
             {contact.hasVisit && (
               <p className="mt-1.5 inline-flex items-center gap-1.5 font-sans text-xs font-medium uppercase tracking-[0.5px] text-secondary">
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-secondary" />
@@ -46,9 +52,9 @@ export default function ContactRow({ contact, now, onBook }: { contact: Contact;
             )}
           </div>
         </div>
-        {contact.canBook && (
-          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => onBook(contact)}>
-            Agendar visita
+        {contact.canBook && contact.listing.active && (
+          <Button variant="outline" size="sm" className="w-full lg:w-auto" onClick={() => onBook(contact)}>
+            {contact.hasVisit ? 'Agendar otra visita' : 'Agendar visita'}
           </Button>
         )}
       </div>

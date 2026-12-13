@@ -23,7 +23,9 @@ import { EMPTY_LINE, bookedMessage } from '../contactosWords'
 import ContactRow from '../components/ContactRow'
 import BookVisitModal from '../components/BookVisitModal'
 
-const PAGE = 'mx-auto w-full max-w-3xl px-4 py-8 sm:px-6'
+// Left-aligned under the shell's title (as Mis propiedades), not centred: on a
+// computer a centred column sat ~260 px right of "Visitas".
+const PAGE = 'w-full max-w-3xl px-4 py-8 sm:px-6'
 
 export default function VisitasPage() {
   const on = useCapabilitySwitchState(LEADS_SWITCH)

@@ -8,6 +8,7 @@ export const LISTING_GONE = 'Publicación eliminada'
 export const EMPTY_LINE = 'Aquí verás a quien pida tu contacto en tus publicaciones.'
 export const NO_SLOTS = 'No hay horarios libres en los próximos 14 días.'
 export const PICK_A_SLOT = 'ELIGE UN HORARIO'
+export const LISTING_INACTIVE = 'Publicación no activa'
 
 const KINDS: Record<string, string> = {
   contact_gate: 'Pidió tu contacto',
@@ -29,7 +30,6 @@ const ARRIVALS: Record<string, string> = {
 }
 
 const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
-const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const WEEKDAYS_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 const WEEKDAYS_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 
@@ -93,25 +93,26 @@ export const dayKeyOf = (local: string): string => local.slice(0, 10)
 /** 'HH:MM' of a slot's Lima wall time. */
 export const timeOf = (local: string): string => local.slice(11, 16)
 
-/** "Hoy", "Mañana", else "Lun 14". */
+/** "Hoy", "Mañana", else "Martes 15" (the full weekday: "Mar 15" reads as March). */
 export function dayChipLabel(dayKey: string, now: Date): string {
   const diff = daysBetween(limaDayKey(now), dayKey)
   if (diff === 0) return 'Hoy'
   if (diff === 1) return 'Mañana'
   const p = parts(dayKey)
-  return `${WEEKDAYS_SHORT[p.weekday]} ${p.d}`
+  const w = WEEKDAYS_LONG[p.weekday]!
+  return `${w[0]!.toUpperCase()}${w.slice(1)} ${p.d}`
 }
 
-/** "ELIGE UN HORARIO" until a slot is chosen; then "AGENDAR LUN 14, 10:00". */
+/** "ELIGE UN HORARIO" until a slot is chosen; then "AGENDAR MARTES 15, 10:00". */
 export function bookButtonLabel(local: string | null, now: Date): string {
   if (!local) return PICK_A_SLOT
   return `AGENDAR ${dayChipLabel(dayKeyOf(local), now).toUpperCase()}, ${timeOf(local)}`
 }
 
-/** "Visita agendada: lunes 14 de diciembre, 10:00". */
+/** "Visita agendada: lun 14 dic, 11:00" (short weekday and month, lowercase). */
 export function bookedMessage(local: string): string {
   const p = parts(dayKeyOf(local))
-  return `Visita agendada: ${WEEKDAYS_LONG[p.weekday]} ${p.d} de ${MONTHS_LONG[p.m - 1]}, ${timeOf(local)}`
+  return `Visita agendada: ${WEEKDAYS_SHORT[p.weekday]!.toLowerCase()} ${p.d} ${MONTHS_SHORT[p.m - 1]}, ${timeOf(local)}`
 }
 
 /**
