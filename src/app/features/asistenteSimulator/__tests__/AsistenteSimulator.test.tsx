@@ -113,3 +113,23 @@ describe('AsistenteSimulatorPage', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('No encontramos esa publicación o conversación.'))
   })
 })
+
+describe('retries', () => {
+  it('a failed send retried with the same words keeps its message id (stored once)', async () => {
+    renderPage()
+    fireEvent.change(screen.getByLabelText(COPY.listing), { target: { value: 'L1' } })
+    answer({ convId: 'sim_abc', asesorFirstName: 'Jorge' })
+    fireEvent.click(screen.getByRole('button', { name: COPY.start }))
+    await screen.findByText(COPY.chatWith('Jorge'))
+    fireEvent.change(screen.getByLabelText(COPY.message), { target: { value: 'Hola' } })
+    call.mockRejectedValueOnce(new Error('network'))
+    fireEvent.click(screen.getByRole('button', { name: COPY.send }))
+    await screen.findByRole('alert')
+    answer({ status: 'stored', seq: 1 })
+    answer(state())
+    fireEvent.click(screen.getByRole('button', { name: COPY.send }))
+    await waitFor(() => expect(call.mock.calls.filter((c) => c[0].action === 'send')).toHaveLength(2))
+    const [a, b] = call.mock.calls.filter((c) => c[0].action === 'send').map((c) => c[0].messageId)
+    expect(a).toBe(b)
+  })
+})

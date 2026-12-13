@@ -39,7 +39,7 @@ export interface SimState {
 const MESSAGES: Record<string, string> = {
   'functions/unauthenticated': 'Inicia sesión para usar el simulador.',
   'functions/permission-denied': 'El simulador es solo para el equipo.',
-  'functions/failed-precondition': 'El simulador está apagado, o esa publicación no tiene quién la atienda.',
+  'functions/failed-precondition': 'El simulador está apagado, o esa publicación no la atiendes tú. Elige una tuya: así las visitas y avisos de la prueba te llegan solo a ti.',
   'functions/not-found': 'No encontramos esa publicación o conversación.',
   'functions/invalid-argument': 'Revisa lo que escribiste: el código de la publicación o un mensaje de hasta 1000 caracteres.',
 }

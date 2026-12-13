@@ -19,7 +19,7 @@ export const COPY = {
   title: 'Simulador de la asistente',
   intro: 'Escribe como un comprador. La asistente responde como lo haría en WhatsApp, con lo publicado. Nada se envía por WhatsApp.',
   listing: 'Código de la publicación',
-  listingHint: 'El que aparece al final del enlace de la publicación.',
+  listingHint: 'Una publicación que atiendes tú: el código al final de su enlace.',
   buyer: 'Nombre del comprador (opcional)',
   start: 'Empezar',
   newBuyer: 'Nuevo comprador',
@@ -71,6 +71,8 @@ function Simulator() {
   const [error, setError] = useState<string | null>(null)
   const [pollUntil, setPollUntil] = useState(0)
   const endRef = useRef<HTMLDivElement>(null)
+  // One id per typed message, kept until the send succeeds: a retry is stored once.
+  const pendingId = useRef<{ text: string; id: string } | null>(null)
 
   const refresh = useCallback(async (convId: string) => {
     const r = await readSimulation(convId)
@@ -115,9 +117,11 @@ function Simulator() {
     if (!conv || !t || busy) return
     setBusy(true)
     setError(null)
-    const r = await sendBuyerMessage(conv.convId, newMessageId(), t)
+    if (!pendingId.current || pendingId.current.text !== t) pendingId.current = { text: t, id: newMessageId() }
+    const r = await sendBuyerMessage(conv.convId, pendingId.current.id, t)
     setBusy(false)
     if (!r.ok) { setError(r.message); return }
+    pendingId.current = null
     setText('')
     await refresh(conv.convId)
     setPollUntil(Date.now() + POLL_FOR_MS)
