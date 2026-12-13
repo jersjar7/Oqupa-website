@@ -37,7 +37,7 @@ import { takeReportFragment } from '@/lib/privatePaths'
 import { getOrCreateClientId } from '@/lib/clientId'
 import { fetchOwnerReport, recordOwnerReportOpen } from './ownerReportService'
 import {
-  askAgainLine, hasSenderCookie, markLines, parseReportId, periodLine, placeRows, preparedByLine,
+  askAgainLine, hasSenderCookie, knownPlacesLine, markLines, parseReportId, periodLine, placeRows, preparedByLine,
   propertyTypeOfTitle, rangeLine, reportLabel, senderCookie, senderKeyFromHash, updatedLine, watchLine, zoneLines,
 } from './report'
 import type { OwnerReportOk, PreparedBy } from './types'
@@ -314,7 +314,7 @@ function Sections({ data, type }: { data: OwnerReportOk; type: string | null }) 
       )}
       {(hasPlaces || showFacts) && (
         <div className={`grid gap-4 ${hasPlaces && showFacts ? 'lg:grid-cols-2' : ''}`}>
-          {hasPlaces && <PlacesCard rows={places} type={type} />}
+          {hasPlaces && data.places?.status === 'ok' && <PlacesCard rows={places} known={data.places.n} type={type} />}
           {showFacts && <FactsCard searches={data.searches !== undefined} zone={zone} />}
         </div>
       )}
@@ -322,12 +322,14 @@ function Sections({ data, type }: { data: OwnerReportOk; type: string | null }) 
   )
 }
 
-function PlacesCard({ rows, type }: { rows: Array<{ label: string; value: number }>; type: string | null }) {
-  const max = Math.max(1, ...rows.map((r) => r.value))
+function PlacesCard({ rows, known, type }: { rows: Array<{ label: string; value: number }>; known: number; type: string | null }) {
+  // A share of the people whose place is known, never of the biggest row: in the
+  // worst case a group of 3 would otherwise fill the card (VAR-07).
+  const whole = Math.max(1, known, ...rows.map((r) => r.value))
   return (
     <section className={`${CARD} p-5 sm:p-7`} data-testid="report-places">
       <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Desde dónde {pronoun(type)} abrieron</h2>
-      <p className="mt-1 text-[15px] text-ink-secondary">Personas, por distrito. Solo lugares con 3 o más.</p>
+      <p className="mt-1 text-[15px] text-ink-secondary">{knownPlacesLine(known)}</p>
       <ul className="mt-4 space-y-4">
         {rows.map((r) => (
           <li key={r.label}>
@@ -336,7 +338,7 @@ function PlacesCard({ rows, type }: { rows: Array<{ label: string; value: number
               <span className="tabular-nums text-ink">{fmt(r.value)}</span>
             </div>
             <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-strong" aria-hidden="true">
-              <div className="h-full rounded-full bg-secondary" style={{ width: `${(r.value / max) * 100}%` }} />
+              <div data-share="" className="h-full rounded-full bg-secondary" style={{ width: `${Math.min(100, Math.round((r.value / whole) * 1000) / 10)}%` }} />
             </div>
           </li>
         ))}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  askAgainLine, hasSenderCookie, markLines, parseReportId, periodLine, placeRows, preparedByLine,
+  askAgainLine, hasSenderCookie, knownPlacesLine, markLines, parseReportId, periodLine, placeRows, preparedByLine,
   propertyTypeOfTitle, rangeLine, reportLabel, senderCookie, senderKeyFromHash, updatedLine, watchLine, zoneLines,
 } from '../report'
 
@@ -116,6 +116,11 @@ describe('Desde dónde la abrieron', () => {
   it('has no rows when the server has too few', () => {
     expect(placeRows({ status: 'too-few', n: 2, min: 3 })).toBeNull()
     expect(placeRows(undefined)).toBeNull()
+  })
+
+  it('says how many people it knows the place of (VAR-07 worst case)', () => {
+    expect(knownPlacesLine(84)).toBe('Sabemos el lugar de 84 personas. Solo lugares con 3\u00a0o\u00a0más.')
+    expect(knownPlacesLine(1200)).toBe('Sabemos el lugar de 1,200 personas. Solo lugares con 3\u00a0o\u00a0más.')
   })
 
   it('never shows a district code it cannot name', () => {

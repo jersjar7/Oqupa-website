@@ -170,6 +170,31 @@ describe('the report', () => {
     }
   })
 
+  // VAR-07 design review: at 200 px the chart filled a phone's first screen;
+  // the concept draws it short. A computer keeps the taller chart.
+  it('draws a shorter daily chart on a phone', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) => ({
+      matches: q === '(max-width: 639px)', media: q, onchange: null,
+      addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    try {
+      open()
+      await settle()
+      const bars = screen.getByTestId('numbers-by-day').querySelector('[data-bars]') as HTMLElement
+      expect(bars.style.height).toBe('128px')
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('keeps the taller chart on a computer, and where the screen width cannot be read', async () => {
+    open()
+    await settle()
+    const bars = screen.getByTestId('numbers-by-day').querySelector('[data-bars]') as HTMLElement
+    expect(bars.style.height).toBe('200px')
+  })
+
   it('ends with a slim footer: the logo and one line, not the site\'s marketing footer', async () => {
     open()
     await settle()
@@ -202,6 +227,33 @@ describe('the report', () => {
     expect(places.textContent).toContain('Piura')
     expect(places.textContent).toContain('Castilla')
     expect(places.textContent).not.toContain('PE200')
+  })
+
+  // VAR-07 — the worst case (concept m-w-report-2, research P16): few people
+  // with a known place. The card says how many, and each bar is that row's
+  // share of them, so a group of 3 never reads as "everyone came from there".
+  it('says how many people it knows the place of, and draws each place as a share of them', async () => {
+    svc.fetchOwnerReport.mockResolvedValue(okAnswer({
+      places: { status: 'ok', n: 12, since: '2026-11-01', districts: { PE200101: 3 }, away: {} },
+    }))
+    open()
+    await settle()
+    const places = screen.getByTestId('report-places')
+    expect(places.textContent).toContain('Sabemos el lugar de 12 personas.')
+    expect(places.textContent).toContain('Solo lugares con 3\u00a0o\u00a0más.')
+    const bar = places.querySelector('[data-share]') as HTMLElement
+    expect(bar.style.width).toBe('25%')
+  })
+
+  it('never draws a bar past the whole card', async () => {
+    // n can lag a row by a rounding of the server's groups; the bar stops at 100%.
+    svc.fetchOwnerReport.mockResolvedValue(okAnswer({
+      places: { status: 'ok', n: 3, since: '2026-11-01', districts: { PE200101: 4 }, away: {} },
+    }))
+    open()
+    await settle()
+    const bar = screen.getByTestId('report-places').querySelector('[data-share]') as HTMLElement
+    expect(bar.style.width).toBe('100%')
   })
 
   it('says when the numbers are not ready yet (a listing published today)', async () => {

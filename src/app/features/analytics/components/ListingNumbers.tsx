@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import BarChart from '@/app/components/ui/BarChart'
 import { imageUrl } from '@/lib/imageUrl'
 import type { Block, OwnerListing, PeriodKey, Series } from '../types'
@@ -81,14 +81,14 @@ export function TotalsCards({
     <div>
     <ul className={`grid ${cols} gap-3 sm:gap-4`} data-testid="numbers-totals">
       {shown.map((c) => (
-        <li key={c.key} className={`${CARD} flex flex-col p-4 sm:p-5 ${three ? 'last:col-span-2 lg:last:col-span-1' : ''}`}>
+        <li key={c.key} className={`${CARD} flex flex-col px-3.5 py-4 sm:p-5 ${three ? 'last:col-span-2 lg:last:col-span-1' : ''}`}>
           <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <span data-value="" className="font-serif text-[30px] font-normal leading-none text-ink sm:text-[40px]">
               {c.value === null ? '—' : fmt(c.value)}
             </span>
             {c.value !== null && <span className="text-[15px] text-ink-secondary">{c.value === 1 ? 'vez' : 'veces'}</span>}
           </p>
-          <p data-label="" className="mt-2 text-[15px] text-ink-secondary">{c.label}</p>
+          <p data-label="" className="mt-2 text-sm text-ink-secondary sm:text-[15px]">{c.label}</p>
           {c.note
             ? <p className="mt-1.5 font-serif text-xs font-light italic leading-snug text-ink-tertiary">{c.note}</p>
             : c.line && (
@@ -110,6 +110,21 @@ const barGap = (n: number) => (n > 60 ? 1 : n > 14 ? 3 : 8)
 /** The bar chart's width at most: 16 px bars and those gaps. */
 const barsWidth = (n: number) => n * 16 + (n - 1) * barGap(n)
 
+const PHONE = '(max-width: 639px)'
+/** True on a phone-width screen; false where the width cannot be read (tests, old browsers). */
+function usePhoneWidth(): boolean {
+  const read = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches
+  const [phone, setPhone] = useState(read)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const mql = window.matchMedia(PHONE)
+    const on = () => setPhone(mql.matches)
+    mql.addEventListener?.('change', on)
+    return () => mql.removeEventListener?.('change', on)
+  }, [])
+  return phone
+}
+
 /** Veces que la abrieron, por día — the UI-03 bar chart, one bar a day, the busiest day named. */
 export function OpensByDay({ series, block, propertyType, publishedDay, aside, children, fill = false }: {
   series: Series | undefined
@@ -124,6 +139,9 @@ export function OpensByDay({ series, block, propertyType, publishedDay, aside, c
   fill?: boolean
 }) {
   const word = pronoun(propertyType)
+  // On a phone the chart is short, as the concept draws it (VAR-07 design review:
+  // at 200 px it filled the first screen).
+  const height = usePhoneWidth() ? 128 : 200
   // From the day it was published: earlier days are not days nobody opened it.
   const start = liveFrom(series, block, publishedDay)
   const points = trendSeries(series, block).filter((p) => p.day >= start)
@@ -143,7 +161,7 @@ export function OpensByDay({ series, block, propertyType, publishedDay, aside, c
         {aside && <p className="text-[15px] text-ink-secondary">{aside}</p>}
       </div>
       <div className="mt-2">
-        <BarChart label={label} data={data} notEnoughData={data.length === 0} height={200} gap={barGap(data.length)} fill={fill} tone={fill ? 'solid' : 'soft'} />
+        <BarChart label={label} data={data} notEnoughData={data.length === 0} height={height} gap={barGap(data.length)} fill={fill} tone={fill ? 'solid' : 'soft'} />
       </div>
       {data.length > 0 && (
         // As wide as the bars (16 px each, the chart's gaps), so the days sit under them.

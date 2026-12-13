@@ -122,6 +122,15 @@ export function placeRows(places: Places | undefined): Array<{ label: string; va
   return [...inPiura, ...away]
 }
 
+/**
+ * The places card's line (VAR-07 worst case, research P16): how many people the
+ * place is known of — usually few, since only signed-out viewers who already
+ * gave a location have one. Each row is then drawn as its share of them.
+ */
+export function knownPlacesLine(n: number): string {
+  return `Sabemos el lugar de ${fmt(n)} personas. Solo lugares con 3\u00a0o\u00a0más.`
+}
+
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /**
