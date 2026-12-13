@@ -15,18 +15,18 @@ type Row = { eligible: boolean; name: string; sub: string }
 function Group({ channel, name, rows, to }: { channel: 'instagram' | 'facebook'; name: string; rows: readonly Row[]; to: string }) {
   return (
     <Card className="min-w-0 flex-1" aria-label={name}>
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <ChannelChip channel={channel} />
-        <h2 className="font-serif text-h3 font-normal text-ink">{name}</h2>
+        <h2 className="min-w-0 font-serif text-h3 font-normal text-ink">{name}</h2>
         <span className="ml-auto rounded-full bg-surface-muted px-2.5 py-0.5 font-sans text-small text-ink-secondary">{COPY.example}</span>
       </div>
       <ul className="mt-3">
         {rows.map((r) => (
-          <li key={r.name} className="flex items-start gap-3 border-t border-border py-3">
+          <li key={r.name} aria-disabled="true" className="flex items-start gap-3 border-t border-border py-3">
             {/* An empty circle: nothing can be chosen yet. */}
             <span aria-hidden="true" className="mt-0.5 size-6 shrink-0 rounded-full bg-white inset-ring-2 inset-ring-separator opacity-60" />
             <div className="min-w-0">
-              <p className={`font-sans text-base font-medium ${r.eligible ? 'text-ink' : 'text-ink-secondary'}`}>{r.name}</p>
+              <p className="font-sans text-base font-medium text-ink-secondary">{r.name}</p>
               <p className="font-sans text-small text-ink-secondary">{r.sub}</p>
             </div>
           </li>

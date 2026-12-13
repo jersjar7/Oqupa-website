@@ -34,12 +34,12 @@ export const COPY = {
   igBody:
     'La asistente contesta a quien te escribe por Instagram, comparte el enlace de tus propiedades y te pasa el chat cuando lo piden.',
   igNeeds: [
-    { ok: true, title: 'Tu cuenta es profesional', sub: 'Instagram la llama de empresa o de creador' },
+    { ok: false, title: 'Tu cuenta es profesional', sub: 'Instagram la llama de empresa o de creador' },
     { ok: false, title: 'Una Página de Facebook puede ser necesaria', sub: 'Depende de cómo Meta permita conectarla' },
   ],
   howItWillBe: 'Mira cómo será',
-  howItWillBeSub: 'Solo es una vista previa. No se conecta nada.',
-  howItWillBeLink: 'Así será conectarla',
+  howItWillBeSub: 'Solo es una vista previa.',
+  howItWillBeLink: 'Ver cómo será',
 
   accountsTitle: 'Cuentas que podrás elegir',
   ig: 'Instagram',

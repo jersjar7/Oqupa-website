@@ -3,18 +3,19 @@
 // the app's (IA-16, through the notification preferences); the website has no
 // such record to write yet, so the button is not drawn here.
 import { Link } from 'react-router-dom'
-import { CircleAlert, CircleCheck } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { BackLink, Card } from '@/app/components/ui'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { BACK_HOME, CHANNEL_PREVIEW_ROUTES, COPY } from '../channelPreviewWords'
 import { PAGE, PageTitle, PreviewGate, SoonBadge } from '../components/PreviewParts'
 
-function Need({ ok, title, sub }: { ok: boolean; title: string; sub?: string }) {
-  const Icon = ok ? CircleCheck : CircleAlert
+// A neutral mark on every line: these are what will be needed, never a check of the person's own account.
+function Need({ title, sub }: { ok?: boolean; title: string; sub?: string }) {
+  const Icon = CircleAlert
   return (
     <li className="flex items-start gap-3 border-t border-border py-3">
-      <Icon aria-hidden="true" className={`mt-0.5 h-[22px] w-[22px] shrink-0 ${ok ? 'text-secondary' : 'text-ink-secondary'}`} strokeWidth={2} />
+      <Icon aria-hidden="true" className="mt-0.5 h-[22px] w-[22px] shrink-0 text-ink-secondary" strokeWidth={2} />
       <div>
         <p className="font-sans text-base font-medium text-ink">{title}</p>
         {sub && <p className="font-sans text-small text-ink-secondary">{sub}</p>}
@@ -43,7 +44,7 @@ function Page() {
           <p className="mt-1.5 font-sans text-body text-ink">{COPY.igBody}</p>
           <ul className="mt-3">
             {COPY.igNeeds.map((n) => <Need key={n.title} {...n} />)}
-            <Need ok={false} title={COPY.cannotConnect} />
+            <Need title={COPY.cannotConnect} />
           </ul>
         </Card>
         <Card className="lg:w-[360px] lg:shrink-0">

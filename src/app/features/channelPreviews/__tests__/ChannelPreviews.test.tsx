@@ -96,7 +96,7 @@ describe('Instagram · próximamente (w-ch-ig)', () => {
   })
   it('leads to the accounts preview, and nothing else', () => {
     renderAt(R.instagram)
-    fireEvent.click(screen.getByRole('link', { name: 'Así será conectarla' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Ver cómo será' }))
     expect(where()).toBe(R.accounts)
   })
   it('has no Avísame button: the interest record is the app\'s (IA-16), not built here', () => {
