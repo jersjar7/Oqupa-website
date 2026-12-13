@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import UsuariosPanel from './UsuariosPanel'
+import GanchosPanel from './GanchosPanel'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { DashboardSeries, SeriesListing } from '@/hooks/useDashboardSeries'
 import {
@@ -33,7 +34,7 @@ const DEMAND = '#3A6A55'
 const GRID = '#EFE8DF'
 const AXIS = '#737373'
 
-type ChartTabKey = 'checkpoint' | 'resumen' | 'buscadores' | 'oferta' | 'cierres' | 'dinero' | 'publicidad'
+type ChartTabKey = 'checkpoint' | 'resumen' | 'buscadores' | 'oferta' | 'cierres' | 'dinero' | 'publicidad' | 'ganchos'
 type TabKey = ChartTabKey | 'usuarios'
 
 const TABS: Array<{ key: ChartTabKey; label: string; question: string }> = [
@@ -44,6 +45,8 @@ const TABS: Array<{ key: ChartTabKey; label: string; question: string }> = [
   { key: 'cierres', label: 'Cierres', question: '¿Se vende y se alquila gracias a Oqupa?' },
   { key: 'dinero', label: 'Dinero', question: '¿Alguien paga por un boost?' },
   { key: 'publicidad', label: 'Publicidad', question: '¿Lo que gastamos en anuncios trae gente?' },
+  // AN-05a: the hooks week by week (platform spec 04 §7).
+  { key: 'ganchos', label: 'Ganchos', question: '¿Se usan los ganchos? Semana a semana' },
 ]
 
 /**
@@ -798,6 +801,7 @@ const PANELS: Record<ChartTabKey, (props: TabProps) => ReactNode> = {
   cierres: Cierres,
   dinero: Dinero,
   publicidad: Publicidad,
+  ganchos: ({ data }: TabProps) => <GanchosPanel hooks={data.hooks} />,
 }
 
 function ChartPanel({ tab, data, range }: { tab: ChartTabKey } & TabProps) {
@@ -849,7 +853,7 @@ export default function NumbersDashboard({ data, showUsuarios = false }: { data:
             </button>
           ))}
         </div>
-        {current.key !== 'checkpoint' && !isUsuarios && (
+        {current.key !== 'checkpoint' && current.key !== 'ganchos' && !isUsuarios && (
         <div role="group" aria-label="Periodo" className="my-1.5 flex rounded-full border border-border bg-white p-0.5">
           {RANGES.map((r) => (
             <button

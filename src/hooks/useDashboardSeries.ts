@@ -56,6 +56,43 @@ export interface DashboardHeadline {
   } | null
 }
 
+/** Arrivals through a shared link, by destination (AN-03 `via`). */
+export type HookShareDestination = 'whatsapp' | 'facebook' | 'whatsapp_estado' | 'instagram_story' | 'ficha_qr' | 'share'
+
+/** One Lima week (Monday–Sunday) of hook counts, team left out (AN-05a, platform spec 04 §7). */
+export interface HookWeek {
+  /** Its Monday. */
+  week: string
+  /** Its Sunday, or yesterday when the week is not over. */
+  to: string
+  partial: boolean
+  shares: Record<HookShareDestination, number>
+  sharesTotal: number
+  reportsSent: number
+  reportsOpened: number
+  reportOpens: number
+  leadsNew: number
+  visitsBooked: number
+}
+
+/** The hooks per week. Absent on documents built before AN-05a; null on a night they could not be built. */
+export interface DashboardHooks {
+  from: string
+  to: string
+  /** Oldest first, 12 weeks. */
+  weeks: HookWeek[]
+  /** First day any record of each line exists (null: none yet). A week ending before it could not count. */
+  since: {
+    shares: Record<HookShareDestination, string | null>
+    reportsSent: string | null
+    reportOpens: string | null
+    leadsNew: string | null
+    visitsBooked: string | null
+  }
+  /** The server switch behind each hook that night; null when unreadable. */
+  switches: { shareKit: boolean | null; ownerReports: boolean | null; leads: boolean | null; visits: boolean | null }
+}
+
 /** dashboardSeries/current, rebuilt nightly by the buildDashboardSeries Cloud Function. */
 export interface DashboardSeries {
   today: string
@@ -95,6 +132,8 @@ export interface DashboardSeries {
   headline?: DashboardHeadline
   /** Punto de control: three numbers by Lima month. Absent on documents built before 2026-11-01. */
   checkpoint?: Checkpoint
+  /** Ganchos (AN-05a). */
+  hooks?: DashboardHooks | null
   metaReported: { installs?: number; spendUSD?: number } | null
   since: { snapshots: string | null; contactLog: string | null; analytics: string | null; phoneStepFailures?: string | null }
 }
