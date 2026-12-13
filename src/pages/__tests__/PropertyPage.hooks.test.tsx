@@ -31,6 +31,8 @@ const mockProperty = {
 vi.mock('@/hooks/useProperty', () => ({ useProperty: () => mockProperty }))
 vi.mock('@/hooks/useListingCounts', () => ({ useCountSeenWhileOpen: () => {}, useCountShownWhenVisible: () => () => {} }))
 vi.mock('@/hooks/useListingApariciones', () => ({ useListingsApariciones: () => ({ byId: {}, total: undefined, isLoading: false, isError: false }) }))
+// DISC-04: a closed listing loads similar homes; no Firestore here.
+vi.mock('@/hooks/useExploreListings', () => ({ useExploreListings: () => ({ data: [], isLoading: false }) }))
 vi.mock('@/hooks/useDocumentMeta', () => ({ useDocumentMeta: () => {} }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => ({ firebaseUser: null, user: null }) }))
 vi.mock('@/lib/analytics', () => ({

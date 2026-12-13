@@ -111,7 +111,7 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
       ) : variant === 'page' ? (
         <>
           <Heart className={`h-4 w-4 ${saved ? 'fill-error text-error' : ''}`} />
-          {saved ? 'Guardado' : 'Guardar'}
+          <span>{saved ? 'Guardado' : 'Guardar'}</span>
         </>
       ) : variant === 'plain' ? (
         <Heart
