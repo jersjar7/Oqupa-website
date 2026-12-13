@@ -1,0 +1,337 @@
+// ACC-03 on the website — "Crear mi inmobiliaria" (concept w-createagency and
+// m-w-createagency, the claimed state from w-rucclaimed). This item builds one
+// step: the RUC, what SUNAT says about it, the name the public sees, and
+// CREAR INMOBILIARIA. The concept's step indicator, page address, districts
+// and "tus publicaciones pasan" box come with NEG-11 / ACC-08 / ACC-05b; the
+// claimed card's Pedir entrar and Soy representante legal with ACC-05 / ACC-11.
+//
+// Behind the commandGateway, inmobiliarias and inmobiliariaCreate server
+// switches (any off: back to Mi perfil). Under VerifiedGuard in App.tsx.
+//
+// lookupRuc is warmed on open and asked once per distinct RUC that passes the
+// local check. A create that got no definite answer is retried with the same
+// idempotency key; any edit, or a definite answer, starts a new attempt.
+import { useEffect, useRef, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { AlertCircle, BadgeCheck, Check, CircleCheck, Info } from 'lucide-react'
+import { useAuthStore } from '@/stores/authStore'
+import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import Button from '@/app/components/ui/Button'
+import TextField from '@/app/components/ui/TextField'
+import { PageSkeleton } from '@/app/components/ui/EmptyState'
+import { InlineSpinner } from '@/app/components/ui/states'
+import { thumbnail } from '@/lib/imageUrl'
+import { useInmobiliariaCreateState } from '../inmobiliariaSwitches'
+import { estadoSentence, isValidRuc, onlyDigits, standingLine, suggestPublicName } from '../lib/ruc'
+import {
+  createInmobiliaria, lookupRuc, newIdempotencyKey, warmRucLookup, type Claim, type RucLookup,
+} from '../services/inmobiliariaService'
+
+export const PAGE_TITLE = 'Crear mi inmobiliaria'
+const RUC_INVALID = 'Ese RUC no es válido. Revisa los números.'
+const NAME_INVALID = 'Escribe un nombre de 2 a 80 caracteres.'
+const NOT_FOUND_NOTE = 'No encontramos ese RUC en SUNAT. Si es correcto, puedes continuar y lo revisamos.'
+const UNAVAILABLE_NOTE = 'No pudimos consultar SUNAT ahora. Puedes continuar y lo revisamos.'
+const INACTIVE_HINT = 'Revisa el número o usa el RUC de una empresa activa.'
+const PHONE_NOTE = 'Verifica tu número de celular para continuar.'
+// Narrow form column on the shell's left edge: same side padding as the Topbar
+// title, so the page has one left edge (not centred under a left-aligned title).
+const COLUMN = 'w-full max-w-[668px] px-4 sm:px-6'
+
+const nameOk = (name: string) => {
+  const n = name.trim().length
+  return n >= 2 && n <= 80
+}
+
+export default function CreateInmobiliariaPage() {
+  const on = useInmobiliariaCreateState()
+  useSetPageMeta({ title: PAGE_TITLE })
+
+  if (on === 'loading') {
+    return (
+      <div className={`${COLUMN} py-8`}>
+        <PageSkeleton rows={2} />
+      </div>
+    )
+  }
+  if (!on) return <Navigate to="/app/profile" replace />
+  return <CreateForm />
+}
+
+type Lookup = RucLookup | 'loading'
+interface Attempt { key: string; ruc: string; name: string }
+
+function CreateForm() {
+  const uid = useAuthStore((s: { firebaseUser: { uid: string } | null }) => s.firebaseUser?.uid ?? null)
+  const navigate = useNavigate()
+  const location = useLocation()
+  const from = (location.state as { from?: unknown } | null)?.from
+  const backTo = typeof from === 'string' && from.startsWith('/') ? from : '/app/profile'
+
+  const [ruc, setRuc] = useState('')
+  const [name, setName] = useState('')
+  const [lookups, setLookups] = useState<Record<string, Lookup>>({})
+  const [taken, setTaken] = useState<{ ruc: string; claim: Claim | null } | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
+  const [created, setCreated] = useState<string | null>(null)
+
+  const nameInput = useRef<HTMLInputElement>(null)
+  const rucRef = useRef('')
+  const nameRef = useRef('')
+  const prefilled = useRef(false)
+  const asked = useRef(new Set<string>())
+  const attempt = useRef<Attempt | null>(null)
+  const sendingRef = useRef(false)
+
+  useEffect(() => {
+    void warmRucLookup()
+  }, [])
+
+  function changeRuc(text: string) {
+    const next = onlyDigits(text)
+    rucRef.current = next
+    setRuc(next)
+    setTaken(null)
+    setFailure(null)
+    const known = lookups[next]
+    if (known && known !== 'loading' && known.state === 'found' && !known.active) {
+      nameRef.current = ''
+      setName('')
+    }
+    if (!isValidRuc(next) || asked.current.has(next)) return
+    asked.current.add(next)
+    setLookups((prev) => ({ ...prev, [next]: 'loading' }))
+    void lookupRuc(next).then((answer) => {
+      setLookups((prev) => ({ ...prev, [next]: answer }))
+      if (rucRef.current !== next) return
+      if (answer.state === 'not_found') {
+        // The person has to name it by hand: take them there.
+        requestAnimationFrame(() => nameInput.current?.focus())
+        return
+      }
+      if (answer.state !== 'found') return
+      if (!answer.active) {
+        // The name field is hidden while the RUC is not active; nothing of it stays.
+        nameRef.current = ''
+        setName('')
+        return
+      }
+      if (prefilled.current || nameRef.current.trim()) return
+      const suggestion = suggestPublicName(answer.legalName, next)
+      if (!suggestion) return
+      prefilled.current = true
+      nameRef.current = suggestion
+      setName(suggestion)
+    })
+  }
+
+  function changeName(text: string) {
+    nameRef.current = text
+    setName(text)
+    setFailure(null)
+  }
+
+  const valid = isValidRuc(ruc)
+  const lookup = valid ? lookups[ruc] : undefined
+  const claimed = taken && taken.ruc === ruc ? taken : null
+  const inactive = lookup && lookup !== 'loading' && lookup.state === 'found' && !lookup.active ? lookup : null
+  const phoneRequired = lookup && lookup !== 'loading' && lookup.state === 'unavailable' && lookup.reason === 'phone_required'
+  const serverInvalid = lookup && lookup !== 'loading' && lookup.state === 'invalid'
+
+  // A claimed RUC is not an error: the field stays neutral and the claim card answers.
+  const rucError = claimed
+    ? null
+    : (ruc.length === 11 && !valid) || serverInvalid
+      ? RUC_INVALID
+      : inactive
+        ? `Este RUC no está activo en SUNAT${estadoSentence(inactive.estado) ? ` (${estadoSentence(inactive.estado)})` : ''}. ${INACTIVE_HINT}`
+        : null
+
+  const canCreate = !!uid && valid && nameOk(name) && !inactive && !phoneRequired && !serverInvalid && !claimed
+
+  async function submit() {
+    if (!canCreate || sendingRef.current || !uid) return
+    const publicName = name.trim()
+    let a = attempt.current
+    if (!a || a.ruc !== ruc || a.name !== publicName) {
+      a = { key: newIdempotencyKey(), ruc, name: publicName }
+      attempt.current = a
+    }
+    sendingRef.current = true
+    setSending(true)
+    setFailure(null)
+    const result = await createInmobiliaria({ uid, ruc, name: publicName, idempotencyKey: a.key })
+    sendingRef.current = false
+    setSending(false)
+    if (result.ok) {
+      attempt.current = null
+      setCreated(result.name)
+      return
+    }
+    // A definite refusal ends this attempt; a lost answer keeps its key for the retry.
+    if (!result.thrown) attempt.current = null
+    if (result.reason === 'ruc_taken') setTaken({ ruc, claim: result.claim })
+    else setFailure(result.message)
+  }
+
+  if (created !== null) {
+    return (
+      <div className={`${COLUMN} py-10 sm:py-14`}>
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-secondary">
+          <Check aria-hidden="true" className="h-7 w-7 text-white" strokeWidth={3} />
+        </span>
+        <h1 className="mt-5 break-words font-serif text-[28px] font-normal leading-[34px] text-ink">Creaste {created}</h1>
+        <p className="mt-2 text-base text-ink">Tú la administras.</p>
+        <Button variant="main" className="mt-8 w-full" onClick={() => navigate(backTo, { replace: true })}>
+          Listo
+        </Button>
+      </div>
+    )
+  }
+
+  const foundActive = lookup && lookup !== 'loading' && lookup.state === 'found' && lookup.active ? lookup : null
+
+  return (
+    <div className={`${COLUMN} py-6 sm:py-8`}>
+      <p className="text-base text-ink-secondary">Con tu RUC completamos los datos de tu empresa.</p>
+
+      <form
+        className="mt-6 flex flex-col gap-4"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <div className="flex flex-col gap-3">
+          <TextField
+            label="RUC"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={11}
+            value={ruc}
+            onChange={(e) => changeRuc(e.target.value)}
+            validate={(v) => (v.length > 0 && v.length < 11 ? RUC_INVALID : null)}
+            error={rucError}
+            suffix={
+              foundActive && !claimed ? (
+                <CircleCheck aria-hidden="true" className="h-[22px] w-[22px] text-secondary" strokeWidth={2} />
+              ) : undefined
+            }
+          />
+          <div aria-live="polite" className="empty:hidden">
+            {claimed ? (
+              <ClaimCard claim={claimed.claim} />
+            ) : lookup === 'loading' ? (
+              <p className="flex items-center gap-2 text-[15px] text-ink-secondary">
+                <InlineSpinner size={16} />
+                Buscando en SUNAT…
+              </p>
+            ) : foundActive ? (
+              <div className="rounded-[14px] bg-green-soft px-4 py-3">
+                <p className="flex items-center gap-2 font-sans font-medium text-green-d">
+                  <BadgeCheck aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={2} />
+                  Encontrado en SUNAT
+                </p>
+                <p className="mt-1 break-words text-base text-ink">{foundActive.legalName}</p>
+                <p className="text-[15px] text-ink-secondary">{standingLine(foundActive.habido)}</p>
+              </div>
+            ) : lookup && lookup.state === 'not_found' ? (
+              <Note>{NOT_FOUND_NOTE}</Note>
+            ) : lookup && lookup.state === 'unavailable' && lookup.reason !== 'off' ? (
+              <Note>
+                {lookup.reason === 'phone_required' ? PHONE_NOTE : lookup.message || UNAVAILABLE_NOTE}
+              </Note>
+            ) : null}
+          </div>
+        </div>
+
+        {!claimed && !inactive && (
+          <>
+            <TextField
+              ref={nameInput}
+              label="Nombre que verá la gente"
+              placeholder="Nombre de tu inmobiliaria"
+              autoComplete="organization"
+              autoCapitalize="words"
+              maxLength={80}
+              value={name}
+              onChange={(e) => changeName(e.target.value)}
+              validate={(v) => (nameOk(v) ? null : NAME_INVALID)}
+            />
+
+            {failure && (
+              <p role="alert" className="flex items-start gap-1.5 text-[15px] leading-5 text-error-strong">
+                <AlertCircle aria-hidden="true" className="mt-px h-4 w-4 shrink-0 text-error" />
+                <span>{failure}</span>
+              </p>
+            )}
+
+            <div className="mt-2">
+              <Button
+                type="submit"
+                variant="publish"
+                className="w-full"
+                disabled={!canCreate}
+                isLoading={sending}
+              >
+                Crear inmobiliaria
+              </Button>
+            </div>
+          </>
+        )}
+      </form>
+    </div>
+  )
+}
+
+function Note({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex items-start gap-2 rounded-[14px] bg-surface-muted px-4 py-3 text-[15px] leading-[21px] text-ink">
+      <Info aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-ink-secondary" strokeWidth={2} />
+      <span>{children}</span>
+    </p>
+  )
+}
+
+const initials = (name: string) =>
+  name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toLocaleUpperCase('es-PE')).join('')
+
+function ClaimCard({ claim }: { claim: Claim | null }) {
+  if (!claim) return null
+  return (
+    <div className="rounded-card border border-border bg-white p-5">
+      <p className="font-sans text-sm font-medium uppercase text-ink">RUC ya registrado</p>
+      <h2 className="mt-1 font-serif text-[22px] font-normal leading-7 text-ink">Este RUC ya tiene una página en Oqupa</h2>
+      <div className="mt-4 flex items-center gap-3">
+        {claim.logoKey ? (
+          <img
+            src={thumbnail(claim.logoKey)}
+            alt={claim.name}
+            className="h-11 w-11 shrink-0 rounded-[10px] bg-white object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-secondary font-sans text-base font-medium text-white"
+          >
+            {initials(claim.name)}
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="break-words font-sans font-medium text-ink">{claim.name}</p>
+          {claim.verified ? (
+            <p className="flex items-center gap-1 text-[15px] font-medium text-secondary">
+              <BadgeCheck aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
+              Verificada
+            </p>
+          ) : (
+            <p className="text-[15px] text-ink-secondary">Sin verificar</p>
+          )}
+        </div>
+      </div>
+      <p className="mt-3 text-[15px] leading-[21px] text-ink">Si trabajas ahí, pide a quien la administra que te invite.</p>
+    </div>
+  )
+}
