@@ -50,7 +50,7 @@ const contact = (over: Partial<Contact> = {}): Contact => ({
   listing: { title: 'Casa en Castilla', photo: 'property-photos/p1/1-0.webp', active: true },
   name: null, kinds: ['contact_gate'], arrival: 'facebook',
   firstAt: '2026-12-12T14:00:00Z', lastAt: '2026-12-12T14:00:00Z',
-  status: 'nuevo', hasVisit: false, canBook: true,
+  status: 'nuevo', hasVisit: false, canBook: true, agendaElsewhere: false,
   ...over,
 })
 
@@ -217,6 +217,29 @@ describe('the page', () => {
     expect(within(a!).getByText('Publicación no activa')).toBeTruthy()
     expect(within(a!).queryByRole('button')).toBeNull()
     expect(within(b!).queryByText('Publicación no activa')).toBeNull()
+  })
+
+  it('a listing whose visits someone else agendas: no button and "Las visitas las agenda quien la atiende"', async () => {
+    svc.listContacts.mockResolvedValue(listOk([
+      contact({ canBook: false, agendaElsewhere: true }),
+      contact({ leadId: 'lead-2' }),
+    ]))
+    renderPage()
+    await screen.findByRole('list', { name: 'Contactos' })
+    const [a, b] = rows()
+    expect(within(a!).getByText('Las visitas las agenda quien la atiende')).toBeTruthy()
+    expect(within(a!).queryByRole('button')).toBeNull()
+    expect(within(b!).queryByText('Las visitas las agenda quien la atiende')).toBeNull()
+    expect(within(b!).getByRole('button', { name: /agendar visita/i })).toBeTruthy()
+  })
+
+  it('every visit cancelled (server: hasVisit false again): no VISITA AGENDADA, AGENDAR VISITA again', async () => {
+    svc.listContacts.mockResolvedValue(listOk([contact({ status: 'nuevo', hasVisit: false, canBook: true })]))
+    renderPage()
+    await screen.findByRole('list', { name: 'Contactos' })
+    const [a] = rows()
+    expect(within(a!).queryByText(/visita agendada/i)).toBeNull()
+    expect(within(a!).getByRole('button', { name: 'Agendar visita' })).toBeTruthy()
   })
 
   it('a line never starts with "·": the separator stays with the part before it', async () => {

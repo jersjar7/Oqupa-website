@@ -38,6 +38,8 @@ export interface Contact {
   status: ContactStatus | string
   hasVisit: boolean
   canBook: boolean
+  /** An active listing whose visits someone else agendas (its asesor): no booking here. */
+  agendaElsewhere: boolean
 }
 
 export interface Slot {
@@ -100,6 +102,7 @@ function parseContact(raw: unknown): Contact | null {
     status: str(r.status) ?? 'nuevo',
     hasVisit: r.hasVisit === true,
     canBook: r.canBook === true,
+    agendaElsewhere: r.agendaElsewhere === true,
   }
 }
 

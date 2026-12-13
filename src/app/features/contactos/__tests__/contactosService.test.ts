@@ -30,6 +30,7 @@ const rawContact = (over: Record<string, unknown> = {}) => ({
   status: 'nuevo',
   hasVisit: false,
   canBook: true,
+  agendaElsewhere: false,
   ...over,
 })
 
@@ -38,12 +39,23 @@ const row: Contact = {
   listing: { title: 'Casa en Castilla', photo: null, active: true },
   name: null, kinds: ['contact_gate'], arrival: null,
   firstAt: '2026-12-10T15:00:00.000Z', lastAt: '2026-12-11T15:00:00.000Z',
-  status: 'nuevo', hasVisit: false, canBook: true,
+  status: 'nuevo', hasVisit: false, canBook: true, agendaElsewhere: false,
 }
 
 beforeEach(() => call.mockReset())
 
 describe('lead.list', () => {
+  it('agendaElsewhere: true only when the server says exactly true', async () => {
+    answer({ status: 'ok', truncated: false, visitsOn: true, contacts: [
+      rawContact({ canBook: false, agendaElsewhere: true }),
+      rawContact({ leadId: 'lead-2', agendaElsewhere: 'true' }),
+      rawContact({ leadId: 'lead-3', agendaElsewhere: undefined }),
+    ] })
+    const out = await listContacts('u1')
+    if (!out.ok) throw new Error('expected ok')
+    expect(out.contacts.map((c) => c.agendaElsewhere)).toEqual([true, false, false])
+  })
+
   it('sends the gateway envelope for the signed-in person, with a fresh key', async () => {
     answer({ status: 'ok', truncated: false, visitsOn: true, contacts: [] })
     await listContacts('u1')
