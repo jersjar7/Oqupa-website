@@ -51,8 +51,9 @@ describe('sentence case on menu and page labels', () => {
       ['app/features/realtor/pages/RealtorRegistrationPage.tsx', 'Enviar solicitud'],
       ['app/features/realtor/pages/RealtorRegistrationPage.tsx', 'Ir a Mi perfil'],
       ['app/features/leads/pages/LeadsPage.tsx', 'Mis propiedades → Asignadas'],
-      ['app/features/leads/components/RealtorClaimCard.tsx', 'Trabajar con este agente'],
-      ['app/features/leads/components/RealtorClaimCard.tsx', 'Agente independiente'],
+      // PUB-16 replaced the old agent card with the app's words (asesores/lib/asesorChoice.ts).
+      ['app/features/asesores/lib/asesorChoice.ts', 'Elegir a ${first}'],
+      ['app/features/asesores/lib/asesorChoice.ts', 'Asesor independiente'],
       ['app/features/admin/pages/AdminApplicationsPage.tsx', 'Aprobar solicitud'],
       ['app/features/admin/pages/AdminApplicationsPage.tsx', 'Rechazar solicitud'],
       ['app/features/admin/pages/AdminApplicationsPage.tsx', 'Información profesional'],

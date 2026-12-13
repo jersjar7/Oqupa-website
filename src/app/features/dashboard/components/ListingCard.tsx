@@ -29,12 +29,15 @@ import { isBoostLive } from '@/lib/boostState'
 import { boostDaysLeft as boostDaysLeftFor } from '@/app/features/boost/lib/boostDaysLeft'
 import QuitarDialog from '@/app/features/papelera/components/QuitarDialog'
 import { PAPELERA_SWITCH } from '@/app/features/papelera/papeleraSwitch'
+import { ASESOR_COPY } from '@/app/features/asesores/lib/asesorChoice'
 
 interface ListingCardProps {
   listing: Listing
   property: Property
   /** ADR-051: lifetime Apariciones (owner-only total); undefined while unknown. */
   apariciones?: number
+  /** PUB-16: the full name of the asesor she works with ("Con Miguel Castro"), when known. */
+  chosenAsesorName?: string
 }
 
 /** A brand action: Gotham Bold, uppercase, tracked, 44px (audit 2026-11-02). */
@@ -60,7 +63,7 @@ function formatPrice(amount: number, currency: string): string {
 /** The statuses ownerAnalytics builds numbers for (functions/lib/owner-analytics.js OWNER_STATUSES). */
 const NUMBERS_STATUSES = new Set<string>(['active', 'deactivated', 'expired', 'sold', 'rented'])
 
-export default function ListingCard({ listing, property, apariciones }: ListingCardProps) {
+export default function ListingCard({ listing, property, apariciones, chosenAsesorName }: ListingCardProps) {
   const toggleStatus = useToggleListingStatus()
   const deleteListing = useDeleteListing()
   const [showShareModal, setShowShareModal] = useState(false)
@@ -136,7 +139,11 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
   const primaryIsEditar = listing.status === 'active' && boostLive
   // Same rule as the app (bug B3): help on OR an agent assigned, active only.
   const showAgents = listing.status === 'active' && (listing.wantsRealtorHelp || !!listing.assignedRealtorId)
-  const hasInterestedAgents = showAgents && (listing.currentClaimsCount ?? 0) > 0
+  // PUB-16, as the app (PUB-15): an asesor ACCEPTED. The help switch is hidden
+  // only then (never deleted); the ⋯ dot goes too — the choice is made, and
+  // CAMBIAR sits on the Mis propiedades banner.
+  const hasAcceptedAsesor = !!listing.assignedRealtorId && listing.assignmentStatus === 'accepted'
+  const hasInterestedAgents = showAgents && (listing.currentClaimsCount ?? 0) > 0 && !hasAcceptedAsesor
 
   return (
     // No overflow-hidden on the card: it clipped the ⋯ menu (2026-11-08). The
@@ -196,6 +203,11 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
             <span>{property.specs.hasPrivateBathroom ? 'Baño privado' : 'Baño compartido'}</span>
           )}
         </div>
+
+        {/* PUB-16 (concept w-mispropschosen): who she works with. */}
+        {listing.status === 'active' && hasAcceptedAsesor && chosenAsesorName && (
+          <p className="mt-2 text-sm text-text-secondary">{ASESOR_COPY.withAsesor(chosenAsesorName)}</p>
+        )}
 
         {/* Boost status */}
         {boostLive && (
@@ -309,10 +321,10 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
                 </button>
               )}
               {/* Reachable while an agent is assigned too (bug B3): the
-                  agents page is the owner's only way to "Quitar agente". */}
+                  agents page is where she changes or stops (PUB-16). */}
               {showAgents && (
                 <Link to={`/app/listings/${listing.id}/agents`} className={MENU_ITEM} onClick={closeMenu}>
-                  {`Ver agentes interesados (${listing.currentClaimsCount ?? 0})`}
+                  {ASESOR_COPY.menuEntry(listing.currentClaimsCount ?? 0)}
                 </Link>
               )}
               {listing.status === 'active' && (
@@ -360,9 +372,10 @@ export default function ListingCard({ listing, property, apariciones }: ListingC
         </div>
 
         {/* Agent help (ADR-043 D10): offered after publishing, off until the
-            owner turns it on — the app's box, explained, one button. With an
-            agent assigned the agents page handles it. */}
-        {listing.status === 'active' && !listing.assignedRealtorId && (
+            owner turns it on — the app's box, explained, one button. Hidden
+            only while an asesor is accepted (PUB-16, as the app's PUB-15):
+            an older app's invitation still pending keeps it. */}
+        {listing.status === 'active' && !hasAcceptedAsesor && (
           listing.wantsRealtorHelp ? (
             <div className="mt-3">
               <p className="mb-1 text-sm text-text-primary">{agentHelpOnLine(listing.maxRealtors ?? AGENTS_WHEN_TURNED_ON)}</p>

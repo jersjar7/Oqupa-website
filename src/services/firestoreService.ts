@@ -985,6 +985,16 @@ export const firestoreService = {
       })
   },
 
+  /** PUB-16: every offer on the owner's listings, in one read (the rule allows listingOwnerId == uid). */
+  async getClaimsForOwner(listingOwnerId: string): Promise<RealtorClaim[]> {
+    const q = query(
+      collection(db, 'realtorClaims'),
+      where('listingOwnerId', '==', listingOwnerId),
+    )
+    const snapshot = await getDocs(q)
+    return snapshot.docs.map((d) => realtorClaimFromDoc(d.id, d.data() as Record<string, unknown>))
+  },
+
   async getClaimsForListing(
     listingOwnerId: string,
     listingId: string,

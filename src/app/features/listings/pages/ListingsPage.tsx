@@ -17,7 +17,7 @@
  * to the Oportunidades → En espera tab.
  */
 import { useEffect, useMemo } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuthStore } from '@/stores/authStore'
@@ -27,16 +27,18 @@ import { useAgentAssignments } from '@/hooks/useRealtorLeads'
 import { Button, Spinner, StaggerList, staggerItemVariants } from '@/app/components/ui'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import ListingCard from '@/app/features/dashboard/components/ListingCard'
+import type { Listing } from '@/types/listing'
 import ListingCardSkeleton from '@/app/features/dashboard/components/ListingCardSkeleton'
 import EmptyState from '@/app/features/dashboard/components/EmptyState'
 import AgentAssignmentCard from '@/app/features/dashboard/components/AgentAssignmentCard'
 import ActivityLink from '@/app/features/activity/components/ActivityLink'
 import PapeleraLink from '@/app/features/papelera/components/PapeleraLink'
-import { ToastProvider, useToastLift } from '@/app/components/ui/Toast'
+import { ToastProvider, useToast, useToastLift } from '@/app/components/ui/Toast'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
-import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
-import { PAPELERA_SWITCH } from '@/app/features/papelera/papeleraSwitch'
 import { isValidTab, filterAsignadasAccepted, type Tab } from './listingsHelpers'
+import OwnerAsesorArea from '@/app/features/asesores/components/OwnerAsesorArea'
+import { listingsNeedingOffers } from '@/app/features/asesores/hooks/useOwnerAsesorClaims'
+import { ASESOR_COPY, noticeLine } from '@/app/features/asesores/lib/asesorChoice'
 
 export type { Tab }
 
@@ -63,14 +65,13 @@ export default function ListingsPage() {
   )
 }
 
-/** Lifts the toast above the phone's bottom tabs; only Quitar (papelera switch) uses the toast. */
+/** Lifts the toast above the phone's bottom tabs (Quitar, and PUB-16's asesor notices). */
 function ToastLiftForTabs() {
   useToastLift(useIsDesktop() ? 0 : TOAST_LIFT_PX)
   return null
 }
 
 function ListingsPageInner() {
-  const papeleraOn = useCapabilitySwitch(PAPELERA_SWITCH)
   const { user } = useAuthStore()
   const isVerifiedRealtor = !!user?.isVerifiedRealtor
   const navigate = useNavigate()
@@ -82,6 +83,19 @@ function ListingsPageInner() {
       navigate('/app/leads?tab=en-espera', { replace: true })
     }
   }, [searchParams, navigate])
+
+  // PUB-16: back from "Asesores interesados" — say what happened, once.
+  const location = useLocation()
+  const toast = useToast()
+  useEffect(() => {
+    const line = noticeLine(location.state)
+    if (!line) return
+    toast.show({ kind: 'done', message: line })
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+  }, [location.state, location.pathname, location.search, navigate, toast])
+  const showStopNotice = (outcome: 'stopped' | 'cancelled') => {
+    toast.show({ kind: 'done', message: outcome === 'stopped' ? ASESOR_COPY.stopped : ASESOR_COPY.invitationCancelled })
+  }
 
   useSetPageMeta({
     title: 'Mis propiedades',
@@ -117,7 +131,7 @@ function ListingsPageInner() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {papeleraOn && <ToastLiftForTabs />}
+      <ToastLiftForTabs />
       {/* Tab bar + page action */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {isVerifiedRealtor ? (
@@ -155,7 +169,7 @@ function ListingsPageInner() {
       {/* Panes */}
       {(!isVerifiedRealtor || tab === 'propias') && (
         <>
-          <PropiasPane items={items} isLoading={isLoading} error={!!error} refetch={refetch} />
+          <PropiasPane items={items} isLoading={isLoading} error={!!error} refetch={refetch} ownerId={user?.id} onStopNotice={showStopNotice} />
           {/* F-06: Papelera at the end of Mis propiedades (papelera switch). */}
           {!isLoading && <PapeleraLink className="mt-8 sm:max-w-xl" />}
         </>
@@ -242,12 +256,14 @@ function CountChip({ n, active }: { n: number; active: boolean }) {
 // Panes
 // ---------------------------------------------------------------------------
 function PropiasPane({
-  items, isLoading, error, refetch,
+  items, isLoading, error, refetch, ownerId, onStopNotice,
 }: {
   items: ReturnType<typeof useUserListingsWithProperties>['data']
   isLoading: boolean
   error: boolean
   refetch: () => unknown
+  ownerId?: string
+  onStopNotice: (outcome: 'stopped' | 'cancelled') => void
 }) {
   // ADR-051: each card shows its Apariciones beside its Vistas.
   const apariciones = useListingsApariciones((items ?? []).map(({ listing }) => listing.id), items?.[0]?.listing.ownerId)
@@ -292,13 +308,29 @@ function PropiasPane({
           <EmptyState />
         </motion.div>
       ) : (
-        <StaggerList className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" key="content">
-          {items.map(({ listing, property }) => (
-            <motion.div key={listing.id} variants={staggerItemVariants} className="h-full">
-              <ListingCard listing={listing} property={property} apariciones={apariciones.byId[listing.id]} />
-            </motion.div>
-          ))}
-        </StaggerList>
+        <div key="content">
+          {(() => {
+            const grid = (asesorNameOf?: (l: Listing) => string | undefined) => (
+              <StaggerList className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {items.map(({ listing, property }) => (
+                  <motion.div key={listing.id} variants={staggerItemVariants} className="h-full">
+                    <ListingCard
+                      listing={listing}
+                      property={property}
+                      apariciones={apariciones.byId[listing.id]}
+                      chosenAsesorName={asesorNameOf?.(listing)}
+                    />
+                  </motion.div>
+                ))}
+              </StaggerList>
+            )
+            // PUB-16: the asesor banners and "Con Miguel Castro" read the
+            // owner's offers — only when a listing needs them.
+            return listingsNeedingOffers(items.map((i) => i.listing)).length > 0
+              ? <OwnerAsesorArea ownerId={ownerId} items={items} onNotice={onStopNotice}>{grid}</OwnerAsesorArea>
+              : grid()
+          })()}
+        </div>
       )}
     </AnimatePresence>
   )

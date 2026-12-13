@@ -22,6 +22,14 @@ interface ConfirmDialogProps {
   inline?: boolean
   /** /components page: draw Cancelar with the keyboard-focus ring. */
   demoFocus?: boolean
+  /** A picture beside the title (PUB-16: the asesor's initials). */
+  leading?: ReactNode
+  /** One quiet line under the title (PUB-16: "Asesor independiente"). */
+  subtitle?: string
+  /** A block under the body, for content a paragraph cannot hold. */
+  extra?: ReactNode
+  /** The app's sheet buttons (PUB-16): the action full width, Cancelar a text button under it. */
+  stacked?: boolean
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -38,6 +46,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 export default function ConfirmDialog({
   open, title, body, confirmLabel, cancelLabel = 'Cancelar', tone = 'destructive',
   saving = false, error = null, onConfirm, onCancel, inline = false, demoFocus = false,
+  leading, subtitle, extra, stacked = false,
 }: ConfirmDialogProps) {
   const id = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -93,29 +102,57 @@ export default function ConfirmDialog({
         onKeyDown={onKeyDown}
         className="relative flex w-full max-w-[400px] flex-col gap-2.5 rounded-sheet bg-white p-5 shadow-float sm:p-6"
       >
-        <h2 id={`${id}-title`} className="font-serif text-[22px] font-normal leading-7 text-ink">{title}</h2>
+        {leading || subtitle ? (
+          <div className="flex items-center gap-3.5">
+            {leading}
+            <div className="min-w-0">
+              <h2 id={`${id}-title`} className="font-serif text-[22px] font-normal leading-7 text-ink">{title}</h2>
+              {subtitle && <p className="mt-0.5 text-[15px] leading-5 text-ink-secondary">{subtitle}</p>}
+            </div>
+          </div>
+        ) : (
+          <h2 id={`${id}-title`} className="font-serif text-[22px] font-normal leading-7 text-ink">{title}</h2>
+        )}
         {body && <p id={`${id}-body`} className="text-base text-ink-secondary">{body}</p>}
+        {extra}
         {error && (
           <p role="alert" className="flex items-start gap-1.5 text-[15px] leading-5 text-error-strong">
             <AlertCircle aria-hidden="true" className="mt-0.5 h-[17px] w-[17px] shrink-0 text-error" />{error}
           </p>
         )}
-        <div className="mt-2 flex flex-wrap-reverse justify-end gap-2">
-          <Button ref={cancelRef} variant="outline" size="sm" disabled={saving} demo={demoFocus ? 'focus' : undefined} onClick={close}>
-            {cancelLabel}
-          </Button>
-          <Button
-            variant={tone}
-            size="sm"
-            isLoading={saving}
-            className="min-w-[120px]"
-            // Enter never confirms: only a click (or Space) does.
-            onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </Button>
-        </div>
+        {stacked ? (
+          <div className="mt-2 flex flex-col gap-1">
+            <Button
+              variant={tone}
+              className="w-full"
+              isLoading={saving}
+              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+              onClick={onConfirm}
+            >
+              {confirmLabel}
+            </Button>
+            <Button ref={cancelRef} variant="ghost" className="w-full" disabled={saving} demo={demoFocus ? 'focus' : undefined} onClick={close}>
+              {cancelLabel}
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-2 flex flex-wrap-reverse justify-end gap-2">
+            <Button ref={cancelRef} variant="outline" size="sm" disabled={saving} demo={demoFocus ? 'focus' : undefined} onClick={close}>
+              {cancelLabel}
+            </Button>
+            <Button
+              variant={tone}
+              size="sm"
+              isLoading={saving}
+              className="min-w-[120px]"
+              // Enter never confirms: only a click (or Space) does.
+              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+              onClick={onConfirm}
+            >
+              {confirmLabel}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )
