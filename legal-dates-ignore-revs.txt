@@ -4,3 +4,4 @@
 
 06c803fa5ffc79948682830bb24f16c5bdc2b782  # brand consistency sweep 2026-10-31 (styling only)
 c881569e02db02df05903380ac1249995ead3fd1  # the date itself became automatic (wiring only)
+2f50fc6e8d718e23d714795eba8b35dd04bf1e9a  # DISC-16 concept layout 2026-12-12 (layout only; words pinned by LegalPages.sameText)
