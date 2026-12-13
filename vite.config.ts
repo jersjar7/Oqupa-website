@@ -40,6 +40,10 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // CI has no .env, so tests are written for "no reCAPTCHA key". A developer's
+    // local .env carries the real key, which made 9 tests fail locally only
+    // (bug report form, reCAPTCHA helper, PasswordLoginPage). Pin it empty.
+    env: { VITE_RECAPTCHA_SITE_KEY: '' },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
