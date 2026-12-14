@@ -4,7 +4,7 @@ import {
   Plus, RotateCw, Settings, ShieldCheck, Users, ChevronDown,
 } from 'lucide-react'
 import {
-  AccountMenu, AgencySwitcher, BackLink, BarChart, Button, Checkbox, ChoiceGroup, CodeField,
+  AccountMenu, AccountHeader, BackLink, BarChart, Button, Checkbox, ChoiceGroup, CodeField,
   ConfirmDialog, DataRow, DataTable, DraftSaveStatus, EmptyState, FillingButton, FilterChip,
   IconButton, MenuChip, NavItem, NumberField, OfflineBanner, PageSkeleton, PeriodMenu, PhoneField,
   RowMenu, SearchBox, SegmentedControl, StepHeader, Switch, TableLoadingRows, TagChip, TextField,
@@ -518,21 +518,16 @@ function TableBoard() {
 }
 
 function SidebarBoard() {
-  const [current, setCurrent] = useState('sol')
-  const accounts = [
-    { id: 'sol', name: 'Sol del Norte', role: 'Administradora' },
-    { id: 'me', name: 'Carla Zapata', role: 'Personal · 1 propiedad', personal: true },
-  ]
   const side = 'w-[236px] max-w-full'
   return (
     <Board
       id="lateral"
-      title="Menú lateral y cambio de inmobiliaria"
-      sub="El menú de la izquierda en Oqupa Negocio, y el cambio entre una inmobiliaria y las propiedades propias de la persona."
+      title="Menú lateral y su encabezado"
+      sub="El menú de la izquierda en Oqupa Negocio. Arriba, la inmobiliaria (o el asesor independiente) y el rol: una persona, una cuenta (ADR-086)."
       rules={[
         'Hover tiñe el elemento; la página actual sigue en verde suave. Los números van al borde derecho y se borran al abrir la página.',
         'Las páginas bloqueadas por el plan siguen visibles, en gris con un candado, y muestran lo que agrega el plan. Las páginas que un rol no puede usar (un asesor que no es administrador) no se muestran.',
-        'El selector se abre con clic («Trabajas como»): cada inmobiliaria, las propiedades propias de la persona y Crear otra inmobiliaria. Elegir una recarga el menú lateral en su lugar.',
+        'El encabezado nombra la inmobiliaria y el rol. No es un botón, no tiene flecha y no abre nada: no hay otra cuenta a la que cambiar.',
       ]}
     >
       <Group title="Elemento del menú lateral">
@@ -547,11 +542,12 @@ function SidebarBoard() {
           <Cell label="Volver · hover"><BackLink to="#" demo="hover">Mis propiedades</BackLink></Cell>
         </Grid>
       </Group>
-      <Group title="Cambio de inmobiliaria">
-        <Grid cols="sm:grid-cols-3">
-          <Cell label="Cerrado · en vivo" cream minH="min-h-[300px]" align="items-start justify-center"><AgencySwitcher accounts={accounts} currentId={current} onSwitch={setCurrent} onCreateAgency={noop} /></Cell>
-          <Cell label="Hover" cream minH="min-h-[300px]" align="items-start justify-center"><AgencySwitcher accounts={accounts} currentId="sol" onSwitch={noop} onCreateAgency={noop} demo="hover" /></Cell>
-          <Cell label="Abierto" cream minH="min-h-[300px]" align="items-start justify-center"><AgencySwitcher accounts={accounts} currentId="sol" onSwitch={noop} onCreateAgency={noop} defaultOpen inline /></Cell>
+      <Group title="Encabezado del menú lateral">
+        <Grid cols="sm:grid-cols-2 lg:grid-cols-4">
+          <Cell label="Inmobiliaria · administrador"><span className={side}><AccountHeader name="Sol del Norte" role="Administrador" /></span></Cell>
+          <Cell label="Inmobiliaria · asesor"><span className={side}><AccountHeader name="Sol del Norte" role="Asesor" /></span></Cell>
+          <Cell label="Asesor independiente" note="Su foto, redonda"><span className={side}><AccountHeader name="Carla Zapata" role="Asesor independiente" personal /></span></Cell>
+          <Cell label="Nombre largo" note="Dos líneas como máximo"><span className={side}><AccountHeader name="Inmobiliaria Los Algarrobos del Norte de Piura S.A.C." role="Administrador" /></span></Cell>
         </Grid>
       </Group>
     </Board>

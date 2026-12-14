@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 //
 // UI-03 menus: the account menu (b-w-icon-nav), the table row ⋯ menu
-// (b-w-table), the agency switcher (b-w-sidebar) and the period menu
+// (b-w-table) and the period menu
 // (b-w-chart). All open on click (never on hover); ↑ ↓ move, Enter opens,
 // Esc or a click outside closes and gives focus back to what opened it.
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import AccountMenu from '../AccountMenu'
 import RowMenu from '../RowMenu'
-import AgencySwitcher from '../AgencySwitcher'
 import PeriodMenu from '../PeriodMenu'
 
 afterEach(cleanup)
@@ -99,28 +98,6 @@ describe('RowMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Más acciones' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Editar' }))
     expect(onRow).not.toHaveBeenCalled()
-  })
-})
-
-describe('AgencySwitcher', () => {
-  const accounts = [
-    { id: 'sol', name: 'Sol del Norte', role: 'Administradora' },
-    { id: 'me', name: 'Carla Zapata', role: 'Personal · 1 propiedad' },
-  ]
-  it('opens "Trabajas como" on click, ticks the current one and switches', () => {
-    const onSwitch = vi.fn()
-    const onCreate = vi.fn()
-    render(<AgencySwitcher accounts={accounts} currentId="sol" onSwitch={onSwitch} onCreateAgency={onCreate} />)
-    const t = screen.getByRole('button', { name: /Sol del Norte/ })
-    fireEvent.click(t)
-    expect(screen.getByText('Trabajas como')).toBeTruthy()
-    const current = screen.getByRole('menuitemradio', { name: /Sol del Norte/ })
-    expect(current.getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Carla Zapata/ }))
-    expect(onSwitch).toHaveBeenCalledWith('me')
-    fireEvent.click(t)
-    fireEvent.click(screen.getByRole('menuitem', { name: /Crear otra inmobiliaria/ }))
-    expect(onCreate).toHaveBeenCalled()
   })
 })
 

@@ -22,6 +22,8 @@ import { Card } from '@/app/components/ui'
 type Props = {
   userId: string | undefined
   isRealtor: boolean
+  /** NEG-13: no "Publica un anuncio" hint for a member of an inmobiliaria. */
+  isMember?: boolean
 }
 
 type Activity = {
@@ -46,7 +48,7 @@ function relativeTime(d: Date): string {
   return d.toLocaleDateString('es-PE')
 }
 
-export default function RecentActivity({ userId, isRealtor }: Props) {
+export default function RecentActivity({ userId, isRealtor, isMember = false }: Props) {
   const listings = useUserListingsWithProperties(userId)
   const payments = useUserBoostPayments(userId)
   const assignments = useAgentAssignments(isRealtor ? userId : undefined)
@@ -130,9 +132,11 @@ export default function RecentActivity({ userId, isRealtor }: Props) {
           <Inbox className="h-5 w-5 shrink-0 text-text-tertiary mt-0.5" />
           <div>
             <p className="text-sm text-text-primary">Aún no hay actividad reciente.</p>
-            <p className="font-serif text-xs italic text-text-tertiary mt-0.5">
-              Publica un anuncio o activa un boost para ver tus eventos aquí.
-            </p>
+            {!isMember && (
+              <p className="font-serif text-xs italic text-text-tertiary mt-0.5">
+                Publica un anuncio o activa un boost para ver tus eventos aquí.
+              </p>
+            )}
           </div>
         </div>
       </Card>

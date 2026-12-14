@@ -17,12 +17,15 @@ import ChangePasswordCard, { isPasswordAccount } from '../components/ChangePassw
 import DialogActions from '@/app/components/ui/DialogActions'
 import GoogleCalendarCard from '@/app/features/calendar/GoogleCalendarCard'
 import CrearInmobiliariaLink from '@/app/features/inmobiliaria/components/CrearInmobiliariaLink'
+import { useAccountContext } from '@/app/features/account/accountContext'
 
 type PhoneMode = 'idle' | 'enter-phone' | 'enter-code'
 
 export default function ProfilePage() {
   const navigate = useNavigate()
   const { user, firebaseUser, refreshUser } = useAuthStore()
+  // NEG-13: no Crear mi inmobiliaria for a member (ADR-086).
+  const { ctx: account } = useAccountContext()
   const signOut = useSignOutConfirm(async () => {
     await authService.logout()
     navigate('/app/login')
@@ -460,7 +463,7 @@ export default function ProfilePage() {
       </Card>
 
       {/* ACC-03: the way to Crear mi inmobiliaria, behind its three switches */}
-      <CrearInmobiliariaLink />
+      <CrearInmobiliariaLink account={account} />
 
       {/* "Cambiar contraseña" for accounts that have one (ADR-046 #13) */}
       {isPasswordAccount(firebaseUser) && <ChangePasswordCard />}

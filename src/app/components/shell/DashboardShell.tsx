@@ -13,6 +13,8 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { ACTIVITY_SWITCH } from '@/app/features/activity/activitySwitch'
 import { LEADS_SWITCH } from '@/app/features/contactos/leadsSwitch'
 import { ASISTENTE_SWITCH } from '@/app/features/asistenteReportes/reportesWords'
+import { profilePhoto } from '@/lib/imageUrl'
+import { accountHeader, useAccountContext } from '@/app/features/account/accountContext'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -61,8 +63,14 @@ function DashboardShellInner() {
   const visitasOn = useCapabilitySwitch(LEADS_SWITCH)
   // ASI-04: Asistente (Reportes) follows the `asistente` server switch, for asesores.
   const asistenteOn = useCapabilitySwitch(ASISTENTE_SWITCH)
+  // NEG-13 (ADR-086): who her Negocio is comes from membership; no switcher.
+  const { ctx: account } = useAccountContext()
   const base = effectiveCapabilities(rawCaps, viewAs)
-  const effective = { ...base, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor }
+  const effective = {
+    ...base, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor,
+    // View-as previews another kind of person: then she is not a member either.
+    isMember: account?.kind === 'member' && viewAs === 'self',
+  }
 
   const meta = usePageMeta()
 
@@ -73,12 +81,15 @@ function DashboardShellInner() {
   // Asks first, as the app does (audit 2026-11-02).
   const signOut = useSignOutConfirm(handleLogout)
 
-  const userName = user?.name ?? user?.email ?? 'Invitado'
-  const roleLabel =
+  const userName = user?.name?.trim() || user?.email || 'Invitado'
+  // NEG-13: once her Negocio is known, the footer says the same role as the side menu's header.
+  const header = account && viewAs === 'self' ? accountHeader(account, { name: userName, photoUrl: user?.photoUrl ? profilePhoto(user.photoUrl) : undefined }) : null
+  const legacyRoleLabel =
     rawCaps.isAdmin && rawCaps.isRealtor ? 'Admin · Agente' :
     rawCaps.isAdmin                      ? 'Admin' :
     rawCaps.isRealtor                    ? 'Agente' :
                                             'Usuario'
+  const roleLabel = header && !rawCaps.isAdmin ? header.role : legacyRoleLabel
 
   // Layout locks the viewport to exactly 100vh so the sidebar stays fixed
   // while only the content area scrolls. `min-h-0` on flex children is the
@@ -93,6 +104,7 @@ function DashboardShellInner() {
           userName={userName}
           roleLabel={roleLabel}
           onLogout={signOut.ask}
+          header={header}
         />
         {signOut.dialog}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">

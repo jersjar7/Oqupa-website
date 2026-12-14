@@ -20,7 +20,6 @@ import { ToastProvider, useToast, useToastLift } from '../Toast'
 import BarChart from '../BarChart'
 import StepHeader from '../StepHeader'
 import EmptyState from '../EmptyState'
-import AgencySwitcher from '../AgencySwitcher'
 
 beforeEach(() => { vi.useFakeTimers() })
 afterEach(() => { cleanup(); vi.useRealTimers() })
@@ -307,9 +306,3 @@ describe('EmptyState (review)', () => {
   })
 })
 
-describe('AgencySwitcher (review)', () => {
-  it('with no accounts it draws nothing instead of crashing', () => {
-    const { container } = render(<AgencySwitcher accounts={[]} currentId="x" onSwitch={vi.fn()} />)
-    expect(container.innerHTML).toBe('')
-  })
-})

@@ -81,11 +81,20 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
     })
   }
   // F-03b: Actividad right after Mis propiedades, only while its switch is on.
-  if (!caps.showActivity) return groups
-  return groups.map((g) => {
-    const i = g.items.findIndex((it) => it.id === 'misAnuncios')
-    return i === -1 ? g : { ...g, items: [...g.items.slice(0, i + 1), ITEMS.actividad, ...g.items.slice(i + 1)] }
-  })
+  if (caps.showActivity) {
+    groups = groups.map((g) => {
+      const i = g.items.findIndex((it) => it.id === 'misAnuncios')
+      return i === -1 ? g : { ...g, items: [...g.items.slice(0, i + 1), ITEMS.actividad, ...g.items.slice(i + 1)] }
+    })
+  }
+  // Last, so a member keeps Actividad where Mis propiedades was.
+  return withoutOwnListingsForMember(groups, caps)
+}
+
+/** NEG-13 (ADR-082, ADR-086): a member publishes only under her inmobiliaria — no Mis propiedades. */
+function withoutOwnListingsForMember(groups: NavGroup[], caps: Capabilities): NavGroup[] {
+  if (!caps.isMember) return groups
+  return groups.map((g) => ({ ...g, items: g.items.filter((it) => it.id !== 'misAnuncios') }))
 }
 
 function navGroupsByRole(caps: Capabilities): NavGroup[] {
@@ -131,7 +140,15 @@ export function getMobileNavItems(caps: Capabilities): NavItem[] {
     caps.isAdmin                   ? [dashboard, aplicaciones, misAnuncios, pagos, miPerfil] :
                                      [dashboard, misAnuncios, misListas, pagos, miPerfil]
 
-  const tabs = withInternalTabs(base, internalItems(caps))
+  // NEG-13: a member has no Mis propiedades; Guardados, else Pagos, else Analítica takes its tab.
+  const roleTabs = caps.isMember
+    ? (() => {
+        const kept = base.filter((t) => t.id !== 'misAnuncios')
+        const fill = [misListas, pagos, ITEMS.analitica].find((t) => !kept.includes(t))
+        return fill ? [...kept.slice(0, -1), fill, ...kept.slice(-1)] : kept
+      })()
+    : base
+  const tabs = withInternalTabs(roleTabs, internalItems(caps))
   // LEAD-07: while the `leads` switch is on, Visitas takes the tab just before
   // Mi perfil; what it squeezes out stays in the desktop sidebar.
   if (!caps.showVisitas) return tabs

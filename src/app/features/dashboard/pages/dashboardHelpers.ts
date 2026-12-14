@@ -68,8 +68,10 @@ export function buildSubtitle(args: {
   pendingAppsLoading: boolean
   availableLeads: number | undefined
   leadsLoading: boolean
+  /** NEG-13: a member of an inmobiliaria has no listings of her own (ADR-082). */
+  isMember?: boolean
 }): string {
-  const { isAdmin, isRealtor, pendingApps, pendingAppsLoading, availableLeads, leadsLoading } = args
+  const { isAdmin, isRealtor, pendingApps, pendingAppsLoading, availableLeads, leadsLoading, isMember = false } = args
 
   if (isAdmin && isRealtor) {
     if (pendingAppsLoading || leadsLoading) return 'Cargando resumen del día.'
@@ -94,11 +96,11 @@ export function buildSubtitle(args: {
     if (leadsLoading) return 'Cargando oportunidades disponibles.'
     const leads = availableLeads ?? 0
     return leads === 0
-      ? 'Sin oportunidades nuevas por ahora. Revisa el resumen de tus anuncios abajo.'
+      ? (isMember ? 'Sin oportunidades nuevas por ahora.' : 'Sin oportunidades nuevas por ahora. Revisa el resumen de tus anuncios abajo.')
       : `${leads} ${leads === 1 ? 'oportunidad disponible' : 'oportunidades disponibles'} para agentes.`
   }
 
-  return 'Aquí está el resumen de tus anuncios.'
+  return isMember ? '' : 'Aquí está el resumen de tus anuncios.'
 }
 
 /**

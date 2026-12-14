@@ -4,12 +4,16 @@ import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 import type { Capabilities } from './capabilities'
 import { getNavGroups } from './navItems'
 import BetaMark from '@/app/components/ui/BetaMark'
+import AccountHeader from '@/app/components/ui/AccountHeader'
+import type { AccountHeaderInfo } from '@/app/features/account/accountContext'
 
 type Props = {
   caps: Capabilities
   userName: string
   roleLabel: string
   onLogout: () => void
+  /** NEG-13: the inmobiliaria (or the independent asesor) and the role. Not a button (ADR-086). */
+  header?: AccountHeaderInfo | null
 }
 
 /**
@@ -17,7 +21,7 @@ type Props = {
  * dual-role users see grouped sections, single-role users see a flat list.
  * Hidden on mobile (<768px) — BottomTabs takes over there.
  */
-export default function Sidebar({ caps, userName, roleLabel, onLogout }: Props) {
+export default function Sidebar({ caps, userName, roleLabel, onLogout, header }: Props) {
   const location = useLocation()
   const groups = getNavGroups(caps)
 
@@ -37,6 +41,12 @@ export default function Sidebar({ caps, userName, roleLabel, onLogout }: Props) 
           <img src={logo} alt="Oqupa" className="h-10" />
         </Link>
       </div>
+
+      {header && (
+        <div className="px-3 pt-4">
+          <AccountHeader name={header.name} role={header.role} logoUrl={header.logoUrl} personal={header.personal} />
+        </div>
+      )}
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
         {groups.map((g, gi) => (

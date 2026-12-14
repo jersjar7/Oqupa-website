@@ -23,6 +23,7 @@ import {
   Briefcase, Compass, FileBadge, Eye, Zap, CheckCircle, ClipboardList,
   ArrowUpRight, LayoutList,
 } from 'lucide-react'
+import { useAccountContext } from '@/app/features/account/accountContext'
 import { useAuthStore } from '@/stores/authStore'
 import { useListingsApariciones } from '@/hooks/useListingApariciones'
 import { useUserListingsWithProperties } from '@/hooks/useListings'
@@ -273,6 +274,9 @@ export default function DashboardPage() {
   const rawCaps = capabilitiesFor(user)
   const { viewAs } = useViewAs()
   const effective = effectiveCapabilities(rawCaps, viewAs)
+  // NEG-13 (ADR-082, ADR-086): a member publishes only under her inmobiliaria — no Mis propiedades here.
+  const { ctx: account } = useAccountContext()
+  const isMember = account?.kind === 'member' && viewAs === 'self'
 
   // Data needed for the subtitle (peek without re-fetching from child components)
   const pendingApps = usePendingRealtorApplicationsCount(rawCaps.isAdmin)
@@ -286,6 +290,7 @@ export default function DashboardPage() {
     pendingAppsLoading: pendingApps.isLoading && rawCaps.isAdmin,
     availableLeads: leads.data?.length,
     leadsLoading: leads.isLoading,
+    isMember,
   })
 
   useSetPageMeta({ title: greeting, subtitle })
@@ -320,14 +325,16 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {/* Owner section — always visible (property owners are the default user type) */}
-      <section className="space-y-4">
-        <SectionHeader
-          label="Mis propiedades"
-          action={{ label: '+ Publicar', to: '/app/listings/new' }}
-        />
-        <OwnerKpis userId={user?.id} />
-      </section>
+      {/* Owner section — everyone but a member of an inmobiliaria (NEG-13) */}
+      {!isMember && (
+        <section className="space-y-4">
+          <SectionHeader
+            label="Mis propiedades"
+            action={{ label: '+ Publicar', to: '/app/listings/new' }}
+          />
+          <OwnerKpis userId={user?.id} />
+        </section>
+      )}
 
       {/* Recent activity — derived from existing data sources (listings, payments,
           assignments). Lightweight first pass — see RecentActivity component. */}
@@ -336,6 +343,7 @@ export default function DashboardPage() {
         <RecentActivity
           userId={user?.id}
           isRealtor={effective.isRealtor && !!user?.isVerifiedRealtor}
+          isMember={isMember}
         />
       </section>
 

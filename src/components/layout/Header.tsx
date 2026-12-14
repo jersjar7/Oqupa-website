@@ -1,8 +1,12 @@
 import { useCallback } from 'react'
 import GuardadosLink from './GuardadosLink'
 import NotificationBell from '@/app/features/notifications/components/NotificationBell'
-import { Link, useLocation } from 'react-router-dom'
-import { Home, LifeBuoy, LogOut } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { CreditCard, Heart, Home, LifeBuoy, LogOut, Settings } from 'lucide-react'
+import AccountMenu from '@/app/components/ui/AccountMenu'
+import Avatar from '@/app/components/ui/Avatar'
+import { hasNegocio, personSubtitle, useAccountContext, type AccountContext } from '@/app/features/account/accountContext'
+import { profilePhoto } from '@/lib/imageUrl'
 import { useSignOutConfirm } from '@/app/components/SignOutConfirm'
 import { useMobileMenu } from '@/hooks/useMobileMenu'
 import { useAuthStore } from '@/stores/authStore'
@@ -64,9 +68,39 @@ function PublishCta({ className = '', onNavigate }: { className?: string; onNavi
   )
 }
 
+/**
+ * NEG-13 (ADR-086): "Negocio" in the top bar, for asesores and members of an
+ * inmobiliaria only — a buyer never sees it. Behind the `inmobiliarias`
+ * switch; shown once membership has been read.
+ */
+function NegocioLink({ className, onNavigate }: { className: string; onNavigate?: () => void }) {
+  const { ctx } = useAccountContext()
+  if (!ctx || !hasNegocio(ctx)) return null
+  return <Link to="/app" onClick={onNavigate} className={className}>Negocio</Link>
+}
+
+/**
+ * NEG-13 (ADR-086): the person's own things, the same for everyone — one
+ * person, one account, so nothing here changes account. A person with no
+ * Negocio keeps Mi panel (her own listings) first.
+ */
+function accountPages(ctx: AccountContext | null) {
+  const own = [
+    { id: 'guardados', label: 'Guardados', to: '/app/lists', icon: <Heart className="h-[19px] w-[19px]" /> },
+    { id: 'pagos', label: 'Pagos', to: '/app/payments', icon: <CreditCard className="h-[19px] w-[19px]" /> },
+    { id: 'ajustes', label: 'Ajustes', to: '/app/profile', icon: <Settings className="h-[19px] w-[19px]" /> },
+    // Help, as the app's SOPORTE (ADR-046 #16).
+    { id: 'ayuda', label: 'Ayuda', to: '/app/ayuda', icon: <LifeBuoy className="h-[19px] w-[19px]" /> },
+  ]
+  const panel = { id: 'panel', label: 'Mi panel', to: '/app', icon: <Home className="h-[19px] w-[19px]" /> }
+  return ctx && hasNegocio(ctx) ? own : [panel, ...own]
+}
+
 function AuthBlock() {
   const { firebaseUser, user, isInitialized } = useAuthStore()
   const location = useLocation()
+  const navigate = useNavigate()
+  const { on, ctx } = useAccountContext()
   const signOut = useSignOutConfirm(() => authService.logout())
 
   if (!isInitialized) return null
@@ -83,7 +117,24 @@ function AuthBlock() {
     )
   }
 
-  const userName = user?.name ?? user?.email ?? '...'
+  const userName = user?.name?.trim() || user?.email || '...'
+
+  if (on) {
+    return (
+      <>
+        <AccountMenu
+          person={{
+            name: userName,
+            subtitle: ctx ? personSubtitle(ctx) : undefined,
+            photoUrl: user?.photoUrl ? profilePhoto(user.photoUrl) : undefined,
+          }}
+          pages={accountPages(ctx).map((p) => ({ id: p.id, label: p.label, icon: p.icon, onSelect: () => navigate(p.to) }))}
+          onSignOut={signOut.ask}
+        />
+        {signOut.dialog}
+      </>
+    )
+  }
 
   return (
     <>
@@ -117,6 +168,7 @@ function AuthBlock() {
 function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
   const { firebaseUser, user, isInitialized } = useAuthStore()
   const location = useLocation()
+  const { on, ctx } = useAccountContext()
   const signOut = useSignOutConfirm(async () => {
     onNavigate()
     await authService.logout()
@@ -136,7 +188,43 @@ function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
     )
   }
 
-  const userName = user?.name ?? user?.email ?? '...'
+  const userName = user?.name?.trim() || user?.email || '...'
+
+  if (on) {
+    const subtitle = ctx ? personSubtitle(ctx) : undefined
+    return (
+      <div className="mt-4 border-t border-border pt-4">
+        {/* The same layout as the avatar menu on a computer (design review r1). */}
+        <div className="mb-2 flex items-center gap-3 px-1">
+          <Avatar name={userName} photoUrl={user?.photoUrl ? profilePhoto(user.photoUrl) : undefined} size={38} />
+          <div className="min-w-0">
+            <div className="truncate font-sans text-base font-medium text-ink">{userName}</div>
+            {subtitle && <div className="line-clamp-2 text-[15px] leading-5 text-ink">{subtitle}</div>}
+          </div>
+        </div>
+        <div role="separator" className="mx-1 mb-1 h-px bg-border" />
+        {accountPages(ctx).map((p) => (
+          <Link
+            key={p.id}
+            to={p.to}
+            onClick={onNavigate}
+            className="flex min-h-11 items-center gap-3 rounded-lg px-1 py-2 font-sans text-base text-ink transition-colors hover:text-secondary"
+          >
+            {p.icon}
+            {p.label}
+          </Link>
+        ))}
+        <button
+          onClick={signOut.ask}
+          className="flex min-h-11 w-full items-center gap-3 rounded-lg px-1 py-2 font-sans text-base text-ink transition-colors hover:text-secondary"
+        >
+          <LogOut className="h-[19px] w-[19px]" />
+          Cerrar sesión
+        </button>
+        {signOut.dialog}
+      </div>
+    )
+  }
 
   return (
     <div className="mt-4 border-t border-border pt-4">
@@ -272,6 +360,7 @@ export default function Header({
                   </a>
                 )
               )}
+              <NegocioLink className="whitespace-nowrap font-sans text-xs font-medium uppercase text-secondary transition-colors duration-200 hover:text-primary lg:text-sm" />
               <GuardadosLink />
               <NotificationBell />
               <PublishCta className="whitespace-nowrap md:px-4 md:text-sm lg:px-6 lg:text-base" />
@@ -287,6 +376,8 @@ export default function Header({
                   sign-in pill returns at sm. Sign-in stays one tap away — the
                   register page and the WhatsApp gate both say
                   "¿Ya tienes cuenta?". Hostile review 2026-08-26. */}
+              {/* NEG-13: wherever the avatar menu shows (from sm); on a phone the door wins the row. */}
+              <NegocioLink className="hidden whitespace-nowrap px-2 font-sans text-sm font-medium uppercase text-secondary transition-colors duration-200 hover:text-primary sm:inline" />
               <GuardadosLink />
               <NotificationBell />
               <PublishCta className="whitespace-nowrap" />
@@ -388,6 +479,10 @@ export default function Header({
                   </a>
                 )
               )}
+              <NegocioLink
+                onNavigate={close}
+                className="block border-b border-border py-4 font-sans text-base font-medium uppercase text-secondary transition-colors duration-200 hover:text-primary"
+              />
               <PublishCta className="mt-4 w-full" onNavigate={close} />
             <MobileAuthBlock onNavigate={close} />
             </nav>
