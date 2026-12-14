@@ -313,6 +313,120 @@ describe('Uso y fallas (w-ch-usage, w-ch-fail)', () => {
   })
 })
 
+describe('IA-14: the channel\'s health (b-ch-card)', () => {
+  const quiet = () => channels({}, [
+    m('carla', 'Carla Zapata', { you: true }),
+    m('diego', 'Diego Paz', { whatsapp: { state: 'connected', phone: '+51 900 *** 103', by: null, idleDays: 12 } }),
+    m('jorge', 'Jorge Morales', { state: 'whatsapp_off', whatsapp: { state: 'disconnected', phone: '+51 900 *** 104', by: null } }),
+  ])
+
+  it('Canales: the card names who needs the WhatsApp linked again and who has gone quiet, then sends her to the asesores', async () => {
+    svc.readChannels.mockResolvedValue(ok(quiet()))
+    mount()
+    const card = await screen.findByRole('region', { name: 'WhatsApp Business' })
+    expect(within(card).getByText('ACTIVO', { exact: false })).toBeTruthy()
+    expect(within(card).getByText('Jorge necesita conectar su WhatsApp de nuevo.')).toBeTruthy()
+    expect(within(card).getByText('Diego lleva 12 días sin escribir desde WhatsApp Business.')).toBeTruthy()
+    expect(within(card).getByRole('link', { name: /ver asesores/i }).getAttribute('href')).toBe('/app/asistente/canales/whatsapp')
+  })
+
+  it('more than one of each: counted, not named', async () => {
+    svc.readChannels.mockResolvedValue(ok(channels({}, [
+      m('a', 'Ana Uno', { whatsapp: { state: 'disconnected', phone: null, by: 'asesor' } }),
+      m('b', 'Beto Dos', { whatsapp: { state: 'disconnected', phone: null, by: null } }),
+      m('c', 'Ceci Tres', { whatsapp: { state: 'connected', phone: null, by: null, idleDays: 10 } }),
+      m('d', 'Dani Cuatro', { whatsapp: { state: 'connected', phone: null, by: null, idleDays: 11 } }),
+    ])))
+    mount()
+    expect(await screen.findByText('2 asesores necesitan conectar su WhatsApp de nuevo.')).toBeTruthy()
+    expect(screen.getByText('2 asesores llevan 10 días o más sin escribir desde WhatsApp Business.')).toBeTruthy()
+  })
+
+  it('her own: in her words', async () => {
+    svc.readChannels.mockResolvedValue(ok(channels({}, [
+      m('carla', 'Carla Zapata', { you: true, whatsapp: { state: 'connected', phone: null, by: null, idleDays: 11 } }),
+    ])))
+    mount()
+    expect(await screen.findByText('Llevas 11 días sin escribir desde WhatsApp Business.')).toBeTruthy()
+  })
+
+  it('all healthy: no health notice', async () => {
+    mount()
+    await screen.findByRole('region', { name: 'WhatsApp Business' })
+    expect(screen.queryByText(/ver asesores/i)).toBeNull()
+    expect(screen.queryByText(/sin escribir/)).toBeNull()
+  })
+
+  it('nobody connected, someone disconnected: the badge reads Desconectado (neutral), not «Sin conectar»', async () => {
+    svc.readChannels.mockResolvedValue(ok(channels({}, [
+      m('jorge', 'Jorge Morales', { whatsapp: { state: 'disconnected', phone: null, by: null } }),
+      m('ana', 'Ana Ruiz', { state: 'not_set_up', whatsapp: { state: 'not_connected', phone: null, by: null } }),
+    ])))
+    mount()
+    const card = await screen.findByRole('region', { name: 'WhatsApp Business' })
+    expect(within(card).getByText('Desconectado')).toBeTruthy()
+  })
+
+  it('WhatsApp Business: the quiet row says the days; the steps to link it again, and Avisarle on Equipo', async () => {
+    svc.readChannels.mockResolvedValue(ok(quiet()))
+    mount('/app/asistente/canales/whatsapp')
+    const row = (await screen.findAllByRole('row', { name: 'Diego Paz' }))[0]!
+    expect(within(row).getByText('12 días sin escribir')).toBeTruthy()
+    const help = screen.getByRole('region', { name: 'Para conectarlo de nuevo' })
+    expect(within(help).getByText('En su celular, el asesor abre WhatsApp Business y lo actualiza si se lo pide.')).toBeTruthy()
+    expect(within(help).getByText('En la app de Oqupa entra a Ajustes de su asistente › Canales y toca AUTORIZAR DE NUEVO (o CONECTAR DE NUEVO).')).toBeTruthy()
+    expect(within(help).getByText('Elige su mismo número y lo confirma en WhatsApp Business.')).toBeTruthy()
+    expect(within(help).getByText('También puede hacerlo desde oqupa.com/app/whatsapp.')).toBeTruthy()
+    expect(within(help).queryByRole('link', { name: 'Equipo' })).toBeNull()
+    const keep = screen.getByRole('region', { name: 'Para que siga conectado' })
+    expect(within(keep).getByRole('link', { name: 'Equipo' }).getAttribute('href')).toBe('/app/asistente/equipo')
+    // Two asesores need her: «a cada uno», said once (UI r2 #2).
+    expect(screen.getAllByText(/Puedes avisar a cada uno por correo/)).toHaveLength(1)
+    expect(screen.queryByText(/Puedes avisarle por correo/)).toBeNull()
+    expect(within(keep).getByText(/WhatsApp lo desconecta/)).toBeTruthy()
+    // Never Meta's reason, never blame.
+    expect(screen.queryByText(/Meta/)).toBeNull()
+  })
+
+  it('only a quiet asesor: what keeps it linked, not the steps to link it again (UI r1 #12)', async () => {
+    svc.readChannels.mockResolvedValue(ok(channels({}, [
+      m('carla', 'Carla Zapata', { you: true }),
+      m('diego', 'Diego Paz', { whatsapp: { state: 'connected', phone: '+51 900 *** 103', by: null, idleDays: 12 } }),
+    ])))
+    mount('/app/asistente/canales/whatsapp')
+    expect(await screen.findByRole('region', { name: 'Para que siga conectado' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Para conectarlo de nuevo' })).toBeNull()
+  })
+
+  it('only a disconnected asesor: the steps, and nothing about days without use (UI r1 #11)', async () => {
+    svc.readChannels.mockResolvedValue(ok(channels({}, [
+      m('carla', 'Carla Zapata', { you: true }),
+      m('jorge', 'Jorge Morales', { state: 'whatsapp_off', whatsapp: { state: 'disconnected', phone: '+51 900 *** 104', by: null } }),
+    ])))
+    mount('/app/asistente/canales/whatsapp')
+    expect(await screen.findByRole('region', { name: 'Para conectarlo de nuevo' })).toBeTruthy()
+    expect(screen.queryByText(/14 días/)).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Para conectarlo de nuevo' })).getByRole('link', { name: 'Equipo' })).toBeTruthy()
+  })
+
+  it('WhatsApp Business, all healthy: no steps', async () => {
+    mount('/app/asistente/canales/whatsapp')
+    await screen.findAllByRole('row', { name: 'Diego Paz' })
+    expect(screen.queryByRole('region', { name: 'Para conectarlo de nuevo' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Para que siga conectado' })).toBeNull()
+  })
+
+  it('parse: idle days only as a whole number from 10 on; otherwise none', () => {
+    const c = channels({}, [
+      m('a', 'A', { whatsapp: { state: 'connected', phone: null, by: null, idleDays: 12 } }),
+      m('b', 'B', { whatsapp: { state: 'connected', phone: null, by: null, idleDays: 3 } }),
+      m('c', 'C', { whatsapp: { state: 'connected', phone: null, by: null, idleDays: '12' } }),
+      m('d', 'D', { whatsapp: { state: 'disconnected', phone: null, by: null, idleDays: 12 } }),
+    ])
+    expect(c.members.map((x) => x.whatsapp.idleDays)).toEqual([12, null, null, null])
+  })
+})
+
 describe('parseChannels', () => {
   it('drops what it does not know; a former member\'s uid never survives', () => {
     const c = parseChannels({

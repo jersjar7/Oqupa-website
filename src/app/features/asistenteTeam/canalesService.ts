@@ -20,7 +20,8 @@ export interface ChannelMember {
   photoKey: string | null
   you: boolean
   state: MemberState
-  whatsapp: { state: ChannelWa; phone: string | null; by: 'asesor' | 'meta' | null }
+  /** idleDays (IA-14): days without a message from his WhatsApp Business app, only from 10 on (Meta unlinks it at ~14). */
+  whatsapp: { state: ChannelWa; phone: string | null; by: 'asesor' | 'meta' | null; idleDays: number | null }
   /** null: he does not hold la asistente here. */
   messages: { count: number; cap: number } | null
   /** null: no asistente, or his failures could not be read (never shown as 0). */
@@ -58,6 +59,8 @@ export interface Channels {
   listingsTruncated: boolean
 }
 
+/** IA-14: the server's IDLE_WARN_DAYS — from here on the team page warns. */
+export const IDLE_WARN_DAYS = 10
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const HHMM = /^\d{2}:\d{2}$/
 const WA: ChannelWa[] = ['connected', 'pending', 'disconnected', 'not_connected']
@@ -80,6 +83,7 @@ function member(v: unknown): ChannelMember | null {
       state: WA.includes(wa.state as ChannelWa) ? (wa.state as ChannelWa) : 'not_connected',
       phone: str(wa.phone),
       by: wa.by === 'asesor' || wa.by === 'meta' ? wa.by : null,
+      idleDays: wa.state === 'connected' && Number.isInteger(wa.idleDays) && (wa.idleDays as number) >= IDLE_WARN_DAYS ? (wa.idleDays as number) : null,
     },
     messages: msg ? { count: num(msg.count), cap: num(msg.cap) || 950 } : null,
     failures: count(o.failures),
