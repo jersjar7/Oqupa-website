@@ -190,7 +190,7 @@ function TeamView({ inmId }: { inmId: string }) {
                   className="w-full sm:w-auto"
                   onClick={() => void answer(r.uid, 'yes')}
                   isLoading={busy === `decide:${r.uid}:yes`}
-                  disabled={busy !== null || !team.canInvite}
+                  disabled={busy !== null}
                 >
                   Sí, es de mi equipo
                 </Button>

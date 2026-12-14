@@ -131,4 +131,12 @@ describe('InvitacionPage', () => {
     renderAt()
     await screen.findByText(/esta invitación no existe/i)
   })
+
+  it('the sign-in has no phone: verify again, then back here (review r2 #3)', async () => {
+    svc.read.mockResolvedValue({ ok: true, invitation: inv({ viewer: 'phone_required' }) })
+    renderAt()
+    fireEvent.click(await screen.findByRole('button', { name: /verificar mi celular/i }))
+    expect(state.returnUrl).toBe(`/invitacion/${TOKEN}`)
+    expect(screen.queryByRole('button', { name: /aceptar/i })).toBeNull()
+  })
 })

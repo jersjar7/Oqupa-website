@@ -113,11 +113,11 @@ describe('EquipoInmobiliariaPage', () => {
     expect(screen.getByRole('button', { name: /copiar enlace/i })).toBeTruthy()
   })
 
-  it('no free place: INVITAR still offers the non-attending admin, and SÍ is off with the reason', async () => {
+  it('no free place: the reason shows; SÍ stays (her own invitation may hold the place; the server decides)', async () => {
     svc.team.mockResolvedValue({ ok: true, team: team({ canInvite: false, places: { plan: 'negocio', seats: 3, used: 3, held: 0, free: 0 } }) })
     renderPage()
     const yes = await screen.findByRole('button', { name: /sí, es de mi equipo/i })
-    expect(yes.getAttribute('aria-disabled')).toBe('true')
+    expect(yes.getAttribute('aria-disabled')).toBeNull()
     expect(screen.getAllByText(/no quedan lugares libres/i).length).toBeGreaterThan(0)
   })
 

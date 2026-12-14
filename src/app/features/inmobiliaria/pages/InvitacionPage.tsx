@@ -23,6 +23,7 @@ type View =
   | { kind: 'message'; title: string; text: string }
   | { kind: 'ready'; inv: Invitation; error: string | null; sending: boolean }
   | { kind: 'joined'; name: string }
+  | { kind: 'reverify' }
 
 function roleWords(inv: Pick<Invitation, 'role' | 'attends'>): string {
   if (inv.role === 'asesor') return 'asesor'
@@ -73,10 +74,13 @@ export default function InvitacionPage() {
     let live = true
     void readInvitation(uid, token).then((out) => {
       if (!live) return
-      if (out.ok) setView({ kind: 'ready', inv: out.invitation, error: null, sending: false })
-      else if (out.reason === 'phone_required') {
-        setView({ kind: 'message', title: 'Verifica tu celular', text: out.message })
-      } else if (out.code === 'not_found' || out.reason === 'invitation_missing') {
+      if (out.ok && out.invitation.viewer === 'phone_required' && out.invitation.state === 'open') {
+        // Her sign-in carries no phone (the profile can say otherwise): the
+        // server reads the sign-in, so she verifies it again (review r2 #3).
+        setView({ kind: 'reverify' })
+      } else if (out.ok) setView({ kind: 'ready', inv: out.invitation, error: null, sending: false })
+      else if (out.reason === 'phone_required') setView({ kind: 'reverify' })
+      else if (out.code === 'not_found' || out.reason === 'invitation_missing') {
         setView({ kind: 'message', title: 'Esta invitación no existe', text: 'Revisa el enlace, o pide uno nuevo a quien te invitó.' })
       } else setView({ kind: 'message', title: 'No pudimos abrir la invitación', text: out.message })
     })
@@ -108,6 +112,7 @@ export default function InvitacionPage() {
       return
     }
     if (!out.thrown) acceptKey.current = null
+    if (!out.thrown && out.reason === 'phone_required') return setView({ kind: 'reverify' })
     setView({ kind: 'ready', inv, error: out.message || FAILED, sending: false })
   }
 
@@ -144,6 +149,21 @@ export default function InvitacionPage() {
       <>
         <h1 className="font-serif text-[28px] font-normal leading-9 text-ink">{view.title}</h1>
         <p className="text-base text-ink">{view.text}</p>
+      </>
+    )
+  } else if (view.kind === 'reverify') {
+    content = (
+      <>
+        <p className="font-sans text-sm font-medium uppercase text-ink">Invitación</p>
+        <h1 className="font-serif text-[28px] font-normal leading-9 text-ink">Verifica tu celular</h1>
+        <p className="text-base text-ink">Para aceptar, confirma el número de tu cuenta con un código por SMS.</p>
+        <Button
+          variant="main"
+          className="w-full sm:w-auto"
+          onClick={() => { setReturnUrl(here); navigate('/app/verify?reverify=phone') }}
+        >
+          Verificar mi celular
+        </Button>
       </>
     )
   } else if (view.kind === 'joined') {

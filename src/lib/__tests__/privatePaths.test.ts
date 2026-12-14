@@ -47,3 +47,12 @@ describe('stripReportFragment (start-up, before the page code loads)', () => {
     window.history.replaceState(null, '', '/')
   })
 })
+
+describe('ACC-05: the invitation link is a key', () => {
+  it('is private and redacted to /invitacion', () => {
+    const t = 'A'.repeat(43)
+    expect(isPrivatePath(`/invitacion/${t}`)).toBe(true)
+    expect(redactPrivatePath(`/invitacion/${t}`)).toBe('/invitacion')
+    expect(redactPrivatePath('/informe/abc')).toBe('/informe')
+  })
+})
