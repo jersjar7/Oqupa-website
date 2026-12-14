@@ -13,6 +13,14 @@ vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitch: (name: string) => name === 'channelPreviews' && state.on === true,
 }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: (m: unknown) => { state.meta = m } }))
+vi.mock('@/stores/authStore', () => ({
+  useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'carla' } }),
+}))
+const notify = vi.hoisted(() => vi.fn())
+vi.mock('../channelInterestService', async (orig) => ({
+  ...(await orig<typeof import('../channelInterestService')>()),
+  notifyWhenReady: (...a: unknown[]) => notify(...a),
+}))
 
 import InstagramPreviewPage from '../pages/InstagramPreviewPage'
 import AccountsPreviewPage from '../pages/AccountsPreviewPage'
@@ -36,6 +44,7 @@ function renderAt(path: string) {
         <Route path={R.consentInstagram} element={<ConsentPreviewPage channel="instagram" />} />
         <Route path={R.consentFacebook} element={<ConsentPreviewPage channel="facebook" />} />
         <Route path="/app" element={<div>INICIO</div>} />
+        <Route path="/app/asistente/canales" element={<div>CANALES</div>} />
       </Routes>
       <Where />
     </MemoryRouter>,
@@ -48,6 +57,7 @@ let openSpy: ReturnType<typeof vi.spyOn>
 let fetchSpy: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
+  notify.mockReset()
   state.on = true
   state.meta = null
   openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
@@ -96,13 +106,22 @@ describe('Instagram · próximamente (w-ch-ig)', () => {
   })
   it('leads to the accounts preview, and nothing else', () => {
     renderAt(R.instagram)
-    fireEvent.click(screen.getByRole('link', { name: 'Ver cómo será' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Así será conectarla' }))
     expect(where()).toBe(R.accounts)
   })
-  it('has no Avísame button: the interest record is the app\'s (IA-16), not built here', () => {
+  it('offers Avísame cuando esté: it records her interest for Instagram, nothing more', async () => {
+    notify.mockResolvedValue({ ok: true, already: false })
     renderAt(R.instagram)
-    expect(screen.queryByText(/avísame/i)).toBeNull()
-    expect(screen.queryByText(/te escribimos/i)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Avísame cuando esté' }))
+    expect(await screen.findByText('Te avisaremos cuando se pueda conectar.')).toBeTruthy()
+    expect(notify).toHaveBeenCalledWith('carla', 'instagram', expect.any(String))
+    expect(openSpy).not.toHaveBeenCalled()
+    expect(where()).toBe(R.instagram)
+  })
+  it('goes back to Canales (IA-12), not to Inicio', () => {
+    renderAt(R.instagram)
+    fireEvent.click(screen.getByRole('link', { name: /Canales/ }))
+    expect(where()).toBe('/app/asistente/canales')
   })
 })
 
@@ -145,26 +164,33 @@ describe.each([
   ['instagram', R.consentInstagram, 'Instagram', ['Responder los mensajes que te escriban', 'Publicar en tu cuenta']],
   ['facebook', R.consentFacebook, 'Facebook', ['Responder los mensajes que lleguen a tu Página', 'Publicar en tu Página']],
 ] as const)('Permiso del canal · %s (w-ch-consent)', (_k, path, name, lines) => {
-  it('draws the consent as "Así será" with the unticked box and Continuar con Meta off', () => {
+  it('draws the consent as "Así será": no checkbox (one acceptance, at sign-up, as WhatsApp\'s), Continuar con Meta off', () => {
     renderAt(path)
     const dlg = screen.getByRole('dialog', { name: `Antes de conectar ${name}` })
     expect(within(dlg).getByText('Próximamente')).toBeTruthy()
     for (const l of lines) expect(within(dlg).getByText(l)).toBeTruthy()
     expect(within(dlg).getByText('La asistente podrá')).toBeTruthy()
     expect(within(dlg).getByText('No podrá')).toBeTruthy()
-    const box = within(dlg).getByRole('checkbox')
-    expect(box.getAttribute('aria-checked')).toBe('false')
-    expect(isOff(box)).toBe(true)
+    expect(within(dlg).queryByRole('checkbox')).toBeNull()
+    expect(within(dlg).queryByText(/Acepto|Aceptación expresa/)).toBeNull()
+    expect(within(dlg).getByText('Así será. Todavía no se puede conectar.')).toBeTruthy()
     const meta = within(dlg).getByRole('button', { name: 'Continuar con Meta' })
     expect(isOff(meta)).toBe(true)
-    expect(within(dlg).getAllByText(/Todavía no se puede conectar/).length).toBeGreaterThan(0)
+    // Design review r1: said once, in the strip — not again under the off button.
+    expect(within(dlg).getAllByText(/Todavía no se puede conectar/).length).toBe(1)
+  })
+  it('offers Avísame cuando esté for this channel', async () => {
+    notify.mockResolvedValue({ ok: true, already: true })
+    renderAt(path)
+    const dlg = screen.getByRole('dialog', { name: `Antes de conectar ${name}` })
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Avísame cuando esté' }))
+    expect(await within(dlg).findByText('Te avisaremos cuando se pueda conectar.')).toBeTruthy()
+    expect(notify).toHaveBeenCalledWith('carla', _k, expect.any(String))
   })
   it('no Meta window opens, however it is poked', () => {
     renderAt(path)
     const dlg = screen.getByRole('dialog', { name: `Antes de conectar ${name}` })
     fireEvent.click(within(dlg).getByRole('button', { name: 'Continuar con Meta' }))
-    fireEvent.click(within(dlg).getByRole('checkbox'))
-    expect(within(dlg).getByRole('checkbox').getAttribute('aria-checked')).toBe('false')
     expect(openSpy).not.toHaveBeenCalled()
     expect(fetchSpy).not.toHaveBeenCalled()
     expect(document.querySelector('a[href^="http"],a[target="_blank"],form[action]')).toBeNull()
@@ -185,7 +211,7 @@ describe('nothing claims it works', () => {
   it.each([R.instagram, R.accounts, R.consentInstagram, R.consentFacebook])('%s', (path) => {
     renderAt(path)
     const text = document.body.textContent ?? ''
-    expect(text).not.toMatch(/\bActivo\b|\bconectad[oa]\b|ya puedes|ya está disponible|te avisamos|avísame/i)
+    expect(text).not.toMatch(/\bActivo\b|\bconectad[oa]\b|ya puedes|ya está disponible|te avisamos/i)
     expect(text).toMatch(/Todavía no se puede conectar/)
   })
 })

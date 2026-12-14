@@ -2,6 +2,8 @@
 // previews in Canales (boards w-ch-ig, w-ch-assets, w-ch-consent,
 // w-ch-consent-fb). Preview only: nothing here may say or suggest that a
 // channel can be connected, so every page carries the same two lines.
+// «Avísame cuando esté» records interest only (channelInterestService) and
+// never promises a date.
 
 /** The F-07 server switch (config/capabilities.switches). Missing = off. */
 export const CHANNEL_PREVIEWS_SWITCH = 'channelPreviews'
@@ -14,8 +16,11 @@ export const CHANNEL_PREVIEW_ROUTES = {
   consentFacebook: '/app/asistente/canales/facebook/permiso',
 } as const
 
-/** Until the Canales tab exists (IA-12) there is no "Canales" to go back to. */
+/** Where a preview sends the person while the switch is off. */
 export const BACK_HOME = { to: '/app', label: 'Inicio' } as const
+
+/** The back link of the previews: Canales (IA-12), where they are offered. */
+export const BACK_CANALES = { to: '/app/asistente/canales', label: 'Canales' } as const
 
 export const COPY = {
   /** The top bar's title; each page's own heading says which channel. */
@@ -29,6 +34,11 @@ export const COPY = {
   continueMeta: 'Continuar con Meta',
   back: 'Volver',
 
+  /** «Avísame cuando esté» (the same words as the app's IA-16) and what it says once recorded. */
+  notifyMe: 'Avísame cuando esté',
+  notifyMeDone: 'Te avisaremos cuando se pueda conectar.',
+  signInAgain: 'Vuelve a iniciar sesión.',
+
   igTitle: 'Instagram',
   igHeading: 'Responde tus mensajes directos',
   igBody:
@@ -37,9 +47,9 @@ export const COPY = {
     { ok: false, title: 'Tu cuenta es profesional', sub: 'Instagram la llama de empresa o de creador' },
     { ok: false, title: 'Una Página de Facebook puede ser necesaria', sub: 'Depende de cómo Meta permita conectarla' },
   ],
-  howItWillBe: 'Mira cómo será',
-  howItWillBeSub: 'Solo es una vista previa.',
-  howItWillBeLink: 'Ver cómo será',
+  /** The side card of w-ch-ig, as on the board (its line about an email is left out: no email is sent yet). */
+  notifyTitle: '¿Quieres que te avisemos?',
+  howItWillBeLink: 'Así será conectarla',
 
   accountsTitle: 'Cuentas que podrás elegir',
   ig: 'Instagram',
@@ -67,6 +77,4 @@ export const COPY = {
       cannot: ['Escribir primero a nadie', 'Publicar en tu Página', 'Ver tu perfil personal'],
     },
   },
-  accept: (channel: string) => `Acepto que la asistente responda mis mensajes de ${channel}`,
-  acceptNote: 'Aceptación expresa, aparte de los términos de Oqupa. Todavía no se puede marcar.',
 } as const
