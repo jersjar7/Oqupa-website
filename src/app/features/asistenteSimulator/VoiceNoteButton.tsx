@@ -19,8 +19,12 @@ export const COPY = {
   badge: (s: number) => `Nota de voz · ${clock(s)}`,
   retry: 'Reintentar',
   errors: {
-    tooBig: 'Ese audio es muy grande: hasta 2 minutos.',
-    unusable: 'No pudimos usar ese audio: hasta 2 minutos, y que se escuche una voz.',
+    tooBig: 'Ese audio pesa más de 2 MB.',
+    // AS-07b: the server could not read the file (its format, or a damaged file).
+    unreadable: 'No pudimos leer ese audio. Usa una nota de voz en OGG, WebM o M4A.',
+    unusable: 'No pudimos usar ese audio. Vuelve a intentarlo.',
+    // AS-07b: M4A waits behind its own server switch until a server-side check can see packed frames.
+    m4aOff: 'Los audios M4A todavía no están activados. Graba la nota aquí o súbela en OGG o WebM.',
     limit: 'Se llegó al límite de notas de voz de hoy.',
     vendor: 'No pudimos convertir la nota de voz. Vuelve a intentarlo.',
     off: 'Las notas de voz están apagadas.',
@@ -51,8 +55,9 @@ export function blobToBase64(blob: Blob): Promise<string> {
   })
 }
 
-// Opus only (what WhatsApp uses; Chrome and Safari 18.4+ record it): the
-// server rebuilds Opus and refuses MP4/AAC (AS-07 review round 2).
+// Recording: Opus only (what WhatsApp uses; Chrome and Safari 18.4+ record
+// it). Uploads may also be AAC in an .m4a (iPhone voice memos): the server
+// rebuilds both (AS-07b); fragmented MP4 from older Safari is still refused.
 const TYPES = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus']
 
 function recorderType(): string | null {
@@ -187,7 +192,7 @@ export function VoiceNoteButton({ who, maxBytes, onAudio, disabled }: Props) {
               <input
                 ref={fileRef}
                 type="file"
-                accept="audio/ogg,audio/webm,.ogg,.opus,.webm"
+                accept="audio/ogg,audio/webm,audio/mp4,audio/x-m4a,.ogg,.opus,.webm,.m4a"
                 aria-label={COPY.upload(who)}
                 className="sr-only"
                 disabled={disabled || sending}
