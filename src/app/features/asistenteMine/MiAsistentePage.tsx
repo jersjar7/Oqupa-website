@@ -16,7 +16,7 @@ import { Banner, Button, EmptyState, PageSkeleton, ToastProvider, useToast } fro
 import { useToastLift } from '@/app/components/ui/Toast'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { ASISTENTE_SWITCH } from '@/app/features/asistenteReportes/reportesWords'
-import { isGone, readSettings, saveSettings, type AsistenteSettings, type QuietHours } from '@/app/features/asistenteSetup/setupService'
+import { isGone, LOAD_ERROR, readSettings, saveSettings, type AsistenteSettings, type QuietHours } from '@/app/features/asistenteSetup/setupService'
 import { CALENDAR_UNAVAILABLE, WHATSAPP_UNAVAILABLE, type CalendarLink, type WhatsappLink } from '@/app/features/asistenteSetup/setupProgress'
 import { loadStatus } from '@/app/features/whatsapp/whatsappService'
 import { readCalendarStatus, startCalendarConnect } from '@/app/features/calendar/calendarService'
@@ -34,7 +34,7 @@ import StatusCard from './components/StatusCard'
 import CounterCard from './components/CounterCard'
 import HelpCard, { type HelpRow } from './components/HelpCard'
 import ConnectionsCard from './components/ConnectionsCard'
-import AsistenteTabs from './components/AsistenteTabs'
+import AsistenteTabs, { TABS_TITLE } from './components/AsistenteTabs'
 import { ChoiceDialog, PauseDialog, type Option } from './components/Dialogs'
 
 const PAGE = 'w-full max-w-[1120px] px-4 py-6 sm:px-6'
@@ -106,34 +106,70 @@ function Mine() {
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
   const [settings, setSettings] = useState<AsistenteSettings | null>(null)
   const [links, setLinks] = useState<Links>({ usage: null, whatsapp: WHATSAPP_UNAVAILABLE, calendar: CALENDAR_UNAVAILABLE, hours: null })
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusyState] = useState(false)
+  // One change at a time: a ref, so two quick taps in the same render cannot both pass (hostile review r1).
+  const busyRef = useRef(false)
+  const claim = () => { if (busyRef.current) return false; busyRef.current = true; setBusyState(true); return true }
+  const release = () => { busyRef.current = false; setBusyState(false) }
   const [pausing, setPausing] = useState(false)
   const [choosing, setChoosing] = useState<HelpRow | null>(null)
   const seq = useRef(0)
   useToastLift(useIsDesktop() ? 0 : 64)
-  useSetPageMeta({ title: COPY.title })
+  useSetPageMeta({ title: TABS_TITLE })
 
-  const read = useCallback(async () => {
+  /** `quiet`: read again behind what is on screen (no skeleton); a failure keeps it. */
+  const read = useCallback(async (quiet = false) => {
     if (!uid) return
     const mine = ++seq.current
-    setLoad({ kind: 'loading' })
-    const out = await readSettings(uid)
-    if (mine !== seq.current) return
-    if (!out.ok) {
-      setLoad(isGone(out.code) ? { kind: 'gone' } : { kind: 'error', message: out.message })
-      return
+    if (!quiet) setLoad({ kind: 'loading' })
+    try {
+      const out = await readSettings(uid)
+      if (mine !== seq.current) return
+      if (!out.ok) {
+        if (quiet && !isGone(out.code)) return
+        setLoad(isGone(out.code) ? { kind: 'gone' } : { kind: 'error', message: out.message })
+        return
+      }
+      if (!out.settings.setupCompleted) {
+        setLoad({ kind: 'notSetUp' })
+        return
+      }
+      const [usage, whatsapp, calendar, hours] = await Promise.all([
+        readUsage(uid, Date.now()),
+        readWhatsapp().catch(() => WHATSAPP_UNAVAILABLE),
+        readCalendar(uid).catch(() => CALENDAR_UNAVAILABLE),
+        readHours(uid),
+      ])
+      if (mine !== seq.current) return
+      setSettings(out.settings)
+      setLinks({ usage, whatsapp, calendar, hours })
+      setLoad({ kind: 'ready' })
+    } catch {
+      // Never a skeleton forever (hostile review r1).
+      if (mine === seq.current && !quiet) setLoad({ kind: 'error', message: LOAD_ERROR })
     }
-    if (!out.settings.setupCompleted) {
-      setLoad({ kind: 'notSetUp' })
-      return
-    }
-    const [usage, whatsapp, calendar, hours] = await Promise.all([readUsage(uid, Date.now()), readWhatsapp(), readCalendar(uid), readHours(uid)])
-    if (mine !== seq.current) return
-    setSettings(out.settings)
-    setLinks({ usage, whatsapp, calendar, hours })
-    setLoad({ kind: 'ready' })
   }, [uid])
   useEffect(() => { void read() }, [read])
+
+  // Back on the tab: read again quietly (a timed pause may have ended, the counter moved). A page
+  // restored from the back button after Google is usable again (hostile review r1).
+  useEffect(() => {
+    const visible = () => { if (document.visibilityState === 'visible') void read(true) }
+    const shown = (e: PageTransitionEvent) => { if (e.persisted) { busyRef.current = false; setBusyState(false) } }
+    document.addEventListener('visibilitychange', visible)
+    window.addEventListener('pageshow', shown)
+    return () => { document.removeEventListener('visibilitychange', visible); window.removeEventListener('pageshow', shown) }
+  }, [read])
+
+  // A timed pause ends by itself (the server reads her as back with no write): so does the card.
+  const pausedUntil = settings?.state === 'paused' ? settings.pausedUntil ?? null : null
+  useEffect(() => {
+    if (!pausedUntil) return
+    const left = Date.parse(pausedUntil) - Date.now()
+    if (!(left > 0) || left > 8 * 86_400_000) return
+    const t = window.setTimeout(() => { void read(true) }, left + 1500)
+    return () => window.clearTimeout(t)
+  }, [pausedUntil, read])
 
   // Google's answer, when he came back from «Conectar de nuevo» (read once).
   useEffect(() => {
@@ -169,10 +205,9 @@ function Mine() {
   const calendarOff = links.calendar.state === 'needs_reconnect'
 
   const pause = async (choice: PauseChoice) => {
-    if (busy) return
-    setBusy(true)
+    if (!claim()) return
     const out = await pauseAsistente(uid, pauseUntil(choice, Date.now(), settings.quietHours))
-    setBusy(false)
+    release()
     setPausing(false)
     if (!out.ok) {
       toast.show({ kind: 'error', message: out.message })
@@ -184,10 +219,9 @@ function Mine() {
   }
 
   const resume = async () => {
-    if (busy) return
-    setBusy(true)
+    if (!claim()) return
     const out = await resumeAsistente(uid)
-    setBusy(false)
+    release()
     if (!out.ok) {
       toast.show({ kind: 'error', message: out.message })
       return
@@ -201,9 +235,9 @@ function Mine() {
 
   /** One row's change, at the version read. A stale screen reads again. Throws on failure (the switch slides back). */
   const save = async (patch: Record<string, unknown>) => {
-    setBusy(true)
+    if (!claim()) throw new Error('busy')
     const out = await saveSettings(uid, patch, settings.version)
-    setBusy(false)
+    release()
     setChoosing(null)
     if (out.ok) {
       setSettings(out.settings)
@@ -216,15 +250,14 @@ function Mine() {
   const saveQuietly = (patch: Record<string, unknown>) => { void save(patch).catch(() => {}) }
 
   const reconnect = async () => {
-    if (busy) return
-    setBusy(true)
+    if (!claim()) return
     const out = await startCalendarConnect(uid)
     if (out.ok) {
       rememberCalendarReturn(MINE_RETURN)
       window.location.assign(out.url)
       return
     }
-    setBusy(false)
+    release()
     toast.show({ kind: 'error', message: COPY.calStartFailed })
   }
 

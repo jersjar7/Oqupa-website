@@ -24,7 +24,6 @@ const ym = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).pad
 const hm = (d: Date) => `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 
 export const COPY = {
-  title: 'Mi asistente',
   tabsLabel: 'Asistente',
   tabMine: 'Mi asistente',
   tabReports: 'Reportes',

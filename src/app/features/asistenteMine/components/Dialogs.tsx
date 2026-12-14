@@ -13,10 +13,16 @@ export function PauseDialog({ open, busy, onClose, onPause }: {
   onPause: (c: PauseChoice) => void
 }) {
   const [choice, setChoice] = useState<PauseChoice>('hour')
+  // Each time it opens it starts at 1 hora, as the app's sheet (hostile review r1).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setChoice('hour')
+  }
   return (
     <Modal isOpen={open} onClose={onClose} title={COPY.pauseTitle} placement="sheet">
       <p className="font-sans text-base leading-6 text-ink-secondary">{COPY.pauseLine}</p>
-      <ChoiceGroup className="mt-4" label={COPY.pauseTitle} options={PAUSE_CHOICES} value={choice} onChange={setChoice} />
+      <ChoiceGroup className="mt-4 [&>*]:max-w-none" label={COPY.pauseTitle} options={PAUSE_CHOICES} value={choice} onChange={setChoice} />
       <Button variant="main" className="mt-4 h-[52px] w-full" onClick={() => onPause(choice)} disabled={busy} aria-busy={busy || undefined}>
         <Pause className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
         {pauseButton(choice)}

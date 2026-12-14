@@ -19,7 +19,7 @@ import { ASISTENTE_SWITCH, COPY, emptyLine, listRow, morningLine } from '../repo
 import ReportView from '../components/ReportView'
 import AskReportDialog from '../components/AskReportDialog'
 import { openPdf } from '../openPdf'
-import AsistenteTabs from '@/app/features/asistenteMine/components/AsistenteTabs'
+import AsistenteTabs, { TABS_TITLE } from '@/app/features/asistenteMine/components/AsistenteTabs'
 
 const PAGE = 'w-full max-w-[1120px] px-4 py-6 sm:px-6'
 
@@ -55,7 +55,8 @@ function Reportes() {
   useToastLift(useIsDesktop() ? 0 : 64)
 
   const time = load.kind === 'ready' ? load.list.morningTime : null
-  useSetPageMeta({ title: COPY.title, subtitle: load.kind === 'ready' && !load.list.notSetUp ? morningLine(time) : undefined })
+  // ASI-12: the section's name above its two tabs (Mi asistente · Reportes).
+  useSetPageMeta({ title: TABS_TITLE, subtitle: load.kind === 'ready' && !load.list.notSetUp ? morningLine(time) : undefined })
 
   const read = useCallback(async () => {
     if (!uid) return

@@ -6,6 +6,8 @@ import { FOCUS_RING } from '@/app/components/ui/states'
 import { COPY } from '../mineWords'
 
 export const MINE_PATH = '/app/asistente'
+/** The topbar's title on both tabs (board AIHEAD: «Asistente» above the tabs). */
+export const TABS_TITLE = 'Asistente'
 
 const TABS = [
   { to: MINE_PATH, label: COPY.tabMine },
