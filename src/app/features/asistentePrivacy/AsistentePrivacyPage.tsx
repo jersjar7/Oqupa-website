@@ -12,7 +12,7 @@ import { acceptTerms, downloadCopy, loadTerms, type Acceptance, type Block, type
 export const COPY = {
   pageTitle: 'La asistente: tus datos',
   accept: 'ACEPTO Y AUTORIZO',
-  acceptLead: 'Al aceptar, autorizas a los subencargados de la sección 7 y el flujo transfronterizo de la sección 9.',
+  acceptLead: 'Al aceptar, usted autoriza a los subencargados de la sección 7 y el flujo transfronterizo de la sección 9.',
   newVersion: 'Estos términos cambiaron desde que los aceptaste. Revísalos y vuelve a aceptarlos.',
   copyTitle: 'Tu copia',
   copyText: 'Descarga en un archivo todo lo que la asistente guarda de tu cuenta: tus chats, su memoria, tu configuración y tus contadores.',
