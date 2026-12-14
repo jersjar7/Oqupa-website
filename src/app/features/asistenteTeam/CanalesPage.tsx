@@ -11,7 +11,7 @@
 // read (asistente.teamChannels: an active admin, in the company's account).
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ChartColumn, Check, ChevronRight, CirclePause, Clock, Info, Lock, MessageCircle, Play, Route as RouteIcon, Sparkles, Unplug, UsersRound, VolumeX } from 'lucide-react'
+import { ChartColumn, Check, ChevronRight, CirclePause, Clock, Info, Lock, MessageCircle, Play, Route as RouteIcon, Sparkles, TriangleAlert, Unplug, UsersRound, VolumeX } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { BackLink, Button, ConfirmDialog, DataTable, EmptyState, PageSkeleton, ToastProvider, useToast } from '@/app/components/ui'
 import { useToastLift } from '@/app/components/ui/Toast'
@@ -28,8 +28,8 @@ import { PAGE, useTeamGate } from './EquipoPage'
 import { isGone, pauseAll } from './teamService'
 import { readChannels, type ChannelMember, type Channels } from './canalesService'
 import {
-  CANALES, CH, channelBadge, connectedLine, failureLine, failuresLine, failuresTotal, fmt, listingLine, messagesLine, messagesTotal,
-  priceLine, quietLine, whenLine, withAsistente,
+  CANALES, CH, channelBadge, connectedLine, failureLine, failuresLine, failuresTotal, fmt, healthLines, healthOf, idleLine, listingLine,
+  messagesLine, messagesTotal, priceLine, quietLine, whenLine, withAsistente,
 } from './canalesWords'
 import { COPY, firstName } from './teamWords'
 import { Person, StateBadge } from './components/TeamParts'
@@ -210,8 +210,9 @@ function CapBar({ count, cap }: { count: number; cap: number }) {
 const dash = <span className="text-ink-secondary">—</span>
 
 /** UI r2: below 768 px each table is a list — a status never hides behind a sideways scroll. */
-function PhoneList({ label, children }: { label: string; children: ReactNode }) {
-  return <ul aria-label={label} className="overflow-hidden rounded-card bg-white shadow-card md:hidden">{children}</ul>
+/** `wide`: a five-column table, a list up to 1024 px (IA-14 UI r1: at 768 its status column was cut). */
+function PhoneList({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
+  return <ul aria-label={label} className={`overflow-hidden rounded-card bg-white shadow-card ${wide ? 'lg:hidden' : 'md:hidden'}`}>{children}</ul>
 }
 const PHONE_ITEM = 'flex gap-3 border-b border-border px-4 py-3.5 last:border-b-0'
 const msgsLine = (m: ChannelMember): string | null =>
@@ -233,9 +234,10 @@ function Home({ c }: { c: Channels }) {
   const badge = channelBadge(c)
   const fails = failuresTotal(c)
   const anyone = c.members.some((m) => m.whatsapp.state !== 'not_connected')
+  const health = healthLines(c)
   return (
     <>
-      <Card label={CH.wa} className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:gap-5 sm:px-6">
+      <Card label={CH.wa} className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5 sm:px-6">
         <div className="flex min-w-0 flex-1 items-start gap-4">
           <WaChip size={56} />
           <div className="min-w-0 flex-1">
@@ -252,6 +254,20 @@ function Home({ c }: { c: Channels }) {
           </div>
         </div>
         <Link to={CANALES.whatsapp} className={`${LINK_BUTTON} w-full sm:w-auto`}>{CH.manage}</Link>
+        {/* IA-14 (b-ch-card): who must link WhatsApp again, who has gone quiet. Soft yellow: someone must act; never red. */}
+        {health.length > 0 && (
+          <div className="flex w-full flex-col gap-3 rounded-[14px] bg-yellow-soft px-4 py-3.5 sm:basis-full sm:flex-row sm:items-center">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-ink" strokeWidth={1.8} aria-hidden="true" />
+              <div className="min-w-0 font-sans text-[15px] leading-5 text-ink">
+                {health.map((line) => <p key={line}>{line}</p>)}
+              </div>
+            </div>
+            <Link to={CANALES.whatsapp} className={`inline-flex min-h-11 items-center justify-center gap-1 self-start whitespace-nowrap px-1 font-sans text-[15px] font-medium text-green-d underline-offset-[3px] hover:underline sm:self-center ${FOCUS_RING}`}>
+              {CH.seeAsesores}<ChevronRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
       </Card>
       {previews && (
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -297,8 +313,16 @@ function WaState({ m }: { m: ChannelMember }) {
     <span className="block">
       <span className="block whitespace-nowrap">{w.phone ?? (w.state === 'pending' ? CH.connecting2 : CH.disconnected)}</span>
       {w.state === 'pending' && <span className="block whitespace-nowrap text-[13.5px] text-ink-secondary">{CH.connecting}</span>}
+      {w.state === 'connected' && w.idleDays !== null && (
+        <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[14.5px] text-ink">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-warning" />{idleLine(w.idleDays)}
+        </span>
+      )}
       {w.state === 'disconnected' && (
-        <span className="block whitespace-nowrap text-[14.5px] text-ink">{w.by === 'asesor' ? CH.byHim : w.by === 'meta' ? CH.byMeta : CH.reconnect}</span>
+        // IA-14 UI r1 #4: the same yellow dot as a quiet number — he must act.
+        <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[14.5px] text-ink">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-warning" />{w.by === 'asesor' ? CH.byHim : w.by === 'meta' ? CH.byMeta : CH.reconnect}
+        </span>
       )}
     </span>
   )
@@ -310,6 +334,7 @@ function Whatsapp({ c, busy, onPause, onResume, onDisconnect }: {
   const me = c.members.find((m) => m.you)
   const mine = me && (me.whatsapp.state === 'connected' || me.whatsapp.state === 'pending')
   const canPause = !c.paused && withAsistente(c).length > 0
+  const health = healthOf(c)
   return (
     <>
       <SubHead
@@ -335,7 +360,7 @@ function Whatsapp({ c, busy, onPause, onResume, onDisconnect }: {
       )}
       {/* UI r1: the table takes the whole width (it was cut beside the cards at 1280); the cards below it. */}
       <div className="flex flex-col gap-4">
-        <PhoneList label={CH.wa}>
+        <PhoneList label={CH.wa} wide>
           {c.members.map((m) => (
             <li key={m.uid} className={PHONE_ITEM}>
               <Person name={m.name} photoKey={m.photoKey} size={36} />
@@ -348,7 +373,7 @@ function Whatsapp({ c, busy, onPause, onResume, onDisconnect }: {
             </li>
           ))}
         </PhoneList>
-        <DataTable label={CH.wa} className="hidden md:block [&_table]:min-w-[600px]" columns={[CH.colAsesor, CH.colWhatsapp, CH.colAsistente, CH.colMessages, CH.colFailures]}>
+        <DataTable label={CH.wa} className="hidden lg:block [&_table]:min-w-[600px]" columns={[CH.colAsesor, CH.colWhatsapp, CH.colAsistente, CH.colMessages, CH.colFailures]}>
           {c.members.map((m) => (
             <tr key={m.uid} aria-label={m.name} className="h-[68px] border-b border-border last:border-b-0 [&>td]:px-3 [&>td]:py-2 [&>td]:align-middle">
               <td>
@@ -364,6 +389,9 @@ function Whatsapp({ c, busy, onPause, onResume, onDisconnect }: {
             </tr>
           ))}
         </DataTable>
+        {/* Avisarle por correo said once, under the last card shown. */}
+        {health.off.length > 0 && <Relink remind={health.quiet.length === 0} many={health.off.length + health.quiet.length > 1} />}
+        {health.quiet.length > 0 && <KeepLinked many={health.off.length + health.quiet.length > 1} />}
         <div className="grid gap-4 md:grid-cols-2 md:items-start">
           <Card label={CH.linksTitle} className="px-2 py-1">
             {[
@@ -396,6 +424,48 @@ function Whatsapp({ c, busy, onPause, onResume, onDisconnect }: {
       </div>
       {c.truncated && <p className="mt-3 font-sans text-[14px] text-ink-secondary">{COPY.truncated}</p>}
     </>
+  )
+}
+
+/**
+ * IA-14: how an asesor links his WhatsApp again — she cannot do it for him:
+ * each connects his own number. Said of him, in one voice. No cause is named.
+ */
+function Relink({ remind, many }: { remind: boolean; many: boolean }) {
+  return (
+    <Card label={CH.relinkTitle} className="px-5 py-4">
+      <h2 className="font-sans text-[15.5px] font-medium leading-6 text-ink">{CH.relinkTitle}</h2>
+      <ol className="mt-2 flex flex-col gap-2.5">
+        {CH.relinkSteps.map((t, i) => (
+          <li key={t} className="flex items-start gap-3 font-sans text-[15px] leading-5 text-ink">
+            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary font-sans text-[13px] font-medium text-white">{i + 1}</span>
+            <span className="min-w-0 pt-0.5">{t}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2.5 pl-9 font-sans text-[14px] leading-5 text-ink-secondary">{CH.relinkWeb}</p>
+      {remind && <RemindLine many={many} />}
+    </Card>
+  )
+}
+
+/** IA-14: an asesor quiet 10 days or more — what keeps his WhatsApp linked. */
+function KeepLinked({ many }: { many: boolean }) {
+  return (
+    <Card label={CH.keepTitle} className="px-5 py-4">
+      <h2 className="font-sans text-[15.5px] font-medium leading-6 text-ink">{CH.keepTitle}</h2>
+      <p className="mt-1 font-sans text-[15px] leading-5 text-ink">{CH.idleHelp}</p>
+      <RemindLine many={many} />
+    </Card>
+  )
+}
+
+function RemindLine({ many }: { many: boolean }) {
+  return (
+    <p className="mt-3 font-sans text-[15px] leading-5 text-ink">
+      {many ? CH.remindBeforeMany : CH.remindBefore}{' '}
+      <Link to={TEAM_PATH} className={`font-medium text-secondary underline underline-offset-[3px] ${FOCUS_RING}`}>{CH.stopOneLink}</Link>.
+    </p>
   )
 }
 

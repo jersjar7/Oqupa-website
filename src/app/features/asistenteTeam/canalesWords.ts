@@ -59,6 +59,20 @@ export const CH = {
   reconnect: 'Hay que conectarlo de nuevo',
   connecting2: 'Conectando',
   disconnected: 'Desconectado',
+  // IA-14: health — who must link WhatsApp again, who has gone quiet (Meta unlinks an app unused ~14 days).
+  seeAsesores: 'Ver asesores',
+  relinkTitle: 'Para conectarlo de nuevo',
+  // UI r1 #1: what the asesor does, in one voice (the admin cannot do it for him).
+  relinkSteps: [
+    'En su celular, el asesor abre WhatsApp Business y lo actualiza si se lo pide.',
+    'En la app de Oqupa entra a Ajustes de su asistente › Canales y toca AUTORIZAR DE NUEVO (o CONECTAR DE NUEVO).',
+    'Elige su mismo número y lo confirma en WhatsApp Business.',
+  ],
+  relinkWeb: 'También puede hacerlo desde oqupa.com/app/whatsapp.',
+  keepTitle: 'Para que siga conectado',
+  idleHelp: 'Pídele al asesor que use WhatsApp Business en su celular. Si pasan unos 14 días sin usarlo, WhatsApp lo desconecta y la asistente deja de responder.',
+  remindBefore: 'Puedes avisarle por correo desde',
+  remindBeforeMany: 'Puedes avisar a cada uno por correo desde',
   // Pause
   pauseTitle: '¿Pausar WhatsApp Business?',
   pauseBody: 'La asistente deja de responder por WhatsApp a los compradores de todo el equipo. Los mensajes siguen llegando al WhatsApp de cada asesor.',
@@ -119,8 +133,37 @@ export function channelBadge(c: Channels): { text: string; tone: 'on' | 'neutral
   if (c.paused) return { text: CH.paused, tone: 'neutral' }
   if (c.members.some((m) => m.whatsapp.state === 'connected')) return { text: CH.on, tone: 'on' }
   if (c.members.some((m) => m.whatsapp.state === 'pending')) return { text: CH.connecting, tone: 'neutral' }
+  // IA-14 (b-ch-card «Disconnected»): neutral, never red.
+  if (c.members.some((m) => m.whatsapp.state === 'disconnected')) return { text: CH.disconnected, tone: 'neutral' }
   return { text: CH.notConnected, tone: 'neutral' }
 }
+
+/** IA-14: the members whose WhatsApp must be linked again, and those quiet 10 days or more. */
+export function healthOf(c: Channels): { off: ChannelMember[]; quiet: ChannelMember[] } {
+  return {
+    off: c.members.filter((m) => m.whatsapp.state === 'disconnected'),
+    quiet: c.members.filter((m) => m.whatsapp.state === 'connected' && m.whatsapp.idleDays !== null),
+  }
+}
+
+/** IA-14: the card's health lines — one person by name (her own in her words), more counted. No cause is named. */
+export function healthLines(c: Channels): string[] {
+  const { off, quiet } = healthOf(c)
+  const out: string[] = []
+  const [oneOff] = off
+  if (off.length === 1 && oneOff) {
+    out.push(oneOff.you ? 'Necesitas conectar tu WhatsApp de nuevo.' : `${firstName(oneOff.name)} necesita conectar su WhatsApp de nuevo.`)
+  } else if (off.length > 1) out.push(`${off.length} asesores necesitan conectar su WhatsApp de nuevo.`)
+  const [oneQuiet] = quiet
+  if (quiet.length === 1 && oneQuiet) {
+    const d = oneQuiet.whatsapp.idleDays
+    out.push(oneQuiet.you ? `Llevas ${d} días sin escribir desde WhatsApp Business.` : `${firstName(oneQuiet.name)} lleva ${d} días sin escribir desde WhatsApp Business.`)
+  } else if (quiet.length > 1) out.push(`${quiet.length} asesores llevan 10 días o más sin escribir desde WhatsApp Business.`)
+  return out
+}
+
+/** IA-14: under a quiet asesor's number. */
+export const idleLine = (days: number): string => `${days} días sin escribir`
 
 /** Members who hold la asistente here (the denominator of «3 de 4 asesores conectados»). */
 export const withAsistente = (c: Channels): ChannelMember[] => c.members.filter((m) => m.state !== 'no_plan')
