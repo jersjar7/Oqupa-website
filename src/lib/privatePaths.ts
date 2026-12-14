@@ -81,3 +81,61 @@ export function takeCalendarReturn(): CalendarReturn | null {
   calendarReturn = null
   return r
 }
+
+/**
+ * AI-00 — Claude or ChatGPT sends the browser to /app/conectar-ia?req=<id>.
+ * For 30 minutes that id lets anyone answer the request, so it is a key: it
+ * leaves the address bar at start-up (main.tsx), before analytics, the
+ * attribution or the history can keep it (hostile review R1-6). It is kept in
+ * this browser (localStorage, so the e-mail confirmation's new tab finds it,
+ * R2-3) for the 30 minutes the server honours it, and dropped once answered.
+ */
+const AI_CONNECT_KEY = 'oqupa.aiConnectReq'
+const AI_CONNECT_LIFE_MS = 30 * 60 * 1000
+let aiConnectMemory: string | null = null
+
+export function stripAiConnectRequest(
+  win: Pick<Window, 'location' | 'history'> = window,
+): void {
+  try {
+    if (win.location.pathname.toLowerCase() !== '/app/conectar-ia' || !win.location.search) return
+    const req = new URLSearchParams(win.location.search).get('req')
+    win.history.replaceState(win.history.state, '', win.location.pathname)
+    if (req) rememberAiConnectRequest(req)
+  } catch {
+    /* the page strips it itself once it loads */
+  }
+}
+
+export function rememberAiConnectRequest(req: string): void {
+  aiConnectMemory = req
+  try {
+    localStorage.setItem(AI_CONNECT_KEY, JSON.stringify({ req, until: Date.now() + AI_CONNECT_LIFE_MS }))
+  } catch {
+    // Storage blocked: this page still knows until it reloads.
+  }
+}
+
+/** The request this browser is answering, or null. Read as often as needed. */
+export function aiConnectRequest(): string | null {
+  if (aiConnectMemory) return aiConnectMemory
+  try {
+    const raw = localStorage.getItem(AI_CONNECT_KEY)
+    if (!raw) return null
+    const v = JSON.parse(raw) as { req?: unknown; until?: unknown }
+    if (typeof v.req === 'string' && typeof v.until === 'number' && v.until > Date.now()) return v.req
+    localStorage.removeItem(AI_CONNECT_KEY)
+    return null
+  } catch {
+    return null
+  }
+}
+
+export function clearAiConnectRequest(): void {
+  aiConnectMemory = null
+  try {
+    localStorage.removeItem(AI_CONNECT_KEY)
+  } catch {
+    /* nothing kept */
+  }
+}
