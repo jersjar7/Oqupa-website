@@ -68,7 +68,7 @@ export default function AccountMenu({
             <Avatar name={person.name} photoUrl={person.photoUrl} size={38} />
             <div className="min-w-0">
               <div className="truncate font-sans text-base font-medium text-ink">{person.name}</div>
-              {person.subtitle && <div className="truncate text-[15px] leading-5 text-ink-secondary">{person.subtitle}</div>}
+              {person.subtitle && <div className="line-clamp-2 break-words text-[15px] leading-5 text-ink-secondary">{person.subtitle}</div>}
             </div>
           </div>
           <div role="separator" className="mx-2 my-1 h-px bg-border" />

@@ -320,3 +320,14 @@ describe('boostedKpiSubtitle', () => {
     expect(boostedKpiSubtitle({ boosted: 1, total: 3, monthlySpendSoles: 0 })).toBe('1 de 3 anuncios')
   })
 })
+
+describe('buildSubtitle for a member of an inmobiliaria (NEG-13)', () => {
+  const base = { isAdmin: false, pendingApps: 0, pendingAppsLoading: false, leadsLoading: false }
+  it('never points her to listings of her own', () => {
+    expect(buildSubtitle({ ...base, isRealtor: true, availableLeads: 0, isMember: true })).toBe('Sin oportunidades nuevas por ahora.')
+    expect(buildSubtitle({ ...base, isRealtor: false, availableLeads: 0, isMember: true })).toBe('')
+  })
+  it('everyone else as before', () => {
+    expect(buildSubtitle({ ...base, isRealtor: false, availableLeads: 0 })).toBe('Aquí está el resumen de tus anuncios.')
+  })
+})

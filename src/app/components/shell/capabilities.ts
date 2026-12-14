@@ -31,6 +31,12 @@ export type Capabilities = {
    * server check again (her plan).
    */
   showAsistente?: boolean
+  /**
+   * NEG-13 (ADR-086, ADR-082): an active member of an inmobiliaria — she
+   * publishes only under it, so she has no Mis propiedades. Read in
+   * DashboardShell (the `inmobiliarias` switch). Not a permission.
+   */
+  isMember?: boolean
   // everyone is implicitly a property owner
 }
 

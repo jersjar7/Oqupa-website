@@ -1,13 +1,26 @@
 // ACC-03 — the way to "Crear mi inmobiliaria", on Mi perfil. Only while the
 // commandGateway, inmobiliarias and inmobiliariaCreate switches are all on
-// (missing = off; production shows nothing until each one is).
+// (missing = off; production shows nothing until each one is). Not for a
+// member of an inmobiliaria (NEG-13).
 import { Link } from 'react-router-dom'
 import { Building2, ChevronRight } from 'lucide-react'
 import { useInmobiliariaCreateOn } from '../inmobiliariaSwitches'
+import type { AccountContext } from '@/app/features/account/accountContext'
 
-export default function CrearInmobiliariaLink({ className = '' }: { className?: string }) {
+interface Props {
+  className?: string
+  /**
+   * NEG-13 (ADR-086): one person, one account — never offered to a member.
+   * The caller's useAccountContext(): hidden once she is known to be a
+   * member; while that is being read, or left out, it shows as before (the
+   * server refuses a member's create anyway: needsLock).
+   */
+  account?: AccountContext | null
+}
+
+export default function CrearInmobiliariaLink({ className = '', account }: Props) {
   const on = useInmobiliariaCreateOn()
-  if (!on) return null
+  if (!on || account?.kind === 'member') return null
   return (
     <Link
       to="/app/inmobiliaria/crear"
