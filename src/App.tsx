@@ -62,6 +62,7 @@ import AsistentePrivacyPage from '@/app/features/asistentePrivacy/AsistentePriva
 import WhatsAppConnectPage from '@/app/features/whatsapp/WhatsAppConnectPage'
 import ReportesPage from '@/app/features/asistenteReportes/pages/ReportesPage'
 import AsistenteSetupPage from '@/app/features/asistenteSetup/AsistenteSetupPage'
+import MiAsistentePage from '@/app/features/asistenteMine/MiAsistentePage'
 import ContentGuard from '@/app/components/guards/ContentGuard'
 import TeamBoardPage from '@/app/features/team/pages/TeamBoardPage'
 import ContentCalendarPage from '@/app/features/content/pages/ContentCalendarPage'
@@ -253,6 +254,8 @@ export default function App() {
             <Route path="asistente/datos" element={<AsistentePrivacyPage />} />
             {/* WA-01: connect his WhatsApp Business (coexistence) through Meta's Embedded Signup; behind the whatsappConnect switch (the server says). */}
             <Route path="whatsapp" element={<VerifiedGuard><WhatsAppConnectPage /></VerifiedGuard>} />
+            {/* ASI-12: Mi asistente — her state, the 950 counter, Cómo te ayudo; behind the asistente switch (the page checks it; the server checks her plan). */}
+            <Route path="asistente" element={<VerifiedGuard><MiAsistentePage /></VerifiedGuard>} />
             {/* ASI-04: la asistente's reports, behind the asistente switch (the page checks it; the server checks her plan). */}
             <Route path="asistente/reportes" element={<VerifiedGuard><ReportesPage /></VerifiedGuard>} />
             {/* ASI-11: la asistente's set-up, behind the asistente switch (the page checks it; the server checks her plan). */}

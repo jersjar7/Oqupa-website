@@ -300,7 +300,7 @@ describe('getNavGroups — Asistente (ASI-04)', () => {
       expect(ids[ids.indexOf('oportunidades') + 1]).toBe('asistente')
     }
     const item = flatItems({ ...realtorOnly, showAsistente: true }).find((i) => i.id === 'asistente')
-    expect(item).toMatchObject({ label: 'Asistente', to: '/app/asistente/reportes' })
+    expect(item).toMatchObject({ label: 'Asistente', to: '/app/asistente' }) // ASI-12: Mi asistente first; Reportes is its second tab
     // ASI-11: also lit during her set-up (/app/asistente/configurar).
     expect(item?.section).toBe('/app/asistente')
   })

@@ -172,7 +172,7 @@ function Setup() {
     if (s.setupCompleted) {
       if (mine !== seq.current) return false
       if (s.consentCurrent) {
-        // Set up already: her page on the website is Reportes (her settings are in the app).
+        // Set up already: her page on the website is Mi asistente (ASI-12).
         setView('reports')
       } else {
         // New terms (a new sub-processor): she has stopped until he accepts them (§15.3).
@@ -235,7 +235,7 @@ function Setup() {
     if (calOutcome) navigate(SETUP_PATH, { replace: true, state: null })
   }, [calOutcome, navigate])
 
-  if (view === 'reports') return <Navigate to="/app/asistente/reportes" replace />
+  if (view === 'reports') return <Navigate to="/app/asistente" replace />
   if (!uid || load.kind === 'loading') return <div className={PAGE}><PageSkeleton rows={4} /></div>
   if (load.kind === 'gone') return <Navigate to="/app" replace />
   if (load.kind === 'error' || !settings || !progress) {
