@@ -59,6 +59,7 @@ import MetricsGuard from '@/app/components/guards/MetricsGuard'
 import TeamGuard from '@/app/components/guards/TeamGuard'
 import AsistenteSimulatorPage from '@/app/features/asistenteSimulator/AsistenteSimulatorPage'
 import AsistentePrivacyPage from '@/app/features/asistentePrivacy/AsistentePrivacyPage'
+import WhatsAppConnectPage from '@/app/features/whatsapp/WhatsAppConnectPage'
 import ContentGuard from '@/app/components/guards/ContentGuard'
 import TeamBoardPage from '@/app/features/team/pages/TeamBoardPage'
 import ContentCalendarPage from '@/app/features/content/pages/ContentCalendarPage'
@@ -248,6 +249,8 @@ export default function App() {
             <Route path="asistente-simulador" element={<TeamGuard><AsistenteSimulatorPage /></TeamGuard>} />
             {/* AS-12: la asistente's processor terms (provisional) and the copy of his data. */}
             <Route path="asistente/datos" element={<AsistentePrivacyPage />} />
+            {/* WA-01: connect his WhatsApp Business (coexistence) through Meta's Embedded Signup; behind the whatsappConnect switch (the server says). */}
+            <Route path="whatsapp" element={<VerifiedGuard><WhatsAppConnectPage /></VerifiedGuard>} />
             <Route path="contenido" element={<ContentGuard><ContentCalendarPage /></ContentGuard>} />
             <Route
               path="numbers"
