@@ -6,17 +6,19 @@ import { Button } from '@/app/components/ui'
 import { HerMark } from '@/app/features/asistenteSetup/components/parts'
 import { COPY, type Status } from '../mineWords'
 
-export default function StatusCard({ title, line, status, canResume, busy, onPause, onResume }: {
+export default function StatusCard({ title, line, status, canResume, canPause, busy, onPause, onResume }: {
   title: string
   line: string | null
   status: Status
   /** He paused her (her switch or Pausar): REANUDAR. Not on vacation or switched off. */
   canResume: boolean
+  /** AS-11: under his inmobiliaria's stop the card reads paused, yet his own Pausar stays while he has not paused her. */
+  canPause?: boolean
   busy: boolean
   onPause: () => void
   onResume: () => void
 }) {
-  const action = status === 'active' || status === 'drafts'
+  const action = (canPause ?? (status === 'active' || status === 'drafts'))
     ? (
       <Button variant="outline" size="sm" className="shrink-0" onClick={onPause} disabled={busy}>
         <Pause className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />

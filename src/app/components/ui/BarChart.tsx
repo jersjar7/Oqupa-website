@@ -26,10 +26,14 @@ interface BarChartProps {
   fill?: boolean
   /** 'solid': Pacific Green bars, 3:1 or more on white (the owner report); 'soft' (default): pale bars. */
   tone?: 'soft' | 'solid'
+  /** What a bar counts, singular and plural (default «vez» / «veces», ADR-054); ASI-15: «visita» / «visitas». */
+  unit?: [string, string]
+  /** ASI-15: each bar's number above it and its day below, readable without hover (a few bars only). */
+  labelled?: boolean
 }
 
-const count = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'vez' : 'veces'}`
-const sayBar = (d: BarDatum) => `${d.label} · ${count(d.value)}`
+const TIMES: [string, string] = ['vez', 'veces']
+const countIn = (unit: [string, string]) => (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? unit[0] : unit[1]}`
 
 /**
  * The bar charts in Números and Analítica (UI-03, board b-w-chart). The
@@ -38,8 +42,10 @@ const sayBar = (d: BarDatum) => `${d.label} · ${count(d.value)}`
  * others stay light. ← → move day by day.
  */
 export default function BarChart({
-  label, data, loading = false, notEnoughData = false, updating = false, height = 108, gap: gapProp, demoActive, demoKeyboard = false, fill = false, tone = 'soft',
+  label, data, loading = false, notEnoughData = false, updating = false, height = 108, gap: gapProp, demoActive, demoKeyboard = false, fill = false, tone = 'soft', unit = TIMES, labelled = false,
 }: BarChartProps) {
+  const count = countIn(unit)
+  const sayBar = (d: BarDatum) => `${d.label} · ${count(d.value)}`
   const tipId = useId()
   const [active, setActive] = useState<number | null>(null)
   const [keyboard, setKeyboard] = useState(false)
@@ -158,14 +164,29 @@ export default function BarChart({
               data-active={on ? 'true' : 'false'}
               onMouseEnter={() => { setKeyboard(false); setActive(i) }}
               onMouseLeave={() => setActive(null)}
-              className={`min-w-[2px] ${fill ? '' : 'max-w-4'} flex-[1_1_0] cursor-default rounded-t-[5px] rounded-b-[2px] transition-colors ${
+              className={`relative min-w-[2px] ${fill ? '' : 'max-w-4'} flex-[1_1_0] cursor-default rounded-t-[5px] rounded-b-[2px] transition-colors ${
                 on ? (tone === 'solid' ? 'bg-ink' : 'bg-green-d') : tone === 'solid' ? 'bg-secondary' : 'bg-green-soft2'
               } ${on && kbd ? 'ring-2 ring-secondary ring-offset-3 ring-offset-white' : ''}`}
               style={{ height: Math.max(3, Math.round((d.value / max) * height)) }}
-            />
+            >
+              {labelled && (
+                <span aria-hidden="true" className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 font-sans text-[14px] font-medium leading-5 text-ink">
+                  {d.value}
+                </span>
+              )}
+            </li>
           )
         })}
       </ul>
+      {labelled && (
+        <div aria-hidden="true" className="mt-2 flex min-w-0" style={{ gap }}>
+          {data.map((d, i) => (
+            <span key={`${d.label}-${i}`} className={`min-w-0 ${fill ? '' : 'max-w-4'} flex-[1_1_0] whitespace-nowrap text-center font-sans text-[13px] leading-4 text-ink-secondary`}>
+              {d.label}
+            </span>
+          ))}
+        </div>
+      )}
       {updating && (
         <p role="status" className="mt-2.5 flex items-center gap-2 text-[15px] leading-5 text-ink-secondary">
           <InlineSpinner size={16} className="text-secondary" />Actualizando

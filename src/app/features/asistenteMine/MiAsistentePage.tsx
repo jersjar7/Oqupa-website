@@ -27,7 +27,7 @@ import { weekFromHours } from '@/app/features/visitas/hoursRanges'
 import { todayKey } from '@/app/features/visitas/visitasWords'
 import { pauseAsistente, readUsage, resumeAsistente } from './mineService'
 import {
-  COPY, QUIET_CHOICES, REPORT_CHOICES, hoursLine, introduceLabel, pauseUntil, quietLine, reportChoice, statusLine, statusOf, statusTitle,
+  COPY, QUIET_CHOICES, REPORT_CHOICES, TEAM_STOP, hoursLine, introduceLabel, pauseUntil, quietLine, reportChoice, statusLine, statusOf, statusTitle,
   type PauseChoice, type Usage,
 } from './mineWords'
 import StatusCard from './components/StatusCard'
@@ -201,7 +201,10 @@ function Mine() {
   }
 
   const now = Date.now()
-  const status = statusOf(settings, links.usage)
+  // ASI-15: stopped by his inmobiliaria (Pausar todas, or his admin turned her off).
+  const teamStop = settings.teamStop ?? null
+  const ownStatus = statusOf(settings, links.usage)
+  const status = teamStop ? 'paused' : ownStatus
   const calendarOff = links.calendar.state === 'needs_reconnect'
 
   const pause = async (choice: PauseChoice) => {
@@ -305,10 +308,13 @@ function Mine() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="lg:col-start-1 lg:row-start-1">
           <StatusCard
-            title={statusTitle(settings, status, calendarOff)}
-            line={statusLine(settings, status, now)}
+            title={teamStop ? TEAM_STOP[teamStop] : statusTitle(settings, status, calendarOff)}
+            line={teamStop
+              ? (ownStatus === 'active' || ownStatus === 'drafts' ? `${TEAM_STOP.line} ${TEAM_STOP.pauseNote}` : TEAM_STOP.line)
+              : statusLine(settings, status, now)}
             status={status}
-            canResume={settings.state === 'paused'}
+            canResume={!teamStop && settings.state === 'paused'}
+            canPause={teamStop ? ownStatus === 'active' || ownStatus === 'drafts' : undefined}
             busy={busy}
             onPause={() => setPausing(true)}
             onResume={() => void resume()}
