@@ -16,7 +16,10 @@ export function useProperty(
   { viewerId, authReady = true }: UsePropertyOptions = {},
 ) {
   const { data, isLoading: queryLoading, error, refetch } = useQuery({
-    queryKey: listingQueryKeys.detail(listingId),
+    // Who is looking is part of the key (ADR-091): a hidden listing is
+    // refused until the reader is known to be its owner, so the read is made
+    // again once sign-in is restored.
+    queryKey: [...listingQueryKeys.detail(listingId), viewerId ?? null],
     queryFn: () => firestoreService.getListingWithProperty(listingId!),
     enabled: !!listingId,
   })
@@ -27,8 +30,9 @@ export function useProperty(
   const isOwner = Boolean(viewerId && listing && viewerId === listing.ownerId)
   const view: ListingPageView | null = listing ? listingPageView(listing.status, isOwner) : null
 
-  // Who is looking only matters for a listing strangers cannot see.
-  const waitingForAuth = !authReady && view === 'hidden'
+  // Who is looking only matters for a listing strangers cannot see — read
+  // and judged hidden here, or refused by the rules (data null, ADR-091).
+  const waitingForAuth = !authReady && (view === 'hidden' || data === null)
   const isLoading = queryLoading || waitingForAuth
 
   const notFound = !isLoading && (!data || view === 'hidden')

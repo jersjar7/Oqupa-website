@@ -161,6 +161,43 @@ describe('useProperty', () => {
     expect(getListingWithPropertyMock).not.toHaveBeenCalled()
   })
 
+  // ADR-091: a hidden listing is refused until the visitor is known to be its
+  // owner, so a read made before sign-in is restored comes back empty. The
+  // owner must not be told "not found" for it: the page waits for sign-in and
+  // then reads again as the owner.
+  it('waits for sign-in before calling an empty read "not found"', async () => {
+    getListingWithPropertyMock.mockResolvedValueOnce(null)
+
+    const { result } = renderHook(() => useProperty('l1', { viewerId: undefined, authReady: false }), { wrapper })
+
+    await waitFor(() => expect(getListingWithPropertyMock).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 0))
+
+    expect(result.current.isLoading).toBe(true)
+    expect(result.current.failure).toBeNull()
+  })
+
+  it('reads again as the owner once sign-in is restored, and shows the owner their hidden listing', async () => {
+    const listing = { id: 'l1', status: 'deactivated', ownerId: 'owner' }
+    getListingWithPropertyMock
+      .mockResolvedValueOnce(null) // the read made before sign-in was restored (refused)
+      .mockResolvedValueOnce({ listing, property: { id: 'p1' } })
+
+    const { result, rerender } = renderHook(
+      ({ viewerId, authReady }: { viewerId?: string; authReady: boolean }) => useProperty('l1', { viewerId, authReady }),
+      { wrapper, initialProps: { viewerId: undefined, authReady: false } as { viewerId?: string; authReady: boolean } },
+    )
+    await waitFor(() => expect(getListingWithPropertyMock).toHaveBeenCalledTimes(1))
+
+    rerender({ viewerId: 'owner', authReady: true })
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(getListingWithPropertyMock).toHaveBeenCalledTimes(2)
+    expect(result.current.failure).toBeNull()
+    expect(result.current.listing).toBe(listing)
+    expect(result.current.view).toBe('owner-only')
+  })
+
   // Audit 2026-11-02: an offline visitor was told the listing was deleted.
   // The page needs to know which failure it is.
   describe('failure kind', () => {
