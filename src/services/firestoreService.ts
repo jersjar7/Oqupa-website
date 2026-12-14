@@ -470,7 +470,16 @@ export const firestoreService = {
   },
 
   async getListingById(listingId: string): Promise<Listing | null> {
-    const snap = await getDoc(doc(db, 'listings', listingId))
+    let snap
+    try {
+      snap = await getDoc(doc(db, 'listings', listingId))
+    } catch (e) {
+      // ADR-091: a listing the public pages do not show (deactivated,
+      // deleted…) is refused to everyone but its owner and asesor. To this
+      // visitor it is gone: "not found", never "check your connection".
+      if ((e as { code?: string } | null)?.code === 'permission-denied') return null
+      throw e
+    }
     if (!snap.exists()) return null
     return listingFromDoc(snap.id, snap.data() as Record<string, unknown>)
   },

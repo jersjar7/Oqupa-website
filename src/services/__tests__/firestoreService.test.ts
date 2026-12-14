@@ -288,6 +288,21 @@ describe('firestoreService', () => {
       expect(result).toBeNull()
     })
 
+    // ADR-091: with the listings read lock on, a listing the public pages do
+    // not show (deactivated, deleted…) is refused to everyone but its owner.
+    // To a visitor that is the same as gone: "not found", never "check your
+    // connection" (and Guardados shows it as no longer available).
+    it('returns null when the read is refused (a listing the visitor may not see)', async () => {
+      getDocMock.mockRejectedValue(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }))
+      const result = await firestoreService.getListingById('listing-1')
+      expect(result).toBeNull()
+    })
+
+    it('still throws on any other failure (offline stays a load error)', async () => {
+      getDocMock.mockRejectedValue(Object.assign(new Error('offline'), { code: 'unavailable' }))
+      await expect(firestoreService.getListingById('listing-1')).rejects.toThrow('offline')
+    })
+
     it('applies defaults for missing fields', async () => {
       getDocMock.mockResolvedValue(makeDocSnap('listing-1', {
         ownerId: 'u1',
