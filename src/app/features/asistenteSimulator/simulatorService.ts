@@ -322,9 +322,9 @@ export async function sendBuyerVoice(convId: string, messageId: string, audio: s
 }
 
 /** The asesor's own voice note, back as text for him to check and save. */
-export async function transcribeVoice(convId: string, audio: string): Promise<{ ok: true; text: string } | Failure> {
+export async function transcribeVoice(convId: string, audio: string, noteId?: string): Promise<{ ok: true; text: string } | Failure> {
   try {
-    const { data } = await callable<{ text?: unknown }>()({ action: 'transcribe', convId, audio })
+    const { data } = await callable<{ text?: unknown }>()({ action: 'transcribe', convId, ...(noteId ? { noteId } : {}), audio })
     return isStr(data?.text) && data.text ? { ok: true, text: data.text } : { ok: false, message: GENERIC_ERROR }
   } catch (err) {
     return voiceFailure(err)

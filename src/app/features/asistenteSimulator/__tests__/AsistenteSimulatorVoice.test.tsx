@@ -55,7 +55,8 @@ describe('simulatorService — voice', () => {
     expect(await sendBuyerVoice('sim_abc', 'v-12345678', 'T2dnUw==')).toEqual({ ok: true })
     expect(call).toHaveBeenCalledWith({ action: 'sendVoice', convId: 'sim_abc', messageId: 'v-12345678', audio: 'T2dnUw==' })
     answer({ text: SAID, seconds: 12 })
-    expect(await transcribeVoice('sim_abc', 'T2dnUw==')).toEqual({ ok: true, text: SAID })
+    expect(await transcribeVoice('sim_abc', 'T2dnUw==', 'n-12345678')).toEqual({ ok: true, text: SAID })
+    expect(call).toHaveBeenLastCalledWith({ action: 'transcribe', convId: 'sim_abc', noteId: 'n-12345678', audio: 'T2dnUw==' })
     answer({ nothing: true })
     expect((await transcribeVoice('sim_abc', 'T2dnUw==')).ok).toBe(false)
   })
@@ -172,5 +173,17 @@ describe('review round 1', () => {
     expect(sends).toHaveLength(2)
     expect(sends[1].messageId).toBe(sends[0].messageId)
     expect(sends[1].audio).toBe(sends[0].audio)
+  })
+})
+
+describe('review round 2', () => {
+  it('records Opus only (the server refuses MP4): a browser that can only make MP4 offers upload, not record', () => {
+    class Mp4Only { static isTypeSupported = (t: string) => t === 'audio/mp4' }
+    vi.stubGlobal('MediaRecorder', Mp4Only)
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn() } })
+    return startChat().then(() => {
+      expect(screen.queryByRole('button', { name: VOICE_COPY.record(COPY.buyerVoice) })).toBeNull()
+      expect(screen.getByLabelText(VOICE_COPY.upload(COPY.buyerVoice))).toBeTruthy()
+    })
   })
 })

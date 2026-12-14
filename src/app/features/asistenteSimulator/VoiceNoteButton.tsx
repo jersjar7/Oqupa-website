@@ -51,8 +51,9 @@ export function blobToBase64(blob: Blob): Promise<string> {
   })
 }
 
-// Opus first (what WhatsApp uses), then what Safari records.
-const TYPES = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']
+// Opus only (what WhatsApp uses; Chrome and Safari 18.4+ record it): the
+// server rebuilds Opus and refuses MP4/AAC (AS-07 review round 2).
+const TYPES = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus']
 
 function recorderType(): string | null {
   const MR = typeof window !== 'undefined' ? (window as unknown as { MediaRecorder?: typeof MediaRecorder }).MediaRecorder : undefined
@@ -178,7 +179,7 @@ export function VoiceNoteButton({ who, maxBytes, onAudio, disabled }: Props) {
               <input
                 ref={fileRef}
                 type="file"
-                accept="audio/*,.ogg,.opus,.webm,.m4a,.mp4"
+                accept="audio/ogg,audio/webm,.ogg,.opus,.webm"
                 aria-label={COPY.upload(who)}
                 className="sr-only"
                 disabled={disabled || sending}

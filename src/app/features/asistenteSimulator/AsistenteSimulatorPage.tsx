@@ -125,6 +125,7 @@ function Simulator() {
   // One id per typed message, kept until the send succeeds: a retry is stored once.
   const pendingId = useRef<{ text: string; id: string } | null>(null)
   const pendingVoice = useRef<{ audio: string; id: string } | null>(null)
+  const pendingNote = useRef<{ audio: string; id: string } | null>(null)
   const [earlier, setEarlier] = useState<SimConversation[] | null>(null)
   const [dayNote, setDayNote] = useState<string | null>(null)
 
@@ -196,12 +197,16 @@ function Simulator() {
 
   async function onAsesorVoice(audio: string): Promise<{ text: string } | { error: string }> {
     if (!conv) return { error: '' }
-    const r = await transcribeVoice(conv.convId, audio)
+    // One id per recording, kept for a retry of the same audio: heard once.
+    if (!pendingNote.current || pendingNote.current.audio !== audio) pendingNote.current = { audio, id: newMessageId() }
+    const r = await transcribeVoice(conv.convId, audio, pendingNote.current.id)
+    if (r.ok) pendingNote.current = null
     return r.ok ? { text: r.text } : { error: r.message }
   }
 
   function onNewBuyer() {
     pendingVoice.current = null
+    pendingNote.current = null
     setConv(null)
     setState(null)
     setText('')
