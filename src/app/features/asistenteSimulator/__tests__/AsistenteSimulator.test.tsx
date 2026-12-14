@@ -108,6 +108,27 @@ describe('AsistenteSimulatorPage', () => {
     expect(send.messageId).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
   })
 
+  // AS-09 (06 §16): in the asesor's drafts week her replies are kept as drafts,
+  // never sent; the simulator must not show one as if the buyer got it.
+  it('a draft reply is marked as a draft, not shown as sent', async () => {
+    renderPage()
+    fireEvent.change(screen.getByLabelText(COPY.listing), { target: { value: 'L1' } })
+    answer({ convId: 'sim_abc', asesorFirstName: 'Jorge' })
+    fireEvent.click(screen.getByRole('button', { name: COPY.start }))
+    await screen.findByText(COPY.chatWith('Jorge'))
+    fireEvent.change(screen.getByLabelText(COPY.message), { target: { value: 'hola' } })
+    answer({ status: 'stored', seq: 1 })
+    answer(state({
+      messages: [
+        { id: 'b1', author: 'buyer', type: 'text', text: 'hola', sendState: 'received' },
+        { id: 'a1', author: 'asistente', type: 'text', text: 'Hola, soy la asistente virtual de Jorge Morales.', sendState: 'draft' },
+      ],
+    }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.send }))
+    await screen.findByText('Hola, soy la asistente virtual de Jorge Morales.')
+    expect(screen.getByText(COPY.draft('Jorge'))).toBeTruthy()
+  })
+
   it('a refused start shows the reason and stays on the form', async () => {
     renderPage()
     fireEvent.change(screen.getByLabelText(COPY.listing), { target: { value: 'NOPE' } })
