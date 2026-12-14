@@ -87,6 +87,21 @@ export type Demand = Thin | {
 /** NEG-07 Frente a casas parecidas: opens per 100 showings, this listing's and the middle half (whole numbers) of at least 10 similar homes'. */
 export type OpenRate = Thin | { status: 'ok'; n: number; mine: number | null; low: number; high: number }
 
+/**
+ * NEG-08 «Lo que tiene»: the band half of the most-opened similar homes reach
+ * (photos, words, características; null when it would not hide among the homes
+ * on the map — then no comparison), this listing's own figures, and whether it
+ * states its price, m² and rooms (rooms null for a type without them). No count
+ * of homes is ever sent (hostile review). Counts and facts only, never a score.
+ */
+export type Features = { status: 'too-few' | 'too-few-owners'; min?: number } | {
+  status: 'ok'
+  photos: { mine: number; typical: number | null }
+  words: { mine: number; typical: number | null }
+  amenities: { mine: number; typical: number | null }
+  has: { price: boolean; area: boolean; rooms: boolean | null }
+}
+
 /** NEG-07 Mercado por distrito (marketStats/current, copied by the server with only what passed 5 homes from 3 accounts). */
 export type MarketFigure = { status: 'ok'; median: number } | { status: 'too-few' }
 export type MarketSide =
@@ -125,6 +140,8 @@ export interface Block {
   daysToClose?: DaysToClose
   contactRate?: ContactRate
   openRate?: OpenRate
+  /** NEG-08; missing on records built before it. */
+  features?: Features
 }
 
 export type NoteKind =
