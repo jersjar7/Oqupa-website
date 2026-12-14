@@ -5,7 +5,7 @@
 // ACEPTAR. Accepting makes her a member at once — the invitation was the
 // inmobiliaria's yes. The server decides each state; this only shows it.
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { setReturnUrl } from '@/lib/utils'
 import Button from '@/app/components/ui/Button'
@@ -132,8 +132,8 @@ export default function InvitacionPage() {
           Entra con la cuenta del celular al que llegó la invitación. Si aún no tienes cuenta, créala con ese número.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button variant="main" onClick={() => go('/app/login')}>Iniciar sesión</Button>
-          <Button variant="outline" onClick={() => go('/app/register')}>Crear cuenta</Button>
+          <Button variant="main" className="w-full sm:w-auto" onClick={() => go('/app/login')}>Iniciar sesión</Button>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={() => go('/app/register')}>Crear cuenta</Button>
         </div>
       </>
     )
@@ -152,7 +152,7 @@ export default function InvitacionPage() {
         <p className="font-sans text-sm font-medium uppercase text-ink">Listo</p>
         <h1 className="font-serif text-[28px] font-normal leading-9 text-ink">Ya eres parte de {view.name}</h1>
         <p className="text-base text-ink">Desde ahora tu perfil dice que trabajas en {view.name}.</p>
-        <Button variant="main" onClick={() => navigate('/app/profile')}>Ir a mi perfil</Button>
+        <Button variant="main" className="w-full sm:w-auto" onClick={() => navigate('/app/profile')}>Ir a mi perfil</Button>
       </>
     )
   } else {
@@ -160,9 +160,10 @@ export default function InvitacionPage() {
     const stop = blocked(inv)
     content = stop ? (
       <>
+        <p className="font-sans text-sm font-medium uppercase text-ink">Invitación</p>
         <h1 className="font-serif text-[28px] font-normal leading-9 text-ink">{stop.title}</h1>
         <p className="text-base text-ink">{stop.text}</p>
-        <Link to="/app/profile" className="font-sans text-base text-secondary underline-offset-4 hover:underline">Ir a mi perfil</Link>
+        <Button variant="outline" className="w-full sm:w-auto" onClick={() => navigate('/app/profile')}>Ir a mi perfil</Button>
       </>
     ) : (
       <>
@@ -175,13 +176,13 @@ export default function InvitacionPage() {
           <li>Tu perfil dirá que trabajas en {inv.inmName}.</li>
           <li>Tu perfil y tus calificaciones siguen siendo tuyos.</li>
           {inv.attends && <li>Podrás atender a los compradores de {inv.inmName}.</li>}
-          <li>Si tienes otro pedido para entrar a una inmobiliaria, se cancela.</li>
+          <li>Si pediste entrar a otra inmobiliaria, ese pedido se cancela.</li>
         </ul>
         {inv.expiresAt !== null && (
           <p className="text-[15px] text-ink-secondary">La invitación vence el {dayMonth(inv.expiresAt)}.</p>
         )}
         {view.error && <p role="alert" className="text-base text-error-strong">{view.error}</p>}
-        <Button variant="main" isLoading={view.sending} disabled={view.sending} onClick={() => void accept(inv)}>
+        <Button variant="main" className="w-full sm:w-auto" isLoading={view.sending} disabled={view.sending} onClick={() => void accept(inv)}>
           Aceptar
         </Button>
       </>

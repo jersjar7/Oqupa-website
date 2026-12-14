@@ -144,7 +144,7 @@ function TeamView({ inmId }: { inmId: string }) {
 
   const canInviteSomeone = team.canInvite || team.canInviteNonAttendingAdmin
   const noPlaceReason = team.places.plan === 'negocio'
-    ? 'No quedan lugares libres en tu plan.'
+    ? 'No quedan lugares libres en tu plan. Cancela una invitación o quita a alguien para liberar uno.'
     : team.places.plan === 'paused'
       ? 'Tu plan está en pausa.'
       : 'Para sumar personas necesitas el plan Negocio.'
@@ -191,7 +191,6 @@ function TeamView({ inmId }: { inmId: string }) {
                   onClick={() => void answer(r.uid, 'yes')}
                   isLoading={busy === `decide:${r.uid}:yes`}
                   disabled={busy !== null || !team.canInvite}
-                  reason={team.canInvite ? undefined : noPlaceReason}
                 >
                   Sí, es de mi equipo
                 </Button>
@@ -202,6 +201,7 @@ function TeamView({ inmId }: { inmId: string }) {
                   No es de aquí
                 </Button>
               </div>
+              {!team.canInvite && <p className="mt-2 text-[15px] text-ink-secondary">{noPlaceReason}</p>}
             </div>
           ))}
         </section>
@@ -212,7 +212,7 @@ function TeamView({ inmId }: { inmId: string }) {
           <h2 id="invitaciones" className="font-sans text-sm font-medium uppercase text-ink">Invitaciones abiertas</h2>
           <ul className="flex flex-col divide-y divide-separator rounded-card bg-white">
             {team.invitations.map((i) => (
-              <li key={i.inviteId} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <li key={i.inviteId} className="flex items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
                   <p className="font-sans font-medium text-ink">{i.maskedPhone}</p>
                   <p className="text-[15px] text-ink-secondary">
@@ -223,7 +223,6 @@ function TeamView({ inmId }: { inmId: string }) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="self-start sm:self-auto"
                   onClick={() => void cancel(i.inviteId)}
                   isLoading={busy === `cancel:${i.inviteId}`}
                   disabled={busy !== null}
@@ -248,7 +247,7 @@ function TeamView({ inmId }: { inmId: string }) {
                   {m.name}{m.uid === team.me.uid ? ' (tú)' : ''}
                 </p>
                 <p className="text-[15px] text-ink-secondary">
-                  {[m.titular ? 'Titular' : null, roleLine(m), m.defaultAssignee ? 'Atiende por defecto' : null].filter(Boolean).join(' · ')}
+                  {[m.titular ? 'Titular' : null, roleLine(m, m.defaultAssignee)].filter(Boolean).join(' · ')}
                 </p>
               </div>
               {m.uid !== team.me.uid && !m.titular && (
@@ -324,7 +323,7 @@ function InviteSheet({ open, team, inmId, onClose }: { open: boolean; team: Team
       {made ? (
         <div className="flex flex-col gap-4">
           <p className="text-base text-ink">
-            Envíala desde tu WhatsApp a {made.maskedPhone}. Oqupa no envía mensajes.
+            Envíala tú desde tu WhatsApp a {made.maskedPhone}.
             {made.expiresAt !== null ? ` Vence el ${dayMonth(made.expiresAt)}.` : ''}
           </p>
           <p className="break-all rounded-[14px] bg-surface-muted px-4 py-3 font-sans text-[15px] text-ink">{made.link}</p>
@@ -338,7 +337,7 @@ function InviteSheet({ open, team, inmId, onClose }: { open: boolean; team: Team
             >
               Abrir WhatsApp
             </a>
-            <Button variant="outline" onClick={() => void copy(made.link)}>
+            <Button variant="outline" className="w-full" onClick={() => void copy(made.link)}>
               {copied ? 'Enlace copiado' : 'Copiar enlace'}
             </Button>
           </div>
@@ -346,16 +345,16 @@ function InviteSheet({ open, team, inmId, onClose }: { open: boolean; team: Team
       ) : (
         <div className="flex flex-col gap-4">
           <PhoneField label="Celular" value={phone} onValueChange={setPhone} />
-          <ChoiceGroup label="Rol" options={choices} value={choice} onChange={setChoice} />
+          <ChoiceGroup wide label="Rol" options={choices} value={choice} onChange={setChoice} />
           <p className="text-[15px] leading-[21px] text-ink-secondary">
             {needsPlace
               ? 'La invitación guarda un lugar de tu plan por 7 días, hasta que la acepte o la canceles.'
               : 'Un administrador que no atiende no usa un lugar del plan.'}
           </p>
-          {blocked && <p className="text-[15px] text-ink">No quedan lugares libres en tu plan.</p>}
+          {blocked && <p className="text-[15px] text-ink">No quedan lugares libres en tu plan. Cancela una invitación o quita a alguien para liberar uno.</p>}
           {error && <p role="alert" className="text-[15px] text-error-strong">{error}</p>}
           <DialogActions>
-            <Button variant="text" onClick={onClose}>Cancelar</Button>
+            <Button variant="ghost" onClick={onClose}>Cancelar</Button>
             <Button variant="main" onClick={() => void send()} isLoading={sending} disabled={!phoneOk || blocked || sending}>
               Crear invitación
             </Button>
@@ -365,6 +364,8 @@ function InviteSheet({ open, team, inmId, onClose }: { open: boolean; team: Team
     </Modal>
   )
 }
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || name
 
 function MemberSheet({ member, team, inmId, onClose }: {
   member: TeamMember; team: Team; inmId: string; onClose: (changed: boolean) => void
@@ -393,14 +394,15 @@ function MemberSheet({ member, team, inmId, onClose }: {
   }
 
   return (
-    <Modal isOpen onClose={() => onClose(false)} placement="sheet" title={member.name}>
+    <Modal isOpen onClose={() => onClose(false)} placement="sheet" title={removing ? `Quitar a ${firstName(member.name)} del equipo` : member.name}>
       {removing ? (
         <div className="flex flex-col gap-4">
           <p className="text-base text-ink">
-            {member.name} deja {team.name || 'la inmobiliaria'}. Su perfil y sus calificaciones siguen siendo suyos.
+            {firstName(member.name)} deja {team.name || 'la inmobiliaria'}. Su perfil y sus calificaciones siguen siendo suyos.
           </p>
           <p aria-hidden="true" className="font-sans text-sm font-medium uppercase text-ink">¿Quién atiende sus publicaciones?</p>
           <ChoiceGroup
+            wide
             label="¿Quién atiende sus publicaciones?"
             options={[
               { value: 'default', title: defaultOther ? `${defaultOther.name} (atiende por defecto)` : 'Quien lleva más tiempo en el equipo' },
@@ -411,7 +413,7 @@ function MemberSheet({ member, team, inmId, onClose }: {
           />
           {error && <p role="alert" className="text-[15px] text-error-strong">{error}</p>}
           <DialogActions>
-            <Button variant="text" onClick={() => setRemoving(false)} disabled={busy !== null}>Atrás</Button>
+            <Button variant="ghost" onClick={() => setRemoving(false)} disabled={busy !== null}>Atrás</Button>
             <Button
               variant="destructive"
               isLoading={busy === 'remove'}
@@ -427,7 +429,7 @@ function MemberSheet({ member, team, inmId, onClose }: {
           {lockedAdmin ? (
             <p className="text-base text-ink">Solo el titular puede cambiar o quitar a un administrador.</p>
           ) : (
-            <ChoiceGroup label="Rol" options={roleChoices(team, current)} value={choice} onChange={setChoice} />
+            <ChoiceGroup wide label="Rol" options={roleChoices(team, current)} value={choice} onChange={setChoice} />
           )}
           {error && <p role="alert" className="text-[15px] text-error-strong">{error}</p>}
           {!lockedAdmin && (

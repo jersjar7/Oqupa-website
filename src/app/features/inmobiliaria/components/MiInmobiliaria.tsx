@@ -32,7 +32,7 @@ export default function MiInmobiliaria({ className = '' }: { className?: string 
         <Building2 aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
         <span className="min-w-0 flex-1">
           <span className="block break-words font-sans text-base font-medium text-ink">Trabajas en {m.name}</span>
-          <span className="block text-[15px] text-ink-secondary">{line}{m.admin ? ' · Equipo' : ''}</span>
+          <span className="block text-[15px] text-ink-secondary">{line}</span>
         </span>
         {m.admin && <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-text-secondary" strokeWidth={2} />}
       </>

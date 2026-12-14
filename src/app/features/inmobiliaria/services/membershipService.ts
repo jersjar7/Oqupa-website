@@ -319,7 +319,8 @@ export function placesLine(p: Places): string {
 }
 
 /** "Administradora · atiende" style role line (03 §2.2 "Roles shown"). */
-export function roleLine(m: { role: Role; attends: boolean }): string {
-  if (m.role === 'asesor') return 'Asesor'
-  return m.attends ? 'Administrador · atiende' : 'Administrador · no atiende'
+export function roleLine(m: { role: Role; attends: boolean }, byDefault = false): string {
+  const attends = byDefault ? 'atiende por defecto' : 'atiende'
+  if (m.role === 'asesor') return byDefault ? `Asesor · ${attends}` : 'Asesor'
+  return m.attends ? `Administrador · ${attends}` : 'Administrador · no atiende'
 }

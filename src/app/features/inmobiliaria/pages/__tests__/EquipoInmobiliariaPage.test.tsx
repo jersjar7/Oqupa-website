@@ -88,7 +88,7 @@ describe('EquipoInmobiliariaPage', () => {
     renderPage()
     await screen.findByText('Tu plan tiene 5 lugares: 2 en uso, 1 guardado para una invitación, 2 libres')
     expect(screen.getByText('Bea Paz')).toBeTruthy()
-    expect(screen.getByText(/titular · administrador · atiende · atiende por defecto/i)).toBeTruthy()
+    expect(screen.getByText(/titular · administrador · atiende por defecto/i)).toBeTruthy()
     expect(screen.getByText('+51 900 *** 104')).toBeTruthy()
     expect(screen.getByText('Eva Soto')).toBeTruthy()
     expect(svc.team).toHaveBeenCalledWith('inmA')

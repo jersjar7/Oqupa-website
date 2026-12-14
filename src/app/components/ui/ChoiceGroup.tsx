@@ -15,6 +15,8 @@ interface ChoiceGroupProps<T extends string> {
   value: T
   onChange: (v: T) => void
   className?: string
+  /** Cards as wide as the column (a dialog's field width) instead of 300 px. */
+  wide?: boolean
   /** /components page. */
   demoHover?: T
   demoFocus?: T
@@ -27,7 +29,7 @@ const DOT = { green: 'bg-secondary', yellow: 'bg-accent', neutral: 'bg-ink-terti
  * listing. ↑ ↓ move between cards, Space (or a click) chooses. The chosen
  * card has a green border on soft green.
  */
-export default function ChoiceGroup<T extends string>({ label, options, value, onChange, className = '', demoHover, demoFocus }: ChoiceGroupProps<T>) {
+export default function ChoiceGroup<T extends string>({ label, options, value, onChange, className = '', wide = false, demoHover, demoFocus }: ChoiceGroupProps<T>) {
   const refs = useRef<(HTMLDivElement | null)[]>([])
   const chosen = options.findIndex((o) => o.value === value)
   // The card last reached with the arrows keeps the one tab stop, so Tab
@@ -69,7 +71,7 @@ export default function ChoiceGroup<T extends string>({ label, options, value, o
             data-demo={o.value === demoHover ? 'hover' : o.value === demoFocus ? 'focus' : undefined}
             onClick={() => { setFocusIndex(i); onChange(o.value) }}
             onKeyDown={(e) => onKey(e, i)}
-            className={`flex w-full max-w-[300px] cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2.5 transition-colors ${
+            className={`flex w-full ${wide ? '' : 'max-w-[300px]'} cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2.5 transition-colors ${
               on
                 ? 'bg-green-soft inset-ring-2 inset-ring-secondary'
                 : 'bg-white inset-ring-1 inset-ring-border hover:bg-surface-muted hover:inset-ring-separator data-[demo=hover]:bg-surface-muted data-[demo=hover]:inset-ring-separator'
