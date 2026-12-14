@@ -58,6 +58,7 @@ import RealtorGuard from '@/app/components/guards/RealtorGuard'
 import MetricsGuard from '@/app/components/guards/MetricsGuard'
 import TeamGuard from '@/app/components/guards/TeamGuard'
 import AsistenteSimulatorPage from '@/app/features/asistenteSimulator/AsistenteSimulatorPage'
+import AsistentePrivacyPage from '@/app/features/asistentePrivacy/AsistentePrivacyPage'
 import ContentGuard from '@/app/components/guards/ContentGuard'
 import TeamBoardPage from '@/app/features/team/pages/TeamBoardPage'
 import ContentCalendarPage from '@/app/features/content/pages/ContentCalendarPage'
@@ -245,6 +246,8 @@ export default function App() {
             <Route path="equipo" element={<TeamGuard><TeamBoardPage /></TeamGuard>} />
             {/* AS-01: the buyer simulator for la asistente — team only, behind the asistenteSimulator switch (off). */}
             <Route path="asistente-simulador" element={<TeamGuard><AsistenteSimulatorPage /></TeamGuard>} />
+            {/* AS-12: la asistente's processor terms (provisional) and the copy of his data. */}
+            <Route path="asistente/datos" element={<AsistentePrivacyPage />} />
             <Route path="contenido" element={<ContentGuard><ContentCalendarPage /></ContentGuard>} />
             <Route
               path="numbers"
