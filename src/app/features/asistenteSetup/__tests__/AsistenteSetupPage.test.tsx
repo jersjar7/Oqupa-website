@@ -207,6 +207,22 @@ describe('step 1 — WhatsApp Business through Meta', () => {
     expect(screen.getByRole('button', { name: 'CONTINUAR CON META' })).toBeTruthy()
   })
 
+  it('ASI-13: before Meta\'s window, what connecting turns off (coexistence) — and still no extra checkbox', async () => {
+    consented()
+    mount()
+    await screen.findByRole('heading', { name: 'Conecta tu WhatsApp Business' })
+    const list = screen.getByRole('list', { name: 'Al conectar' })
+    const lines = within(list).getAllByRole('listitem').map((li) => li.textContent)
+    expect(lines).toEqual([
+      'Tus listas de difusión dejan de enviarse.',
+      'Los mensajes temporales y los de ver una vez se apagan.',
+      'Tus otros dispositivos vinculados se desconectan. Vuelve a vincularlos después.',
+      'WhatsApp para Windows deja de funcionar con tu número.',
+      'Apaga tu mensaje de bienvenida y tu mensaje de ausencia, para que nadie reciba dos respuestas.',
+    ])
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
   it('the gate: cancelling Meta\'s window shows the failed state, and trying again is offered', async () => {
     consented()
     wa.openEmbeddedSignup.mockResolvedValue({ code: null, session: { kind: 'cancel', step: 'WA_QR' } })
