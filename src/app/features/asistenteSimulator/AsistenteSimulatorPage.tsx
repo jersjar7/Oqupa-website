@@ -132,7 +132,7 @@ function when(ms: number | null): string {
   return new Date(ms).toLocaleString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
-const OUTCOMES: Record<string, string> = {
+export const OUTCOMES: Record<string, string> = {
   answered: 'Respondió',
   handoff: 'Pasó el chat',
   front_door_handoff: 'Pasó el chat (pidió hablar con una persona)',
@@ -144,9 +144,9 @@ const OUTCOMES: Record<string, string> = {
   error: 'Respuesta de respaldo (el modelo no respondió)',
   cost_ceiling: 'Respuesta de respaldo (tope de gasto del día)',
   cards_refused: 'Respuesta de respaldo (no pudo leer las publicaciones)',
-  cancelled_at_reserve: 'No envió nada (el agente tomó el chat)',
-  off: 'No respondió (apagada para este agente)',
-  not_hers: 'No respondió (el chat lo tiene el agente)',
+  cancelled_at_reserve: 'No envió nada (el asesor tomó el chat)',
+  off: 'No respondió (apagada para este asesor)',
+  not_hers: 'No respondió (el chat lo tiene el asesor)',
   stock_reply: 'Respuesta fija (saludo o agradecimiento)',
   capped: 'No respondió (en pausa: llegó al límite de mensajes del mes)',
   resumed_meanwhile: 'No respondió todavía (el asesor la hizo volver; responde en el siguiente turno)',
@@ -177,7 +177,8 @@ function Simulator() {
   const pendingNote = useRef<{ audio: string; id: string } | null>(null)
   const [earlier, setEarlier] = useState<SimConversation[] | null>(null)
   const [dayNote, setDayNote] = useState<string | null>(null)
-  const [handNote, setHandNote] = useState<string | null>(null)
+  // A note about a past answer; shown only while who answers still matches it.
+  const [handNote, setHandNote] = useState<{ text: string; responder: 'asistente' | 'asesor' | null } | null>(null)
   const [chatText, setChatText] = useState('')
   const chatId = useRef<{ text: string; id: string } | null>(null)
 
@@ -330,9 +331,10 @@ function Simulator() {
     if (!r.ok) { setError(r.message); return }
     if (answer === 'me' && r.status !== 'stale') {
       if (r.whatsappUrl) window.open(r.whatsappUrl, '_blank', 'noopener')
-      setHandNote(COPY.respondoYoDone(conv.buyer))
+      setHandNote({ text: COPY.respondoYoDone(conv.buyer), responder: 'asesor' })
     } else {
-      setHandNote(r.status === 'stale' ? COPY.stale : COPY.handbackDone[r.status] ?? COPY.handbackDone.other ?? null)
+      const text = r.status === 'stale' ? COPY.stale : COPY.handbackDone[r.status] ?? COPY.handbackDone.other ?? null
+      setHandNote(text ? { text, responder: r.status === 'resumed' || r.status === 'already' ? 'asistente' : null } : null)
     }
     await refresh(conv.convId)
     if (r.status === 'resumed') setPollUntil(Date.now() + POLL_FOR_MS)
@@ -437,7 +439,9 @@ function Simulator() {
               )}
             </div>
           )}
-          {handNote && <p className="mt-2 font-sans text-small text-ink-secondary" role="status">{handNote}</p>}
+          {handNote && (!handNote.responder || handNote.responder === state?.responder) && (
+            <p className="mt-2 font-sans text-small text-ink-secondary" role="status">{handNote.text}</p>
+          )}
 
           {state?.handback && (
             <section className="mt-3 rounded-xl border border-separator bg-white p-4" aria-label={COPY.noticeTitle}>

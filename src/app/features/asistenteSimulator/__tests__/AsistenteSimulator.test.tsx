@@ -16,7 +16,7 @@ vi.mock('firebase/functions', () => ({
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: () => switchState.value }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => {} }))
 
-import AsistenteSimulatorPage, { COPY } from '../AsistenteSimulatorPage'
+import AsistenteSimulatorPage, { COPY, OUTCOMES } from '../AsistenteSimulatorPage'
 import { readSimulation, sendBuyerMessage, startSimulation, newMessageId, GENERIC_ERROR } from '../simulatorService'
 
 const answer = (data: unknown) => call.mockResolvedValueOnce({ data })
@@ -336,6 +336,28 @@ describe('who answers the chat', () => {
     fireEvent.click(screen.getByRole('button', { name: COPY.siga }))
     await screen.findByText(COPY.barHers)
     expect(call).toHaveBeenCalledWith({ action: 'handback', convId: 'sim_abc', answer: 'yes', fromNotice: false })
+  })
+
+  it('a note about a past answer never sits next to a different current state', async () => {
+    await openChat()
+    answer(state({ responder: 'asesor', responderChangedBy: 'echo' }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText(COPY.barHis)
+    answer({ status: 'resumed' })
+    answer(state({ responder: 'asistente', responderChangedBy: 'handback_yes' }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.siga }))
+    await screen.findByText(COPY.handbackDone.resumed as string)
+    // He writes from his WhatsApp again: only the current state is shown.
+    answer(state({ responder: 'asesor', responderChangedBy: 'echo' }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText(COPY.barHis)
+    expect(screen.queryByText(COPY.handbackDone.resumed as string)).toBeNull()
+  })
+
+
+  it('says "el asesor", never "el agente", in the debug line', () => {
+    expect(JSON.stringify(OUTCOMES)).not.toMatch(/agente/i)
+    expect(OUTCOMES.not_hers).toBe('No respondió (el chat lo tiene el asesor)')
   })
 
   it('shows the notice that reached the asesor, and its buttons answer it', async () => {
