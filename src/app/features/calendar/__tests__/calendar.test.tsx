@@ -98,6 +98,7 @@ describe('/app/calendario', () => {
         <Route path="/app/calendario" element={<CalendarReturnPage />} />
         <Route path="/app/profile" element={<ShowState />} />
         <Route path="/app/asistente/configurar" element={<ShowState />} />
+        <Route path="/app/asistente" element={<ShowState />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -110,6 +111,14 @@ describe('/app/calendario', () => {
       .toBe('/app/asistente/configurar|{"calendar":{"kind":"falta-permiso"}}'))
     // Read once: the next return goes to Mi perfil again.
     expect(takeCalendarReturnTo()).toBe('/app/profile#calendario')
+  })
+
+  it('ASI-12: «Conectar de nuevo» on Mi asistente comes back to Mi asistente', async () => {
+    rememberCalendarReturn('/app/asistente')
+    answer({ status: 'applied', result: 'conectado' })
+    renderAt('/app/calendario?state=st12&code=abc')
+    await waitFor(() => expect(screen.getByTestId('where').textContent)
+      .toBe('/app/asistente|{"calendar":{"kind":"conectado"}}'))
   })
 
   it('ASI-11: only a known place is ever remembered', () => {

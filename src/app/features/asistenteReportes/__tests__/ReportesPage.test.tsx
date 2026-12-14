@@ -82,7 +82,7 @@ describe('ReportesPage', () => {
     const nav = screen.getByRole('list', { name: 'Tus reportes' })
     expect(within(nav).getByText('Hoy')).toBeTruthy()
     expect(within(nav).getByText('Sábado')).toBeTruthy()
-    expect(state.meta).toEqual({ title: 'Reportes', subtitle: 'Tu asistente te deja uno cada mañana a las 8:00.' })
+    expect(state.meta).toEqual({ title: 'Asistente', subtitle: 'Tu asistente te deja uno cada mañana a las 8:00.' })
     expect(svc.listReports).toHaveBeenCalledWith('me')
   })
 

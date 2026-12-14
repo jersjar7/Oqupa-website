@@ -19,6 +19,7 @@ import { ASISTENTE_SWITCH, COPY, emptyLine, listRow, morningLine } from '../repo
 import ReportView from '../components/ReportView'
 import AskReportDialog from '../components/AskReportDialog'
 import { openPdf } from '../openPdf'
+import AsistenteTabs, { TABS_TITLE } from '@/app/features/asistenteMine/components/AsistenteTabs'
 
 const PAGE = 'w-full max-w-[1120px] px-4 py-6 sm:px-6'
 
@@ -54,7 +55,8 @@ function Reportes() {
   useToastLift(useIsDesktop() ? 0 : 64)
 
   const time = load.kind === 'ready' ? load.list.morningTime : null
-  useSetPageMeta({ title: COPY.title, subtitle: load.kind === 'ready' && !load.list.notSetUp ? morningLine(time) : undefined })
+  // ASI-12: the section's name above its two tabs (Mi asistente · Reportes).
+  useSetPageMeta({ title: TABS_TITLE, subtitle: load.kind === 'ready' && !load.list.notSetUp ? morningLine(time) : undefined })
 
   const read = useCallback(async () => {
     if (!uid) return
@@ -69,10 +71,11 @@ function Reportes() {
   }, [uid])
   useEffect(() => { void read() }, [read])
 
-  if (!uid || load.kind === 'loading') return <div className={PAGE}><PageSkeleton rows={3} /></div>
+  if (!uid || load.kind === 'loading') return <div className={PAGE}><AsistenteTabs className="mb-5" /><PageSkeleton rows={3} /></div>
   if (load.kind === 'error') {
     return (
       <div className={PAGE}>
+        <AsistenteTabs className="mb-5" />
         <EmptyState
           className="py-16"
           tone="muted"
@@ -87,6 +90,7 @@ function Reportes() {
   if (list.notSetUp) {
     return (
       <div className={PAGE}>
+        <AsistenteTabs className="mb-5" />
         <EmptyState className="py-16" icon={<FileText className="h-[26px] w-[26px]" strokeWidth={2} />} title={COPY.notSetUpTitle} line={COPY.notSetUpLine}
           action={{ label: COPY.setUp, onClick: () => navigate('/app/asistente/configurar') }} />
       </div>
@@ -126,6 +130,7 @@ function Reportes() {
   if (!list.reports.length) {
     return (
       <div className={PAGE}>
+        <AsistenteTabs className="mb-5" />
         <EmptyState
           className="py-16"
           icon={<FileText className="h-[26px] w-[26px]" strokeWidth={2} />}
@@ -141,6 +146,7 @@ function Reportes() {
   const current = list.reports.find((r) => r.id === selected) ?? list.reports[0]!
   return (
     <div className={PAGE}>
+      <AsistenteTabs className="mb-5" />
       {/* Phone and tablet: the ask first, then the report, then the other days. */}
       <div className="mb-4 lg:hidden">{askButton('w-full')}</div>
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-5">

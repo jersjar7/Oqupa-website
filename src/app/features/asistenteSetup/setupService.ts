@@ -37,6 +37,8 @@ export interface AsistenteTerms {
 export interface AsistenteSettings {
   state: AsistenteState
   draftsOnlyUntil: string | null
+  /** ASI-06/ASI-12: when a pause with an end is over (ISO); null for a pause until he resumes, or not paused. */
+  pausedUntil?: string | null
   setupCompleted: boolean
   consentCurrent: boolean
   introduceAs: 'la' | 'el'
@@ -88,6 +90,7 @@ export function parseSettings(data: unknown): AsistenteSettings | null {
   return {
     state: STATES.includes(s.state as AsistenteState) ? (s.state as AsistenteState) : 'not_set_up',
     draftsOnlyUntil: typeof s.draftsOnlyUntil === 'string' && !Number.isNaN(Date.parse(s.draftsOnlyUntil)) ? s.draftsOnlyUntil : null,
+    pausedUntil: typeof s.pausedUntil === 'string' && !Number.isNaN(Date.parse(s.pausedUntil)) ? s.pausedUntil : null,
     setupCompleted: s.setupCompleted === true,
     consentCurrent: obj(s.consent)?.current === true,
     introduceAs: s.introduceAs === 'el' ? 'el' : 'la',

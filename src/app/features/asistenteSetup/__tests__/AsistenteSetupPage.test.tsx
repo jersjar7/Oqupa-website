@@ -87,6 +87,7 @@ function mount(state?: unknown) {
         <Route path="/app/asistente/configurar" element={<AsistenteSetupPage />} />
         <Route path="/app" element={<p>Mi panel</p>} />
         <Route path="/app/asistente/reportes" element={<p>Reportes</p>} />
+        <Route path="/app/asistente" element={<p>Mi asistente</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -446,10 +447,10 @@ describe('step 4 and 5 — her questions, how she introduces herself, Lista', ()
     expect(within(dialog).getByText('Los términos cambiaron. Vuelve a leerlos.')).toBeTruthy()
   })
 
-  it('already set up: her page on the website is Reportes, and nothing else is read', async () => {
+  it('already set up: her page on the website is Mi asistente (ASI-12), and nothing else is read', async () => {
     setup.readSettings.mockResolvedValue(ok(settings({ consent: { current: true }, setupCompleted: true, state: 'paused' })))
     mount()
-    expect(await screen.findByText('Reportes')).toBeTruthy()
+    expect(await screen.findByText('Mi asistente')).toBeTruthy()
     expect(wa.loadStatus).not.toHaveBeenCalled()
     expect(cal.readCalendarStatus).not.toHaveBeenCalled()
     expect(vis.getAgenda).not.toHaveBeenCalled()
@@ -463,7 +464,7 @@ describe('step 4 and 5 — her questions, how she introduces herself, Lista', ()
     expect(within(dialog).getByText('Los términos cambiaron. Vuelve a leerlos.')).toBeTruthy()
     expect(screen.queryByText(/está lista/)).toBeNull()
     click('ACEPTO Y AUTORIZO')
-    expect(await screen.findByText('Reportes')).toBeTruthy()
+    expect(await screen.findByText('Mi asistente')).toBeTruthy()
   })
 
   it('Lista right after ACTIVAR leads to Reportes', async () => {
