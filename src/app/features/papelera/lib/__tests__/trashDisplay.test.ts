@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   trashFromDoc, isRestorableNow, trashTitle, restoreQuestion, removedLine, dayMonth, purgeLine, quitarBody,
-  RESTORE_LINE,
+  restoreLine, restoredToast,
 } from '../trashDisplay'
 
 const ts = (iso: string) => ({ toMillis: () => Date.parse(iso) })
@@ -104,8 +104,23 @@ describe('words', () => {
     expect(purgeLine(e)).toBe('Hasta el 10 ene')
   })
 
-  it('the restore line is the concept\'s', () => {
-    expect(RESTORE_LINE).toBe('Vuelve a Mis propiedades desactivada; tú decides cuándo publicarla de nuevo.')
+  it('the restore line is the concept\'s, agreeing with the type (IA-29)', () => {
+    const of = (propertyType: string | null) =>
+      trashFromDoc('P1_1', doc({ property: propertyType ? { propertyType, location: {}, media: {} } : null }))!
+    expect(restoreLine(of('casa'))).toBe('Vuelve a Mis propiedades desactivada; tú decides cuándo publicarla de nuevo.')
+    expect(restoreLine(of('oficina'))).toBe('Vuelve a Mis propiedades desactivada; tú decides cuándo publicarla de nuevo.')
+    expect(restoreLine(of(null))).toBe('Vuelve a Mis propiedades desactivada; tú decides cuándo publicarla de nuevo.')
+    for (const t of ['departamento', 'terreno', 'local', 'hospedaje', 'habitacion']) {
+      expect(restoreLine(of(t))).toBe('Vuelve a Mis propiedades desactivado; tú decides cuándo publicarlo de nuevo.')
+    }
+  })
+
+  it('the restored toast agrees with the type too (IA-29)', () => {
+    expect(restoredToast('casa')).toBe('Volvió a Mis propiedades, desactivada.')
+    expect(restoredToast(null)).toBe('Volvió a Mis propiedades, desactivada.')
+    expect(restoredToast(undefined)).toBe('Volvió a Mis propiedades, desactivada.')
+    expect(restoredToast('departamento')).toBe('Volvió a Mis propiedades, desactivado.')
+    expect(restoredToast('terreno')).toBe('Volvió a Mis propiedades, desactivado.')
   })
 })
 

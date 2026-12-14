@@ -6,13 +6,18 @@
 /** Property types read with "lo" (el departamento, el terreno, …). */
 const MASCULINE = new Set(['departamento', 'terreno', 'local', 'hospedaje', 'habitacion'])
 
+/** Whether a property type is read with "lo"/"el" (departamento, terreno, …). No type: "la", as in "la publicación". */
+export function isMasculineType(propertyType?: string | null): boolean {
+  return !!propertyType && MASCULINE.has(propertyType)
+}
+
 export function veces(n: number): string {
   return n === 1 ? '1 vez' : `${n} veces`
 }
 
 /** One listing opened: "La abrieron 12 veces" / "Lo abrieron 1 vez". */
 export function openedPhrase(n: number, propertyType?: string): string {
-  const pronoun = propertyType && MASCULINE.has(propertyType) ? 'Lo' : 'La'
+  const pronoun = isMasculineType(propertyType) ? 'Lo' : 'La'
   return `${pronoun} abrieron ${veces(n)}`
 }
 

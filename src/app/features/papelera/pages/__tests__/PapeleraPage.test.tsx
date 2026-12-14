@@ -151,6 +151,19 @@ describe('PapeleraPage', () => {
     expect(qc.invalidateQueries).toHaveBeenCalled()
   })
 
+  it('IA-29: a departamento comes back «desactivado», in the window and the toast', async () => {
+    state.query.data = [entry({ propertyType: 'departamento', distrito: 'Piura' })]
+    svc.restore.mockResolvedValue({ ok: true, listingId: 'L1' })
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }))
+    const d = screen.getByRole('alertdialog')
+    expect(within(d).getByRole('heading', { name: '¿Restaurar el departamento en Piura?' })).toBeTruthy()
+    expect(d.textContent).toContain('Vuelve a Mis propiedades desactivado; tú decides cuándo publicarlo de nuevo.')
+    fireEvent.click(within(d).getByRole('button', { name: 'Restaurar' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(screen.getByTestId('toast').textContent).toContain('Volvió a Mis propiedades, desactivado.')
+  })
+
   it('refused: the window stays with the server\'s sentence', async () => {
     state.query.data = [entry()]
     svc.restore.mockResolvedValue({ ok: false, code: 'invalid', message: 'Esta publicación ya no se puede recuperar.' })
