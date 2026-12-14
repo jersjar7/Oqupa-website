@@ -7,7 +7,8 @@
 //               unauthenticated.
 //   runCommand  inmobiliaria.create (ACC-03), target the person themself.
 //               Answers {status:'applied', inmId, name} or {status:'refused',
-//               refusal:{code, message, reason?}, claim?}; the message is
+//               refusal:{code, message, reason?}, claim?}; reasons NEG-11
+//               adds: slug, slug_taken, districts. The message is
 //               Spanish and safe to show. A thrown error or timeout is retried
 //               with the SAME idempotency key.
 //
@@ -136,12 +137,18 @@ interface GatewayResponse {
   claim?: unknown
 }
 
-/** Crear inmobiliaria: the person becomes its administrator. */
-export async function createInmobiliaria({ uid, ruc, name, idempotencyKey }: {
+/**
+ * Crear inmobiliaria: the person becomes its administrator. NEG-11 adds the
+ * page address and the districts (codes from the official list); without
+ * them the envelope is ACC-03's {ruc, name}.
+ */
+export async function createInmobiliaria({ uid, ruc, name, idempotencyKey, slug, districts }: {
   uid: string
   ruc: string
   name: string
   idempotencyKey: string
+  slug?: string
+  districts?: readonly string[]
 }): Promise<CreateResult> {
   const publicName = name.trim()
   const failed = { ok: false as const, thrown: true, code: 'error', reason: null, message: CREATE_FAILED, claim: null }
@@ -152,7 +159,12 @@ export async function createInmobiliaria({ uid, ruc, name, idempotencyKey }: {
       command: 'inmobiliaria.create',
       accountKey: uid,
       target: { kind: 'user', id: uid },
-      args: { ruc, name: publicName },
+      args: {
+        ruc,
+        name: publicName,
+        ...(slug !== undefined ? { slug } : {}),
+        ...(districts !== undefined ? { districts: [...districts] } : {}),
+      },
       idempotencyKey,
       client: { app: 'web' },
     }))
