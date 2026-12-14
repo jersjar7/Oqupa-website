@@ -117,7 +117,7 @@ export default function MarketTab({ market }: { market: Market | undefined }) {
         </section>
       </div>
       <p className="font-serif text-xs font-light italic leading-snug text-ink-tertiary">
-        Precios pedidos en Oqupa, no precios de venta: la mediana por m² de casas y departamentos, en soles. Nuevas: publicadas en los últimos 30 días.
+        Precios pedidos en Oqupa, no lo que finalmente se pagó: la mediana por m² de casas y departamentos, en soles. Nuevas: publicadas en los últimos 30 días.
         Días hasta {side === 'venta' ? 'venderse' : 'alquilarse'}: mediana desde que se publicó hasta que se marcó {sold}, en el último año.
         «—»: pocos datos. Cada cifra sale de al menos 5 casas de al menos 3 dueños o inmobiliarias.
       </p>
