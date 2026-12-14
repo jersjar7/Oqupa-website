@@ -146,6 +146,23 @@ describe('the page — voice', () => {
   })
 })
 
+describe('AS-08 — his voice in his chat with her', () => {
+  it('"sigue tú con Rosa" by voice lands in his chat box and goes to her as his message, never as an echo', async () => {
+    await startChat()
+    answer({ text: 'Sigue tú con Rosa.', seconds: 2 })
+    fireEvent.change(screen.getByLabelText(VOICE_COPY.upload(COPY.asesorChatVoice)), { target: { files: [audioFile()] } })
+    const box = screen.getByLabelText(COPY.asesorChatInput) as HTMLInputElement
+    await waitFor(() => expect(box.value).toBe('Sigue tú con Rosa.'))
+    expect(call.mock.calls.find(([d]) => d.action === 'transcribe')![0]).toMatchObject({ action: 'transcribe', convId: 'sim_abc' })
+    answer({ status: 'awaiting', reply: '¿Quieres que siga yo con Rosa? Le respondo desde su último mensaje. Responde SÍ para confirmar.' })
+    answer(state({ asesorChat: [] }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.asesorChatSend }))
+    await waitFor(() => expect(call.mock.calls.some(([d]) => d.action === 'asesorChat')).toBe(true))
+    expect(call.mock.calls.find(([d]) => d.action === 'asesorChat')![0]).toMatchObject({ action: 'asesorChat', text: 'Sigue tú con Rosa.' })
+    expect(call.mock.calls.some(([d]) => d.action === 'echo')).toBe(false)
+  })
+})
+
 describe('review round 1', () => {
   it('the server\'s reason picks our line: too long, silent, chat limit, already sending', async () => {
     const reject = (code: string, reason: string) =>

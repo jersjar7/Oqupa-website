@@ -304,3 +304,104 @@ describe('message counter', () => {
     expect(r.ok && r.state.usage).toBeNull()
   })
 })
+
+// AS-08 (06 §3): who answers the chat — the bar under the copy, the notice
+// "Rosa te escribió de nuevo" with SÍ, QUE SIGA / RESPONDO YO, and the
+// asesor's own chat with her ("sigue tú con Rosa", then SÍ).
+describe('who answers the chat', () => {
+  async function openChat() {
+    renderPage()
+    fireEvent.change(screen.getByLabelText(COPY.listing), { target: { value: 'L1' } })
+    fireEvent.change(screen.getByLabelText(COPY.buyer), { target: { value: 'Rosa' } })
+    answer({ convId: 'sim_abc', asesorFirstName: 'Jorge' })
+    fireEvent.click(screen.getByRole('button', { name: COPY.start }))
+    await screen.findByText(COPY.chatWith('Jorge'))
+  }
+  const notice = {
+    id: 'h2', kind: 'handback', pending: true, answer: null,
+    title: 'Rosa te escribió de nuevo', body: 'Prueba del simulador. ¿Quieres que la asistente siga?', notifiedAtMs: 1,
+  }
+
+  it('says who answers: her, or him from his WhatsApp with SÍ, QUE SIGA on the bar', async () => {
+    await openChat()
+    answer(state())
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText(COPY.barHers)
+    answer(state({ responder: 'asesor', responderChangedBy: 'echo' }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText(COPY.barHis)
+    expect(screen.getByText(COPY.barHint('Rosa'))).toBeTruthy()
+    answer({ status: 'resumed' })
+    answer(state({ pending: true }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.siga }))
+    await screen.findByText(COPY.barHers)
+    expect(call).toHaveBeenCalledWith({ action: 'handback', convId: 'sim_abc', answer: 'yes', fromNotice: false })
+  })
+
+  it('shows the notice that reached the asesor, and its buttons answer it', async () => {
+    await openChat()
+    answer(state({ responder: 'asesor', responderChangedBy: 'echo', handback: notice }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText('Rosa te escribió de nuevo')
+    expect(screen.getByText('Prueba del simulador. ¿Quieres que la asistente siga?')).toBeTruthy()
+    answer({ status: 'ok', whatsappUrl: null })
+    answer(state({ responder: 'asesor', responderChangedBy: 'respondo_yo', handback: { ...notice, pending: false, answer: 'me' } }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.respondoYo }))
+    await screen.findByText(COPY.respondoYoDone('Rosa'))
+    expect(call).toHaveBeenCalledWith({ action: 'handback', convId: 'sim_abc', answer: 'me', fromNotice: true })
+  })
+
+  it('RESPONDO YO on a notice already answered says it no longer applies, and opens nothing', async () => {
+    await openChat()
+    answer(state({ responder: 'asesor', responderChangedBy: 'echo', handback: notice }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText('Rosa te escribió de nuevo')
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    answer({ status: 'stale', whatsappUrl: 'https://wa.me/51987654321' })
+    answer(state({ responder: 'asistente', responderChangedBy: 'handback_yes' }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.respondoYo }))
+    await screen.findByText(COPY.stale)
+    expect(screen.queryByText(COPY.respondoYoDone('Rosa'))).toBeNull()
+    expect(open).not.toHaveBeenCalled()
+    open.mockRestore()
+  })
+
+  it('SÍ, QUE SIGA on the notice sends the notice\'s answer', async () => {
+    await openChat()
+    answer(state({ responder: 'asesor', responderChangedBy: 'echo', handback: notice }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText('Rosa te escribió de nuevo')
+    answer({ status: 'stale' })
+    answer(state({ responder: 'asesor', responderChangedBy: 'echo' }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.sigaNotice }))
+    await screen.findByText(COPY.stale)
+    expect(call).toHaveBeenCalledWith({ action: 'handback', convId: 'sim_abc', answer: 'yes', fromNotice: true })
+  })
+
+  it('the asesor\'s chat with her: "sigue tú con Rosa", her read-back, then SÍ', async () => {
+    await openChat()
+    fireEvent.change(screen.getByLabelText(COPY.asesorChatInput), { target: { value: 'sigue tú con Rosa' } })
+    answer({ status: 'awaiting', reply: '¿Quieres que siga yo con Rosa? Le respondo desde su último mensaje. Responde SÍ para confirmar.' })
+    answer(state({
+      responder: 'asesor',
+      asesorChat: [
+        { id: 'm_1', author: 'asesor', text: 'sigue tú con Rosa', atMs: 1, awaiting: false },
+        { id: 'r_1', author: 'asistente', text: '¿Quieres que siga yo con Rosa? Le respondo desde su último mensaje. Responde SÍ para confirmar.', atMs: 2, awaiting: true },
+      ],
+    }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.asesorChatSend }))
+    await screen.findByText(/Responde SÍ para confirmar/)
+    const sent = call.mock.calls.find((c) => c[0].action === 'asesorChat')![0]
+    expect(sent).toMatchObject({ action: 'asesorChat', text: 'sigue tú con Rosa' })
+    expect(sent.messageId).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
+    expect(sent.convId).toBeUndefined()
+  })
+
+  it('the service keeps only well-formed notice and chat entries', async () => {
+    answer(state({ handback: { id: 5 }, asesorChat: [{ id: 'x', author: 'hacker', text: 'hola' }, 'nope'], responderChangedBy: 7 }))
+    const r = await readSimulation('sim_abc')
+    expect(r.ok && r.state.handback).toBeNull()
+    expect(r.ok && r.state.asesorChat).toEqual([{ id: 'x', author: 'asistente', text: 'hola', awaiting: false }])
+    expect(r.ok && r.state.responderChangedBy).toBeNull()
+  })
+})
