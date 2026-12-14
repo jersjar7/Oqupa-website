@@ -187,3 +187,36 @@ describe('review round 2', () => {
     })
   })
 })
+
+describe('review round 4', () => {
+  it('stops at 118 s even when the clock tick never runs (a throttled background tab)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const created: { state: string }[] = []
+    class FakeRecorder {
+      static isTypeSupported = (t: string) => t.startsWith('audio/webm')
+      state = 'inactive'
+      mimeType: string
+      ondataavailable?: (e: { data: Blob }) => void
+      onstop?: () => void
+      constructor(_s: unknown, opts: { mimeType: string }) { this.mimeType = opts.mimeType; created.push(this) }
+      start() { this.state = 'recording' }
+      stop() { this.state = 'inactive'; this.ondataavailable?.({ data: new Blob([new Uint8Array(10).fill(66)]) }); this.onstop?.() }
+    }
+    vi.stubGlobal('MediaRecorder', FakeRecorder)
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true, value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] })) },
+    })
+    await startChat()
+    const tick = vi.spyOn(window, 'setInterval').mockImplementation(() => 0 as unknown as ReturnType<typeof setInterval>)
+    answer({ status: 'stored', seq: 1, text: SAID, seconds: 118 })
+    answer(state({ messages: [] }))
+    fireEvent.click(screen.getByRole('button', { name: VOICE_COPY.record(COPY.buyerVoice) }))
+    await screen.findByRole('button', { name: VOICE_COPY.stop })
+    await act(async () => { vi.advanceTimersByTime(117_000) })
+    expect(created[0]!.state).toBe('recording')
+    await act(async () => { vi.advanceTimersByTime(1_500) })
+    expect(created[0]!.state).toBe('inactive')
+    tick.mockRestore()
+    vi.useRealTimers()
+  })
+})

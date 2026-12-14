@@ -81,12 +81,15 @@ export function VoiceNoteButton({ who, maxBytes, onAudio, disabled }: Props) {
   const cancelled = useRef(false)
   const stream = useRef<{ getTracks: () => { stop: () => void }[] } | null>(null)
   const tick = useRef<number | null>(null)
+  const cap = useRef<number | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const canRecord = recorderType() !== null
 
   function release() {
     if (tick.current !== null) window.clearInterval(tick.current)
     tick.current = null
+    if (cap.current !== null) window.clearTimeout(cap.current)
+    cap.current = null
     stream.current?.getTracks().forEach((t) => t.stop())
     stream.current = null
     rec.current = null
@@ -138,6 +141,11 @@ export function VoiceNoteButton({ who, maxBytes, onAudio, disabled }: Props) {
       }
       rec.current = r
       r.start()
+      // A hard stop that does not depend on the clock tick, which browsers slow down in a
+      // background tab (review round 4). 2 s under the server's limit.
+      cap.current = window.setTimeout(() => {
+        if (rec.current?.state === 'recording') rec.current.stop()
+      }, (VOICE_MAX_SECONDS - 2) * 1000)
       const began = Date.now()
       setSeconds(0)
       tick.current = window.setInterval(() => {
