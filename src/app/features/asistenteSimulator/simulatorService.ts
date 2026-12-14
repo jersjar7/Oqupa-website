@@ -12,6 +12,11 @@
 // AS-04 (06 §5): setTestCounter (the teammate's own test counter, 0–950),
 // echo (write as the asesor from his own WhatsApp), and read's `usage`.
 //
+// AS-08 (06 §3): who answers — handback (SÍ, QUE SIGA / RESPONDO YO, from the
+// notice or the chat's bar), asesorChat (the asesor's chat with her: "sigue tú
+// con Rosa", read back, then SÍ), and read's `responderChangedBy`, `handback`
+// and `asesorChat`.
+//
 // Errors come back as our own Spanish lines, never the server's text.
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
@@ -62,7 +67,23 @@ export interface SimMemory { facts: MemoryFact[]; summaries: MemorySummary[] }
 /** Her messages this month on the teammate's test counter (AS-04). */
 export interface SimUsage { count: number; cap: number; paused: boolean; resumesOn: string }
 
+/** The notice "Rosa te escribió de nuevo" (or the hand-off's), pending or answered (AS-08). */
+export interface SimHandback {
+  id: string
+  kind: 'handback' | 'handoff'
+  pending: boolean
+  answer: string | null
+  title: string | null
+  body: string | null
+}
+
+/** One line of the asesor's chat with her (AS-08). */
+export interface AsesorChatLine { id: string; author: 'asesor' | 'asistente'; text: string; awaiting: boolean }
+
 export interface SimState {
+  responderChangedBy: string | null
+  handback: SimHandback | null
+  asesorChat: AsesorChatLine[]
   usage: SimUsage | null
   messages: SimMessage[]
   questions: SimQuestion[]
@@ -150,6 +171,11 @@ function parseState(d: unknown): SimState | null {
     : []
   const lt = o.lastTurn && typeof o.lastTurn === 'object' ? o.lastTurn as Record<string, unknown> : null
   return {
+    responderChangedBy: isStr(o.responderChangedBy) ? o.responderChangedBy : null,
+    handback: parseHandback(o.handback),
+    asesorChat: (Array.isArray(o.asesorChat) ? o.asesorChat : [])
+      .filter((m): m is Record<string, unknown> => !!m && typeof m === 'object' && isStr((m as Record<string, unknown>).id) && isStr((m as Record<string, unknown>).text))
+      .map((m) => ({ id: m.id as string, author: m.author === 'asesor' ? 'asesor' as const : 'asistente' as const, text: m.text as string, awaiting: m.awaiting === true })),
     usage: parseCounter(o.usage),
     messages,
     questions,
@@ -168,6 +194,20 @@ function parseState(d: unknown): SimState | null {
       usage: parseUsage(lt.usage),
       memory: parseTurnMemory(lt.memory),
     } : null,
+  }
+}
+
+function parseHandback(h: unknown): SimHandback | null {
+  if (!h || typeof h !== 'object') return null
+  const o = h as Record<string, unknown>
+  if (!isStr(o.id)) return null
+  return {
+    id: o.id,
+    kind: o.kind === 'handoff' ? 'handoff' : 'handback',
+    pending: o.pending === true,
+    answer: isStr(o.answer) ? o.answer : null,
+    title: isStr(o.title) ? o.title : null,
+    body: isStr(o.body) ? o.body : null,
   }
 }
 
@@ -309,6 +349,36 @@ export async function sendAsesorEcho(convId: string, messageId: string, text: st
   try {
     await callable<unknown>()({ action: 'echo', convId, messageId, text })
     return { ok: true }
+  } catch (err) {
+    return failure(err)
+  }
+}
+
+export type HandbackStatus = 'resumed' | 'already' | 'stale' | 'opted_out' | 'ok' | 'other'
+
+/**
+ * SÍ, QUE SIGA ('yes') or RESPONDO YO ('me') as the asesor. `fromNotice`: the
+ * notice's buttons (answer that notice only); false: the chat's own bar.
+ */
+export async function answerHandback(convId: string, answer: 'yes' | 'me', fromNotice: boolean): Promise<{ ok: true; status: HandbackStatus; whatsappUrl: string | null } | Failure> {
+  try {
+    const { data } = await callable<{ status?: unknown; whatsappUrl?: unknown }>()({ action: 'handback', convId, answer, fromNotice })
+    const st = data?.status
+    const known: HandbackStatus[] = ['resumed', 'already', 'stale', 'opted_out', 'ok']
+    const url = isStr(data?.whatsappUrl) && data.whatsappUrl.startsWith('https://wa.me/') ? data.whatsappUrl : null
+    return { ok: true, status: known.includes(st as HandbackStatus) ? st as HandbackStatus : 'other', whatsappUrl: url }
+  } catch (err) {
+    return failure(err)
+  }
+}
+
+export const ASESOR_CHAT_MAX = 500
+
+/** One message of the asesor in his chat with her; her answer comes back (and in read's `asesorChat`). */
+export async function sendAsesorChat(messageId: string, text: string): Promise<{ ok: true; reply: string | null } | Failure> {
+  try {
+    const { data } = await callable<{ reply?: unknown }>()({ action: 'asesorChat', messageId, text: text.trim() })
+    return { ok: true, reply: isStr(data?.reply) ? data.reply : null }
   } catch (err) {
     return failure(err)
   }

@@ -10,15 +10,21 @@
 // AS-04 (06 §5): the message counter — the teammate's own test counter, which
 // can be put at a number to run the gate (695 → a text with 4 photos → 700),
 // and "Enviar como asesor": an echo, as if he wrote from his own WhatsApp.
+//
+// AS-08 (06 §3): who answers the chat. The bar under the copy says it (her, or
+// him from his WhatsApp with SÍ, QUE SIGA); the notice that reached the asesor
+// ("Rosa te escribió de nuevo") is shown with SÍ, QUE SIGA / RESPONDO YO; and
+// "Tu chat con la asistente" is the asesor's own chat with her, where "sigue tú
+// con Rosa" is read back and runs on his SÍ.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { Button, Card, PageSkeleton, TextField } from '@/app/components/ui'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import {
-  CAP, SIMULATOR_SWITCH, TEXT_MAX, answerQuestion, closeDay, listSimulations, newMessageId, parseCounterInput, readSimulation,
-  sendAsesorEcho, sendBuyerMessage, setTestCounter, startSimulation, type MemoryFact, type NextDayStatus, type SimConversation,
-  type SimState,
+  ASESOR_CHAT_MAX, CAP, SIMULATOR_SWITCH, TEXT_MAX, answerHandback, answerQuestion, closeDay, listSimulations, newMessageId,
+  parseCounterInput, readSimulation, sendAsesorChat, sendAsesorEcho, sendBuyerMessage, setTestCounter, startSimulation,
+  type HandbackStatus, type MemoryFact, type NextDayStatus, type SimConversation, type SimState,
 } from './simulatorService'
 
 const PAGE = 'w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8'
@@ -85,6 +91,27 @@ export const COPY = {
   counterHint: `Solo tu contador de prueba, de 0 a ${CAP}. Los avisos de 700, 900 y 950 te llegan a ti.`,
   counterSet: 'Poner',
   counterBad: `Escribe un número entero de 0 a ${CAP}.`,
+  // AS-08 — who answers the chat
+  barHers: 'Responde la asistente.',
+  barHis: 'Respondes tú en WhatsApp · la asistente no responde aquí.',
+  barHint: (buyer: string) => `También puedes decírselo en tu chat con ella: «sigue tú con ${buyer}». Ella nunca vuelve sola.`,
+  siga: 'Sí, que siga',
+  sigaNotice: 'Sí, que siga (desde el aviso)',
+  respondoYo: 'Respondo yo',
+  noticeTitle: 'Aviso que le llegó al asesor',
+  noticeAnswered: { yes: 'Respondió: SÍ, QUE SIGA.', me: 'Respondió: RESPONDO YO.', echo: 'Se cerró: escribió desde su WhatsApp.' } as Record<string, string>,
+  handbackDone: {
+    resumed: 'La asistente sigue con este chat.',
+    already: 'La asistente ya respondía este chat.',
+    opted_out: 'El comprador pidió que no le escriban más; la asistente no le escribe.',
+    other: 'No se pudo. Vuelve a intentarlo.',
+  } as Partial<Record<HandbackStatus, string>>,
+  stale: 'Ese aviso ya no aplica: después escribiste tú o ya lo respondiste.',
+  respondoYoDone: (buyer: string) => `En WhatsApp se abriría tu chat con ${buyer}. Sigues tú.`,
+  asesorChatTitle: (name: string) => `Tu chat con la asistente (como ${name})`,
+  asesorChatHint: 'Escribe como el asesor en su chat con ella, por ejemplo «sigue tú con Rosa». Te lo lee de vuelta y espera tu SÍ.',
+  asesorChatInput: 'Mensaje para la asistente',
+  asesorChatSend: 'Enviar a la asistente',
   turnMemory: (m: { facts: number; summaries: number; verbatim: number }) =>
     `memoria: ${m.facts} dato${m.facts === 1 ? '' : 's'}, ${m.summaries} resumen${m.summaries === 1 ? '' : 'es'}, ${m.verbatim} mensaje${m.verbatim === 1 ? '' : 's'} completo${m.verbatim === 1 ? '' : 's'}`,
 }
@@ -114,6 +141,7 @@ const OUTCOMES: Record<string, string> = {
   not_hers: 'No respondió (el chat lo tiene el agente)',
   stock_reply: 'Respuesta fija (saludo o agradecimiento)',
   capped: 'No respondió (en pausa: llegó al límite de mensajes del mes)',
+  resumed_meanwhile: 'No respondió todavía (el asesor la hizo volver; responde en el siguiente turno)',
 }
 
 export default function AsistenteSimulatorPage() {
@@ -127,7 +155,7 @@ function Simulator() {
   useSetPageMeta({ title: COPY.title })
   const [listingId, setListingId] = useState('')
   const [buyerName, setBuyerName] = useState('')
-  const [conv, setConv] = useState<{ convId: string; asesor: string } | null>(null)
+  const [conv, setConv] = useState<{ convId: string; asesor: string; buyer: string } | null>(null)
   const [state, setState] = useState<SimState | null>(null)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -139,6 +167,9 @@ function Simulator() {
   const [counterInput, setCounterInput] = useState('')
   const [earlier, setEarlier] = useState<SimConversation[] | null>(null)
   const [dayNote, setDayNote] = useState<string | null>(null)
+  const [handNote, setHandNote] = useState<string | null>(null)
+  const [chatText, setChatText] = useState('')
+  const chatId = useRef<{ text: string; id: string } | null>(null)
 
   const refresh = useCallback(async (convId: string) => {
     const r = await readSimulation(convId)
@@ -173,8 +204,9 @@ function Simulator() {
     const r = await startSimulation(listingId, buyerName)
     setBusy(false)
     if (!r.ok) { setError(r.message); return }
-    setConv({ convId: r.convId, asesor: r.asesorFirstName })
+    setConv({ convId: r.convId, asesor: r.asesorFirstName, buyer: buyerName.trim() || 'el comprador' })
     setState(null)
+    setHandNote(null)
   }
 
   async function onSend(e: FormEvent) {
@@ -207,6 +239,7 @@ function Simulator() {
     setError(null)
     setPollUntil(0)
     setDayNote(null)
+    setHandNote(null)
   }
 
   async function onShowEarlier() {
@@ -220,7 +253,8 @@ function Simulator() {
   }
 
   async function onResume(c: SimConversation) {
-    setConv({ convId: c.convId, asesor: c.asesorFirstName })
+    setConv({ convId: c.convId, asesor: c.asesorFirstName, buyer: c.buyerName || 'el comprador' })
+    setHandNote(null)
     setState(null)
     setDayNote(null)
     setError(null)
@@ -250,6 +284,41 @@ function Simulator() {
     if (!r.ok) { setError(r.message); return }
     setCounterInput('')
     await refresh(conv.convId)
+  }
+
+  // SÍ, QUE SIGA / RESPONDO YO as the asesor (AS-08).
+  async function onHandback(answer: 'yes' | 'me', fromNotice: boolean) {
+    if (!conv || busy) return
+    setBusy(true)
+    setError(null)
+    const r = await answerHandback(conv.convId, answer, fromNotice)
+    setBusy(false)
+    if (!r.ok) { setError(r.message); return }
+    if (answer === 'me') {
+      if (r.whatsappUrl) window.open(r.whatsappUrl, '_blank', 'noopener')
+      setHandNote(COPY.respondoYoDone(conv.buyer))
+    } else {
+      setHandNote(r.status === 'stale' ? COPY.stale : COPY.handbackDone[r.status] ?? COPY.handbackDone.other ?? null)
+    }
+    await refresh(conv.convId)
+    if (r.status === 'resumed') setPollUntil(Date.now() + POLL_FOR_MS)
+  }
+
+  // The asesor's chat with her (AS-08): one id per typed message, so a retry runs once.
+  async function onAsesorChat(e: FormEvent) {
+    e.preventDefault()
+    const t = chatText.trim()
+    if (!conv || !t || busy) return
+    setBusy(true)
+    setError(null)
+    if (!chatId.current || chatId.current.text !== t) chatId.current = { text: t, id: newMessageId() }
+    const r = await sendAsesorChat(chatId.current.id, t)
+    setBusy(false)
+    if (!r.ok) { setError(r.message); return }
+    chatId.current = null
+    setChatText('')
+    await refresh(conv.convId)
+    setPollUntil(Date.now() + POLL_FOR_MS)
   }
 
   async function onAnswer(questionId: string, answer: string) {
@@ -317,6 +386,43 @@ function Simulator() {
             <div ref={endRef} />
           </div>
 
+          {state && (
+            <div className="mt-3 flex flex-col gap-2 rounded-xl border border-separator bg-white p-3 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
+              {state.responder === 'asistente' ? (
+                <p className="font-sans text-base text-ink">{COPY.barHers}</p>
+              ) : (
+                <>
+                  <div className="min-w-0">
+                    <p className="font-sans text-base text-ink">{COPY.barHis}</p>
+                    <p className="font-sans text-small text-ink-tertiary">{COPY.barHint(conv.buyer)}</p>
+                  </div>
+                  {!state.optedOut && (
+                    <Button type="button" variant="main" size="sm" isLoading={busy} onClick={() => onHandback('yes', false)}>{COPY.siga}</Button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {handNote && <p className="mt-2 font-sans text-small text-ink-secondary" role="status">{handNote}</p>}
+
+          {state?.handback && (
+            <section className="mt-3 rounded-xl border border-separator bg-white p-4" aria-label={COPY.noticeTitle}>
+              <h3 className="font-sans text-sm font-medium uppercase text-ink-secondary">{COPY.noticeTitle}</h3>
+              {state.handback.title && <p className="mt-2 font-sans text-base font-medium text-ink">{state.handback.title}</p>}
+              {state.handback.body && <p className="font-sans text-base text-ink-secondary">{state.handback.body}</p>}
+              {state.handback.pending ? (
+                state.handback.kind === 'handback' && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button type="button" variant="main" size="sm" isLoading={busy} aria-label={COPY.sigaNotice} onClick={() => onHandback('yes', true)}>{COPY.siga}</Button>
+                    <Button type="button" variant="outline" size="sm" isLoading={busy} onClick={() => onHandback('me', true)}>{COPY.respondoYo}</Button>
+                  </div>
+                )
+              ) : state.handback.answer && COPY.noticeAnswered[state.handback.answer] ? (
+                <p className="mt-2 font-sans text-small text-ink-tertiary">{COPY.noticeAnswered[state.handback.answer]}</p>
+              ) : null}
+            </section>
+          )}
+
           <form onSubmit={onSend} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="min-w-0 flex-1">
               <span className="font-sans text-sm font-medium uppercase text-ink-secondary">{COPY.message}</span>
@@ -334,6 +440,31 @@ function Simulator() {
             </div>
           </form>
           <p className="mt-2 font-sans text-small text-ink-tertiary">{COPY.sendAsAsesorHint(conv.asesor)}</p>
+
+          <section className="mt-5 rounded-xl border border-separator bg-white p-4" aria-label={COPY.asesorChatTitle(conv.asesor)}>
+            <h3 className="font-sans text-sm font-medium uppercase text-ink-secondary">{COPY.asesorChatTitle(conv.asesor)}</h3>
+            <p className="mt-1 font-sans text-small text-ink-tertiary">{COPY.asesorChatHint}</p>
+            {state?.asesorChat.length ? (
+              <div className="mt-3 flex flex-col gap-2 rounded-xl bg-cream p-3">
+                {state.asesorChat.map((m) => (
+                  <p key={m.id} className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 font-sans text-base text-ink ${m.author === 'asesor' ? 'self-end bg-white' : 'self-start bg-green-soft'}`}>{m.text}</p>
+                ))}
+              </div>
+            ) : null}
+            <form onSubmit={onAsesorChat} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+              <label className="min-w-0 flex-1">
+                <span className="font-sans text-sm font-medium uppercase text-ink-secondary">{COPY.asesorChatInput}</span>
+                <input
+                  value={chatText}
+                  maxLength={ASESOR_CHAT_MAX}
+                  onChange={(e) => setChatText(e.target.value)}
+                  autoComplete="off"
+                  className="mt-1 block w-full rounded-lg border border-separator bg-white px-3 py-2 font-sans text-base text-ink focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary"
+                />
+              </label>
+              <Button type="submit" variant="outline" size="sm" isLoading={busy} disabled={!chatText.trim()}>{COPY.asesorChatSend}</Button>
+            </form>
+          </section>
 
           <section className="mt-5 rounded-xl border border-separator bg-white p-4" aria-label={COPY.counterTitle}>
             <h3 className="font-sans text-sm font-medium uppercase text-ink-secondary">{COPY.counterTitle}</h3>
