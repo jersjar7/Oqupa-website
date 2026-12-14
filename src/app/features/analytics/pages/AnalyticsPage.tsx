@@ -6,19 +6,24 @@ import Spinner from '@/app/components/ui/Spinner'
 import SegmentedControl from '@/app/components/ui/SegmentedControl'
 import BackLink from '@/app/components/ui/BackLink'
 import { useListingAnalytics, useOwnerAnalytics } from '../useOwnerAnalytics'
-import { focusListingId, normalizeBlock, portfolioRows } from '../selectors'
+import { focusListingId, normalizeBlock } from '../selectors'
 import type { OwnerAnalytics, PeriodKey } from '../types'
-import { joinLine, pronoun, shortDay } from '../words'
+import { joinLine, moreDataText, pronoun, shortDay } from '../words'
+import { ArrowLeft, Clock, Map as MapIcon } from 'lucide-react'
 import Funnel from '../components/Funnel'
 import HeatMap from '../components/HeatMap'
 import PlacesMap from '../components/PlacesMap'
+import DashedCard from '../components/DashedCard'
+import { opensWords } from '../components/GeneralTab'
+import PropertyList from '../components/PropertyList'
+import CompareTab from '../components/CompareTab'
+import MarketTab from '../components/MarketTab'
+import { ListingViews, PriceAndSearches, SimilarHomes, type ListingView } from '../components/ListingTools'
+import { FOCUS_RING } from '@/app/components/ui/states'
 import GeneralTab from '../components/GeneralTab'
 import MapTab, { type MapMode } from '../components/MapTab'
 import AnalyticsTabs, { type AnalyticsTab } from '../components/AnalyticsTabs'
 import AnalyticsSkeleton from '../components/AnalyticsSkeleton'
-import { VersusSimilar, ZonePrice } from '../components/Zone'
-import Demand from '../components/Demand'
-import Portfolio from '../components/Portfolio'
 import Section, { MoreData } from '../components/Section'
 import BetaNotice from '../components/BetaNotice'
 import { HowTheyArrived, NumbersHeader, OpensByDay, TotalsCards } from '../components/ListingNumbers'
@@ -66,6 +71,30 @@ function uniqueNames(listings: OwnerAnalytics['listings']): Record<string, strin
   }))
 }
 
+const NOTE_WORDS: Record<string, string> = { 'price-down': 'Bajaste el precio', 'price-up': 'Subiste el precio', photos: 'Fotos nuevas' }
+
+/** NEG-07 (board w-an-listing): what changed on this home during the period, under its line. */
+function ChangeNotes({ block }: { block: { from: string; to: string; marks?: { list?: Array<{ day: string; kind: string }> } } }) {
+  const seen = new Set<string>()
+  const list = (block.marks?.list ?? []).filter((m) => {
+    const k = `${m.day}|${m.kind}`
+    if (m.day < block.from || m.day > block.to || seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+  if (!list.length) return null
+  return (
+    <ul className="mt-3 space-y-1 text-[15px] text-ink" aria-label="Cambios en estos días" data-testid="listing-change-notes">
+      {list.map((m) => (
+        <li key={`${m.day}-${m.kind}`} className="flex gap-2">
+          <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary" />
+          <span><span className="text-ink-secondary">{shortDay(m.day)}:</span> {NOTE_WORDS[m.kind] ?? ''}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
  * Analítica for owners (ADR-058). Every section of the design is here; a
  * section the server could not fill says "Necesitamos más datos…".
@@ -83,6 +112,8 @@ export default function AnalyticsPage() {
   const [scope, setScope] = useState<string>('all')
   const [tab, setTab] = useState<AnalyticsTab>('general')
   const [mapMode, setMapMode] = useState<MapMode>('distritos')
+  // NEG-07: one home's views (Resumen, Frente a parecidas, Precio y búsquedas).
+  const [listingView, setListingView] = useState<ListingView>('resumen')
   // On paper the chart is drawn at a fixed width, so it is never cut at the edge (break-it web 3 #6).
   const [printing, setPrinting] = useState(false)
   useEffect(() => {
@@ -176,41 +207,10 @@ export default function AnalyticsPage() {
   const series = many ? data.series : focus.data?.series
   const listingWaiting = !many && focus.loading
   const listingMissing = !many && !focus.loading && !listingBlock
-  const normalPage = normalizeBlock(pageBlock)
-  const rows = normalPage
-    ? portfolioRows(data, period, normalPage)
-    : []
   const built = builtText(data.builtAt)
-  const side: 'venta' | 'alquiler' = focusListing?.operationType === 'alquiler' ? 'alquiler' : 'venta'
-
-  // The per-listing comparisons: the listing's own record, or a word on why it is not here yet.
-  const comparisons = focus.loading
-    ? (
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Section title="Tu precio frente a la zona" testId="analytics-zone"><div className="flex justify-center py-6"><Spinner /></div></Section>
-        <Section title="Frente a similares" testId="analytics-compare"><div className="flex justify-center py-6"><Spinner /></div></Section>
-      </div>
-    )
-    : !listingBlock
-      ? (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Section title="Tu precio frente a la zona" testId="analytics-zone"><MoreData text={NOT_READY} /></Section>
-          <Section title="Frente a similares" testId="analytics-compare"><MoreData text={NOT_READY} /></Section>
-        </div>
-      )
-      : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <ZonePrice zone={listingBlock.zone} listing={focusListing} />
-          <VersusSimilar
-            compare={listingBlock.compare}
-            daysToClose={listingBlock.daysToClose}
-            contactRate={listingBlock.contactRate}
-            listing={focusListing}
-          />
-        </div>
-      )
 
   const onPick = (value: string) => {
+    setListingView('resumen')
     if (!routeId) { setScope(value); return }
     navigate(value === 'all' ? '/app/analitica' : `/app/listings/${value}/numeros`)
   }
@@ -282,6 +282,16 @@ export default function AnalyticsPage() {
       <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:px-0">
         <BetaNotice />
         {routeId && <div className="print:hidden"><BackLink to="/app/listings">Mis propiedades</BackLink></div>}
+        {/* NEG-07: opened from Analítica → Propiedad, the way back to the list of homes. */}
+        {!routeId && data.listings.length > 1 && (
+          <button
+            type="button"
+            onClick={() => { setScope('all'); setTab('propiedad'); setListingView('resumen') }}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-full font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover print:hidden ${FOCUS_RING}`}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Propiedad
+          </button>
+        )}
         <NumbersHeader
           listing={focusListing}
           today={data.today}
@@ -317,6 +327,13 @@ export default function AnalyticsPage() {
           <Section title={listingNames[focusListing.id] ?? 'Analítica'}><MoreData text={`Si ${pronoun(focusListing.propertyType)} publicaste hoy, sus números aparecen mañana.`} /></Section>
         ) : (
           <>
+            <ListingViews value={listingView} onChange={setListingView} />
+            {listingView === 'parecidas' ? (
+              <div role="tabpanel" aria-labelledby="listing-view-parecidas"><SimilarHomes block={block} listing={focusListing} /></div>
+            ) : listingView === 'precio' ? (
+              <div role="tabpanel" aria-labelledby="listing-view-precio"><PriceAndSearches block={block} listing={focusListing} series={series} /></div>
+            ) : (
+            <div role="tabpanel" aria-labelledby="listing-view-resumen" className="space-y-5">
             <TotalsCards
               block={block}
               period={period}
@@ -327,18 +344,27 @@ export default function AnalyticsPage() {
               isAll={period === '90' && longestIsAll}
             />
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start print:block print:space-y-5">
-              <OpensByDay series={series} block={block} propertyType={focusListing.propertyType} publishedDay={focusListing.publishedDay} />
+              <OpensByDay series={series} block={block} propertyType={focusListing.propertyType} publishedDay={focusListing.publishedDay}>
+                <ChangeNotes block={block} />
+              </OpensByDay>
               <HowTheyArrived sources={block.sources} opens={block.totals.seen} propertyType={focusListing.propertyType} />
             </div>
 
+            {/* NEG-07 (board w-an-new): a part with too little is the dashed card, never a made-up number. */}
             <div className="grid gap-5 lg:grid-cols-3">
-              <div className="min-w-0 lg:col-span-2"><HeatMap heat={block.heat} title={`Cuándo ${pronoun(focusListing.propertyType)} miran`} /></div>
+              <div className="min-w-0 lg:col-span-2">
+                {block.heat?.status === 'ok'
+                  ? <HeatMap heat={block.heat} title={`Cuándo ${pronoun(focusListing.propertyType)} miran`} />
+                  : <DashedCard title={`A qué hora ${pronoun(focusListing.propertyType)} abren`} icon={<Clock className="h-6 w-6" strokeWidth={1.8} />} line={block.heat ? opensWords(moreDataText('heat', block.heat)) : undefined} testId="analytics-heat" className="h-full justify-center" />}
+              </div>
               <Funnel totals={block.totals} many={false} propertyType={focusListing.propertyType} whatsappFrom={block.whatsappFrom} />
             </div>
 
-            <PlacesMap places={block.places} listingDistricts={[focusListing.district]} />
-            {comparisons}
-            <Demand demand={listingBlock?.demand} side={side} />
+            {block.places?.status === 'ok'
+              ? <PlacesMap places={block.places} listingDistricts={[focusListing.district]} />
+              : <DashedCard title={`Desde dónde ${pronoun(focusListing.propertyType)} abrieron`} icon={<MapIcon className="h-6 w-6" strokeWidth={1.8} />} line={opensWords(moreDataText('places', block.places ?? { status: 'not-recorded' }))} testId="analytics-places" />}
+            </div>
+            )}
           </>
         )}
         {/* The other listings and the printed report: below the numbers, as the concept keeps the top for them. */}
@@ -359,7 +385,8 @@ export default function AnalyticsPage() {
       {/* NEG-06: the tabs, the period and the actions. */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <AnalyticsTabs value={tab} onChange={setTab} />
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Mercado is all of Oqupa over its own windows: no listing, no period (NEG-07). */}
+        {tab !== 'mercado' && <div className="flex flex-wrap items-center gap-2">
           {picker}
           <div role="group" aria-label="Periodo" className="inline-flex rounded-full border border-border bg-white p-1">
             {PERIODS.map((p) => (
@@ -374,9 +401,9 @@ export default function AnalyticsPage() {
               </button>
             ))}
           </div>
-        </div>
+        </div>}
       </div>
-      {periodLine}
+      {tab !== 'mercado' && periodLine}
 
       {printHeading}
 
@@ -396,22 +423,12 @@ export default function AnalyticsPage() {
           />
         ) : tab === 'mapa' ? (
           <MapTab block={block} listings={data.listings} mode={mapMode} onMode={setMapMode} />
+        ) : tab === 'propiedad' ? (
+          <PropertyList data={data} period={period} block={block} names={listingNames} onOpen={(id) => { setListingView('resumen'); setScope(id) }} />
+        ) : tab === 'comparar' ? (
+          <CompareTab data={data} period={period} block={block} names={listingNames} />
         ) : (
-          <>
-            {focusListing && (
-              <p className="text-sm text-text-secondary">
-                Las comparaciones de abajo son de <strong className="font-medium text-text-primary">{listingNames[focusListing.id] ?? focusListing.name}</strong>, la que más abrieron en 30 días.
-                Elige otra arriba para verla.
-              </p>
-            )}
-            {comparisons}
-
-            {focus.loading
-              ? <Section title="Qué buscan en tu zona" testId="analytics-demand"><div className="flex justify-center py-6"><Spinner /></div></Section>
-              : <Demand demand={listingBlock?.demand} side={side} />}
-
-            <Portfolio rows={rows} days={Number(period)} names={listingNames} />
-          </>
+          <MarketTab market={data.market} />
         )}
       </div>
 
