@@ -136,3 +136,102 @@ describe('retries', () => {
     expect(a).toBe(b)
   })
 })
+
+// AS-02 — memory (platform spec 06 §12.7): come back as the same buyer, close
+// the day, answer her question as the asesor, and see where each fact came from.
+describe('memory', () => {
+  const memoryState = () => state({
+    messages: [{ id: 'b1', author: 'buyer', type: 'text', text: 'Buenos días, ¿qué tiene dentro de mi presupuesto?', sendState: 'received' }],
+    questions: [
+      { id: 'q1_0', question: '¿Acepta mascotas?', auto: false, status: 'open', answer: null },
+      { id: 'q2_0', question: '¿Tiene título?', auto: false, status: 'answered', answer: 'Sí, inscrito' },
+    ],
+    lastTurn: {
+      outcome: 'answered', fallback: false, failures: [], tools: [], costMicros: 900, usage: null,
+      memory: { facts: 1, summaries: 1, verbatim: 0, recorded: 0 },
+    },
+    memory: {
+      facts: [
+        {
+          id: 'f2', kind: 'budget', fact: 'Presupuesto: hasta US$ 130,000', atMs: Date.parse('2026-12-13T16:05:00-05:00'), extractedBy: 'rules', current: true, drift: null,
+          source: { kind: 'buyer_message', messageId: 'b_x', text: 'mi presupuesto es de 130 mil dólares', atMs: Date.parse('2026-12-13T16:05:00-05:00') },
+        },
+        {
+          id: 'f1', kind: 'budget', fact: 'Presupuesto: hasta US$ 70,000', atMs: 1, extractedBy: 'summary', current: false, drift: null,
+          source: { kind: 'buyer_message', messageId: 'b_y', text: 'tengo 70 mil', atMs: 1 },
+        },
+        {
+          id: 'f3', kind: 'asesor_answer', fact: 'El asesor respondió: «Sí, inscrito» (a la pregunta «¿Tiene título?»)', atMs: 2, extractedBy: 'asesor', current: true, drift: null,
+          source: { kind: 'asesor_answer', questionId: 'q2_0', question: '¿Tiene título?' },
+        },
+        { id: 'f4', kind: 'zone', fact: 'Zona que prefiere: Castilla', atMs: 3, extractedBy: 'rules', current: false, drift: 'source_mismatch', source: { kind: 'buyer_message', messageId: 'b_z', text: null, atMs: null } },
+        { id: 'f5', kind: 'nope', fact: 42, source: null },
+      ],
+      summaries: [{
+        id: 's1', bullets: ['El comprador dio su presupuesto.'], firstAtMs: Date.parse('2026-12-13T16:05:00-05:00'), toAtMs: Date.parse('2026-12-13T16:06:00-05:00'), messageCount: 2, source: 'on_demand', costMicros: 150, drift: null,
+      }],
+      summarizedThroughAtMs: 5,
+    },
+  })
+
+  async function openChat() {
+    renderPage()
+    fireEvent.change(screen.getByLabelText(COPY.listing), { target: { value: 'L1' } })
+    answer({ convId: 'sim_abc', asesorFirstName: 'Jorge' })
+    fireEvent.click(screen.getByRole('button', { name: COPY.start }))
+    await screen.findByText(COPY.chatWith('Jorge'))
+  }
+
+  it('lists the earlier chats and comes back to one as the same buyer', async () => {
+    renderPage()
+    answer({ conversations: [{ convId: 'sim_old', buyerName: 'Rosa', asesorFirstName: 'Jorge', listingIds: ['L1'], lastMessageAtMs: Date.parse('2026-12-12T18:00:00-05:00') }] })
+    fireEvent.click(screen.getByRole('button', { name: COPY.showEarlier }))
+    answer(memoryState())
+    const back = await screen.findByRole('button', { name: COPY.resume('Rosa') })
+    fireEvent.click(back)
+    await screen.findByText(COPY.chatWith('Jorge'))
+    expect(call).toHaveBeenCalledWith({ action: 'list' })
+    await waitFor(() => expect(call).toHaveBeenCalledWith({ action: 'read', convId: 'sim_old' }))
+  })
+
+  it('the debug view says where each fact came from, marks replaced and hidden ones, and lists the summaries', async () => {
+    await openChat()
+    answer(memoryState())
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText('Presupuesto: hasta US$ 130,000')
+    expect(screen.getByText(/Lo dijo el comprador el 13 dic\.?,? 16:05: «mi presupuesto es de 130 mil dólares»/)).toBeTruthy()
+    expect(screen.getByText(/Respuesta de Jorge a «¿Tiene título\?»/)).toBeTruthy()
+    expect(screen.getByText(COPY.replaced)).toBeTruthy()
+    expect(screen.getByText(COPY.hidden)).toBeTruthy()
+    expect(screen.getByText(/El comprador dio su presupuesto\./)).toBeTruthy()
+    expect(screen.getByText(/memoria: 1 dato, 1 resumen, 0 mensajes completos/)).toBeTruthy()
+  })
+
+  it('closes the day and says what happened', async () => {
+    await openChat()
+    answer({ status: 'stored' })
+    answer(memoryState())
+    fireEvent.click(screen.getByRole('button', { name: COPY.nextDay }))
+    await screen.findByText(COPY.nextDayDone.stored)
+    expect(call).toHaveBeenCalledWith({ action: 'nextDay', convId: 'sim_abc' })
+  })
+
+  it('answers an open question as the asesor', async () => {
+    await openChat()
+    answer(memoryState())
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText('¿Acepta mascotas?')
+    expect(screen.getByText(COPY.answered('Sí, inscrito'))).toBeTruthy()
+    fireEvent.change(screen.getByLabelText(COPY.answerLabel('Jorge', '¿Acepta mascotas?')), { target: { value: 'Sí, pequeñas' } })
+    answer({ status: 'recorded' })
+    answer(memoryState())
+    fireEvent.click(screen.getByRole('button', { name: COPY.saveAnswer }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith({ action: 'answer', convId: 'sim_abc', questionId: 'q1_0', answer: 'Sí, pequeñas' }))
+  })
+
+  it('the service drops malformed memory entries', async () => {
+    answer(memoryState())
+    const r = await readSimulation('sim_abc')
+    expect(r.ok && r.state.memory.facts.map((f) => f.id)).toEqual(['f2', 'f1', 'f3', 'f4'])
+  })
+})

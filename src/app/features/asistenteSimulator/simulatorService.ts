@@ -4,7 +4,10 @@
 //
 //   start {listingId, buyerName?} → {convId, asesorFirstName}
 //   send  {convId, messageId, text} → {status, seq}
-//   read  {convId} → the chat as la asistente answered it
+//   read  {convId} → the chat as la asistente answered it, and what she remembers
+//
+// AS-02 (06 §12.7): list (come back as the same buyer), nextDay (close the
+// session now, as after a night), answer (her question, as the asesor).
 //
 // Errors come back as our own Spanish lines, never the server's text.
 import { getFunctions, httpsCallable } from 'firebase/functions'
@@ -26,9 +29,36 @@ export interface SimMessage {
   atMs: number | null
 }
 
+export interface SimQuestion { id: string; question: string; auto: boolean; status: 'open' | 'answered'; answer: string | null }
+
+export interface MemoryFact {
+  id: string
+  fact: string
+  atMs: number | null
+  extractedBy: 'rules' | 'summary' | 'asesor' | null
+  current: boolean
+  drift: string | null
+  source:
+    | { kind: 'buyer_message'; text: string | null; atMs: number | null }
+    | { kind: 'asesor_answer'; question: string | null }
+}
+
+export interface MemorySummary {
+  id: string
+  bullets: string[]
+  firstAtMs: number | null
+  toAtMs: number | null
+  messageCount: number
+  source: string | null
+  drift: string | null
+}
+
+export interface SimMemory { facts: MemoryFact[]; summaries: MemorySummary[] }
+
 export interface SimState {
   messages: SimMessage[]
-  questions: { question: string; auto: boolean }[]
+  questions: SimQuestion[]
+  memory: SimMemory
   responder: 'asistente' | 'asesor'
   handoff: { reason: string } | null
   optedOut: boolean
@@ -36,6 +66,7 @@ export interface SimState {
   lastTurn: {
     outcome: string | null; fallback: boolean; failures: string[]; tools: string[]; costMicros: number
     usage: TurnUsage | null
+    memory: { facts: number; summaries: number; verbatim: number; recorded: number } | null
   } | null
 }
 
@@ -99,14 +130,21 @@ function parseState(d: unknown): SimState | null {
     kind: isStr(m.kind) ? m.kind : null,
     atMs: typeof m.atMs === 'number' ? m.atMs : null,
   }))
-  const questions = Array.isArray(o.questions)
+  const questions: SimQuestion[] = Array.isArray(o.questions)
     ? o.questions.filter((q): q is Record<string, unknown> => !!q && typeof q === 'object' && isStr((q as Record<string, unknown>).question))
-      .map((q) => ({ question: q.question as string, auto: q.auto === true }))
+      .map((q) => ({
+        id: isStr(q.id) ? q.id : '',
+        question: q.question as string,
+        auto: q.auto === true,
+        status: q.status === 'answered' ? 'answered' as const : 'open' as const,
+        answer: isStr(q.answer) ? q.answer : null,
+      }))
     : []
   const lt = o.lastTurn && typeof o.lastTurn === 'object' ? o.lastTurn as Record<string, unknown> : null
   return {
     messages,
     questions,
+    memory: parseMemory(o.memory),
     responder: o.responder === 'asesor' ? 'asesor' : 'asistente',
     handoff: o.handoff && typeof o.handoff === 'object' && isStr((o.handoff as Record<string, unknown>).reason)
       ? { reason: (o.handoff as Record<string, unknown>).reason as string } : null,
@@ -119,8 +157,52 @@ function parseState(d: unknown): SimState | null {
       tools: Array.isArray(lt.tools) ? lt.tools.filter(isStr) : [],
       costMicros: typeof lt.costMicros === 'number' ? lt.costMicros : 0,
       usage: parseUsage(lt.usage),
+      memory: parseTurnMemory(lt.memory),
     } : null,
   }
+}
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+function parseMemory(m: unknown): SimMemory {
+  if (!m || typeof m !== 'object') return { facts: [], summaries: [] }
+  const o = m as Record<string, unknown>
+  const facts: MemoryFact[] = (Array.isArray(o.facts) ? o.facts : [])
+    .filter((f): f is Record<string, unknown> => !!f && typeof f === 'object' && isStr((f as Record<string, unknown>).id) && isStr((f as Record<string, unknown>).fact))
+    .filter((f) => !!f.source && typeof f.source === 'object')
+    .map((f) => {
+      const src = f.source as Record<string, unknown>
+      const by = f.extractedBy
+      return {
+        id: f.id as string,
+        fact: f.fact as string,
+        atMs: num(f.atMs),
+        extractedBy: by === 'rules' || by === 'summary' || by === 'asesor' ? by : null,
+        current: f.current === true,
+        drift: isStr(f.drift) ? f.drift : null,
+        source: src.kind === 'asesor_answer'
+          ? { kind: 'asesor_answer' as const, question: isStr(src.question) ? src.question : null }
+          : { kind: 'buyer_message' as const, text: isStr(src.text) ? src.text : null, atMs: num(src.atMs) },
+      }
+    })
+  const summaries: MemorySummary[] = (Array.isArray(o.summaries) ? o.summaries : [])
+    .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && isStr((x as Record<string, unknown>).id))
+    .map((x) => ({
+      id: x.id as string,
+      bullets: Array.isArray(x.bullets) ? x.bullets.filter(isStr) : [],
+      firstAtMs: num(x.firstAtMs),
+      toAtMs: num(x.toAtMs),
+      messageCount: num(x.messageCount) ?? 0,
+      source: isStr(x.source) ? x.source : null,
+      drift: isStr(x.drift) ? x.drift : null,
+    }))
+  return { facts, summaries }
+}
+
+function parseTurnMemory(m: unknown) {
+  if (!m || typeof m !== 'object') return null
+  const o = m as Record<string, unknown>
+  return { facts: num(o.facts) ?? 0, summaries: num(o.summaries) ?? 0, verbatim: num(o.verbatim) ?? 0, recorded: num(o.recorded) ?? 0 }
 }
 
 /** Tokens of the last turn, by kind (research 2026-12-13: measure real chats). */
@@ -138,6 +220,52 @@ export async function readSimulation(convId: string): Promise<{ ok: true; state:
     const { data } = await callable<unknown>()({ action: 'read', convId })
     const state = parseState(data)
     return state ? { ok: true, state } : { ok: false, message: GENERIC_ERROR }
+  } catch (err) {
+    return failure(err)
+  }
+}
+
+export interface SimConversation { convId: string; buyerName: string; asesorFirstName: string; lastMessageAtMs: number | null }
+
+/** The teammate's own earlier chats, to come back as the same buyer. */
+export async function listSimulations(): Promise<{ ok: true; conversations: SimConversation[] } | Failure> {
+  try {
+    const { data } = await callable<{ conversations?: unknown }>()({ action: 'list' })
+    const list = Array.isArray(data?.conversations) ? data.conversations : []
+    return {
+      ok: true,
+      conversations: list
+        .filter((c): c is Record<string, unknown> => !!c && typeof c === 'object' && isStr((c as Record<string, unknown>).convId))
+        .map((c) => ({
+          convId: c.convId as string,
+          buyerName: isStr(c.buyerName) ? c.buyerName : '',
+          asesorFirstName: isStr(c.asesorFirstName) ? c.asesorFirstName : 'su asesor',
+          lastMessageAtMs: num(c.lastMessageAtMs),
+        })),
+    }
+  } catch (err) {
+    return failure(err)
+  }
+}
+
+export type NextDayStatus = 'stored' | 'nothing' | 'pending' | 'cost_ceiling' | 'other'
+
+/** Closes the session now: an on-demand summary, as after a night. */
+export async function closeDay(convId: string): Promise<{ ok: true; status: NextDayStatus } | Failure> {
+  try {
+    const { data } = await callable<{ status?: unknown }>()({ action: 'nextDay', convId })
+    const st = data?.status
+    return { ok: true, status: st === 'stored' || st === 'nothing' || st === 'pending' || st === 'cost_ceiling' ? st : 'other' }
+  } catch (err) {
+    return failure(err)
+  }
+}
+
+/** The teammate answers one of her questions as the asesor. */
+export async function answerQuestion(convId: string, questionId: string, answer: string): Promise<{ ok: true } | Failure> {
+  try {
+    await callable<unknown>()({ action: 'answer', convId, questionId, answer: answer.trim() })
+    return { ok: true }
   } catch (err) {
     return failure(err)
   }

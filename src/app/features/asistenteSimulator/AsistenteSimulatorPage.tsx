@@ -2,13 +2,18 @@
 // through her real runtime (platform spec 06 §11.9). Team only (TeamGuard in
 // App.tsx) and only while the `asistenteSimulator` switch is on; the server
 // checks both again. Nothing here is sent by WhatsApp.
+//
+// AS-02 (06 §12.7): come back as the same buyer, close the day (an on-demand
+// summary, as after a night), answer her questions as the asesor, and a
+// debug panel that says what she remembers and where each fact came from.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { Button, Card, PageSkeleton, TextField } from '@/app/components/ui'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import {
-  SIMULATOR_SWITCH, TEXT_MAX, newMessageId, readSimulation, sendBuyerMessage, startSimulation, type SimState,
+  SIMULATOR_SWITCH, TEXT_MAX, answerQuestion, closeDay, listSimulations, newMessageId, readSimulation, sendBuyerMessage,
+  startSimulation, type MemoryFact, type NextDayStatus, type SimConversation, type SimState,
 } from './simulatorService'
 
 const PAGE = 'w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8'
@@ -37,6 +42,41 @@ export const COPY = {
   usage: (u: { in: number; cacheRead: number; cacheWrite: number; out: number; calls: number; judgeCalls: number }) =>
     `${u.calls + u.judgeCalls} llamadas · tokens: ${u.in} nuevos, ${u.cacheRead} de caché, ${u.cacheWrite} a caché, ${u.out} de salida`,
   photo: 'Foto de la publicación',
+  // AS-02 — memory
+  showEarlier: 'Volver como un comprador anterior',
+  noEarlier: 'Todavía no tienes chats de prueba.',
+  resume: (buyer: string) => `Volver como ${buyer || 'el comprador'}`,
+  nextDay: 'Pasar al día siguiente',
+  nextDayHint: 'Cierra el día de este comprador como si hubiera pasado la noche: la asistente resume lo conversado y desde ahora lo recuerda por el resumen y los datos guardados.',
+  nextDayDone: {
+    stored: 'Listo: día cerrado. Lo que escriba ahora se responde con el resumen y los datos guardados.',
+    nothing: 'No hay mensajes nuevos que resumir.',
+    pending: 'Espera a que la asistente responda y vuelve a intentarlo.',
+    cost_ceiling: 'Se alcanzó el tope de gasto del día de este asesor.',
+    other: 'No se pudo resumir. Vuelve a intentarlo.',
+  } as Record<NextDayStatus, string>,
+  refresh: 'Actualizar',
+  memoryTitle: 'Lo que recuerda de este comprador',
+  noFacts: 'Todavía no guardó datos de este comprador.',
+  summariesTitle: 'Resúmenes de días anteriores',
+  replaced: 'reemplazado por uno más nuevo',
+  hidden: 'oculto por la revisión nocturna',
+  fromBuyer: (when: string, text: string) => `Lo dijo el comprador el ${when}: «${text}»`,
+  fromBuyerNoText: 'Lo dijo el comprador (mensaje no disponible)',
+  fromAsesor: (name: string, q: string) => `Respuesta de ${name} a «${q}»`,
+  by: { rules: 'leído por el sistema', summary: 'tomado del resumen', asesor: 'respuesta del asesor' } as Record<string, string>,
+  summaryLine: (from: string, to: string, n: number) => `Del ${from} al ${to} · ${n} mensaje${n === 1 ? '' : 's'}`,
+  answerLabel: (name: string, q: string) => `Respuesta de ${name} a «${q}»`,
+  saveAnswer: 'Guardar respuesta',
+  answered: (a: string) => `Respuesta: ${a}`,
+  turnMemory: (m: { facts: number; summaries: number; verbatim: number }) =>
+    `memoria: ${m.facts} dato${m.facts === 1 ? '' : 's'}, ${m.summaries} resumen${m.summaries === 1 ? '' : 'es'}, ${m.verbatim} mensaje${m.verbatim === 1 ? '' : 's'} completo${m.verbatim === 1 ? '' : 's'}`,
+}
+
+/** "13 dic. 16:05" in Piura's time. */
+function when(ms: number | null): string {
+  if (ms === null) return ''
+  return new Date(ms).toLocaleString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
 const OUTCOMES: Record<string, string> = {
@@ -77,6 +117,8 @@ function Simulator() {
   const endRef = useRef<HTMLDivElement>(null)
   // One id per typed message, kept until the send succeeds: a retry is stored once.
   const pendingId = useRef<{ text: string; id: string } | null>(null)
+  const [earlier, setEarlier] = useState<SimConversation[] | null>(null)
+  const [dayNote, setDayNote] = useState<string | null>(null)
 
   const refresh = useCallback(async (convId: string) => {
     const r = await readSimulation(convId)
@@ -137,6 +179,45 @@ function Simulator() {
     setText('')
     setError(null)
     setPollUntil(0)
+    setDayNote(null)
+  }
+
+  async function onShowEarlier() {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    const r = await listSimulations()
+    setBusy(false)
+    if (!r.ok) { setError(r.message); return }
+    setEarlier(r.conversations)
+  }
+
+  async function onResume(c: SimConversation) {
+    setConv({ convId: c.convId, asesor: c.asesorFirstName })
+    setState(null)
+    setDayNote(null)
+    setError(null)
+    await refresh(c.convId)
+  }
+
+  async function onNextDay() {
+    if (!conv || busy) return
+    setBusy(true)
+    setError(null)
+    const r = await closeDay(conv.convId)
+    setBusy(false)
+    if (!r.ok) { setError(r.message); return }
+    setDayNote(COPY.nextDayDone[r.status])
+    await refresh(conv.convId)
+  }
+
+  async function onAnswer(questionId: string, answer: string) {
+    if (!conv) return false
+    setError(null)
+    const r = await answerQuestion(conv.convId, questionId, answer)
+    if (!r.ok) { setError(r.message); return false }
+    await refresh(conv.convId)
+    return true
   }
 
   return (
@@ -155,12 +236,34 @@ function Simulator() {
               <Button type="submit" variant="main" isLoading={busy} disabled={!listingId.trim()}>{COPY.start}</Button>
             </div>
           </form>
+          <div className="mt-5 border-t border-separator pt-4">
+            {earlier === null ? (
+              <Button type="button" variant="outline" size="sm" onClick={onShowEarlier}>{COPY.showEarlier}</Button>
+            ) : earlier.length === 0 ? (
+              <p className="font-sans text-base text-ink-secondary">{COPY.noEarlier}</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {earlier.map((c) => (
+                  <li key={c.convId} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-sans text-base text-ink">
+                      {c.buyerName || '—'}
+                      {c.lastMessageAtMs !== null && <span className="text-ink-tertiary"> · {when(c.lastMessageAtMs)}</span>}
+                    </span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => onResume(c)}>{COPY.resume(c.buyerName)}</Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </Card>
       ) : (
         <Card className="mt-5" aria-label={COPY.chatWith(conv.asesor)}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-serif text-[22px] font-normal text-ink">{COPY.chatWith(conv.asesor)}</h2>
-            <Button type="button" variant="outline" size="sm" onClick={onNewBuyer}>{COPY.newBuyer}</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => refresh(conv.convId)}>{COPY.refresh}</Button>
+              <Button type="button" variant="outline" size="sm" onClick={onNewBuyer}>{COPY.newBuyer}</Button>
+            </div>
           </div>
 
           <div className="mt-4 flex max-h-[60vh] min-h-48 flex-col gap-2 overflow-y-auto rounded-xl bg-cream p-3" aria-live="polite">
@@ -187,18 +290,28 @@ function Simulator() {
             <Button type="submit" variant="main" isLoading={busy} disabled={!text.trim()}>{COPY.send}</Button>
           </form>
 
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Button type="button" variant="outline" size="sm" isLoading={busy} onClick={onNextDay}>{COPY.nextDay}</Button>
+            <p className="font-sans text-small text-ink-tertiary">{dayNote ?? COPY.nextDayHint}</p>
+          </div>
+
           {state?.questions.length ? (
             <div className="mt-5">
               <h3 className="font-sans text-sm font-medium uppercase text-ink-secondary">{COPY.questions(conv.asesor)}</h3>
-              <ul className="mt-2 flex flex-col gap-1">
+              <ul className="mt-2 flex flex-col gap-3">
                 {state.questions.map((q, i) => (
-                  <li key={i} className="font-sans text-base text-ink">
+                  <li key={q.id || i} className="font-sans text-base text-ink">
                     {q.question}{q.auto && <span className="text-ink-tertiary"> · {COPY.autoQuestion}</span>}
+                    {q.status === 'answered' && q.answer
+                      ? <p className="text-ink-secondary">{COPY.answered(q.answer)}</p>
+                      : q.id ? <AnswerForm label={COPY.answerLabel(conv.asesor, q.question)} onSave={(a) => onAnswer(q.id, a)} /> : null}
                   </li>
                 ))}
               </ul>
             </div>
           ) : null}
+
+          {state && <MemoryPanel state={state} asesor={conv.asesor} />}
 
           {state?.lastTurn && (
             <p className="mt-4 font-sans text-small text-ink-tertiary">
@@ -207,6 +320,7 @@ function Simulator() {
               {state.lastTurn.failures.length ? ` · revisión: ${state.lastTurn.failures.join(', ')}` : ''}
               {` · ${COPY.cost(state.lastTurn.costMicros)}`}
               {state.lastTurn.usage ? ` · ${COPY.usage(state.lastTurn.usage)}` : ''}
+              {state.lastTurn.memory ? ` · ${COPY.turnMemory(state.lastTurn.memory)}` : ''}
             </p>
           )}
         </Card>
@@ -229,5 +343,79 @@ function Bubble({ m }: { m: SimState['messages'][number] }) {
         : <p className="whitespace-pre-wrap break-words">{m.text}</p>}
       {m.sendState === 'cancelled' && <p className="mt-1 text-small text-ink-tertiary">{COPY.cancelled}</p>}
     </div>
+  )
+}
+
+function AnswerForm({ label, onSave }: { label: string; onSave: (answer: string) => Promise<boolean> }) {
+  const [value, setValue] = useState('')
+  const [saving, setSaving] = useState(false)
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!value.trim() || saving) return
+    setSaving(true)
+    const ok = await onSave(value)
+    setSaving(false)
+    if (ok) setValue('')
+  }
+  return (
+    <form onSubmit={submit} className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end">
+      <label className="min-w-0 flex-1">
+        <span className="sr-only">{label}</span>
+        <textarea
+          aria-label={label}
+          value={value}
+          maxLength={500}
+          rows={1}
+          onChange={(e) => setValue(e.target.value)}
+          className="block w-full resize-y rounded-lg border border-separator bg-white px-3 py-2 font-sans text-base text-ink focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary"
+        />
+      </label>
+      <Button type="submit" variant="outline" size="sm" isLoading={saving} disabled={!value.trim()}>{COPY.saveAnswer}</Button>
+    </form>
+  )
+}
+
+function factSource(f: MemoryFact, asesor: string): string {
+  if (f.source.kind === 'asesor_answer') return COPY.fromAsesor(asesor, f.source.question ?? '')
+  return f.source.text !== null ? COPY.fromBuyer(when(f.source.atMs), f.source.text) : COPY.fromBuyerNoText
+}
+
+function MemoryPanel({ state, asesor }: { state: SimState; asesor: string }) {
+  const { facts, summaries } = state.memory
+  return (
+    <section className="mt-5 rounded-xl border border-separator bg-white p-4" aria-label={COPY.memoryTitle}>
+      <h3 className="font-sans text-sm font-medium uppercase text-ink-secondary">{COPY.memoryTitle}</h3>
+      {facts.length === 0 ? (
+        <p className="mt-2 font-sans text-base text-ink-secondary">{COPY.noFacts}</p>
+      ) : (
+        <ul className="mt-2 flex flex-col gap-3">
+          {facts.map((f) => (
+            <li key={f.id} className={`font-sans text-base ${f.current ? 'text-ink' : 'text-ink-tertiary'}`}>
+              <p className={f.current ? '' : 'line-through'}>{f.fact}</p>
+              <p className="text-small text-ink-secondary">
+                {factSource(f, asesor)}
+                {f.extractedBy && COPY.by[f.extractedBy] ? ` · ${COPY.by[f.extractedBy]}` : ''}
+              </p>
+              {f.drift ? <p className="text-small text-ink-tertiary">{COPY.hidden}</p>
+                : !f.current ? <p className="text-small text-ink-tertiary">{COPY.replaced}</p> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {summaries.length > 0 && (
+        <>
+          <h3 className="mt-4 font-sans text-sm font-medium uppercase text-ink-secondary">{COPY.summariesTitle}</h3>
+          <ul className="mt-2 flex flex-col gap-3">
+            {summaries.map((x) => (
+              <li key={x.id} className={`font-sans text-base ${x.drift ? 'text-ink-tertiary' : 'text-ink'}`}>
+                <p className="text-small text-ink-secondary">{COPY.summaryLine(when(x.firstAtMs), when(x.toAtMs), x.messageCount)}</p>
+                <p>{x.bullets.join(' ')}</p>
+                {x.drift && <p className="text-small text-ink-tertiary">{COPY.hidden}</p>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   )
 }
