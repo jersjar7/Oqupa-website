@@ -59,6 +59,7 @@ import MetricsGuard from '@/app/components/guards/MetricsGuard'
 import TeamGuard from '@/app/components/guards/TeamGuard'
 import AsistenteSimulatorPage from '@/app/features/asistenteSimulator/AsistenteSimulatorPage'
 import AsistentePrivacyPage from '@/app/features/asistentePrivacy/AsistentePrivacyPage'
+import ReportesPage from '@/app/features/asistenteReportes/pages/ReportesPage'
 import ContentGuard from '@/app/components/guards/ContentGuard'
 import TeamBoardPage from '@/app/features/team/pages/TeamBoardPage'
 import ContentCalendarPage from '@/app/features/content/pages/ContentCalendarPage'
@@ -248,6 +249,8 @@ export default function App() {
             <Route path="asistente-simulador" element={<TeamGuard><AsistenteSimulatorPage /></TeamGuard>} />
             {/* AS-12: la asistente's processor terms (provisional) and the copy of his data. */}
             <Route path="asistente/datos" element={<AsistentePrivacyPage />} />
+            {/* ASI-04: la asistente's reports, behind the asistente switch (the page checks it; the server checks her plan). */}
+            <Route path="asistente/reportes" element={<VerifiedGuard><ReportesPage /></VerifiedGuard>} />
             <Route path="contenido" element={<ContentGuard><ContentCalendarPage /></ContentGuard>} />
             <Route
               path="numbers"

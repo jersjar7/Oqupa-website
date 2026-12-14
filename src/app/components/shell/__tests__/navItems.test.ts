@@ -290,3 +290,21 @@ describe('Visitas (LEAD-07, behind the leads switch)', () => {
     expect(ids.indexOf('visitas')).toBe(ids.indexOf('misListas') - 1)
   })
 })
+
+// ASI-04: Asistente (Reportes) for asesores while the `asistente` switch is on
+// (showAsistente, read in DashboardShell), right after Oportunidades.
+describe('getNavGroups — Asistente (ASI-04)', () => {
+  it('right after Oportunidades, for an asesor and an admin-asesor', () => {
+    for (const caps of [realtorOnly, adminAndRealtor]) {
+      const ids = itemIds(flatItems({ ...caps, showAsistente: true }))
+      expect(ids[ids.indexOf('oportunidades') + 1]).toBe('asistente')
+    }
+    const item = flatItems({ ...realtorOnly, showAsistente: true }).find((i) => i.id === 'asistente')
+    expect(item).toMatchObject({ label: 'Asistente', to: '/app/asistente/reportes' })
+  })
+
+  it('never while the switch is off, and not in the phone tabs (five places only)', () => {
+    expect(itemIds(flatItems({ ...realtorOnly, showAsistente: false }))).not.toContain('asistente')
+    expect(itemIds(getMobileNavItems({ ...realtorOnly, showAsistente: true }))).not.toContain('asistente')
+  })
+})

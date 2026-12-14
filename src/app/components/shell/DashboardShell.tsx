@@ -12,6 +12,7 @@ import { PageMetaProvider, usePageMeta } from './pageMetaContext'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { ACTIVITY_SWITCH } from '@/app/features/activity/activitySwitch'
 import { LEADS_SWITCH } from '@/app/features/contactos/leadsSwitch'
+import { ASISTENTE_SWITCH } from '@/app/features/asistenteReportes/reportesWords'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -32,6 +33,7 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
   if (pathname === '/app/actividad')                    return { title: 'Actividad',     subtitle: 'Los cambios en tus publicaciones.' }
   if (pathname === '/app/papelera')                     return { title: 'Papelera' }
   if (pathname === '/app/visitas')                      return { title: 'Visitas' }
+  if (pathname === '/app/asistente/reportes')           return { title: 'Reportes' }
   if (pathname === '/app/notificaciones')               return { title: 'Notificaciones' }
   if (pathname === '/app/notificaciones/ajustes')       return { title: 'Qué avisos y cuándo' }
   return { title: 'Oqupa' }
@@ -52,7 +54,10 @@ function DashboardShellInner() {
   const activityOn = useCapabilitySwitch(ACTIVITY_SWITCH)
   // LEAD-07: Visitas follows the `leads` server switch.
   const visitasOn = useCapabilitySwitch(LEADS_SWITCH)
-  const effective = { ...effectiveCapabilities(rawCaps, viewAs), showActivity: activityOn, showVisitas: visitasOn }
+  // ASI-04: Asistente (Reportes) follows the `asistente` server switch, for asesores.
+  const asistenteOn = useCapabilitySwitch(ASISTENTE_SWITCH)
+  const base = effectiveCapabilities(rawCaps, viewAs)
+  const effective = { ...base, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor }
 
   const meta = usePageMeta()
 
