@@ -25,7 +25,7 @@ describe('the catalogue copy', () => {
     const raw = readFileSync(resolve(__dirname, '../notification-catalogue.json'))
     expect(createHash('sha256').update(raw).digest('hex')).toBe(
       // Changed by design (LEAD-07): newLead now opens Visitas → Contactos.
-      'b1a0d5f75faacec12ae62a841edff6211229bfdbdfff98d28297a0834ef0afc1',
+      '3d767c2e18656bdc6e9326fe8503f91297e3b8d5a9214ab60da3b276d5ec9bb7',
     )
   })
 
