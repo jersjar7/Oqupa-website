@@ -5,7 +5,7 @@
 // Behind the `asistente` server switch; the server checks her plan and that
 // the reports are his.
 import { useCallback, useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { FileText, Plus } from 'lucide-react'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
@@ -43,6 +43,7 @@ type Load =
 function Reportes() {
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const toast = useToast()
+  const navigate = useNavigate()
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
   const [selected, setSelected] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
@@ -86,7 +87,8 @@ function Reportes() {
   if (list.notSetUp) {
     return (
       <div className={PAGE}>
-        <EmptyState className="py-16" icon={<FileText className="h-[26px] w-[26px]" strokeWidth={2} />} title={COPY.notSetUpTitle} line={COPY.notSetUpLine} />
+        <EmptyState className="py-16" icon={<FileText className="h-[26px] w-[26px]" strokeWidth={2} />} title={COPY.notSetUpTitle} line={COPY.notSetUpLine}
+          action={{ label: COPY.setUp, onClick: () => navigate('/app/asistente/configurar') }} />
       </div>
     )
   }

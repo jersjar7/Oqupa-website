@@ -62,6 +62,15 @@ describe('Horario de visitas', () => {
     expect(screen.getByRole('button', { name: 'Guardar' }).getAttribute('aria-disabled')).toBe('true')
   })
 
+  it('ASI-11: on its own page the editor keeps its back link and GUARDAR, none of the set-up\'s buttons', async () => {
+    renderPage()
+    await screen.findByRole('heading', { name: '¿Cuándo puedes mostrar casas?' })
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Visitas/ })).toBeTruthy()
+    expect(screen.getByText('Solo se ofrecerán estos horarios a tus compradores.')).toBeTruthy()
+    for (const name of ['SIGUIENTE', 'ATRÁS', 'Ahora no']) expect(screen.queryByRole('button', { name })).toBeNull()
+  })
+
   it('a pill opens the picker: Desde and Hasta on the half hour, LISTO keeps it', async () => {
     renderPage()
     fireEvent.click(await within(await screen.findByRole('group', { name: 'Lunes' })).findByRole('button', { name: '16:00–19:00' }))

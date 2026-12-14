@@ -71,16 +71,26 @@ const RESULTS: readonly CompleteResult[] = ['conectado', 'falta-permiso', 'cance
 
 /** The card's state, or null when there is nothing to show (switch off, not configured, any failure). */
 export async function getCalendarStatus(uid: string): Promise<CalendarStatus | null> {
+  const out = await readCalendarStatus(uid)
+  return out.ok ? out.status : null
+}
+
+/**
+ * The same read, telling the server's refusal (code, e.g. not_available) from a
+ * failure to reach it (code 'error') — la asistente's set-up leaves the step
+ * out only on the server's word (ASI-11, spec 06 §16.8).
+ */
+export async function readCalendarStatus(uid: string): Promise<{ ok: true; status: CalendarStatus } | Failure> {
   const out = await send('calendar.status', uid, {}, GENERIC_ERROR)
-  if (!out.ok) return null
+  if (!out.ok) return out
   const d = out.data
-  if (!STATES.includes(d.state as CalendarState)) return null
-  return {
+  if (!STATES.includes(d.state as CalendarState)) return { ok: false, code: 'error', message: GENERIC_ERROR }
+  return { ok: true, status: {
     state: d.state as CalendarState,
     email: typeof d.email === 'string' && d.email ? d.email : null,
     missing: MISSING.includes(d.missing as Missing) ? (d.missing as Missing) : null,
     canConnect: d.canConnect === true,
-  }
+  } }
 }
 
 /** Google's consent address to send the browser to. */

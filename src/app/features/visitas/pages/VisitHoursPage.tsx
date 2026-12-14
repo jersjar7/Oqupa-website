@@ -8,7 +8,7 @@
 // leaving with changes asks first. The hours are read with `visit.agenda`
 // (one day), the only read of them; its not_available (the `visits` switch
 // off) sends the person back to Visitas.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Plus, Trash2 } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
@@ -18,7 +18,7 @@ import { BackLink, Button, DialogActions, Modal, PageSkeleton, Switch, ToastProv
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
 import { LEADS_SWITCH } from '@/app/features/contactos/leadsSwitch'
-import { getAgenda, saveHours, type DayKey, type HoursRange } from '../visitasService'
+import { AGENDA_ERROR, getAgenda, saveHours, type DayKey, type HoursRange } from '../visitasService'
 import {
   DAY_KEYS, DAY_NAMES, FROM_OPTIONS, MAX_RANGES, addRangeTo, copyMondayToWeekdays, emptyWeek, hoursLabel, rangeLabel,
   sameWeek, toOptions, toWeekly, tooManyRanges, weekFromHours, type WeekRanges,
@@ -41,9 +41,26 @@ export default function VisitHoursPage() {
 
 type Load = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'not_available' } | { kind: 'ready' }
 
+/**
+ * ASI-11: the same editor as step 3 of la asistente's set-up. No back link;
+ * the step's header over it, and ATRÁS / «Ahora no» / SIGUIENTE under it.
+ * SIGUIENTE saves first when something changed (the same visitHours.set).
+ */
+export interface HoursSetupStep {
+  header: ReactNode
+  /** The words under the title (the set-up's own, as the app's step). */
+  help: string
+  onBack: () => void
+  onSkip: () => void
+  onNext: () => void
+  labels: { back: string; skip: string; next: string }
+  /** False on the set-up's first step: nothing to go back to. */
+  showBack?: boolean
+}
+
 const SELECT = `h-11 w-full cursor-pointer rounded-chip border border-border bg-white px-3 font-sans text-base text-ink ${FOCUS_RING}`
 
-function HoursEditor() {
+export function HoursEditor({ setup }: { setup?: HoursSetupStep } = {}) {
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const navigate = useNavigate()
   const toast = useToast()
@@ -86,7 +103,7 @@ function HoursEditor() {
     return () => window.removeEventListener('beforeunload', onBefore)
   }, [dirty])
 
-  if (load.kind === 'not_available') return <Navigate to="/app/visitas" replace />
+  if (load.kind === 'not_available' && !setup) return <Navigate to="/app/visitas" replace />
 
   const setDay = (d: DayKey, ranges: HoursRange[]) => { setWeek((w) => ({ ...w, [d]: ranges })); setError(null) }
 
@@ -114,12 +131,12 @@ function HoursEditor() {
     toast.show({ kind: 'done', message: COPY.copiedToast, action: { label: COPY.undo, onClick: () => setWeek(before) } })
   }
 
-  const save = async () => {
-    if (!uid || saving) return
+  const save = async (): Promise<boolean> => {
+    if (!uid || saving) return false
     const tooMany = tooManyRanges(week)
     if (tooMany) {
       setError(tooMany)
-      return
+      return false
     }
     const weekly = toWeekly(week)
     const what = `${version}:${JSON.stringify(weekly)}`
@@ -134,37 +151,52 @@ function HoursEditor() {
       setSaved(weekly)
       setWeek(weekly)
       setPicking(null)
-      toast.show({ kind: 'done', message: COPY.savedToast })
-      return
+      if (!setup) toast.show({ kind: 'done', message: COPY.savedToast })
+      return true
     }
     if (out.code !== 'error') key.current = null
     if (out.code === 'stale') {
       await read()
       setError(COPY.hoursStale)
-      return
+      return false
     }
     setError(out.message)
+    return false
   }
 
+  const leave = () => (setup ? setup.onBack() : navigate('/app/visitas'))
   const back = () => {
     if (dirty) setLeaving(true)
-    else navigate('/app/visitas')
+    else leave()
+  }
+  const hasAny = DAY_KEYS.some((d) => week[d].length > 0)
+  const next = async () => {
+    if (!setup) return
+    if (dirty && !(await save())) return
+    setup.onNext()
   }
 
   return (
-    <div className={PAGE}>
-      <BackLink onClick={back}>Visitas</BackLink>
+    <div className={setup ? '' : PAGE}>
+      {setup ? setup.header : <BackLink onClick={back}>Visitas</BackLink>}
       {load.kind === 'loading' && <div className="mt-6"><PageSkeleton rows={4} /></div>}
-      {load.kind === 'error' && (
+      {(load.kind === 'error' || load.kind === 'not_available') && (
         <div className="mt-6 flex flex-col items-start gap-3">
-          <p className="text-[15px] leading-5 text-ink-secondary">{load.message}</p>
+          <p className="text-[15px] leading-5 text-ink-secondary">{load.kind === 'error' ? load.message : AGENDA_ERROR}</p>
           <Button variant="outline" size="sm" onClick={() => { setLoad({ kind: 'loading' }); void read() }}>Reintentar</Button>
+          {/* In set-up a failed read never traps him: he can go back, or on without hours. */}
+          {setup && (
+            <div className="mt-4 flex w-full flex-col-reverse gap-2 sm:flex-row">
+              {setup.showBack !== false && <Button variant="ghost" className="w-full sm:w-auto" onClick={setup.onBack}>{setup.labels.back}</Button>}
+              <Button variant="ghost" className="w-full sm:w-auto" onClick={setup.onSkip}>{setup.labels.skip}</Button>
+            </div>
+          )}
         </div>
       )}
       {load.kind === 'ready' && (
         <>
           <h2 className="mt-5 font-serif text-[28px] font-normal leading-9 text-ink sm:text-[34px] sm:leading-[42px]">{COPY.hoursQuestion}</h2>
-          <p className="mt-1 text-base leading-6 text-ink-secondary">{COPY.hoursHelp}</p>
+          <p className="mt-1 text-base leading-6 text-ink-secondary">{setup ? setup.help : COPY.hoursHelp}</p>
 
           {/* Over the card, not inside Lunes' row: there it wrapped and made the row taller. */}
           <div className="mt-5 flex min-h-10 justify-end">
@@ -221,11 +253,24 @@ function HoursEditor() {
 
           {error && <p role="alert" className="mt-4 text-[15px] leading-5 text-error-strong">{error}</p>}
           {/* Pinned to the bottom of the screen, as the app's: GUARDAR stays in sight while a long week is edited. */}
-          <div className="sticky bottom-0 z-20 -mx-4 mt-4 flex justify-end bg-cream/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6">
-            <Button variant="main" className="w-full sm:w-[240px]" disabled={!dirty} isLoading={saving} onClick={() => void save()}>
-              {COPY.save}
-            </Button>
-          </div>
+          {setup ? (
+            // The set-up's footer, as its other steps': ATRÁS, then the main button beside it. Pinned only on a
+            // computer: on a phone the page's tab bar sits below, and the steps' buttons follow the content.
+            <div className="z-20 mt-8 flex flex-col-reverse gap-2 sm:sticky sm:bottom-0 sm:-mx-6 sm:flex-row sm:items-center sm:gap-3 sm:bg-cream/95 sm:px-6 sm:py-3 sm:backdrop-blur-sm">
+              {setup.showBack !== false && <Button variant="ghost" className="w-full sm:w-auto" onClick={back}>{setup.labels.back}</Button>}
+              {/* Only with nothing saved: «Ahora no» after removing saved hours would leave them on the server. */}
+              {!hasAny && !DAY_KEYS.some((d) => saved[d].length > 0) && <Button variant="ghost" className="w-full sm:w-auto" onClick={setup.onSkip}>{setup.labels.skip}</Button>}
+              <Button variant="main" className="w-full sm:w-auto sm:min-w-[220px]" disabled={!hasAny} isLoading={saving} onClick={() => void next()}>
+                {setup.labels.next}
+              </Button>
+            </div>
+          ) : (
+            <div className="sticky bottom-0 z-20 -mx-4 mt-4 flex justify-end bg-cream/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6">
+              <Button variant="main" className="w-full sm:w-[240px]" disabled={!dirty} isLoading={saving} onClick={() => void save()}>
+                {COPY.save}
+              </Button>
+            </div>
+          )}
         </>
       )}
 
@@ -233,7 +278,7 @@ function HoursEditor() {
         <p className="text-base text-ink-secondary">{COPY.leaveBody}</p>
         <DialogActions>
           <Button variant="outline" onClick={() => setLeaving(false)}>{COPY.stay}</Button>
-          <Button variant="destructive" onClick={() => { setLeaving(false); navigate('/app/visitas') }}>{COPY.leave}</Button>
+          <Button variant="destructive" onClick={() => { setLeaving(false); leave() }}>{COPY.leave}</Button>
         </DialogActions>
       </Modal>
     </div>

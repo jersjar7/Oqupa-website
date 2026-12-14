@@ -48,7 +48,7 @@ export default function Sidebar({ caps, userName, roleLabel, onLogout }: Props) 
             )}
             <div className="space-y-1">
               {g.items.map((item) => {
-                const active = isActive(item.to)
+                const active = isActive(item.section ?? item.to)
                 const Icon = item.icon
                 return (
                   <Link
