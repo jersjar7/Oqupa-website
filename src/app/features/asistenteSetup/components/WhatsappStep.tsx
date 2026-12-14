@@ -8,7 +8,7 @@ import { Loader2 } from 'lucide-react'
 import { Button, Modal } from '@/app/components/ui'
 import DialogActions from '@/app/components/ui/DialogActions'
 import { FOCUS_RING } from '@/app/components/ui/states'
-import { RESULT_COPY } from '@/app/features/whatsapp/WhatsAppConnectPage'
+import { COPY as CONNECT_COPY, RESULT_COPY } from '@/app/features/whatsapp/WhatsAppConnectPage'
 import {
   finishConnect, loadMetaSdk, openEmbeddedSignup, reportAttempt, type Launch, type Result,
 } from '@/app/features/whatsapp/whatsappService'
@@ -127,6 +127,16 @@ export default function WhatsappStep({ link, launch, readFailed, onConnected, on
               </li>
             ))}
           </ol>
+          {/* ASI-13: what connecting turns off, said before Meta's window (coexistence). */}
+          <h3 id="wa-changes" className="mt-6 font-sans text-sm font-medium uppercase tracking-wide text-ink-secondary">{CONNECT_COPY.changesLabel}</h3>
+          <ul aria-labelledby="wa-changes" className="mt-2.5 max-w-[560px] space-y-2">
+            {CONNECT_COPY.changes.map((t) => (
+              <li key={t} className="flex gap-3 font-sans text-[15px] leading-[22px] text-ink">
+                <span aria-hidden="true" className="mt-[8px] size-1.5 shrink-0 rounded-full bg-secondary" />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
           <div className="mt-7 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-4">
             {readFailed ? (
               <Button variant="outline" onClick={onRetryRead}>{COPY.retry}</Button>

@@ -35,6 +35,7 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
   if (pathname === '/app/visitas')                      return { title: 'Visitas' }
   if (pathname === '/app/asistente')                    return { title: 'Asistente' }
   if (pathname === '/app/asistente/reportes')           return { title: 'Asistente' }
+  if (pathname.startsWith('/app/asistente/conversaciones')) return { title: 'Asistente' }
   if (pathname === '/app/asistente/configurar')         return { title: 'Tu asistente' }
   if (pathname === '/app/notificaciones')               return { title: 'Notificaciones' }
   if (pathname === '/app/notificaciones/ajustes')       return { title: 'Qué avisos y cuándo' }

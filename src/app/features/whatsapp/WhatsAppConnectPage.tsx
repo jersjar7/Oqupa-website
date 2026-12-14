@@ -17,14 +17,18 @@ import {
 export const COPY = {
   pageTitle: 'WhatsApp Business',
   title: 'Conecta tu WhatsApp Business',
-  lead: 'La asistente responderá a tus compradores desde tu propio número. Tú sigues usando WhatsApp Business en tu celular, como siempre.',
+  lead: 'Tu asistente responderá a tus compradores desde tu propio número. Tú sigues usando WhatsApp Business en tu celular, como siempre.',
   needsLabel: 'Ten a la mano',
   needs: ['Tu celular con WhatsApp Business actualizado.', 'Tu cuenta de Facebook.'],
   changesLabel: 'Al conectar',
+  // What WhatsApp Business turns off when a number is shared with Oqupa (coexistence, ASI-13 gate);
+  // the set-up's WhatsApp step shows the same list before Meta's window.
   changes: [
     'Tus listas de difusión dejan de enviarse.',
+    'Los mensajes temporales y los de ver una vez se apagan.',
     'Tus otros dispositivos vinculados se desconectan. Vuelve a vincularlos después.',
-    'Después, apaga tus mensajes de bienvenida y de ausencia, para que tus compradores no reciban dos respuestas.',
+    'WhatsApp para Windows deja de funcionar con tu número.',
+    'Apaga tu mensaje de bienvenida y tu mensaje de ausencia, para que nadie reciba dos respuestas.',
   ],
   connect: 'CONECTAR WHATSAPP BUSINESS',
   hint: 'Se abre una ventana de Meta. Al terminar, vuelves aquí.',
@@ -160,7 +164,7 @@ export default function WhatsAppConnectPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[560px] pb-16">
+    <div className="mx-auto w-full max-w-[560px] px-4 pb-16 pt-6 sm:px-6">
       {view.kind === 'loading' && (
         <div className="flex min-h-[40vh] items-center justify-center" role="status" aria-label="Cargando">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-secondary border-t-transparent" />
