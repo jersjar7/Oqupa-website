@@ -10,6 +10,7 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 const ShareWindow = lazy(() => import('@/app/features/share/ShareWindow'))
 import { Button, PhotoCarousel, PhotoOverlayBadge } from '@/app/components/ui'
 import DialogActions from '@/app/components/ui/DialogActions'
+import ConfirmDialog from '@/app/components/ui/ConfirmDialog'
 import { LISTING_STATUS_TONE } from '@/lib/listingStatusTone'
 import { useToggleListingStatus, useDeleteListing, useMarkListingClosed, useSetRealtorHelp } from '@/hooks/useListings'
 import CloseSurveyModal from './CloseSurveyModal'
@@ -399,33 +400,24 @@ export default function ListingCard({ listing, property, apariciones, chosenAses
           )
         )}
         {/* Turning it off releases and notifies the agents: it asks first,
-            with the app's words (hostile review #5). */}
-        {showRealtorHelpOff && (
-          <div className="mt-3 rounded-lg border border-border bg-background-secondary p-3">
-            <p className="text-sm font-medium text-text-primary">¿Desactivar la ayuda de agentes?</p>
-            {realtorHelpDisableWarning({ assignmentStatus: listing.assignmentStatus, claimsCount: listing.currentClaimsCount ?? 0 }) && (
-              <p className="mt-1 text-sm text-text-secondary">
-                {realtorHelpDisableWarning({ assignmentStatus: listing.assignmentStatus, claimsCount: listing.currentClaimsCount ?? 0 })}
-              </p>
-            )}
-            <DialogActions className="mt-3">
-              <Button variant="text" onClick={() => setShowRealtorHelpOff(false)}>
-                Cancelar
-              </Button>
-              <Button
-                isLoading={setRealtorHelp.isPending}
-                onClick={() =>
-                  setRealtorHelp.mutate(
-                    { listingId: listing.id, on: false },
-                    { onSuccess: () => setShowRealtorHelpOff(false) },
-                  )
-                }
-              >
-                Sí, desactivar
-              </Button>
-            </DialogActions>
-          </div>
-        )}
+            with the app's words (hostile review #5). Every confirmation of
+            the card is a window, not a box in the card: at 768 and 1280 px the
+            card is narrower than its choices (IA-29). */}
+        <ConfirmDialog
+          open={showRealtorHelpOff}
+          title="¿Desactivar la ayuda de agentes?"
+          body={realtorHelpDisableWarning({ assignmentStatus: listing.assignmentStatus, claimsCount: listing.currentClaimsCount ?? 0 }) || undefined}
+          confirmLabel="Sí, desactivar"
+          tone="main"
+          saving={setRealtorHelp.isPending}
+          onConfirm={() =>
+            setRealtorHelp.mutate(
+              { listingId: listing.id, on: false },
+              { onSuccess: () => setShowRealtorHelpOff(false) },
+            )
+          }
+          onCancel={() => setShowRealtorHelpOff(false)}
+        />
 
         {showQuitar && (
           <QuitarDialog
@@ -433,6 +425,7 @@ export default function ListingCard({ listing, property, apariciones, chosenAses
             version={listing.version}
             summary={`${PROPERTY_TYPE_LABELS[property.propertyType]}${property.location.distrito ? ` en ${property.location.distrito}` : ''} · ${formatPrice(listing.price.amount, listing.price.currency)}`}
             boostLive={boostLive}
+            propertyType={property.propertyType}
             onClose={() => setShowQuitar(false)}
           />
         )}
@@ -467,96 +460,67 @@ export default function ListingCard({ listing, property, apariciones, chosenAses
         )}
 
         {/* Vendido / Alquilado confirmation — the app's words */}
-        {showCloseConfirm && (
-          <div className="mt-3 rounded-lg border border-border bg-background-secondary p-3">
-            <p className="text-sm font-medium text-text-primary">
-              {isRental ? 'Marcar como Alquilado' : 'Marcar como Vendido'}
-            </p>
-            <p className="mt-1 text-sm text-text-secondary">
-              {isRental
-                ? '¿Ya encontraste inquilino? La publicación se ocultará y podrás volver a publicarla cuando el contrato termine.'
-                : '¿Ya vendiste la propiedad? La publicación se cerrará.'}
-            </p>
-            <DialogActions className="mt-3">
-              <Button variant="text" onClick={() => setShowCloseConfirm(false)}>
-                Cancelar
-              </Button>
-              <Button
-                isLoading={markClosed.isPending}
-                onClick={() =>
-                  markClosed.mutate(
-                    { listingId: listing.id, status: isRental ? 'rented' : 'sold' },
-                    {
-                      onSuccess: () => {
-                        setShowCloseConfirm(false)
-                        setShowCloseSurvey(true)
-                      },
-                    }
-                  )
-                }
-              >
-                {isRental ? 'Sí, alquilado' : 'Sí, vendido'}
-              </Button>
-            </DialogActions>
-          </div>
-        )}
+        <ConfirmDialog
+          open={showCloseConfirm}
+          title={isRental ? 'Marcar como Alquilado' : 'Marcar como Vendido'}
+          body={isRental
+            ? '¿Ya encontraste inquilino? La publicación se ocultará y podrás volver a publicarla cuando el contrato termine.'
+            : '¿Ya vendiste la propiedad? La publicación se cerrará.'}
+          confirmLabel={isRental ? 'Sí, alquilado' : 'Sí, vendido'}
+          tone="main"
+          saving={markClosed.isPending}
+          onConfirm={() =>
+            markClosed.mutate(
+              { listingId: listing.id, status: isRental ? 'rented' : 'sold' },
+              {
+                onSuccess: () => {
+                  setShowCloseConfirm(false)
+                  setShowCloseSurvey(true)
+                },
+              }
+            )
+          }
+          onCancel={() => setShowCloseConfirm(false)}
+        />
 
         {/* Desactivar a boosted listing — the boost pauses; its days are kept (ADR-080) */}
-        {showDeactivateConfirm && (
-          <div className="mt-3 rounded-lg border border-border bg-background-secondary p-3">
-            <p className="text-sm font-medium text-text-primary">¿Desactivar esta publicación?</p>
-            <p className="mt-1 text-sm text-text-secondary">
-              {boostDaysLeft
-                ? boostDaysLeft === 1
-                  ? 'Te queda 1 día de destacado. Se guarda y continúa cuando la vuelvas a activar.'
-                  : `Te quedan ${boostDaysLeft} días de destacado. Se guardan y continúan cuando la vuelvas a activar.`
-                : 'Los días de tu destacado se guardan y continúan cuando la vuelvas a activar.'}
-            </p>
-            <DialogActions className="mt-3">
-              <Button variant="text" onClick={() => setShowDeactivateConfirm(false)}>
-                Cancelar
-              </Button>
-              <Button
-                isLoading={toggleStatus.isPending}
-                onClick={() =>
-                  toggleStatus.mutate(
-                    { listingId: listing.id, currentStatus: listing.status },
-                    { onSuccess: () => setShowDeactivateConfirm(false) }
-                  )
-                }
-              >
-                Sí, desactivar
-              </Button>
-            </DialogActions>
-          </div>
-        )}
+        <ConfirmDialog
+          open={showDeactivateConfirm}
+          title="¿Desactivar esta publicación?"
+          body={boostDaysLeft
+            ? boostDaysLeft === 1
+              ? 'Te queda 1 día de destacado. Se guarda y continúa cuando la vuelvas a activar.'
+              : `Te quedan ${boostDaysLeft} días de destacado. Se guardan y continúan cuando la vuelvas a activar.`
+            : 'Los días de tu destacado se guardan y continúan cuando la vuelvas a activar.'}
+          confirmLabel="Sí, desactivar"
+          tone="main"
+          saving={toggleStatus.isPending}
+          onConfirm={() =>
+            toggleStatus.mutate(
+              { listingId: listing.id, currentStatus: listing.status },
+              { onSuccess: () => setShowDeactivateConfirm(false) }
+            )
+          }
+          onCancel={() => setShowDeactivateConfirm(false)}
+        />
 
         {/* Put back on the map (deactivated, sold or rented) — the app's
             confirmation, now for every case (audit 2026-11-02) */}
-        {showRepublishConfirm && (
-          <div className="mt-3 rounded-lg border border-border bg-background-secondary p-3">
-            <p className="text-sm font-medium text-text-primary">Volver a publicar</p>
-            <p className="mt-1 text-sm text-text-secondary">
-              ¿Quieres volver a publicar esta propiedad? Se mantendrá activa hasta que la desactives.
-            </p>
-            <DialogActions className="mt-3">
-              <Button variant="text" onClick={() => setShowRepublishConfirm(false)}>
-                Cancelar
-              </Button>
-              <Button
-                isLoading={toggleStatus.isPending}
-                onClick={() =>
-                  toggleStatus.mutate(
-                    { listingId: listing.id, currentStatus: listing.status },
-                    { onSuccess: () => setShowRepublishConfirm(false) }
-                  )
-                }
-              >
-                Sí, volver a publicar
-              </Button>
-            </DialogActions>
-          </div>
-        )}
+        <ConfirmDialog
+          open={showRepublishConfirm}
+          title="Volver a publicar"
+          body="¿Quieres volver a publicar esta propiedad? Se mantendrá activa hasta que la desactives."
+          confirmLabel="Sí, volver a publicar"
+          tone="main"
+          saving={toggleStatus.isPending}
+          onConfirm={() =>
+            toggleStatus.mutate(
+              { listingId: listing.id, currentStatus: listing.status },
+              { onSuccess: () => setShowRepublishConfirm(false) }
+            )
+          }
+          onCancel={() => setShowRepublishConfirm(false)}
+        />
 
         <CloseSurveyModal
           isOpen={showCloseSurvey}

@@ -20,11 +20,10 @@ import { useToast } from '@/app/components/ui/Toast'
 import { useAuthStore } from '@/stores/authStore'
 import { invalidateListingQueries } from '@/lib/listingQueries'
 import { newIdempotencyKey, removeListing, restoreTrashEntry } from '../services/papeleraService'
-import { quitarBody } from '../lib/trashDisplay'
+import { quitarBody, restoredToast } from '../lib/trashDisplay'
 import { PAPELERA_QUERY_KEY } from '../papeleraSwitch'
 
 export const REMOVED_TOAST = 'Se quitó'
-export const RESTORED_TOAST = 'Volvió a Mis propiedades, desactivada.'
 
 interface QuitarDialogProps {
   listingId: string
@@ -33,10 +32,12 @@ interface QuitarDialogProps {
   /** "Casa en Castilla · US$ 96,000". */
   summary: string
   boostLive: boolean
+  /** The listing's type: Deshacer's toast agrees with it («desactivado» for a departamento). */
+  propertyType?: string | null
   onClose: () => void
 }
 
-export default function QuitarDialog({ listingId, version, summary, boostLive, onClose }: QuitarDialogProps) {
+export default function QuitarDialog({ listingId, version, summary, boostLive, propertyType, onClose }: QuitarDialogProps) {
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const queryClient = useQueryClient()
   const toast = useToast()
@@ -85,14 +86,14 @@ export default function QuitarDialog({ listingId, version, summary, boostLive, o
               undone = true
               void restoreTrashEntry({ trashId, uid, idempotencyKey: newIdempotencyKey() }).then((res) => {
                 refresh()
-                if (res.ok) toast.show({ kind: 'done', message: RESTORED_TOAST })
+                if (res.ok) toast.show({ kind: 'done', message: restoredToast(propertyType) })
                 else toast.show({ kind: 'error', message: res.message })
               })
             },
           }
         : undefined,
     })
-  }, [uid, listingId, version, onClose, refresh, toast])
+  }, [uid, listingId, version, propertyType, onClose, refresh, toast])
 
   return (
     <ConfirmDialog

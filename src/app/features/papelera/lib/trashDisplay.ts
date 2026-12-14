@@ -8,6 +8,7 @@
 // w-x-delete, w-ia-act-trash, w-ia-act-trash-restore).
 import { PROPERTY_TYPE_LABELS } from '@/types/enums'
 import type { PropertyType } from '@/types/enums'
+import { isMasculineType } from '@/lib/countWords'
 
 export interface TrashEntry {
   /** The Papelera id: what listing.restore targets. */
@@ -29,12 +30,23 @@ export interface TrashEntry {
   price: { amount: number; currency: string } | null
 }
 
-/** The line under Restaurar's question (w-ia-act-trash-restore). */
-export const RESTORE_LINE = 'Vuelve a Mis propiedades desactivada; tú decides cuándo publicarla de nuevo.'
+/**
+ * The line under Restaurar's question (w-ia-act-trash-restore), agreeing with
+ * the type (IA-29): "desactivada … publicarla" for a casa, "desactivado …
+ * publicarlo" for a departamento or terreno. Restore never publishes (05 §2.0).
+ */
+export function restoreLine(e: Pick<TrashEntry, 'propertyType'>): string {
+  return isMasculineType(e.propertyType)
+    ? 'Vuelve a Mis propiedades desactivado; tú decides cuándo publicarlo de nuevo.'
+    : 'Vuelve a Mis propiedades desactivada; tú decides cuándo publicarla de nuevo.'
+}
+
+/** The toast after Restaurar or Deshacer, agreeing with the type (IA-29). */
+export function restoredToast(propertyType?: string | null): string {
+  return `Volvió a Mis propiedades, ${isMasculineType(propertyType) ? 'desactivado' : 'desactivada'}.`
+}
 /** Papelera's one line (w-ia-act-trash). */
 export const TRASH_LINE = 'Lo que se quitó se puede recuperar durante 30 días.'
-
-const FEMININE = new Set<PropertyType>(['casa', 'oficina'])
 
 function dateOf(v: unknown): Date | null {
   if (v instanceof Date) return v
@@ -106,7 +118,7 @@ export function trashTitle(e: TrashEntry): string {
 /** "¿Restaurar la casa en Castilla?" */
 export function restoreQuestion(e: TrashEntry): string {
   if (!e.propertyType) return '¿Restaurar esta publicación?'
-  const article = FEMININE.has(e.propertyType) ? 'la' : 'el'
+  const article = isMasculineType(e.propertyType) ? 'el' : 'la'
   const what = `${article} ${PROPERTY_TYPE_LABELS[e.propertyType].toLowerCase()}`
   return e.distrito ? `¿Restaurar ${what} en ${e.distrito}?` : `¿Restaurar ${what}?`
 }
@@ -116,7 +128,7 @@ export function restoreQuestion(e: TrashEntry): string {
  * ChatGPT · lo aprobaste tú" (w-ia-act-trash).
  */
 export function removedLine(e: TrashEntry): string {
-  const word = !e.propertyType || FEMININE.has(e.propertyType) ? 'Quitada' : 'Quitado'
+  const word = isMasculineType(e.propertyType) ? 'Quitado' : 'Quitada'
   const r = e.requestedBy
   if (r) {
     const who = r.kind === 'asistente' ? 'tu asistente' : (r.provider ? AI_NAMES[r.provider] : 'una IA conectada')

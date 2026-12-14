@@ -54,14 +54,14 @@ import ListingCard from '../ListingCard'
 import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
 
-function setup(listing: Partial<Listing> = {}) {
+function setup(listing: Partial<Listing> = {}, propertyType = 'casa') {
   const l = {
     id: 'L1', propertyId: 'P1', status: 'deactivated', viewCount: 0, isBoosted: false, version: 4,
     price: { amount: 96000, currency: 'USD' }, description: '', wantsRealtorHelp: false, currentClaimsCount: 0,
     ...listing,
   } as unknown as Listing
   const property = {
-    operationType: 'venta', propertyType: 'casa', location: { distrito: 'Castilla' },
+    operationType: 'venta', propertyType, location: { distrito: 'Castilla' },
     specs: { totalAreaInSquareMeters: 0 }, media: { photoKeys: [] },
   } as unknown as Property
   return render(<ToastProvider><ListingCard listing={l} property={property} /></ToastProvider>)
@@ -145,6 +145,16 @@ describe('Eliminar with the papelera switch ON', () => {
     await waitFor(() => expect(svc.restore).toHaveBeenCalledTimes(1))
     expect(svc.restore).toHaveBeenCalledWith({ trashId: 'listing_1793645641209_rtg8c8i_1', uid: 'me', idempotencyKey: expect.stringMatching(/^key-/) })
     await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Volvió a Mis propiedades, desactivada.'))
+  })
+
+  it('IA-29: Deshacer on a departamento says «desactivado», agreeing with the type', async () => {
+    svc.remove.mockResolvedValue({ ok: true, trashId: 'listing_1793645641209_rtg8c8i_1' })
+    svc.restore.mockResolvedValue({ ok: true, listingId: 'L1' })
+    setup({}, 'departamento')
+    openEliminar()
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Eliminar' }))
+    fireEvent.click(within(await screen.findByTestId('toast')).getByRole('button', { name: 'Deshacer' }))
+    await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Volvió a Mis propiedades, desactivado.'))
   })
 
   it('Deshacer still works after the card has left the page (Mis propiedades read again)', async () => {

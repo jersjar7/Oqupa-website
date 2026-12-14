@@ -24,11 +24,10 @@ import { invalidateListingQueries } from '@/lib/listingQueries'
 import { useMyTrash } from '../hooks/useMyTrash'
 import { newIdempotencyKey, restoreTrashEntry } from '../services/papeleraService'
 import {
-  dayMonth, isRestorableNow, purgeLine, removedLine, restoreQuestion, trashTitle, RESTORE_LINE, TRASH_LINE,
+  dayMonth, isRestorableNow, purgeLine, removedLine, restoreLine, restoredToast, restoreQuestion, trashTitle, TRASH_LINE,
   type TrashEntry,
 } from '../lib/trashDisplay'
 import { PAPELERA_SWITCH } from '../papeleraSwitch'
-import { RESTORED_TOAST } from '../components/QuitarDialog'
 
 const NOT_YET = new Set(['permission-denied', 'failed-precondition'])
 // Above the phone's bottom tabs (56 px + the home line), as on Actividad.
@@ -118,7 +117,7 @@ function TrashList() {
       <ConfirmDialog
         open={restore.target !== null}
         title={restore.target ? restoreQuestion(restore.target) : ''}
-        body={RESTORE_LINE}
+        body={restore.target ? restoreLine(restore.target) : ''}
         confirmLabel="Restaurar"
         tone="main"
         saving={restore.saving}
@@ -217,7 +216,7 @@ function useRestore(uid: string | null, refetch: () => unknown) {
     setSaving(false)
     if (r.ok) {
       setTarget(null)
-      toast.show({ kind: 'done', message: RESTORED_TOAST })
+      toast.show({ kind: 'done', message: restoredToast(target.propertyType) })
       void refetch()
       void invalidateListingQueries(queryClient, r.listingId ?? undefined)
       return
