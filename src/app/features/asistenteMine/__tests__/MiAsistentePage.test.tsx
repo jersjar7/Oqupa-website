@@ -174,7 +174,7 @@ describe('the counter (the same number as the app)', () => {
     expect(counter().getAttribute('data-level')).toBe('paused')
     expect(within(counter()).getByText('Tu asistente se pausó')).toBeTruthy()
     expect(counter().textContent).toContain(`Llegó a 950 mensajes. Vuelve el${NBSP}1${NBSP}de${NBSP}enero.`)
-    expect(status().textContent).toContain(`En pausa hasta el${NBSP}1${NBSP}de${NBSP}enero`)
+    expect(within(status()).getByText('En pausa')).toBeTruthy()
     expect(within(status()).getByText('Tus compradores te siguen escribiendo en tu WhatsApp Business. Respóndeles tú.')).toBeTruthy()
     expect(within(status()).queryByRole('button', { name: /Pausar/ })).toBeNull()
   })

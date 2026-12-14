@@ -305,7 +305,7 @@ function Mine() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="lg:col-start-1 lg:row-start-1">
           <StatusCard
-            title={statusTitle(settings, status, links.usage, calendarOff)}
+            title={statusTitle(settings, status, calendarOff)}
             line={statusLine(settings, status, now)}
             status={status}
             canResume={settings.state === 'paused'}

@@ -176,9 +176,10 @@ export function statusOf(s: Pick<AsistenteSettings, 'state'>, u: Usage | null): 
   return s.state === 'drafts_only' ? 'drafts' : 'active'
 }
 
-export function statusTitle(s: StateView, status: Status, u: Usage | null, calendarOff: boolean): string {
+export function statusTitle(s: StateView, status: Status, calendarOff: boolean): string {
   switch (status) {
-    case 'capped': return u ? `En pausa hasta ${firstOf(u.resumesOn)}` : COPY.paused
+    // The date and the reason are the counter card's (UI review r1): said once.
+    case 'capped': return COPY.paused
     case 'paused': return s.state === 'vacation' ? COPY.vacation : s.state === 'off' ? COPY.off : COPY.paused
     case 'drafts': return s.draftsOnlyUntil ? draftsUntil(s.draftsOnlyUntil) : 'Borradores'
     default: return calendarOff ? COPY.answeringNoVisits : COPY.answering

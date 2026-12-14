@@ -8,7 +8,7 @@ const BAR: Record<Level, string> = {
   normal: 'bg-secondary',
   warn700: 'bg-accent',
   warn900: 'bg-primary',
-  paused: 'bg-ink-tertiary',
+  paused: 'bg-separator',
 }
 
 export default function CounterCard({ usage, quiet }: { usage: Usage | null; quiet: boolean }) {
@@ -41,7 +41,7 @@ export default function CounterCard({ usage, quiet }: { usage: Usage | null; qui
         aria-valuemax={CAP}
         aria-valuenow={usage.count}
         aria-label={COPY.counterTitle}
-        className={`mt-2.5 h-[9px] overflow-hidden rounded-full ${level === 'normal' ? 'bg-surface-muted' : 'bg-white'}`}
+        className={`mt-2.5 h-[9px] overflow-hidden rounded-full ${level === 'normal' || level === 'paused' ? 'bg-surface-muted' : 'bg-white'}`}
       >
         <i className={`block h-full rounded-full ${BAR[level]}`} style={{ width: `${pct}%` }} />
       </div>

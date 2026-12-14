@@ -24,7 +24,7 @@ function Bad({ text }: { text: string }) {
   )
 }
 
-const LINK = `shrink-0 rounded-full px-1 font-sans text-[15px] font-medium text-secondary underline underline-offset-[3px] ${FOCUS_RING}`
+const LINK = `inline-flex min-h-11 shrink-0 items-center rounded-full px-1 font-sans text-[15px] font-medium text-secondary underline underline-offset-[3px] ${FOCUS_RING}`
 
 export default function ConnectionsCard({ whatsapp, calendar, onConnectCalendar }: {
   whatsapp: WhatsappLink
