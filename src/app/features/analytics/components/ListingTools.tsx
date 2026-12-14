@@ -10,14 +10,15 @@ import { MoreData } from './Section'
 const CARD = 'min-w-0 rounded-[20px] border border-border bg-white p-5 shadow-light sm:p-7'
 const TITLE = 'font-serif text-[22px] font-normal leading-tight text-ink'
 
-export type ListingView = 'resumen' | 'parecidas' | 'precio'
+export type ListingView = 'resumen' | 'parecidas' | 'precio' | 'tiene'
 const VIEWS: Array<{ value: ListingView; label: string }> = [
   { value: 'resumen', label: 'Resumen' },
   { value: 'parecidas', label: 'Frente a parecidas' },
   { value: 'precio', label: 'Precio y búsquedas' },
+  { value: 'tiene', label: 'Lo que tiene' }, // NEG-08 (w-an-health)
 ]
 
-/** NEG-07 (boards w-an-listing, w-an-similar, w-an-price) — the views of one home, as underlined tabs. */
+/** NEG-07/NEG-08 (boards w-an-listing, w-an-similar, w-an-price, w-an-health) — the views of one home, as underlined tabs. */
 export function ListingViews({ value, onChange }: { value: ListingView; onChange: (v: ListingView) => void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
@@ -29,7 +30,7 @@ export function ListingViews({ value, onChange }: { value: ListingView; onChange
     refs.current[n]?.focus()
   }
   return (
-    <div role="tablist" aria-label="Vista de la propiedad" className="flex gap-6 overflow-x-auto border-b border-border print:hidden">
+    <div role="tablist" aria-label="Vista de la propiedad" className="flex flex-wrap gap-x-4 border-b border-border sm:gap-x-6 print:hidden">
       {VIEWS.map((v, i) => {
         const on = v.value === value
         return (

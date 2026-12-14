@@ -19,6 +19,7 @@ import PropertyList from '../components/PropertyList'
 import CompareTab from '../components/CompareTab'
 import MarketTab from '../components/MarketTab'
 import { ListingViews, PriceAndSearches, SimilarHomes, type ListingView } from '../components/ListingTools'
+import WhatItHas from '../components/WhatItHas'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import GeneralTab from '../components/GeneralTab'
 import MapTab, { type MapMode } from '../components/MapTab'
@@ -332,6 +333,8 @@ export default function AnalyticsPage() {
               <div role="tabpanel" aria-labelledby="listing-view-parecidas"><SimilarHomes block={block} listing={focusListing} /></div>
             ) : listingView === 'precio' ? (
               <div role="tabpanel" aria-labelledby="listing-view-precio"><PriceAndSearches block={block} listing={focusListing} series={series} /></div>
+            ) : listingView === 'tiene' ? (
+              <div role="tabpanel" aria-labelledby="listing-view-tiene"><WhatItHas features={block.features} listing={focusListing} from={block.from} to={block.to} /></div>
             ) : (
             <div role="tabpanel" aria-labelledby="listing-view-resumen" className="space-y-5">
             <TotalsCards
