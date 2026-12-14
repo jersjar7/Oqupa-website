@@ -50,6 +50,8 @@ export interface AsistenteSettings {
   followUp: boolean | null
   version: number
   terms: AsistenteTerms
+  /** AS-11: her inmobiliaria paused every asistente, or his admin turned his off; only an admin lifts it. */
+  teamStop?: 'paused_all' | 'turned_off' | null
 }
 
 export type Answer =
@@ -98,6 +100,7 @@ export function parseSettings(data: unknown): AsistenteSettings | null {
     morningReport: m && typeof m.enabled === 'boolean' ? { enabled: m.enabled, time: time(m.time) } : null,
     followUp: f && typeof f.enabled === 'boolean' ? f.enabled : null,
     version: typeof s.version === 'number' && Number.isInteger(s.version) ? s.version : 0,
+    teamStop: s.teamStop === 'paused_all' || s.teamStop === 'turned_off' ? s.teamStop : null,
     terms: {
       version: t.version as string,
       textHash: t.textHash as string,

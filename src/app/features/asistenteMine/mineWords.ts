@@ -259,3 +259,12 @@ export const hasHours = (week: Record<DayKey, HoursRange[]>) => DAY_KEYS.some((d
 /** «Lun · Sáb»: the days that have visit hours. */
 export const hoursLine = (week: Record<DayKey, HoursRange[]>) =>
   (hasHours(week) ? DAY_KEYS.filter((d) => week[d].length > 0).map((d) => DAY_SHORT[d]).join(' · ') : 'Aún no tienes horario.')
+
+/** ASI-15: his inmobiliaria stopped her (AS-11). Only an admin lifts it: no Reanudar here. */
+export const TEAM_STOP = {
+  paused_all: 'En pausa por tu inmobiliaria',
+  turned_off: 'Apagada por tu inmobiliaria',
+  line: 'Tus compradores te siguen escribiendo a tu WhatsApp: respóndeles tú.',
+  /** UI review r1: why Pausar sits beside «En pausa». */
+  pauseNote: 'Si la pausas tú, sigue en pausa cuando tu inmobiliaria la reanude.',
+} as const

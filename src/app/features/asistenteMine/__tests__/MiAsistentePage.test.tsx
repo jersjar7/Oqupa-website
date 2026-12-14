@@ -18,6 +18,7 @@ const vis = vi.hoisted(() => ({ getAgenda: vi.fn() }))
 
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: (n: string) => (n === 'asistente' ? st.on : false) }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => {} }))
+vi.mock('@/app/features/asistenteTeam/teamAccess', () => ({ useTeamAccess: () => null }))
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => true, useMediaQuery: () => true }))
 vi.mock('@/stores/authStore', () => ({
   useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'me' }, user: { isVerifiedRealtor: st.asesor, name: 'Carla Zapata' } }),
@@ -235,6 +236,30 @@ describe('Pausar and Reanudar (as Hoy)', () => {
     setup.readSettings.mockResolvedValue(ok(settings({ state: 'drafts_only', draftsOnlyUntil: '2026-12-21T15:00:00.000Z' })))
     mount()
     expect(await within(await screen.findByTestId('asistente-status')).findByText('Borradores hasta el 21 de diciembre')).toBeTruthy()
+  })
+})
+
+describe('stopped by his inmobiliaria (AS-11 / ASI-15)', () => {
+  it.each([
+    ['paused_all', 'En pausa por tu inmobiliaria'],
+    ['turned_off', 'Apagada por tu inmobiliaria'],
+  ])('%s: says so; his own Pausar stays, no Reanudar (only an admin lifts it)', async (teamStop, title) => {
+    setup.readSettings.mockResolvedValue(ok(settings({ teamStop })))
+    mount()
+    expect(await within(await screen.findByTestId('asistente-status')).findByText(title)).toBeTruthy()
+    expect(within(status()).getByText(/^Tus compradores te siguen escribiendo a tu WhatsApp: respóndeles tú\./)).toBeTruthy()
+    // Hostile review r1: he can still pause her himself, so she stays paused when the admin lifts it.
+    expect(within(status()).getByRole('button', { name: /Pausar/ })).toBeTruthy()
+    // UI review r1: Pausar beside «En pausa» says why.
+    expect(within(status()).getByText(/Si la pausas tú, sigue en pausa cuando tu inmobiliaria la reanude\./)).toBeTruthy()
+    expect(within(status()).queryByRole('button', { name: /Reanudar/ })).toBeNull()
+  })
+  it('his own pause under it still shows no Reanudar', async () => {
+    setup.readSettings.mockResolvedValue(ok(settings({ state: 'paused', teamStop: 'turned_off' })))
+    mount()
+    await within(await screen.findByTestId('asistente-status')).findByText('Apagada por tu inmobiliaria')
+    expect(within(status()).queryByRole('button', { name: /Reanudar/ })).toBeNull()
+    expect(within(status()).queryByRole('button', { name: /Pausar/ })).toBeNull()
   })
 })
 
