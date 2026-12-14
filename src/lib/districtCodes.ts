@@ -70,6 +70,9 @@ const DISTRICTS: Array<[string, string]> = [
   ['Yamango', 'PE200410'],
 ]
 
+/** The 65 as [official name, code], for pickers (NEG-11). Salitral appears twice, once per province. */
+export const OFFICIAL_DISTRICT_LIST: ReadonlyArray<readonly [string, string]> = Object.freeze(DISTRICTS.map((d) => Object.freeze([d[0], d[1]] as const)))
+
 const key = (s: string) => s.normalize('NFD').replace(/\p{Mn}/gu, '').trim().toLowerCase().replace(/\s+/g, ' ')
 
 const BY_KEY = new Map(DISTRICTS.map(([name, code]) => [key(name), code]))

@@ -1,9 +1,12 @@
-// ACC-03 on the website — "Crear mi inmobiliaria" (concept w-createagency and
-// m-w-createagency, the claimed state from w-rucclaimed). This item builds one
-// step: the RUC, what SUNAT says about it, the name the public sees, and
-// CREAR INMOBILIARIA. The concept's step indicator, page address, districts
-// and "tus publicaciones pasan" box come with NEG-11 / ACC-08 / ACC-05b; the
-// claimed card's Pedir entrar and Soy representante legal with ACC-05 / ACC-11.
+// ACC-03 + NEG-11 on the website — "Crear mi inmobiliaria" (concept
+// w-createagency, w-districts and m-w-createagency, the claimed state from
+// w-rucclaimed). The RUC, what SUNAT says about it, the name the public sees,
+// the page address (oqupa.com/<slug>, suggested from the name until edited),
+// the districts they work in (DistrictPicker: the official list, the map,
+// chips, a counted LISTO), one line saying her listings move to the
+// inmobiliaria with her in charge (ADR-083; the move itself is ACC-05b), and
+// CREAR INMOBILIARIA. The claimed card's Pedir entrar and Soy representante
+// legal come with ACC-05 / ACC-11; the concept's payment step with phase 18.
 //
 // Behind the commandGateway, inmobiliarias and inmobiliariaCreate server
 // switches (any off: back to Mi perfil). Under VerifiedGuard in App.tsx.
@@ -13,16 +16,20 @@
 // idempotency key; any edit, or a definite answer, starts a new attempt.
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, BadgeCheck, Check, CircleCheck, Info } from 'lucide-react'
+import { AlertCircle, BadgeCheck, Check, CircleCheck, Info, MapPin } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Button from '@/app/components/ui/Button'
 import TextField from '@/app/components/ui/TextField'
 import { PageSkeleton } from '@/app/components/ui/EmptyState'
-import { InlineSpinner } from '@/app/components/ui/states'
+import { FOCUS_RING, InlineSpinner } from '@/app/components/ui/states'
 import { thumbnail } from '@/lib/imageUrl'
 import { useInmobiliariaCreateState } from '../inmobiliariaSwitches'
 import { estadoSentence, isValidRuc, onlyDigits, standingLine, suggestPublicName } from '../lib/ruc'
+import { SLUG_MAX, normalizeSlugInput, slugError, suggestSlug } from '../lib/pageAddress'
+import { countLabel, namesOf } from '../lib/officialDistricts'
+import DistrictPicker from '../components/DistrictPicker'
+import { countMyListings } from '../services/myListingsCount'
 import {
   createInmobiliaria, lookupRuc, newIdempotencyKey, warmRucLookup, type Claim, type RucLookup,
 } from '../services/inmobiliariaService'
@@ -59,7 +66,16 @@ export default function CreateInmobiliariaPage() {
 }
 
 type Lookup = RucLookup | 'loading'
-interface Attempt { key: string; ruc: string; name: string }
+interface Attempt { key: string; ruc: string; name: string; slug: string; districts: string }
+
+/** ADR-083's one line: her listings move to the inmobiliaria, her still in charge. */
+function movesLine(count: number | null | undefined, name: string): string {
+  const to = name.trim() || 'tu inmobiliaria'
+  if (count === 0) return 'Tú administrarás la página.'
+  if (count === 1) return `Tú administrarás la página. Tu publicación pasa a ${to}, contigo a cargo.`
+  if (typeof count === 'number') return `Tú administrarás la página. Tus ${count} publicaciones pasan a ${to}, contigo a cargo.`
+  return `Tú administrarás la página. Tus publicaciones pasan a ${to}, contigo a cargo.`
+}
 
 function CreateForm() {
   const uid = useAuthStore((s: { firebaseUser: { uid: string } | null }) => s.firebaseUser?.uid ?? null)
@@ -75,6 +91,12 @@ function CreateForm() {
   const [failure, setFailure] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [created, setCreated] = useState<string | null>(null)
+  const [slug, setSlug] = useState('')
+  const [districts, setDistricts] = useState<string[]>([])
+  const [picking, setPicking] = useState(false)
+  // An address the server refused, with its sentence; any edit clears it.
+  const [slugRefused, setSlugRefused] = useState<{ slug: string; message: string } | null>(null)
+  const [listingCount, setListingCount] = useState<number | null | undefined>(undefined)
 
   const nameInput = useRef<HTMLInputElement>(null)
   const rucRef = useRef('')
@@ -83,10 +105,24 @@ function CreateForm() {
   const asked = useRef(new Set<string>())
   const attempt = useRef<Attempt | null>(null)
   const sendingRef = useRef(false)
+  // The address follows the name until the person edits it.
+  const slugEdited = useRef(false)
 
   useEffect(() => {
     void warmRucLookup()
   }, [])
+
+  useEffect(() => {
+    if (!uid) return
+    let live = true
+    void countMyListings(uid).then((n) => { if (live) setListingCount(n) })
+    return () => { live = false }
+  }, [uid])
+
+  function followName(next: string) {
+    if (slugEdited.current) return
+    setSlug(suggestSlug(next))
+  }
 
   function changeRuc(text: string) {
     const next = onlyDigits(text)
@@ -123,12 +159,21 @@ function CreateForm() {
       prefilled.current = true
       nameRef.current = suggestion
       setName(suggestion)
+      followName(suggestion)
     })
   }
 
   function changeName(text: string) {
     nameRef.current = text
     setName(text)
+    setFailure(null)
+    followName(text)
+  }
+
+  function changeSlug(text: string) {
+    slugEdited.current = true
+    setSlug(normalizeSlugInput(text))
+    setSlugRefused(null)
     setFailure(null)
   }
 
@@ -148,20 +193,25 @@ function CreateForm() {
         ? `Este RUC no está activo en SUNAT${estadoSentence(inactive.estado) ? ` (${estadoSentence(inactive.estado)})` : ''}. ${INACTIVE_HINT}`
         : null
 
+  const slugProblem = slugRefused && slugRefused.slug === slug ? slugRefused.message : null
   const canCreate = !!uid && valid && nameOk(name) && !inactive && !phoneRequired && !serverInvalid && !claimed
+    && slugError(slug) === null && !slugProblem && districts.length > 0
 
   async function submit() {
     if (!canCreate || sendingRef.current || !uid) return
     const publicName = name.trim()
+    const chosen = districts.join(',')
     let a = attempt.current
-    if (!a || a.ruc !== ruc || a.name !== publicName) {
-      a = { key: newIdempotencyKey(), ruc, name: publicName }
+    if (!a || a.ruc !== ruc || a.name !== publicName || a.slug !== slug || a.districts !== chosen) {
+      a = { key: newIdempotencyKey(), ruc, name: publicName, slug, districts: chosen }
       attempt.current = a
     }
     sendingRef.current = true
     setSending(true)
     setFailure(null)
-    const result = await createInmobiliaria({ uid, ruc, name: publicName, idempotencyKey: a.key })
+    const result = await createInmobiliaria({
+      uid, ruc, name: publicName, idempotencyKey: a.key, slug, districts,
+    })
     sendingRef.current = false
     setSending(false)
     if (result.ok) {
@@ -172,6 +222,8 @@ function CreateForm() {
     // A definite refusal ends this attempt; a lost answer keeps its key for the retry.
     if (!result.thrown) attempt.current = null
     if (result.reason === 'ruc_taken') setTaken({ ruc, claim: result.claim })
+    // The address is the field's own problem: said under it, not above the button.
+    else if (result.reason === 'slug_taken' || result.reason === 'slug') setSlugRefused({ slug, message: result.message })
     else setFailure(result.message)
   }
 
@@ -261,6 +313,27 @@ function CreateForm() {
               validate={(v) => (nameOk(v) ? null : NAME_INVALID)}
             />
 
+            <TextField
+              label="Dirección de tu página"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={SLUG_MAX}
+              value={slug}
+              onChange={(e) => changeSlug(e.target.value)}
+              prefix="oqupa.com/"
+              // The prefix and the address read as one: no gap between them.
+              className="-ml-2.5"
+              validate={(v) => slugError(v)}
+              error={slugProblem}
+            />
+
+            <DistrictsField codes={districts} onOpen={() => setPicking(true)} />
+
+            <p className="rounded-[14px] bg-surface-muted px-4 py-3 font-sans text-[15.5px] font-medium leading-[22px] text-ink">
+              {movesLine(listingCount, name)}
+            </p>
+
             {failure && (
               <p role="alert" className="flex items-start gap-1.5 text-[15px] leading-5 text-error-strong">
                 <AlertCircle aria-hidden="true" className="mt-px h-4 w-4 shrink-0 text-error" />
@@ -282,6 +355,48 @@ function CreateForm() {
           </>
         )}
       </form>
+
+      <DistrictPicker
+        isOpen={picking}
+        initial={districts}
+        onDone={(codes) => {
+          setDistricts(codes)
+          setFailure(null)
+          setPicking(false)
+        }}
+        onCancel={() => setPicking(false)}
+      />
+    </div>
+  )
+}
+
+/** "Distritos donde trabajan": a field-shaped button that opens the picker. */
+function DistrictsField({ codes, onOpen }: { codes: readonly string[]; onOpen: () => void }) {
+  const names = namesOf(codes)
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      <span id="districts-label" className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">
+        Distritos donde trabajan
+      </span>
+      <button
+        type="button"
+        aria-labelledby="districts-label districts-value"
+        onClick={onOpen}
+        className={`flex h-[52px] w-full cursor-pointer items-center gap-2.5 rounded-chip bg-white px-3.5 text-left inset-ring-1 inset-ring-separator hover:inset-ring-ink-tertiary ${FOCUS_RING}`}
+      >
+        <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
+        <span id="districts-value" className="flex min-w-0 grow items-center gap-2.5">
+          {names.length > 0 ? (
+            <>
+              <span className="min-w-0 grow truncate text-base text-ink">{names.join(', ')}</span>
+              <span className="hidden shrink-0 text-[15px] text-ink-secondary sm:inline">{countLabel(names.length)}</span>
+            </>
+          ) : (
+            <span className="min-w-0 grow truncate text-base text-ink-tertiary">Elige en la lista o en el mapa</span>
+          )}
+          <span className="shrink-0 font-sans text-[15px] font-medium text-secondary">{names.length > 0 ? 'Cambiar' : 'Elegir'}</span>
+        </span>
+      </button>
     </div>
   )
 }

@@ -30,6 +30,10 @@ vi.mock('../../services/inmobiliariaService', () => ({
   SIGNED_OUT: 'Inicia sesión para continuar.',
 }))
 
+// NEG-11 added the listings count and the districts map to the page.
+vi.mock('../../services/myListingsCount', () => ({ countMyListings: () => Promise.resolve(0) }))
+vi.mock('../../components/DistrictPickerMap', () => ({ default: () => null }))
+
 import CreateInmobiliariaPage from '../CreateInmobiliariaPage'
 
 const RUC = '20999999957'
@@ -62,8 +66,16 @@ const isDisabled = (b: HTMLElement) => b.getAttribute('aria-disabled') === 'true
 const keyOf = (n: number) => (svc.create.mock.calls[n]?.[0] as { idempotencyKey?: string } | undefined)?.idempotencyKey
 const typeRuc = (v: string) => fireEvent.change(rucBox(), { target: { value: v } })
 const typeName = (v: string) => fireEvent.change(nameBox(), { target: { value: v } })
+// NEG-11: CREAR also needs a district (and a valid page address, suggested from the name).
+function pickPiura() {
+  fireEvent.click(screen.getByRole('button', { name: /distritos donde trabajan/i }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Piura' }))
+  fireEvent.click(screen.getByRole('button', { name: /^listo · /i }))
+}
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false }
   state.switches = { commandGateway: true, inmobiliarias: true, inmobiliariaCreate: true }
   state.meta = null
   svc.warm.mockReset().mockResolvedValue(undefined)
@@ -167,6 +179,7 @@ describe('CreateInmobiliariaPage — the form', () => {
     expect(screen.getByText('BRISA DEL VALLE INMOBILIARIA S.A.C.')).toBeTruthy()
     expect(screen.getByText('Activo · Habido')).toBeTruthy()
     expect(nameBox().value).toBe('Brisa del Valle Inmobiliaria')
+    pickPiura()
     expect(isDisabled(createButton())).toBe(false)
   })
 
@@ -237,6 +250,7 @@ describe('CreateInmobiliariaPage — the form', () => {
     typeRuc(RUC)
     expect(await screen.findByText('No encontramos ese RUC en SUNAT. Si es correcto, puedes continuar y lo revisamos.')).toBeTruthy()
     typeName('Casas Arena')
+    pickPiura()
     expect(isDisabled(createButton())).toBe(false)
   })
 
@@ -265,6 +279,7 @@ describe('CreateInmobiliariaPage — the form', () => {
     typeRuc(RUC)
     expect(await screen.findByText('No pudimos consultar SUNAT ahora. Puedes continuar y lo revisamos.')).toBeTruthy()
     typeName('Casas Arena')
+    pickPiura()
     expect(isDisabled(createButton())).toBe(false)
   })
 
@@ -274,6 +289,7 @@ describe('CreateInmobiliariaPage — the form', () => {
     typeRuc(RUC)
     expect(await screen.findByText('Hiciste muchas consultas. Prueba en unos minutos.')).toBeTruthy()
     typeName('Casas Arena')
+    pickPiura()
     expect(isDisabled(createButton())).toBe(false)
   })
 
@@ -292,6 +308,7 @@ describe('CreateInmobiliariaPage — the form', () => {
     await waitFor(() => expect(screen.queryByText('Buscando en SUNAT…')).toBeNull())
     expect(screen.queryByText(/SUNAT/)).toBeNull()
     typeName('Casas Arena')
+    pickPiura()
     expect(isDisabled(createButton())).toBe(false)
   })
 
@@ -329,6 +346,9 @@ describe('CreateInmobiliariaPage — the form', () => {
     typeName('     ')
     expect(isDisabled(createButton())).toBe(true)
     typeName(' Ab ')
+    pickPiura()
+    // NEG-11: "ab" is too short for a page address; the person writes one.
+    fireEvent.change(screen.getByLabelText('Dirección de tu página'), { target: { value: 'casas-ab' } })
     expect(isDisabled(createButton())).toBe(false)
   })
 
@@ -355,6 +375,7 @@ describe('CreateInmobiliariaPage — CREAR INMOBILIARIA', () => {
     renderPage('/app/listings')
     typeRuc(RUC)
     await waitFor(() => expect(nameBox().value).toBe('Brisa del Valle Inmobiliaria'))
+    pickPiura()
   }
 
   it('sends the RUC, the name and a new key; applied → "Creaste …", "Tú la administras.", LISTO goes back', async () => {
@@ -364,6 +385,8 @@ describe('CreateInmobiliariaPage — CREAR INMOBILIARIA', () => {
     await screen.findByRole('heading', { name: 'Creaste Brisa del Valle Inmobiliaria' })
     expect(svc.create).toHaveBeenCalledWith({
       uid: 'me', ruc: RUC, name: 'Brisa del Valle Inmobiliaria', idempotencyKey: 'key-0000000000000001',
+      // NEG-11 adds the page address and the districts.
+      slug: 'brisa-del-valle-inmobiliaria', districts: ['PE200101'],
     })
     const owns = screen.getByText('Tú la administras.')
     expect(owns.className).toContain('text-ink')
@@ -382,6 +405,7 @@ describe('CreateInmobiliariaPage — CREAR INMOBILIARIA', () => {
     typeRuc(RUC)
     typeName('Casas Arena')
     await screen.findByText(/No encontramos ese RUC/)
+    pickPiura()
     fireEvent.click(createButton())
     fireEvent.click(await screen.findByRole('button', { name: /^listo$/i }))
     expect(screen.getByText('MI PERFIL')).toBeTruthy()
