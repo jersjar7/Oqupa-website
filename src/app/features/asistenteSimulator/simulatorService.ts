@@ -9,15 +9,21 @@
 // AS-02 (06 §12.7): list (come back as the same buyer), nextDay (close the
 // session now, as after a night), answer (her question, as the asesor).
 //
+// AS-07: sendVoice (the buyer's voice note) and transcribe (the asesor's own
+// note, back as text for his answer). Audio goes as base64; the server
+// measures it again and refuses notes over 2 minutes.
 // AS-04 (06 §5): setTestCounter (the teammate's own test counter, 0–950),
 // echo (write as the asesor from his own WhatsApp), and read's `usage`.
 //
 // Errors come back as our own Spanish lines, never the server's text.
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
+import { COPY as VOICE_COPY } from './VoiceNoteButton'
 
 export const SIMULATOR_SWITCH = 'asistenteSimulator'
 export const TEXT_MAX = 1000
+/** The server's limit (lib/asistente/transcribe.js VOICE.MAX_BYTES). */
+export const VOICE_MAX_BYTES = 2_000_000
 export const CAP = 950
 
 export type Failure = { ok: false; message: string }
@@ -25,8 +31,10 @@ export type Failure = { ok: false; message: string }
 export interface SimMessage {
   id: string
   author: 'buyer' | 'asistente' | 'asesor'
-  type: 'text' | 'image'
+  type: 'text' | 'image' | 'voice'
   text: string
+  /** A voice note's length, as the server measured it. */
+  seconds: number | null
   photoUrls: string[]
   sendState: string
   kind: string | null
@@ -92,6 +100,36 @@ function failure(err: unknown): Failure {
   return { ok: false, message: MESSAGES[code] ?? GENERIC_ERROR }
 }
 
+const VOICE_MESSAGES: Record<string, string> = {
+  'functions/failed-precondition': VOICE_COPY.errors.off,
+  'functions/invalid-argument': VOICE_COPY.errors.unusable,
+  'functions/resource-exhausted': VOICE_COPY.errors.limit,
+  'functions/unavailable': VOICE_COPY.errors.vendor,
+}
+
+/** The server's reason for refusing a note (it sends {reason}); our own line for each. */
+const VOICE_REASONS: Record<string, string> = {
+  off: VOICE_COPY.errors.off,
+  too_large: VOICE_COPY.errors.tooLong,
+  too_long: VOICE_COPY.errors.tooLong,
+  too_short: VOICE_COPY.errors.silent,
+  empty: VOICE_COPY.errors.silent,
+  unsupported: VOICE_COPY.errors.unusable,
+  daily_limit: VOICE_COPY.errors.limit,
+  cost_ceiling: VOICE_COPY.errors.limit,
+  conversation_limit: VOICE_COPY.errors.chatLimit,
+  duplicate: VOICE_COPY.errors.inFlight,
+  vendor_error: VOICE_COPY.errors.vendor,
+}
+
+function voiceFailure(err: unknown): Failure {
+  const o = err && typeof err === 'object' ? err as { code?: unknown; details?: unknown } : {}
+  const code = String(o.code ?? '')
+  const reason = o.details && typeof o.details === 'object' ? (o.details as { reason?: unknown }).reason : undefined
+  const byReason = typeof reason === 'string' && Object.prototype.hasOwnProperty.call(VOICE_REASONS, reason) ? VOICE_REASONS[reason] : undefined
+  return { ok: false, message: byReason ?? VOICE_MESSAGES[code] ?? MESSAGES[code] ?? GENERIC_ERROR }
+}
+
 function callable<T>() {
   return httpsCallable<Record<string, unknown>, T>(getFunctions(undefined, 'southamerica-east1'), 'asistenteSimulator')
 }
@@ -131,8 +169,9 @@ function parseState(d: unknown): SimState | null {
   const messages: SimMessage[] = o.messages.filter((m): m is Record<string, unknown> => !!m && typeof m === 'object').map((m) => ({
     id: isStr(m.id) ? m.id : '',
     author: m.author === 'buyer' ? 'buyer' : m.author === 'asesor' ? 'asesor' : 'asistente',
-    type: m.type === 'image' ? 'image' : 'text',
+    type: m.type === 'image' || m.type === 'voice' ? m.type : 'text',
     text: isStr(m.text) ? m.text : '',
+    seconds: m.type === 'voice' && typeof m.seconds === 'number' && Number.isFinite(m.seconds) ? m.seconds : null,
     photoUrls: Array.isArray(m.photoUrls) ? m.photoUrls.filter(isStr).filter((u) => u.startsWith('https://')) : [],
     sendState: isStr(m.sendState) ? m.sendState : '',
     kind: isStr(m.kind) ? m.kind : null,
@@ -284,6 +323,26 @@ export async function answerQuestion(convId: string, questionId: string, answer:
     return { ok: true }
   } catch (err) {
     return failure(err)
+  }
+}
+
+/** The buyer's voice note: transcribed by the server and stored as his message. */
+export async function sendBuyerVoice(convId: string, messageId: string, audio: string): Promise<{ ok: true } | Failure> {
+  try {
+    await callable<unknown>()({ action: 'sendVoice', convId, messageId, audio })
+    return { ok: true }
+  } catch (err) {
+    return voiceFailure(err)
+  }
+}
+
+/** The asesor's own voice note, back as text for him to check and save. */
+export async function transcribeVoice(convId: string, audio: string, noteId?: string): Promise<{ ok: true; text: string } | Failure> {
+  try {
+    const { data } = await callable<{ text?: unknown }>()({ action: 'transcribe', convId, ...(noteId ? { noteId } : {}), audio })
+    return isStr(data?.text) && data.text ? { ok: true, text: data.text } : { ok: false, message: GENERIC_ERROR }
+  } catch (err) {
+    return voiceFailure(err)
   }
 }
 
