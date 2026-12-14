@@ -7,6 +7,7 @@ import {
   disconnectCalendar, getCalendarStatus, startCalendarConnect, type CalendarStatus,
 } from './calendarService'
 import type { CalendarOutcome } from './CalendarReturnPage'
+import { PROFILE_RETURN, rememberCalendarReturn } from './calendarReturnTo'
 
 export const CALENDAR_NAME_LINE = 'Las visitas aparecen en un calendario nuevo, «Visitas de Oqupa», dentro de tu Google Calendar.'
 
@@ -44,6 +45,7 @@ export default function GoogleCalendarCard({ uid }: { uid: string }) {
     setError(null)
     const out = await startCalendarConnect(uid)
     if (out.ok) {
+      rememberCalendarReturn(PROFILE_RETURN)
       window.location.assign(out.url)
       return
     }

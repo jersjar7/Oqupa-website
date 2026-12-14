@@ -24,7 +24,7 @@ export default function BottomTabs({ caps }: { caps: Capabilities }) {
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(min-content, 1fr))`, paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       {items.map((item) => {
-        const active = isActive(item.to)
+        const active = isActive(item.section ?? item.to)
         const Icon = item.icon
         return (
           <Link

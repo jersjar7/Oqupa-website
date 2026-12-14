@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { takeCalendarReturn, type CalendarReturn } from '@/lib/privatePaths'
 import { completeCalendarConnect, GENERIC_ERROR } from './calendarService'
+import { takeCalendarReturnTo } from './calendarReturnTo'
 
 /** What Mi perfil's Google Calendar card shows after Google (navigation state, never the address). */
 export type CalendarOutcome =
@@ -32,7 +33,7 @@ function answerOf(params: URLSearchParams): CalendarReturn | null {
  * /app/calendario — where Google sends the browser back (LEAD-05, 04 §3.7.3).
  * Signed in (AuthGuard), so the server binds Google's answer to this person.
  * Sends `state` and `code` (or `error`) once, then opens Mi perfil on the
- * Google Calendar card. The address never keeps the code (main.tsx strips it).
+ * Google Calendar card (or la asistente's set-up, when it began there). The address never keeps the code (main.tsx strips it).
  */
 export default function CalendarReturnPage() {
   const navigate = useNavigate()
@@ -44,7 +45,9 @@ export default function CalendarReturnPage() {
     if (!user || started.current) return
     started.current = true
     const answer = answerOf(params)
-    const done = (outcome: CalendarOutcome) => navigate('/app/profile#calendario', { replace: true, state: { calendar: outcome } })
+    // Mi perfil's card, or la asistente's set-up when it began there (ASI-11).
+    const to = takeCalendarReturnTo()
+    const done = (outcome: CalendarOutcome) => navigate(to, { replace: true, state: { calendar: outcome } })
     window.history.replaceState(window.history.state, '', '/app/calendario')
     const { state = '', code, error } = answer ?? {}
     const usable = state && state.length <= MAX_STATE

@@ -52,6 +52,7 @@ function mount() {
       <Routes>
         <Route path="/app/asistente/reportes" element={<ReportesPage />} />
         <Route path="/app" element={<p>Mi panel</p>} />
+        <Route path="/app/asistente/configurar" element={<p>SET-UP PAGE</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -171,12 +172,14 @@ describe('ReportesPage', () => {
     expect(screen.getAllByRole('button', { name: 'Pedir un reporte' }).length).toBeGreaterThan(0)
   })
 
-  it('not set up: where to turn her on, and nothing to ask', async () => {
+  it('not set up: CONFIGURAR opens her set-up here on the website (ASI-11), and nothing to ask', async () => {
     list([], { notSetUp: true })
     mount()
     expect(await screen.findByText('Primero activa tu asistente')).toBeTruthy()
-    expect(screen.getByText('En la app: menú → Tu asistente.')).toBeTruthy()
+    expect(screen.queryByText('En la app: menú → Tu asistente.')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Pedir un reporte' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'CONFIGURAR' }))
+    expect(await screen.findByText('SET-UP PAGE')).toBeTruthy()
   })
 
   it('refused (no plan): the server\'s own Spanish sentence, nothing else', async () => {

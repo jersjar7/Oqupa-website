@@ -15,9 +15,10 @@ vi.mock('firebase/functions', () => ({
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => ({ user: { id: 'u1' } }) }))
 
 import {
-  getCalendarStatus, startCalendarConnect, completeCalendarConnect, disconnectCalendar, GENERIC_ERROR,
+  getCalendarStatus, readCalendarStatus, startCalendarConnect, completeCalendarConnect, disconnectCalendar, GENERIC_ERROR,
 } from '../calendarService'
 import CalendarReturnPage from '../CalendarReturnPage'
+import { rememberCalendarReturn, takeCalendarReturnTo } from '../calendarReturnTo'
 import GoogleCalendarCard, { CALENDAR_NAME_LINE } from '../GoogleCalendarCard'
 
 const answer = (data: object) => call.mockResolvedValueOnce({ data })
@@ -41,6 +42,15 @@ describe('calendarService', () => {
       command: 'calendar.status', accountKey: 'u1', target: { kind: 'user', id: 'u1' }, args: {}, client: { app: 'web' },
     }))
     expect(typeof sent(0).idempotencyKey).toBe('string')
+  })
+
+  it('ASI-11: readCalendarStatus tells the server\'s refusal from a failure to reach it', async () => {
+    answer({ status: 'refused', refusal: { code: 'not_available' } })
+    expect(await readCalendarStatus('u1')).toMatchObject({ ok: false, code: 'not_available' })
+    call.mockRejectedValueOnce(new Error('network'))
+    expect(await readCalendarStatus('u1')).toMatchObject({ ok: false, code: 'error' })
+    status({ state: 'missing_permission', missing: 'events' })
+    expect(await readCalendarStatus('u1')).toEqual({ ok: true, status: { state: 'missing_permission', email: null, missing: 'events', canConnect: true } })
   })
 
   it('status: null when refused or failing, so the card stays hidden', async () => {
@@ -87,9 +97,27 @@ describe('/app/calendario', () => {
       <Routes>
         <Route path="/app/calendario" element={<CalendarReturnPage />} />
         <Route path="/app/profile" element={<ShowState />} />
+        <Route path="/app/asistente/configurar" element={<ShowState />} />
       </Routes>
     </MemoryRouter>,
   )
+
+  it('ASI-11: begun in la asistente\'s set-up, Google\'s answer opens the set-up again, once', async () => {
+    rememberCalendarReturn('/app/asistente/configurar')
+    answer({ status: 'applied', result: 'falta-permiso' })
+    renderAt('/app/calendario?state=st9&code=abc')
+    await waitFor(() => expect(screen.getByTestId('where').textContent)
+      .toBe('/app/asistente/configurar|{"calendar":{"kind":"falta-permiso"}}'))
+    // Read once: the next return goes to Mi perfil again.
+    expect(takeCalendarReturnTo()).toBe('/app/profile#calendario')
+  })
+
+  it('ASI-11: only a known place is ever remembered', () => {
+    rememberCalendarReturn('https://evil.example/')
+    expect(takeCalendarReturnTo()).toBe('/app/profile#calendario')
+    window.sessionStorage.setItem('oqupa.calendarReturnTo', '//evil.example')
+    expect(takeCalendarReturnTo()).toBe('/app/profile#calendario')
+  })
 
   it('sends Google\'s answer once and opens Mi perfil with the result', async () => {
     answer({ status: 'applied', result: 'conectado' })

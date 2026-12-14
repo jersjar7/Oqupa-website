@@ -301,6 +301,8 @@ describe('getNavGroups — Asistente (ASI-04)', () => {
     }
     const item = flatItems({ ...realtorOnly, showAsistente: true }).find((i) => i.id === 'asistente')
     expect(item).toMatchObject({ label: 'Asistente', to: '/app/asistente/reportes' })
+    // ASI-11: also lit during her set-up (/app/asistente/configurar).
+    expect(item?.section).toBe('/app/asistente')
   })
 
   it('never while the switch is off, and not in the phone tabs (five places only)', () => {

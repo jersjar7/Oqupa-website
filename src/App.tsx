@@ -61,6 +61,7 @@ import AsistenteSimulatorPage from '@/app/features/asistenteSimulator/AsistenteS
 import AsistentePrivacyPage from '@/app/features/asistentePrivacy/AsistentePrivacyPage'
 import WhatsAppConnectPage from '@/app/features/whatsapp/WhatsAppConnectPage'
 import ReportesPage from '@/app/features/asistenteReportes/pages/ReportesPage'
+import AsistenteSetupPage from '@/app/features/asistenteSetup/AsistenteSetupPage'
 import ContentGuard from '@/app/components/guards/ContentGuard'
 import TeamBoardPage from '@/app/features/team/pages/TeamBoardPage'
 import ContentCalendarPage from '@/app/features/content/pages/ContentCalendarPage'
@@ -254,6 +255,8 @@ export default function App() {
             <Route path="whatsapp" element={<VerifiedGuard><WhatsAppConnectPage /></VerifiedGuard>} />
             {/* ASI-04: la asistente's reports, behind the asistente switch (the page checks it; the server checks her plan). */}
             <Route path="asistente/reportes" element={<VerifiedGuard><ReportesPage /></VerifiedGuard>} />
+            {/* ASI-11: la asistente's set-up, behind the asistente switch (the page checks it; the server checks her plan). */}
+            <Route path="asistente/configurar" element={<VerifiedGuard><AsistenteSetupPage /></VerifiedGuard>} />
             <Route path="contenido" element={<ContentGuard><ContentCalendarPage /></ContentGuard>} />
             <Route
               path="numbers"
