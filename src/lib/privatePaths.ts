@@ -4,16 +4,19 @@
 // Google Analytics or Meta (both record the page address), and not into the
 // attribution a later published listing carries.
 
-const PRIVATE = /^\/informe\/[^/]+/
+// ACC-05: an invitation link (/invitacion/<token>) is a key too: with it, a
+// signed-in person can read whose invitation it is.
+const PRIVATE = /^\/(informe|invitacion)\/[^/]+/
 
 /** True on a page whose address is a key. */
 export function isPrivatePath(pathname: string): boolean {
   return PRIVATE.test(pathname)
 }
 
-/** The address with the key taken out: '/informe/<id>' → '/informe'. */
+/** The address with the key taken out: '/informe/<id>' → '/informe', '/invitacion/<token>' → '/invitacion'. */
 export function redactPrivatePath(pathname: string): string {
-  return isPrivatePath(pathname) ? '/informe' : pathname
+  const m = PRIVATE.exec(pathname)
+  return m ? `/${m[1]}` : pathname
 }
 
 /**

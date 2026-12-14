@@ -85,6 +85,8 @@ import NotificationsPage from '@/app/features/notifications/pages/NotificationsP
 import NotificationSettingsPage from '@/app/features/notifications/pages/NotificationSettingsPage'
 import PapeleraPage from '@/app/features/papelera/pages/PapeleraPage'
 import CreateInmobiliariaPage from '@/app/features/inmobiliaria/pages/CreateInmobiliariaPage'
+import InvitacionPage from '@/app/features/inmobiliaria/pages/InvitacionPage'
+import EquipoInmobiliariaPage from '@/app/features/inmobiliaria/pages/EquipoInmobiliariaPage'
 import InstagramPreviewPage from '@/app/features/channelPreviews/pages/InstagramPreviewPage'
 import AccountsPreviewPage from '@/app/features/channelPreviews/pages/AccountsPreviewPage'
 import ConsentPreviewPage from '@/app/features/channelPreviews/pages/ConsentPreviewPage'
@@ -149,6 +151,8 @@ export default function App() {
             as /app/auth/set-password, fixed to confirming an email. */}
         <Route element={<ErrorBoundary><AppLayout /></ErrorBoundary>}>
           <Route path="/confirmar" element={<SetPasswordPage mode="verifyEmail" />} />
+          {/* ACC-05: the invitation link an admin sends from her own WhatsApp (the page checks membershipJoin). */}
+          <Route path="/invitacion/:token" element={<InvitacionPage />} />
         </Route>
 
         {/* Publisher app routes */}
@@ -242,6 +246,8 @@ export default function App() {
             <Route path="papelera" element={<PapeleraPage />} />
             {/* ACC-03: Crear mi inmobiliaria, behind three switches (the page checks them). */}
             <Route path="inmobiliaria/crear" element={<VerifiedGuard><CreateInmobiliariaPage /></VerifiedGuard>} />
+            {/* ACC-05: Equipo — places, invitations, requests, roles (membershipJoin; the server checks admin). */}
+            <Route path="inmobiliaria/equipo" element={<VerifiedGuard><EquipoInmobiliariaPage /></VerifiedGuard>} />
             {/* IA-17: Instagram and Facebook "Próximamente" previews in Canales, behind the channelPreviews switch (off); each page checks it. */}
             <Route path={CHANNEL_PREVIEW_ROUTES.instagram} element={<VerifiedGuard><InstagramPreviewPage /></VerifiedGuard>} />
             <Route path={CHANNEL_PREVIEW_ROUTES.accounts} element={<VerifiedGuard><AccountsPreviewPage /></VerifiedGuard>} />

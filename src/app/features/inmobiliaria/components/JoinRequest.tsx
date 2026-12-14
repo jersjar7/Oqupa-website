@@ -1,0 +1,99 @@
+// ACC-05 — "Pedir entrar" on the "RUC ya registrado" card (concept
+// w-rucclaimed, A-H22; the waiting state A-H5). The person asks to join by the
+// RUC she typed; one admin's SÍ makes her a member. While it waits she sees
+// until when, and RETIRAR. Every refusal is the server's Spanish message.
+// With membershipJoin off the card keeps ACC-03's one line.
+import { useEffect, useRef, useState } from 'react'
+import { useAuthStore } from '@/stores/authStore'
+import Button from '@/app/components/ui/Button'
+import { useMembershipJoinOn } from '../inmobiliariaSwitches'
+import { dayMonth, newIdempotencyKey, readMine, requestToJoin, withdrawRequest } from '../services/membershipService'
+
+const ASK_HINT = 'Si trabajas ahí, pide a quien la administra que te invite.'
+
+interface Props {
+  ruc: string
+  name: string
+}
+
+export default function JoinRequest({ ruc, name }: Props) {
+  const on = useMembershipJoinOn()
+  const uid = useAuthStore((s: { firebaseUser: { uid: string } | null }) => s.firebaseUser?.uid ?? null)
+  const [pending, setPending] = useState<{ inmName: string; expiresAt: number | null } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  // One key per attempt: a retry after a lost answer is the same command.
+  const askKey = useRef<string | null>(null)
+  const withdrawKey = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!on || !uid) return
+    let live = true
+    void readMine(uid).then((out) => {
+      if (live && out.ok && out.mine.request) setPending(out.mine.request)
+    })
+    return () => { live = false }
+  }, [on, uid])
+
+  if (!on || !uid) return <p className="mt-3 text-[15px] leading-[21px] text-ink">{ASK_HINT}</p>
+
+  async function ask() {
+    if (!uid || busy) return
+    setBusy(true)
+    setError(null)
+    askKey.current ??= newIdempotencyKey()
+    const out = await requestToJoin(uid, ruc, askKey.current)
+    setBusy(false)
+    if (out.ok) {
+      askKey.current = null
+      setPending({ inmName: out.inmName || name, expiresAt: out.expiresAt })
+    } else {
+      if (!out.thrown) askKey.current = null
+      setError(out.message)
+    }
+  }
+
+  async function withdraw() {
+    if (!uid || busy) return
+    setBusy(true)
+    setError(null)
+    withdrawKey.current ??= newIdempotencyKey()
+    const out = await withdrawRequest(uid, withdrawKey.current)
+    setBusy(false)
+    if (out.ok || (!out.thrown && out.reason === 'not_requested')) {
+      withdrawKey.current = null
+      setPending(null)
+    } else {
+      if (!out.thrown) withdrawKey.current = null
+      setError(out.message)
+    }
+  }
+
+  if (pending) {
+    return (
+      <div className="mt-4 rounded-[14px] bg-green-soft px-4 py-3">
+        <p className="font-sans font-medium text-green-d">Falta que {pending.inmName} confirme</p>
+        <p className="mt-1 text-[15px] leading-[21px] text-ink">
+          Un administrador tiene que aceptarte.
+          {pending.expiresAt !== null ? ` Tu pedido vence el ${dayMonth(pending.expiresAt)}.` : ''}
+        </p>
+        {error && <p role="alert" className="mt-2 text-[15px] text-error-strong">{error}</p>}
+        <Button variant="ghost" size="sm" className="mt-2 -ml-3" onClick={() => void withdraw()} isLoading={busy}>
+          Retirar
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-3">
+      <p className="text-[15px] leading-[21px] text-ink">
+        Si trabajas ahí, pide entrar. Un administrador te acepta.
+      </p>
+      {error && <p role="alert" className="mt-2 text-[15px] text-error-strong">{error}</p>}
+      <Button variant="main" className="mt-3 w-full sm:w-auto" onClick={() => void ask()} isLoading={busy}>
+        Pedir entrar
+      </Button>
+    </div>
+  )
+}

@@ -29,6 +29,7 @@ import { estadoSentence, isValidRuc, onlyDigits, standingLine, suggestPublicName
 import { SLUG_MAX, normalizeSlugInput, slugError, suggestSlug } from '../lib/pageAddress'
 import { countLabel, namesOf } from '../lib/officialDistricts'
 import DistrictPicker from '../components/DistrictPicker'
+import JoinRequest from '../components/JoinRequest'
 import { countMyListings } from '../services/myListingsCount'
 import {
   createInmobiliaria, lookupRuc, newIdempotencyKey, warmRucLookup, type Claim, type RucLookup,
@@ -274,7 +275,7 @@ function CreateForm() {
           />
           <div aria-live="polite" className="empty:hidden">
             {claimed ? (
-              <ClaimCard claim={claimed.claim} />
+              <ClaimCard claim={claimed.claim} ruc={claimed.ruc} />
             ) : lookup === 'loading' ? (
               <p className="flex items-center gap-2 text-[15px] text-ink-secondary">
                 <InlineSpinner size={16} />
@@ -413,7 +414,7 @@ function Note({ children }: { children: React.ReactNode }) {
 const initials = (name: string) =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toLocaleUpperCase('es-PE')).join('')
 
-function ClaimCard({ claim }: { claim: Claim | null }) {
+function ClaimCard({ claim, ruc }: { claim: Claim | null; ruc: string }) {
   if (!claim) return null
   return (
     <div className="rounded-card border border-border bg-white p-5">
@@ -446,7 +447,7 @@ function ClaimCard({ claim }: { claim: Claim | null }) {
           )}
         </div>
       </div>
-      <p className="mt-3 text-[15px] leading-[21px] text-ink">Si trabajas ahí, pide a quien la administra que te invite.</p>
+      <JoinRequest ruc={ruc} name={claim.name} />
     </div>
   )
 }
