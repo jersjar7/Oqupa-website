@@ -54,6 +54,7 @@ export const COPY = {
   autoQuestion: 'creada por el sistema',
   chatWith: (name: string) => `Chat con la asistente de ${name}`,
   cancelled: 'No enviado',
+  draft: (name: string) => `Borrador: ${name} lo revisa antes de enviarlo`,
   turn: 'Último turno',
   cost: (micros: number) => `US$ ${(micros / 1_000_000).toFixed(4).replace('.', ',')}`,
   usage: (u: { in: number; cacheRead: number; cacheWrite: number; out: number; calls: number; judgeCalls: number }) =>
@@ -584,7 +585,7 @@ function Bubble({ m, asesor }: { m: SimState['messages'][number]; asesor: string
   const cls = m.author === 'buyer' ? 'self-end bg-white text-ink'
     : m.author === 'asesor' ? 'self-start border border-separator bg-white text-ink' : 'self-start bg-green-soft text-ink'
   return (
-    <div className={`max-w-[85%] rounded-2xl px-3 py-2 font-sans text-base ${cls} ${m.sendState === 'cancelled' ? 'opacity-50' : ''}`}>
+    <div className={`max-w-[85%] rounded-2xl px-3 py-2 font-sans text-base ${cls} ${m.sendState === 'cancelled' ? 'opacity-50' : ''} ${m.sendState === 'draft' ? 'border border-dashed border-separator' : ''}`}>
       {m.type === 'voice' && (
         <p className="font-sans text-sm font-medium uppercase text-ink-secondary">{VOICE_COPY.badge(m.seconds ?? 0)}</p>
       )}
@@ -593,6 +594,7 @@ function Bubble({ m, asesor }: { m: SimState['messages'][number]; asesor: string
         ? m.photoUrls.map((u) => <img key={u} src={u} alt={COPY.photo} className="max-h-60 rounded-lg" loading="lazy" />)
         : <p className="whitespace-pre-wrap break-words">{m.text}</p>}
       {m.sendState === 'cancelled' && <p className="mt-1 text-small text-ink-tertiary">{COPY.cancelled}</p>}
+      {m.sendState === 'draft' && <p className="mt-1 text-small text-ink-secondary">{COPY.draft(asesor)}</p>}
     </div>
   )
 }
