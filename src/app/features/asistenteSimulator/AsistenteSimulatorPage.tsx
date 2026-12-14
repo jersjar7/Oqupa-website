@@ -124,6 +124,7 @@ function Simulator() {
   const endRef = useRef<HTMLDivElement>(null)
   // One id per typed message, kept until the send succeeds: a retry is stored once.
   const pendingId = useRef<{ text: string; id: string } | null>(null)
+  const pendingVoice = useRef<{ audio: string; id: string } | null>(null)
   const [earlier, setEarlier] = useState<SimConversation[] | null>(null)
   const [dayNote, setDayNote] = useState<string | null>(null)
 
@@ -180,12 +181,14 @@ function Simulator() {
     setPollUntil(Date.now() + POLL_FOR_MS)
   }
 
-  /** The buyer's voice note: one id per recording, so a retried send is stored once. */
+  /** The buyer's voice note: one id per recording, kept until it is sent, so a retried send is stored once. */
   async function onBuyerVoice(audio: string): Promise<string | null> {
     if (!conv) return null
     setError(null)
-    const r = await sendBuyerVoice(conv.convId, newMessageId(), audio)
+    if (!pendingVoice.current || pendingVoice.current.audio !== audio) pendingVoice.current = { audio, id: newMessageId() }
+    const r = await sendBuyerVoice(conv.convId, pendingVoice.current.id, audio)
     if (!r.ok) return r.message
+    pendingVoice.current = null
     await refresh(conv.convId)
     setPollUntil(Date.now() + POLL_FOR_MS)
     return null
@@ -198,6 +201,7 @@ function Simulator() {
   }
 
   function onNewBuyer() {
+    pendingVoice.current = null
     setConv(null)
     setState(null)
     setText('')

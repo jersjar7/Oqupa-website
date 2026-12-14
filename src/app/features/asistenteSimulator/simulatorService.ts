@@ -100,9 +100,27 @@ const VOICE_MESSAGES: Record<string, string> = {
   'functions/unavailable': VOICE_COPY.errors.vendor,
 }
 
+/** The server's reason for refusing a note (it sends {reason}); our own line for each. */
+const VOICE_REASONS: Record<string, string> = {
+  off: VOICE_COPY.errors.off,
+  too_large: VOICE_COPY.errors.tooLong,
+  too_long: VOICE_COPY.errors.tooLong,
+  too_short: VOICE_COPY.errors.silent,
+  empty: VOICE_COPY.errors.silent,
+  unsupported: VOICE_COPY.errors.unusable,
+  daily_limit: VOICE_COPY.errors.limit,
+  cost_ceiling: VOICE_COPY.errors.limit,
+  conversation_limit: VOICE_COPY.errors.chatLimit,
+  duplicate: VOICE_COPY.errors.inFlight,
+  vendor_error: VOICE_COPY.errors.vendor,
+}
+
 function voiceFailure(err: unknown): Failure {
-  const code = err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : ''
-  return { ok: false, message: VOICE_MESSAGES[code] ?? MESSAGES[code] ?? GENERIC_ERROR }
+  const o = err && typeof err === 'object' ? err as { code?: unknown; details?: unknown } : {}
+  const code = String(o.code ?? '')
+  const reason = o.details && typeof o.details === 'object' ? (o.details as { reason?: unknown }).reason : undefined
+  const byReason = typeof reason === 'string' && Object.prototype.hasOwnProperty.call(VOICE_REASONS, reason) ? VOICE_REASONS[reason] : undefined
+  return { ok: false, message: byReason ?? VOICE_MESSAGES[code] ?? MESSAGES[code] ?? GENERIC_ERROR }
 }
 
 function callable<T>() {

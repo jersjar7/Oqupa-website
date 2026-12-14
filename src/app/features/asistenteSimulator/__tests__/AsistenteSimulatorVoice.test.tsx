@@ -144,3 +144,33 @@ describe('the page — voice', () => {
     expect(call.mock.calls.some(([d]) => d.action === 'answer')).toBe(false)
   })
 })
+
+describe('review round 1', () => {
+  it('the server\'s reason picks our line: too long, silent, chat limit, already sending', async () => {
+    const reject = (code: string, reason: string) =>
+      call.mockRejectedValueOnce(Object.assign(new Error('server text'), { code: `functions/${code}`, details: { reason } }))
+    reject('invalid-argument', 'too_long')
+    expect(await transcribeVoice('sim_abc', 'AA==')).toEqual({ ok: false, message: VOICE_COPY.errors.tooLong })
+    reject('invalid-argument', 'empty')
+    expect(await transcribeVoice('sim_abc', 'AA==')).toEqual({ ok: false, message: VOICE_COPY.errors.silent })
+    reject('resource-exhausted', 'conversation_limit')
+    expect(await transcribeVoice('sim_abc', 'AA==')).toEqual({ ok: false, message: VOICE_COPY.errors.chatLimit })
+    reject('aborted', 'duplicate')
+    expect(await sendBuyerVoice('sim_abc', 'v-12345678', 'AA==')).toEqual({ ok: false, message: VOICE_COPY.errors.inFlight })
+  })
+
+  it('after a failed send, REINTENTAR sends the same audio with the same id (stored once)', async () => {
+    await startChat()
+    call.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'functions/unavailable' }))
+    fireEvent.change(screen.getByLabelText(VOICE_COPY.upload(COPY.buyerVoice)), { target: { files: [audioFile()] } })
+    await screen.findByText(VOICE_COPY.errors.vendor)
+    answer({ status: 'stored', seq: 1, text: SAID, seconds: 3 })
+    answer(state({ messages: [{ id: 'b1', author: 'buyer', type: 'voice', text: SAID, seconds: 3, sendState: 'received' }] }))
+    fireEvent.click(screen.getByRole('button', { name: VOICE_COPY.retry }))
+    await screen.findByText(SAID)
+    const sends = call.mock.calls.filter(([d]) => d.action === 'sendVoice').map(([d]) => d)
+    expect(sends).toHaveLength(2)
+    expect(sends[1].messageId).toBe(sends[0].messageId)
+    expect(sends[1].audio).toBe(sends[0].audio)
+  })
+})

@@ -17,12 +17,17 @@ export const COPY = {
   cancel: 'Cancelar',
   sending: 'Convirtiendo la nota de voz en texto…',
   badge: (s: number) => `Nota de voz · ${clock(s)}`,
+  retry: 'Reintentar',
   errors: {
     tooBig: 'Ese audio es muy grande: hasta 2 minutos.',
     unusable: 'No pudimos usar ese audio: hasta 2 minutos, y que se escuche una voz.',
     limit: 'Se llegó al límite de notas de voz de hoy.',
     vendor: 'No pudimos convertir la nota de voz. Vuelve a intentarlo.',
     off: 'Las notas de voz están apagadas.',
+    tooLong: 'La nota de voz es muy larga: hasta 2 minutos.',
+    silent: 'No se escuchó nada en la nota de voz.',
+    chatLimit: 'Este chat llegó al límite de notas de voz de hoy.',
+    inFlight: 'Esa nota de voz ya se está enviando.',
     mic: 'No pudimos usar el micrófono. Revisa el permiso del navegador o sube un audio.',
   },
 }
@@ -68,6 +73,8 @@ export function VoiceNoteButton({ who, maxBytes, onAudio, disabled }: Props) {
   const [seconds, setSeconds] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The last note that failed, kept only to offer REINTENTAR with the same audio.
+  const [failed, setFailed] = useState<string | null>(null)
   const rec = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
   const cancelled = useRef(false)
@@ -91,17 +98,24 @@ export function VoiceNoteButton({ who, maxBytes, onAudio, disabled }: Props) {
     release()
   }, [])
 
-  async function send(blob: Blob) {
+  async function sendBase64(audio: string) {
     setError(null)
-    if (blob.size > maxBytes) { setError(COPY.errors.tooBig); return }
-    if (blob.size === 0) { setError(COPY.errors.unusable); return }
     setSending(true)
     try {
-      const msg = await onAudio(await blobToBase64(blob))
-      if (msg) setError(msg)
+      const msg = await onAudio(audio)
+      setError(msg)
+      setFailed(msg ? audio : null)
     } finally {
       setSending(false)
     }
+  }
+
+  async function send(blob: Blob) {
+    setError(null)
+    setFailed(null)
+    if (blob.size > maxBytes) { setError(COPY.errors.tooBig); return }
+    if (blob.size === 0) { setError(COPY.errors.unusable); return }
+    await sendBase64(await blobToBase64(blob))
   }
 
   async function start() {
@@ -181,7 +195,14 @@ export function VoiceNoteButton({ who, maxBytes, onAudio, disabled }: Props) {
         )}
       </div>
       {sending && <p className="font-sans text-small text-ink-tertiary" aria-live="polite">{COPY.sending}</p>}
-      {error && <p role="alert" className="font-sans text-small text-error-strong">{error}</p>}
+      {error && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="font-sans text-small text-error-strong">{error}</p>
+          {failed && !sending && (
+            <Button type="button" variant="outline" size="sm" onClick={() => sendBase64(failed)}>{COPY.retry}</Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
