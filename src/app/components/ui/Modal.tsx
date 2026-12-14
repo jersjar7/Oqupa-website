@@ -64,7 +64,7 @@ export default function Modal({
   const sheet = placement === 'sheet'
   const wide = size === 'wide'
   const dialogClass = sheet
-    ? `mx-0 mb-0 mt-auto w-full max-w-none border-none bg-transparent p-0 shadow-none backdrop:bg-black/50 backdrop:backdrop-blur-sm sm:m-auto ${wide ? 'sm:max-w-[840px]' : 'sm:max-w-md'}`
+    ? `mx-0 mb-0 mt-auto w-full max-w-none border-none bg-transparent p-0 shadow-none backdrop:bg-black/50 backdrop:backdrop-blur-sm sm:m-auto ${wide ? 'sm:w-[calc(100%-3rem)] sm:max-w-[840px]' : 'sm:max-w-md'}`
     : // A 1 rem gutter each side on a phone: the dialog used to touch the screen edges.
       `m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-[840px]' : 'max-w-lg'} rounded-2xl border-none bg-transparent p-0 shadow-none backdrop:bg-black/50 backdrop:backdrop-blur-sm`
   const panelClass = [

@@ -25,6 +25,12 @@ export type Capabilities = {
    * DashboardShell. The page and the server check it again.
    */
   showVisitas?: boolean
+  /**
+   * ASI-04: Asistente → Reportes is shown — the server switch `asistente`
+   * and a verified asesor, as the app's «Tu asistente». The page and the
+   * server check again (her plan).
+   */
+  showAsistente?: boolean
   // everyone is implicitly a property owner
 }
 

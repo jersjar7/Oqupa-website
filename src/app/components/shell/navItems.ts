@@ -9,6 +9,7 @@ import {
   CalendarDays,
   History,
   CalendarCheck,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react'
 import type { Capabilities } from './capabilities'
@@ -33,6 +34,7 @@ const ITEMS = {
   actividad:          { id: 'actividad',          label: 'Actividad',     to: '/app/actividad',                icon: History } as NavItem,
   analitica:          { id: 'analitica',          label: 'Analítica',     to: '/app/analitica',                icon: LineChart, beta: true } as NavItem,
   visitas:            { id: 'visitas',            label: 'Visitas',       to: '/app/visitas',                  icon: CalendarCheck } as NavItem,
+  asistente:          { id: 'asistente',          label: 'Asistente',     to: '/app/asistente/reportes',       icon: Sparkles } as NavItem,
   misListas:          { id: 'misListas',          label: 'Guardados',     to: '/app/lists',                    icon: Heart } as NavItem,
   pagos:              { id: 'pagos',              label: 'Pagos',         to: '/app/payments',                 icon: CreditCard } as NavItem,
   miPerfil:           { id: 'miPerfil',           label: 'Mi perfil',     to: '/app/profile',                  icon: User } as NavItem,
@@ -67,6 +69,13 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
     groups = groups.map((g) => {
       const i = g.items.findIndex((it) => it.id === 'misListas')
       return i === -1 ? g : { ...g, items: [...g.items.slice(0, i), ITEMS.visitas, ...g.items.slice(i)] }
+    })
+  }
+  // ASI-04: Asistente right after Oportunidades (concept w-ai-*), for asesores while the `asistente` switch is on.
+  if (caps.showAsistente) {
+    groups = groups.map((g) => {
+      const i = g.items.findIndex((it) => it.id === 'oportunidades')
+      return i === -1 ? g : { ...g, items: [...g.items.slice(0, i + 1), ITEMS.asistente, ...g.items.slice(i + 1)] }
     })
   }
   // F-03b: Actividad right after Mis propiedades, only while its switch is on.
