@@ -13,17 +13,15 @@ describe('names are never cut on a phone', () => {
   // Round 2 #1: two listings with the same name differ only at the end of the
   // name (the facts are added to tell them apart), so the name is never clamped.
   // Round 2 #3: the computer table needs ~930 px, so cards are used below xl.
-  it('Tu cartera card: the whole name shows, sparkline below with the note; cards until xl', () => {
-    const src = read('Portfolio.tsx')
+  // NEG-07: Tu cartera became the list of homes (PropertyList); the same rules hold.
+  it('the list of homes: the whole name shows on a card, never clamped; cards until xl', () => {
+    const src = read('PropertyList.tsx')
     expect(src).toContain('<ul className="space-y-3 xl:hidden">')
-    expect(src).toContain('hidden overflow-x-auto xl:block')
-    const phone = src.split('xl:hidden')[1] ?? ''
-    const header = phone.slice(0, phone.indexOf('</Link>'))
-    expect(header).not.toContain('line-clamp')
-    expect(header).toContain('break-words')
-    expect(header).not.toMatch(/block truncate font-bold/)
-    expect(header).not.toContain('<Spark')
-    expect(phone).toContain('<Spark')
+    expect(src).toContain('hidden px-5 py-1.5 xl:block')
+    const phone = src.split('<ul className="space-y-3 xl:hidden">')[1] ?? ''
+    expect(phone).not.toContain('line-clamp')
+    expect(phone).toContain('break-words')
+    expect(phone).not.toMatch(/truncate/)
   })
 
   it('Qué buscan: the district takes its own line on a phone and is cut only from sm up', () => {
@@ -38,9 +36,9 @@ describe('names are never cut on a phone', () => {
 // Round 3 #2: a table column grows to fit text that cannot wrap, so a long
 // repeated name widened the table past a 1280 px screen. In the table the name
 // wraps inside a fixed width.
-describe('Tu cartera table keeps its width', () => {
+describe('the list of homes keeps its width', () => {
   it('the name cell wraps within 16rem instead of growing', () => {
-    const table = read('Portfolio.tsx').split('xl:block')[1]?.split('xl:hidden')[0] ?? ''
+    const table = read('PropertyList.tsx').split('xl:block')[1]?.split('xl:hidden')[0] ?? ''
     expect(table).toContain('max-w-[16rem]')
     expect(table).not.toMatch(/block truncate font-bold/)
   })

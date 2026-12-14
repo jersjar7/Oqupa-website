@@ -79,7 +79,7 @@ describe('Analítica page (ADR-058)', () => {
     hooks.listingCalls = []
   })
 
-  // NEG-06: General holds the overview; the per-listing comparisons and Tu cartera are under Propiedad.
+  // NEG-06: General holds the overview. NEG-07: Propiedad is the list of homes; a home's comparisons are in its own views.
   it('every section of the design is on the page', () => {
     renderPage()
     for (const id of ['trend', 'funnel', 'heat', 'sources', 'places-card']) {
@@ -87,9 +87,12 @@ describe('Analítica page (ADR-058)', () => {
     }
     expect(screen.getByTestId('numbers-totals')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: 'Propiedad' }))
-    for (const id of ['zone', 'compare', 'demand', 'portfolio']) {
-      expect(screen.getByTestId(`analytics-${id}`)).toBeTruthy()
-    }
+    expect(screen.getByTestId('analytics-props')).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: /Departamento L1/ })[0]!)
+    fireEvent.click(screen.getByRole('tab', { name: 'Frente a parecidas' }))
+    for (const id of ['zone', 'compare']) expect(screen.getByTestId(`analytics-${id}`)).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Precio y búsquedas' }))
+    expect(screen.getByTestId('analytics-demand')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Descargar reporte' })).toBeTruthy()
   })
 
@@ -99,11 +102,13 @@ describe('Analítica page (ADR-058)', () => {
       .toBe('Necesitamos más datos.Hay 15 aperturas y hacen falta al menos 20.')
     expect(within(screen.getByTestId('analytics-places-card')).getByRole('note').textContent)
       .toBe('Necesitamos más datos.Todavía no registramos dónde están las personas que miran.')
-    fireEvent.click(screen.getByRole('tab', { name: 'Propiedad' }))
+    fireEvent.change(screen.getByLabelText('Propiedad'), { target: { value: 'L1' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Frente a parecidas' }))
     expect(within(screen.getByTestId('analytics-zone')).getByRole('note').textContent)
       .toBe('Necesitamos más datos: hay 2 propiedades parecidas en Castilla y hacen falta al menos 5.')
     expect(within(screen.getByTestId('analytics-compare')).getAllByRole('note')[0]?.textContent)
       .toBe('Necesitamos más datos: las propiedades parecidas en Castilla son de muy pocos dueños para compararlas.')
+    fireEvent.click(screen.getByRole('tab', { name: 'Precio y búsquedas' }))
     expect(within(screen.getByTestId('analytics-demand')).getByRole('note').textContent)
       .toBe('Necesitamos más datos. Todavía no registramos las búsquedas en el mapa.')
   })
@@ -150,18 +155,11 @@ describe('Analítica page (ADR-058)', () => {
     expect(within(s).getByText('Facebook o Instagram')).toBeTruthy()
   })
 
-  it('"all" shows the most-opened listing in the comparisons and says which one', () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: 'Propiedad' }))
-    expect(hooks.listingCalls[hooks.listingCalls.length - 1]).toBe('L1')
-    expect(screen.getByText(/Las comparaciones de abajo son de/)).toBeTruthy()
-  })
-
   it('picking a listing narrows the page to it', () => {
     renderPage()
     fireEvent.change(screen.getByLabelText('Propiedad'), { target: { value: 'L2' } })
     expect(hooks.listingCalls[hooks.listingCalls.length - 1]).toBe('L2')
-    expect(screen.queryByText(/Las comparaciones de abajo son de/)).toBeNull()
+    expect(screen.queryByTestId('analytics-props')).toBeNull()
   })
 
   it('the period switch marks the chosen period', () => {
@@ -172,10 +170,10 @@ describe('Analítica page (ADR-058)', () => {
     expect(screen.getByText(/Del 13 nov al 19 nov/)).toBeTruthy()
   })
 
-  it('Tu cartera: facts with la/lo, never a verdict', () => {
+  it('the list of homes: a fact with la/lo, never a verdict', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: 'Propiedad' }))
-    expect(within(screen.getByTestId('analytics-portfolio')).getAllByText('Nadie la abrió en 7 días').length).toBeGreaterThan(0)
+    expect(within(screen.getByTestId('analytics-props')).getAllByText(/Nadie la abrió en 7 días/).length).toBeGreaterThan(0)
   })
 
   it('more vistas than apariciones (shared links) never reads as a rate over 100% (break-it web #4)', () => {
@@ -197,7 +195,7 @@ describe('Analítica page (ADR-058)', () => {
   it('picking a listing shows no other listing\'s row (break-it web #8; PUB-10: one listing has no Tu cartera)', () => {
     renderPage()
     fireEvent.change(screen.getByLabelText('Propiedad'), { target: { value: 'L1' } })
-    expect(screen.queryByTestId('analytics-portfolio')).toBeNull()
+    expect(screen.queryByTestId('analytics-props')).toBeNull()
     expect(screen.queryAllByText('Casa L2').filter((el) => el.tagName !== 'OPTION')).toHaveLength(0)
   })
 

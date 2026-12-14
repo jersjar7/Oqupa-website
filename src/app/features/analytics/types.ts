@@ -74,7 +74,34 @@ export interface DemandDistrict {
   /** Searches per listing published; null when nobody publishes there. */
   perListing: number | null
 }
-export type Demand = Thin | { status: 'ok'; n: number; side: 'venta' | 'alquiler'; topRange: [number, number | null] | null; districts: DemandDistrict[] }
+/** count null: fewer than 5 searches, shown as «menos de 5» (never one person's search). */
+export interface PriceRange { from: number; to: number | null; count: number | null }
+export type Demand = Thin | {
+  status: 'ok'; n: number; side: 'venta' | 'alquiler'; topRange: [number, number | null] | null; districts: DemandDistrict[]
+  /** NEG-07 Precio y búsquedas: the district's searches by the price range filtered (missing on older records). */
+  ranges?: PriceRange[]
+  /** Searches with no price filter; null under 5. */
+  noPrice?: number | null
+}
+
+/** NEG-07 Frente a casas parecidas: opens per 100 showings, this listing's and the middle half (whole numbers) of at least 10 similar homes'. */
+export type OpenRate = Thin | { status: 'ok'; n: number; mine: number | null; low: number; high: number }
+
+/** NEG-07 Mercado por distrito (marketStats/current, copied by the server with only what passed 5 homes from 3 accounts). */
+export type MarketFigure = { status: 'ok'; median: number } | { status: 'too-few' }
+export type MarketSide =
+  | { status: 'too-few' }
+  | { status: 'ok'; homes: number; newListings: number; pricePerM2: MarketFigure; daysToClose: MarketFigure }
+export type Market =
+  | { status: 'not-recorded' }
+  | {
+      status: 'ok'
+      day: string | null
+      newListingsWindow: { from: string; to: string } | null
+      closesWindow: { from: string; to: string } | null
+      thresholds: { homes: number; accounts: number }
+      districts: Record<string, { name: string; venta: MarketSide; alquiler: MarketSide }>
+    }
 
 export interface Block {
   from: string
@@ -97,6 +124,7 @@ export interface Block {
   compare?: Compare
   daysToClose?: DaysToClose
   contactRate?: ContactRate
+  openRate?: OpenRate
 }
 
 export type NoteKind =
@@ -128,7 +156,13 @@ export interface OwnerListing {
   photoCount: number
   photoKey: string | null
   saves: number
-  totals: Record<PeriodKey, { shown: number; seen: number; contacts: number }>
+  /** NEG-07: saves and WhatsApp per period (missing on records built before; WhatsApp null before it was recorded). */
+  totals: Record<PeriodKey, { shown: number; seen: number; contacts: number; saved?: number; whatsapp?: number | null }>
+  /** NEG-07 Comparar: the listing's own asking price, and per m² in soles (null without m² or a usable price). */
+  price?: { amount: number; currency: string } | null
+  pricePerM2?: number | null
+  /** The asking price in soles at the build's dollar rate (the searched price ranges are in soles). */
+  pricePen?: number | null
   /** Vistas per day on the page series' days — the sparkline. */
   seen: number[]
   note: NoteKind
@@ -148,6 +182,8 @@ export interface OwnerAnalytics {
   series: Series
   listings: OwnerListing[]
   periods: Record<PeriodKey, Block>
+  /** NEG-07 Mercado por distrito; missing on pages built before it. */
+  market?: Market
 }
 
 /** ownerListingAnalytics/{listingId}: one listing. */
