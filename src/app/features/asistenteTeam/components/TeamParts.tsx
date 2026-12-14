@@ -10,10 +10,11 @@ import type { CalendarState, MemberState, WhatsappState } from '../teamService'
 
 export function StateBadge({ state }: { state: MemberState }) {
   const { text, tone } = stateLabel(state)
-  const dot = tone === 'on' ? 'bg-secondary' : tone === 'alert' ? 'bg-error' : tone === 'neutral' ? 'bg-ink-secondary' : 'border border-ink-secondary bg-transparent'
+  // ADR-038: a status badge is never red — green dot when on, a neutral dot otherwise (IA-12 UI review r2).
+  const dot = tone === 'on' ? 'bg-secondary' : tone === 'alert' || tone === 'neutral' ? 'bg-ink-secondary' : 'border border-ink-secondary bg-transparent'
   return (
     <span className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-sans text-[12.5px] font-medium uppercase tracking-[0.4px] ${
-      tone === 'alert' ? 'bg-red-soft text-error-strong' : tone === 'on' ? 'bg-green-soft text-ink' : 'bg-surface-muted text-ink'
+      tone === 'on' ? 'bg-green-soft text-ink' : 'bg-surface-muted text-ink'
     }`}>
       <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />{text}
     </span>

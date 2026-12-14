@@ -141,6 +141,7 @@ function Canales({ inmId, asesor, view }: { inmId: string; asesor: boolean; view
       <ConfirmDialog
         open={confirm === 'disconnect'}
         tone="destructive"
+        leading={<span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-red-soft"><Unplug className="h-7 w-7 text-error-strong" strokeWidth={1.8} aria-hidden="true" /></span>}
         title={CH.disconnectTitle}
         body={CH.disconnectBody}
         confirmLabel={CH.disconnect}
@@ -205,6 +206,15 @@ function CapBar({ count, cap }: { count: number; cap: number }) {
 }
 
 const dash = <span className="text-ink-secondary">—</span>
+
+/** UI r2: below 768 px each table is a list — a status never hides behind a sideways scroll. */
+function PhoneList({ label, children }: { label: string; children: ReactNode }) {
+  return <ul aria-label={label} className="overflow-hidden rounded-card bg-white shadow-card md:hidden">{children}</ul>
+}
+const PHONE_ITEM = 'flex gap-3 border-b border-border px-4 py-3.5 last:border-b-0'
+const msgsLine = (m: ChannelMember): string | null =>
+  (m.messages ? `${fmt(m.messages.count)} de ${fmt(m.messages.cap)} mensajes` : null)
+const failsWord = (n: number | null): string | null => (n === null ? null : `${n} ${n === 1 ? 'falla' : 'fallas'}`)
 
 function Note({ icon, children, className = '' }: { icon: ReactNode; children: ReactNode; className?: string }) {
   return <p className={`flex items-start gap-2.5 font-sans text-[14.5px] leading-5 text-ink ${className}`}><span className="mt-0.5 shrink-0 text-ink-secondary">{icon}</span><span>{children}</span></p>
@@ -282,7 +292,7 @@ function WaState({ m }: { m: ChannelMember }) {
       <span className="block whitespace-nowrap">{w.phone ?? (w.state === 'pending' ? CH.connecting2 : CH.disconnected)}</span>
       {w.state === 'pending' && <span className="block whitespace-nowrap text-[13.5px] text-ink-secondary">{CH.connecting}</span>}
       {w.state === 'disconnected' && (
-        <span className="block whitespace-nowrap text-[13.5px] font-medium text-error-strong">{w.by === 'asesor' ? CH.byHim : CH.byMeta}</span>
+        <span className="block whitespace-nowrap text-[14.5px] text-ink">{w.by === 'asesor' ? CH.byHim : w.by === 'meta' ? CH.byMeta : CH.reconnect}</span>
       )}
     </span>
   )
@@ -319,7 +329,20 @@ function Whatsapp({ c, busy, onPause, onResume, onDisconnect }: {
       )}
       {/* UI r1: the table takes the whole width (it was cut beside the cards at 1280); the cards below it. */}
       <div className="flex flex-col gap-4">
-        <DataTable label={CH.wa} className="[&_table]:min-w-[600px]" columns={[CH.colAsesor, CH.colWhatsapp, CH.colAsistente, CH.colMessages, CH.colFailures]}>
+        <PhoneList label={CH.wa}>
+          {c.members.map((m) => (
+            <li key={m.uid} className={PHONE_ITEM}>
+              <Person name={m.name} photoKey={m.photoKey} size={36} />
+              <div className="min-w-0 flex-1 font-sans text-[15px] leading-5 text-ink">
+                <p className="font-medium">{m.name}{m.you && <span className="ml-1 font-normal text-ink-secondary">{COPY.you}</span>}</p>
+                <div className="mt-1.5"><StateBadge state={m.state} /></div>
+                {m.state !== 'no_plan' && <div className="mt-1.5 text-[14.5px]"><WaState m={m} /></div>}
+                {m.messages && <p className="mt-1 text-[14.5px] text-ink-secondary">{[msgsLine(m), failsWord(m.failures)].filter(Boolean).join(' · ')}</p>}
+              </div>
+            </li>
+          ))}
+        </PhoneList>
+        <DataTable label={CH.wa} className="hidden md:block [&_table]:min-w-[600px]" columns={[CH.colAsesor, CH.colWhatsapp, CH.colAsistente, CH.colMessages, CH.colFailures]}>
           {c.members.map((m) => (
             <tr key={m.uid} aria-label={m.name} className="h-[68px] border-b border-border last:border-b-0 [&>td]:px-3 [&>td]:py-2 [&>td]:align-middle">
               <td>
@@ -382,7 +405,26 @@ function Chats({ c }: { c: Channels }) {
         {c.listings.length === 0 ? (
           <EmptyState className="py-12" tone="muted" icon={<RouteIcon className="h-[26px] w-[26px]" strokeWidth={2} />} title={CH.noListings} />
         ) : (
-          <DataTable label={CH.routing} className="[&_table]:min-w-[600px]" columns={[CH.colListing, CH.colAttends, CH.colAnswers]}>
+          <>
+          <PhoneList label={CH.routing}>
+            {c.listings.map((l) => {
+              const m = l.asesorUid ? byUid.get(l.asesorUid) : undefined
+              return (
+                <li key={l.id} className={PHONE_ITEM}>
+                  {l.photoKey
+                    ? <img src={thumbnail(l.photoKey)} alt="" className="h-12 w-16 shrink-0 rounded-[10px] object-cover" loading="lazy" />
+                    : <span aria-hidden="true" className="h-12 w-16 shrink-0 rounded-[10px] bg-surface-muted" />}
+                  <div className="min-w-0 flex-1 font-sans text-[15px] leading-5 text-ink">
+                    <p className="font-medium">{priceLine(l)}</p>
+                    <p className="text-[14px] text-ink-secondary">{listingLine(l)}</p>
+                    <p className="mt-1.5 text-[14.5px]">{`${CH.colAttends}: `}<span className={m ? 'font-medium' : 'text-ink-secondary'}>{m ? m.name : l.asesor === 'gone' ? CH.gone : CH.noAsesor}</span></p>
+                    <p className="text-[14.5px]">{`${CH.colAnswers}: `}<span className={l.answers ? 'font-medium text-secondary' : 'text-ink-secondary'}>{l.answers ? CH.yes : CH.no}</span></p>
+                  </div>
+                </li>
+              )
+            })}
+          </PhoneList>
+          <DataTable label={CH.routing} className="hidden md:block [&_table]:min-w-[600px]" columns={[CH.colListing, CH.colAttends, CH.colAnswers]}>
             {c.listings.map((l) => {
               const m = l.asesorUid ? byUid.get(l.asesorUid) : undefined
               return (
@@ -416,6 +458,7 @@ function Chats({ c }: { c: Channels }) {
               )
             })}
           </DataTable>
+          </>
         )}
         <Card className="px-5 py-4">
           <Note icon={<RouteIcon className="h-4 w-4" strokeWidth={2} />}>{CH.routingNote}</Note>
@@ -484,7 +527,7 @@ function Usage({ c }: { c: Channels }) {
   const name = new Map(c.members.map((m) => [m.uid, m.name]))
   return (
     <>
-      <SubHead back={CH.back} backTo={CANALES.home} title={CH.usage} />
+      <SubHead back={CH.wa} backTo={CANALES.whatsapp} title={CH.usage} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-card bg-white px-5 py-4 shadow-card">
           <p className="font-serif text-[32px] font-normal leading-10 text-ink">{fmt(messagesTotal(c))}</p>
@@ -496,7 +539,18 @@ function Usage({ c }: { c: Channels }) {
         </div>
       </div>
       <div className="mt-4">
-        <DataTable label={CH.colAsistenteMsgs} className="[&_table]:min-w-[440px]" columns={[CH.colAsesor, CH.colAsistenteMsgs, CH.colFailures]}>
+        <PhoneList label={CH.colAsistenteMsgs}>
+          {people.map((m) => (
+            <li key={m.uid} className={`${PHONE_ITEM} items-center`}>
+              <Person name={m.name} photoKey={m.photoKey} size={32} />
+              <div className="min-w-0 flex-1 font-sans text-[15px] leading-5 text-ink">
+                <p className="font-medium">{m.name}</p>
+                <p className="text-[14.5px] text-ink-secondary">{[msgsLine(m) ?? '—', failsWord(m.failures) ?? 'fallas: —'].join(' · ')}</p>
+              </div>
+            </li>
+          ))}
+        </PhoneList>
+        <DataTable label={CH.colAsistenteMsgs} className="hidden md:block [&_table]:min-w-[440px]" columns={[CH.colAsesor, CH.colAsistenteMsgs, CH.colFailures]}>
           {people.map((m) => (
             <tr key={m.uid} aria-label={m.name} className="h-16 border-b border-border last:border-b-0 [&>td]:px-3 [&>td]:align-middle">
               <td><span className="flex items-center gap-2.5"><Person name={m.name} photoKey={m.photoKey} size={30} /><span className="whitespace-nowrap font-medium">{m.name}</span></span></td>

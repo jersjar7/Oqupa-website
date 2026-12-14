@@ -51,7 +51,9 @@ export default function AsistenteTabs({ className = '', mine = true }: { classNa
       if (!nav || !open || nav.scrollWidth <= nav.clientWidth) return
       const n = nav.getBoundingClientRect()
       const t = open.getBoundingClientRect()
-      nav.scrollLeft = tabScrollLeft({ left: n.left, right: n.right, scrollLeft: nav.scrollLeft }, { left: t.left, right: t.right }, 12)
+      // UI r2: when a tab follows, leave a piece of it showing so she can tell there is more.
+      const more = !!open.closest('li')?.nextElementSibling
+      nav.scrollLeft = tabScrollLeft({ left: n.left, right: n.right, scrollLeft: nav.scrollLeft }, { left: t.left, right: t.right }, more ? 44 : 12)
     }
     align()
     // IA-12 fix: the tabs widen when Gotham arrives; measured before that, the open tab ended a few px outside.

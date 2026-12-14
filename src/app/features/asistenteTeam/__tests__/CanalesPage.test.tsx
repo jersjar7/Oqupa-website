@@ -131,7 +131,7 @@ describe('Canales (w-ch-home)', () => {
     mount()
     const card = await screen.findByRole('region', { name: 'WhatsApp Business' })
     expect(within(card).getByText('Activo')).toBeTruthy()
-    expect(within(card).getByText('4 de 4 asesores conectados')).toBeTruthy()
+    expect(within(card).getByText('4 de 4 asistentes conectadas')).toBeTruthy()
     expect(within(card).getByText('1,980 mensajes este mes')).toBeTruthy()
     expect(within(card).getByText('2 fallas este mes')).toBeTruthy()
     expect(within(card).getByRole('link', { name: 'Administrar' }).getAttribute('href')).toBe('/app/asistente/canales/whatsapp')
@@ -166,14 +166,15 @@ describe('WhatsApp Business (w-ch-wa)', () => {
     const luis = screen.getByRole('row', { name: /^Luis Sin/ })
     expect(within(luis).getByText('Sin asistente')).toBeTruthy()
   })
-  it('a disconnected number says who let it go', async () => {
+  it('a disconnected number says who let it go only when he did; otherwise no blame (review r1 #4)', async () => {
     svc.readChannels.mockResolvedValue(ok(channels({}, [
       m('carla', 'Carla Zapata', { you: true }),
-      m('jorge', 'Jorge Morales', { state: 'whatsapp_off', whatsapp: { state: 'disconnected', phone: '+51 900 *** 104', by: 'meta' } }),
+      m('jorge', 'Jorge Morales', { state: 'whatsapp_off', whatsapp: { state: 'disconnected', phone: '+51 900 *** 104', by: null } }),
       m('diego', 'Diego Paz', { state: 'whatsapp_off', whatsapp: { state: 'disconnected', phone: '+51 900 *** 103', by: 'asesor' } }),
     ])))
     mount('/app/asistente/canales/whatsapp')
-    expect(within(await screen.findByRole('row', { name: /^Jorge Morales/ })).getByText('Meta pide autorizarlo de nuevo')).toBeTruthy()
+    expect(within(await screen.findByRole('row', { name: /^Jorge Morales/ })).getByText('Hay que conectarlo de nuevo')).toBeTruthy()
+    expect(screen.queryAllByText(/Meta/)).toHaveLength(0)
     expect(within(screen.getByRole('row', { name: /^Diego Paz/ })).getByText('Lo desconectó desde su cuenta')).toBeTruthy()
   })
   it('Pausar canal asks first, then pauses the whole team through AS-11\'s pause', async () => {

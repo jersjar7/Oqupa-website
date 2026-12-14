@@ -55,6 +55,8 @@ export const CH = {
   stopOneLink: 'Equipo',
   byHim: 'Lo desconectó desde su cuenta',
   byMeta: 'Meta pide autorizarlo de nuevo',
+  // Review r1 #4: when we did not see him do it, no blame — just what is needed.
+  reconnect: 'Hay que conectarlo de nuevo',
   connecting2: 'Conectando',
   disconnected: 'Desconectado',
   // Pause
@@ -123,11 +125,12 @@ export function channelBadge(c: Channels): { text: string; tone: 'on' | 'neutral
 /** Members who hold la asistente here (the denominator of «3 de 4 asesores conectados»). */
 export const withAsistente = (c: Channels): ChannelMember[] => c.members.filter((m) => m.state !== 'no_plan')
 
-/** «3 de 4 asesores conectados». */
+/** «3 de 4 asistentes conectadas»: of the asesores holding la asistente, those whose WhatsApp is connected. */
 export function connectedLine(c: Channels): string {
   const all = withAsistente(c)
   const on = all.filter((m) => m.whatsapp.state === 'connected').length
-  return `${on} de ${all.length} ${all.length === 1 ? 'asesor conectado' : 'asesores conectados'}`
+  // UI r2: counts asistentes, not people — the table below also lists asesores without one.
+  return `${on} de ${all.length} ${all.length === 1 ? 'asistente conectada' : 'asistentes conectadas'}`
 }
 
 const thousands = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
@@ -165,7 +168,8 @@ export function listingLine(l: ChannelListing): string {
 const hm = (s: string) => (s.startsWith('0') ? s.slice(1) : s)
 /** «No le avisamos de 22:00 a 7:00». */
 export const quietLine = (q: { start: string; end: string } | null): string =>
-  (q ? `No le avisamos de ${hm(q.start)} a ${hm(q.end)}` : CH.noticesAnytime)
+  // UI r2: a time range never breaks across lines.
+  (q ? `No le avisamos de ${hm(q.start)}\u00a0a\u00a0${hm(q.end)}` : CH.noticesAnytime)
 
 /** One failure in plain words; never the buyer, never the chat. */
 export function failureLine(kind: FailureKind, name: string): string {
