@@ -351,6 +351,21 @@ describe('who answers the chat', () => {
     expect(call).toHaveBeenCalledWith({ action: 'handback', convId: 'sim_abc', answer: 'me', fromNotice: true })
   })
 
+  it('RESPONDO YO on a notice already answered says it no longer applies, and opens nothing', async () => {
+    await openChat()
+    answer(state({ responder: 'asesor', responderChangedBy: 'echo', handback: notice }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText('Rosa te escribió de nuevo')
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    answer({ status: 'stale', whatsappUrl: 'https://wa.me/51987654321' })
+    answer(state({ responder: 'asistente', responderChangedBy: 'handback_yes' }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.respondoYo }))
+    await screen.findByText(COPY.stale)
+    expect(screen.queryByText(COPY.respondoYoDone('Rosa'))).toBeNull()
+    expect(open).not.toHaveBeenCalled()
+    open.mockRestore()
+  })
+
   it('SÍ, QUE SIGA on the notice sends the notice\'s answer', async () => {
     await openChat()
     answer(state({ responder: 'asesor', responderChangedBy: 'echo', handback: notice }))

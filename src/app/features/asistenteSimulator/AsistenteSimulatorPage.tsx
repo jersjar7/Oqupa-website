@@ -294,7 +294,7 @@ function Simulator() {
     const r = await answerHandback(conv.convId, answer, fromNotice)
     setBusy(false)
     if (!r.ok) { setError(r.message); return }
-    if (answer === 'me') {
+    if (answer === 'me' && r.status !== 'stale') {
       if (r.whatsappUrl) window.open(r.whatsappUrl, '_blank', 'noopener')
       setHandNote(COPY.respondoYoDone(conv.buyer))
     } else {
