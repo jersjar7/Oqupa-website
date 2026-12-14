@@ -6,15 +6,16 @@ import Spinner from '@/app/components/ui/Spinner'
 import SegmentedControl from '@/app/components/ui/SegmentedControl'
 import BackLink from '@/app/components/ui/BackLink'
 import { useListingAnalytics, useOwnerAnalytics } from '../useOwnerAnalytics'
-import { focusListingId, medianDays, normalizeBlock, portfolioRows, trendSeries } from '../selectors'
+import { focusListingId, normalizeBlock, portfolioRows } from '../selectors'
 import type { OwnerAnalytics, PeriodKey } from '../types'
 import { joinLine, pronoun, shortDay } from '../words'
-import Cards from '../components/Cards'
-import Trend from '../components/Trend'
 import Funnel from '../components/Funnel'
 import HeatMap from '../components/HeatMap'
-import Sources from '../components/Sources'
 import PlacesMap from '../components/PlacesMap'
+import GeneralTab from '../components/GeneralTab'
+import MapTab, { type MapMode } from '../components/MapTab'
+import AnalyticsTabs, { type AnalyticsTab } from '../components/AnalyticsTabs'
+import AnalyticsSkeleton from '../components/AnalyticsSkeleton'
 import { VersusSimilar, ZonePrice } from '../components/Zone'
 import Demand from '../components/Demand'
 import Portfolio from '../components/Portfolio'
@@ -80,6 +81,8 @@ export default function AnalyticsPage() {
   const ownerReportsOn = useCapabilitySwitch(OWNER_REPORTS_SWITCH)
   const [period, setPeriod] = useState<PeriodKey>('30')
   const [scope, setScope] = useState<string>('all')
+  const [tab, setTab] = useState<AnalyticsTab>('general')
+  const [mapMode, setMapMode] = useState<MapMode>('distritos')
   // On paper the chart is drawn at a fixed width, so it is never cut at the edge (break-it web 3 #6).
   const [printing, setPrinting] = useState(false)
   useEffect(() => {
@@ -121,9 +124,8 @@ export default function AnalyticsPage() {
   })
 
 
-  if (state.status === 'loading') {
-    return <div className="flex min-h-[60vh] items-center justify-center"><Spinner /></div>
-  }
+  // NEG-06: while it loads, the page's shape in grey — never a number, never a spinner in the middle.
+  if (state.status === 'loading') return <AnalyticsSkeleton />
   // The beta notice heads the page whatever it is showing (Jerson 2026-11-14).
   const noticeAbove = (
     // No padding of its own, so nothing is left behind once the notice is closed.
@@ -178,7 +180,6 @@ export default function AnalyticsPage() {
   const rows = normalPage
     ? portfolioRows(data, period, normalPage)
     : []
-  const saves = data.listings.reduce((s, l) => s + (l.saves ?? 0), 0)
   const built = builtText(data.builtAt)
   const side: 'venta' | 'alquiler' = focusListing?.operationType === 'alquiler' ? 'alquiler' : 'venta'
 
@@ -355,10 +356,10 @@ export default function AnalyticsPage() {
     <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:px-0">
       <BetaNotice />
 
-      {/* Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {periodLine}
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
+      {/* NEG-06: the tabs, the period and the actions. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <AnalyticsTabs value={tab} onChange={setTab} />
+        <div className="flex flex-wrap items-center gap-2">
           {picker}
           <div role="group" aria-label="Periodo" className="inline-flex rounded-full border border-border bg-white p-1">
             {PERIODS.map((p) => (
@@ -373,62 +374,52 @@ export default function AnalyticsPage() {
               </button>
             ))}
           </div>
-          {ownerReportLink}
-          {printButton}
         </div>
       </div>
+      {periodLine}
 
       {printHeading}
 
-      {!block ? (
-        <Section title="Analítica"><MoreData text={NOT_READY_ALL} /></Section>
-      ) : (
-        <>
-          <Cards
+      <div id="analytics-tabpanel" role="tabpanel" aria-labelledby={`analytics-tab-${tab}`} className="space-y-5">
+        {!block ? (
+          <Section title="Analítica"><MoreData text={NOT_READY_ALL} /></Section>
+        ) : tab === 'general' ? (
+          <GeneralTab
             block={block}
-            saves={saves}
-            daysPublished={medianDays(data.listings)}
-            zoneDays={null}
-            many
+            series={series}
+            period={period}
+            countingSince={data.countingSince?.counts}
+            whatsappSince={data.countingSince?.whatsapp}
+            onSeeMap={() => { setMapMode('distritos'); setTab('mapa') }}
+            fixedWidth={printing ? 640 : undefined}
+            listingNames={listingNames}
           />
+        ) : tab === 'mapa' ? (
+          <MapTab block={block} listings={data.listings} mode={mapMode} onMode={setMapMode} />
+        ) : (
+          <>
+            {focusListing && (
+              <p className="text-sm text-text-secondary">
+                Las comparaciones de abajo son de <strong className="font-medium text-text-primary">{listingNames[focusListing.id] ?? focusListing.name}</strong>, la que más abrieron en 30 días.
+                Elige otra arriba para verla.
+              </p>
+            )}
+            {comparisons}
 
-          <div className="grid gap-5 lg:grid-cols-3 print:block print:space-y-5">
-            <div className="min-w-0 lg:col-span-2">
-              <Trend
-                points={trendSeries(series, block)}
-                marks={block.marks}
-                many
-                listingNames={listingNames}
-                fixedWidth={printing ? 640 : undefined}
-              />
-            </div>
-            <Funnel totals={block.totals} many whatsappFrom={block.whatsappFrom} />
-          </div>
+            {focus.loading
+              ? <Section title="Qué buscan en tu zona" testId="analytics-demand"><div className="flex justify-center py-6"><Spinner /></div></Section>
+              : <Demand demand={listingBlock?.demand} side={side} />}
 
-          <div className="grid gap-5 lg:grid-cols-3">
-            <div className="min-w-0 lg:col-span-2"><HeatMap heat={block.heat} /></div>
-            <Sources sources={block.sources} />
-          </div>
+            <Portfolio rows={rows} days={Number(period)} names={listingNames} />
+          </>
+        )}
+      </div>
 
-          <PlacesMap places={block.places} listingDistricts={data.listings.map((l) => l.district)} />
-
-          {focusListing && (
-            <p className="text-sm text-text-secondary">
-              Las comparaciones de abajo son de <strong className="font-medium text-text-primary">{listingNames[focusListing.id] ?? focusListing.name}</strong>, la que más abrieron en 30 días.
-              Elige otra arriba para verla.
-            </p>
-          )}
-          {comparisons}
-
-          {focus.loading
-            ? <Section title="Qué buscan en tu zona" testId="analytics-demand"><div className="flex justify-center py-6"><Spinner /></div></Section>
-            : <Demand demand={listingBlock?.demand} side={side} />}
-
-          <Portfolio rows={rows} days={Number(period)} names={listingNames} />
-
-          {teamNote}
-        </>
-      )}
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        {ownerReportLink}
+        {printButton}
+      </div>
+      {block && teamNote}
     </div>
   )
 }

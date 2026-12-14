@@ -30,9 +30,25 @@ export type Sources =
   | (Thin & { kind?: 'via' | 'platform' })
   | { status: 'ok'; kind: 'via' | 'platform'; n: number; parts: Record<string, number> }
 
+/**
+ * NEG-06 — the same places in opens, so the rows add up to "Las abrieron":
+ * a district (or a place outside Piura) only once 3 people opened from it
+ * (AN-00); every other located open merged in `other`; the rest `none`.
+ * Missing on records built before NEG-06.
+ */
+export interface PlaceOpens {
+  districts: Record<string, number>
+  away: Record<string, number>
+  other: number
+  none: number
+}
+
 export type Places =
-  | Thin
-  | { status: 'ok'; n: number; districts: Record<string, number>; away: Record<string, number>; since: string }
+  | (Thin & { opens?: PlaceOpens })
+  | { status: 'ok'; n: number; districts: Record<string, number>; away: Record<string, number>; since: string; opens?: PlaceOpens }
+
+/** NEG-06 Mapa · calor — map searches per district, all of Oqupa, districts under 3 left out. */
+export type Looked = Thin | { status: 'ok'; n: number; districts: Record<string, number> }
 
 export interface Marks {
   status: 'ok'
@@ -70,6 +86,8 @@ export interface Block {
   sources: Sources
   places: Places
   marks: Marks
+  /** The all-listings page only (NEG-06). */
+  looked?: Looked
   /** Per listing only (the all-listings page shows the featured listing's). */
   demand?: Demand
   /** When WhatsApp taps started being recorded inside this period. */

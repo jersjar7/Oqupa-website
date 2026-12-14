@@ -79,9 +79,15 @@ describe('Analítica page (ADR-058)', () => {
     hooks.listingCalls = []
   })
 
+  // NEG-06: General holds the overview; the per-listing comparisons and Tu cartera are under Propiedad.
   it('every section of the design is on the page', () => {
     renderPage()
-    for (const id of ['cards', 'trend', 'funnel', 'heat', 'sources', 'places', 'zone', 'compare', 'demand', 'portfolio']) {
+    for (const id of ['trend', 'funnel', 'heat', 'sources', 'places-card']) {
+      expect(screen.getByTestId(`analytics-${id}`)).toBeTruthy()
+    }
+    expect(screen.getByTestId('numbers-totals')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Propiedad' }))
+    for (const id of ['zone', 'compare', 'demand', 'portfolio']) {
       expect(screen.getByTestId(`analytics-${id}`)).toBeTruthy()
     }
     expect(screen.getByRole('button', { name: 'Descargar reporte' })).toBeTruthy()
@@ -90,9 +96,10 @@ describe('Analítica page (ADR-058)', () => {
   it('thin sections say what is missing and how much is needed — never a fake number', () => {
     renderPage()
     expect(within(screen.getByTestId('analytics-heat')).getByRole('note').textContent)
-      .toBe('Necesitamos más datos: hay 15 vistas y hacen falta al menos 20.')
-    expect(within(screen.getByTestId('analytics-places')).getByRole('note').textContent)
-      .toBe('Necesitamos más datos. Todavía no registramos dónde están las personas que miran.')
+      .toBe('Necesitamos más datos.Hay 15 aperturas y hacen falta al menos 20.')
+    expect(within(screen.getByTestId('analytics-places-card')).getByRole('note').textContent)
+      .toBe('Necesitamos más datos.Todavía no registramos dónde están las personas que miran.')
+    fireEvent.click(screen.getByRole('tab', { name: 'Propiedad' }))
     expect(within(screen.getByTestId('analytics-zone')).getByRole('note').textContent)
       .toBe('Necesitamos más datos: hay 2 propiedades parecidas en Castilla y hacen falta al menos 5.')
     expect(within(screen.getByTestId('analytics-compare')).getAllByRole('note')[0]?.textContent)
@@ -103,10 +110,11 @@ describe('Analítica page (ADR-058)', () => {
 
   it('the cards show the period\'s numbers; no change against a period before counting began', () => {
     renderPage()
-    const cards = screen.getByTestId('analytics-cards')
+    const cards = screen.getByTestId('numbers-totals')
     expect(within(cards).getByText('120')).toBeTruthy()
-    expect(within(cards).getByText('12.5%')).toBeTruthy() // 15 ÷ 120
-    expect(within(cards).queryByText(/▲|▼/)).toBeNull()
+    expect(within(cards).getByText('15')).toBeTruthy()
+    expect(within(cards).queryByText(/vs\./)).toBeNull()
+    expect(screen.getByText('Sin comparación con el mes anterior: contamos desde el 5 nov.')).toBeTruthy()
   })
 
   it('the funnel says WhatsApp taps are not recorded yet', () => {
@@ -117,7 +125,8 @@ describe('Analítica page (ADR-058)', () => {
   it('App vs Web until arrival is recorded, and it says so', () => {
     renderPage()
     const s = screen.getByTestId('analytics-sources')
-    expect(within(s).getByText('67%')).toBeTruthy()
+    expect(within(s).getByText('En las apps (celular o TV)')).toBeTruthy()
+    expect(within(s).getByText('10')).toBeTruthy()
     expect(within(s).getByText(/Todavía no registramos de dónde llega cada persona/)).toBeTruthy()
   })
 
@@ -135,17 +144,15 @@ describe('Analítica page (ADR-058)', () => {
     l.periods = { '7': { ...l.periods['7'], sources: viaBlock.sources }, '30': { ...l.periods['30'], sources: viaBlock.sources }, '90': { ...l.periods['90'], sources: viaBlock.sources } }
     hooks.listing = { data: l, loading: false, missing: false }
     renderPage()
+    // NEG-06: General says it as Cómo llegaron (the rows add up to the opens), the share kit named under Enlaces compartidos.
     const s = screen.getByTestId('analytics-sources')
-    const labels = within(s).getAllByRole('listitem').map((li) => li.querySelector('span')?.textContent)
-    expect(labels).toEqual([
-      'Directo en Oqupa', 'Facebook', 'Enlace compartido',
-      'Estado de WhatsApp', 'Historia de Instagram', 'QR de la ficha', 'Informe al dueño',
-    ])
-    expect(within(s).queryByText('Otros')).toBeNull()
+    expect(within(s).getByText('Estado de WhatsApp 4 · Historia de Instagram 4 · QR de la ficha 2 · Informe al dueño 2 · Otro enlace 2')).toBeTruthy()
+    expect(within(s).getByText('Facebook o Instagram')).toBeTruthy()
   })
 
   it('"all" shows the most-opened listing in the comparisons and says which one', () => {
     renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Propiedad' }))
     expect(hooks.listingCalls[hooks.listingCalls.length - 1]).toBe('L1')
     expect(screen.getByText(/Las comparaciones de abajo son de/)).toBeTruthy()
   })
@@ -167,6 +174,7 @@ describe('Analítica page (ADR-058)', () => {
 
   it('Tu cartera: facts with la/lo, never a verdict', () => {
     renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Propiedad' }))
     expect(within(screen.getByTestId('analytics-portfolio')).getAllByText('Nadie la abrió en 7 días').length).toBeGreaterThan(0)
   })
 
@@ -176,7 +184,6 @@ describe('Analítica page (ADR-058)', () => {
     hooks.owner = { status: 'ready', data, refreshing: false }
     renderPage()
     expect(screen.queryByText(/500%/)).toBeNull()
-    expect(screen.getByText('la mayoría llega por un enlace')).toBeTruthy()
     expect(screen.getByText('Más veces de las que se mostraron: muchas llegan por un enlace')).toBeTruthy()
   })
 
@@ -213,7 +220,7 @@ describe('Analítica page (ADR-058)', () => {
     hooks.owner = { status: 'ready', data, refreshing: false }
     renderPage()
     expect(screen.getByTestId('analytics-heat')).toBeTruthy()
-    expect(within(screen.getByTestId('analytics-cards')).queryByText('NaN')).toBeNull()
+    expect(within(screen.getByTestId('numbers-totals')).queryByText('NaN')).toBeNull()
   })
 
   it('totals missing a field and a page missing its listings do not crash (break-it web 2 #1)', () => {

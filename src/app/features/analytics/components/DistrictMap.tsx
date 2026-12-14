@@ -1,0 +1,167 @@
+// NEG-06 (boards w-an-map, w-an-heat, w-an-region) — the Analítica maps on
+// Mapbox, as the Explorar map (ExploreMap.tsx): the official district outlines
+// (IGN Perú, the file the site already serves) coloured by the numbers the
+// server sent. A district or province without a number keeps the empty
+// colour: never a shade for something the server did not name (AN-00).
+import { useEffect, useRef, useState } from 'react'
+import mapboxgl from 'mapbox-gl'
+import 'mapbox-gl/dist/mapbox-gl.css'
+import { DISTRICT_OUTLINES_URL } from '@/lib/map/districtResolver'
+import { districtNameOf } from '@/lib/districtCodes'
+import { fillExpression, provinceOf } from '../mapRows'
+import { boxesByCode, focusBox, REGION_BOX, type LngLatBox } from '../mapView'
+import { token } from '../tokens'
+
+/** The same base map as Explorar (ExploreMap's MAPBOX_STYLE). */
+const MAPBOX_STYLE = 'mapbox://styles/mapbox/standard'
+const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?? ''
+const SOURCE = 'analitica-districts'
+const FILL = `${SOURCE}-fill`
+const LINE = `${SOURCE}-line`
+
+export type MapTone = 'green' | 'heat'
+export const RAMPS: Record<MapTone, string[]> = {
+  green: ['map-1', 'map-2', 'map-3', 'map-4', 'map-5'],
+  heat: ['accent', 'boost', 'primary', 'primary-hover'],
+}
+
+/** What the hover card says about a place: its name and its number, or that it has none. */
+export interface Describe { title: string; line: string }
+
+export interface DistrictMapProps {
+  level: 'district' | 'province'
+  shaded: Record<string, number>
+  tone?: MapTone
+  /** The hover card for a place with a number; places without one say "Pocos datos". */
+  describe?: (key: string) => Describe | null
+  /** A small picture that does not move (General's card). */
+  still?: boolean
+  label: string
+  className?: string
+}
+
+let outlines: Promise<{ features?: unknown[] }> | null = null
+const loadOutlines = () => (outlines ??= fetch(DISTRICT_OUTLINES_URL).then((r) => {
+  if (!r.ok) throw new Error(String(r.status))
+  return r.json() as Promise<{ features?: unknown[] }>
+}).catch((e: unknown) => { outlines = null; throw e }))
+
+function placeName(level: 'district' | 'province', key: string, fallback: unknown): string {
+  if (level === 'province') return `Provincia de ${provinceOf(`${key}01`)?.name ?? key}`
+  return districtNameOf(key) ?? (typeof fallback === 'string' ? fallback : key)
+}
+
+export default function DistrictMap({ level, shaded, tone = 'green', describe, still = false, label, className = '' }: DistrictMapProps) {
+  const box = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<mapboxgl.Map | null>(null)
+  const boxes = useRef<Map<string, LngLatBox> | null>(null)
+  const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(!TOKEN)
+  const latest = useRef({ level, shaded, tone, describe })
+  latest.current = { level, shaded, tone, describe }
+
+  // The map, created once.
+  useEffect(() => {
+    if (!box.current || !TOKEN) return
+    let map: mapboxgl.Map
+    try {
+      mapboxgl.accessToken = TOKEN
+      map = new mapboxgl.Map({
+        container: box.current,
+        style: MAPBOX_STYLE,
+        bounds: REGION_BOX,
+        fitBoundsOptions: { padding: 16 },
+        interactive: !still,
+        attributionControl: true,
+        language: 'es',
+      })
+    } catch {
+      setFailed(true)
+      return
+    }
+    mapRef.current = map
+    if (!still && window.matchMedia?.('(min-width: 768px)').matches) {
+      map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right')
+    }
+    if (!still) map.scrollZoom?.disable()
+    const refit = new ResizeObserver(() => map.resize())
+    refit.observe(box.current)
+    // As on Explorar: no business, transit or landmark names (ADR-033).
+    map.on('style.load', () => {
+      for (const key of ['showPointOfInterestLabels', 'showTransitLabels', 'showLandmarkIcons', 'showLandmarkIconLabels']) {
+        try { map.setConfigProperty('basemap', key, false) } catch { /* a key this style version lacks */ }
+      }
+    })
+    let gone = false
+    map.on('load', () => {
+      loadOutlines().then((geo) => {
+        if (gone) return
+        boxes.current = boxesByCode(geo as Parameters<typeof boxesByCode>[0])
+        map.addSource(SOURCE, { type: 'geojson', data: geo as GeoJSON.FeatureCollection })
+        map.addLayer({ id: FILL, type: 'fill', source: SOURCE, paint: { 'fill-color': token('map-empty'), 'fill-opacity': 0.72 } })
+        map.addLayer({ id: LINE, type: 'line', source: SOURCE, paint: { 'line-color': 'white', 'line-width': 0.8 } })
+        setReady(true)
+      }).catch(() => { if (!gone) setFailed(true) })
+    })
+    map.on('error', (e) => {
+      // A refused token or style: say so instead of an empty box.
+      const status = (e?.error as { status?: number } | undefined)?.status
+      if (status === 401 || status === 403) setFailed(true)
+    })
+
+    // The hover card: the place's name and its number, or "Pocos datos".
+    let popup: mapboxgl.Popup | null = null
+    if (!still) {
+      popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'analitica-popup' })
+      map.on('mousemove', FILL, (e: mapboxgl.MapLayerMouseEvent) => {
+        const f = e.features?.[0]
+        const ubigeo = typeof f?.properties?.ubigeo === 'string' ? f.properties.ubigeo : ''
+        if (!ubigeo || !popup) return
+        const { level: lv, shaded: sh, describe: ds } = latest.current
+        const key = lv === 'province' ? ubigeo.slice(0, 6) : ubigeo
+        const said = sh[key] ? ds?.(key) : null
+        const el = document.createElement('div')
+        const t = document.createElement('p')
+        t.className = 'font-sans text-sm font-medium text-ink'
+        t.textContent = said?.title ?? placeName(lv, key, f?.properties?.distrito)
+        const l = document.createElement('p')
+        l.className = 'text-[13px] text-ink-secondary'
+        l.textContent = said?.line ?? 'Pocos datos'
+        el.append(t, l)
+        map.getCanvas().style.cursor = 'default'
+        popup.setLngLat(e.lngLat).setDOMContent(el).addTo(map)
+      })
+      map.on('mouseleave', FILL, () => popup?.remove())
+    }
+    return () => {
+      gone = true
+      refit.disconnect()
+      popup?.remove()
+      map.remove()
+      mapRef.current = null
+    }
+  }, [still])
+
+  // Colours and where it looks, whenever the numbers change.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    const ramp = RAMPS[tone].map((t) => token(t))
+    map.setPaintProperty(FILL, 'fill-color', fillExpression(shaded, ramp, token('map-empty'), level) as mapboxgl.ExpressionSpecification)
+    map.setPaintProperty(LINE, 'line-width', level === 'province' ? 0.4 : 0.8)
+    const keys = Object.keys(shaded)
+    const target = level === 'province' || !boxes.current ? REGION_BOX : focusBox(boxes.current, keys)
+    map.fitBounds(target, { padding: still ? 12 : 40, maxZoom: 10.5, duration: 0 })
+  }, [ready, shaded, tone, level, still])
+
+  return (
+    <div className={`relative overflow-hidden rounded-[16px] bg-surface-muted ${className}`}>
+      <div ref={box} className="h-full w-full" role="img" aria-label={label} data-testid="analytics-map" />
+      {failed && (
+        <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-ink-secondary">
+          No pudimos cargar el mapa. Los números están al lado.
+        </p>
+      )}
+    </div>
+  )
+}

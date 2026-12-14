@@ -38,8 +38,10 @@ export function NumbersHeader({ listing, today, aside }: { listing: OwnerListing
 
 /** The four totals: Se mostró, La abrieron, Tocaron WhatsApp, La guardaron (ADR-054 words, digits). */
 export function TotalsCards({
-  block, period, propertyType, countingSince, whatsappSince, publishedDay, isAll, hideUnrecorded = false,
+  block, period, propertyType, countingSince, whatsappSince, publishedDay, isAll, hideUnrecorded = false, many = false,
 }: {
+  /** NEG-06 General: all the listings — "Se mostraron", "Las abrieron", "Las guardaron", in the concept's order. */
+  many?: boolean
   block: Block
   period: PeriodKey
   propertyType?: string | null
@@ -57,9 +59,9 @@ export function TotalsCards({
   const p = cmp.compare ? block.previous : null
   // WhatsApp taps compare only when they were recorded for the whole period before (review 1 #1).
   const whatsappWhole = !!whatsappSince && whatsappSince <= previousFrom(block)
-  const it = pronoun(propertyType) === 'lo' ? 'Lo' : 'La'
+  const it = many ? 'Las' : pronoun(propertyType) === 'lo' ? 'Lo' : 'La'
   const cards: Array<{ key: string; label: string; value: number | null; line: ReturnType<typeof changeLine>; note?: string }> = [
-    { key: 'shown', label: 'Se mostró', value: t.shown, line: changeLine(t.shown, p?.shown, period, null) },
+    { key: 'shown', label: many ? 'Se mostraron' : 'Se mostró', value: t.shown, line: changeLine(t.shown, p?.shown, period, null) },
     { key: 'seen', label: `${it} abrieron`, value: t.seen, line: changeLine(t.seen, p?.seen, period, null) },
     {
       key: 'whatsapp',
@@ -73,6 +75,8 @@ export function TotalsCards({
     },
     { key: 'saved', label: `${it} guardaron`, value: t.saved, line: changeLine(t.saved, p?.saved, period, null) },
   ]
+  // The concept's General puts La(s) guardaron before Tocaron WhatsApp.
+  if (many) cards.push(...cards.splice(2, 1))
   const shown = hideUnrecorded ? cards.filter((c) => c.value !== null) : cards
   // Three left (the owner report without WhatsApp): two and one full width on a phone, a row of three on a computer.
   const three = shown.length === 3
@@ -178,8 +182,8 @@ export function OpensByDay({ series, block, propertyType, publishedDay, aside, c
 }
 
 /** Cómo llegaron — the rows add up to the opens; a row nobody recorded says "Sin dato" (ADR-058). */
-export function HowTheyArrived({ sources, opens, propertyType }: { sources: Block['sources'] | undefined; opens: number; propertyType?: string | null }) {
-  const word = pronoun(propertyType)
+export function HowTheyArrived({ sources, opens, propertyType, many = false }: { sources: Block['sources'] | undefined; opens: number; propertyType?: string | null; many?: boolean }) {
+  const word = many ? 'las' : pronoun(propertyType)
   const a = arrivalRows(sources, opens)
   return (
     <section className={`${CARD} p-5 sm:p-7`} data-testid="numbers-arrivals">
