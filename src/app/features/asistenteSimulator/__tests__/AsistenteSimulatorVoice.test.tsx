@@ -220,3 +220,11 @@ describe('review round 4', () => {
     vi.useRealTimers()
   })
 })
+
+describe('with the AS-04 message counter', () => {
+  it('the page keeps both: the counter controls and the voice controls', async () => {
+    await startChat()
+    expect(screen.getByRole('region', { name: COPY.counterTitle })).toBeTruthy()
+    expect(screen.getByLabelText(VOICE_COPY.upload(COPY.buyerVoice))).toBeTruthy()
+  })
+})

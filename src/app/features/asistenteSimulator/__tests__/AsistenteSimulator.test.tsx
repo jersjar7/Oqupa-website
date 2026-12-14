@@ -235,3 +235,72 @@ describe('memory', () => {
     expect(r.ok && r.state.memory.facts.map((f) => f.id)).toEqual(['f2', 'f1', 'f3', 'f4'])
   })
 })
+
+// AS-04 — the message counter (platform spec 06 §5): the teammate's own test
+// counter, set to a number to run the gate; writing as the asesor from his
+// WhatsApp (an echo), which quiets her and never counts.
+describe('message counter', () => {
+  async function openChat() {
+    renderPage()
+    fireEvent.change(screen.getByLabelText(COPY.listing), { target: { value: 'L1' } })
+    answer({ convId: 'sim_abc', asesorFirstName: 'Jorge' })
+    fireEvent.click(screen.getByRole('button', { name: COPY.start }))
+    await screen.findByText(COPY.chatWith('Jorge'))
+  }
+  const usage = (count: number, paused = false) => ({ count, cap: 950, paused, period: '2026-12', resumesOn: '2027-01-01' })
+
+  it('shows the count, and the pause with the day she comes back', async () => {
+    await openChat()
+    answer(state({ usage: usage(700) }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText(COPY.counter(700))
+    answer(state({ usage: usage(950, true), lastTurn: { outcome: 'capped', fallback: false, failures: [], tools: [], costMicros: 0, usage: null, memory: null } }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.refresh }))
+    await screen.findByText(COPY.paused('2027-01-01'))
+    expect(COPY.paused('2027-01-01')).toBe('En pausa hasta el 1 de enero: no responde a nadie.')
+    expect(screen.getByText(/No respondió \(en pausa: llegó al límite de mensajes del mes\)/)).toBeTruthy()
+  })
+
+  it('puts the test counter at a number and reads it back', async () => {
+    await openChat()
+    fireEvent.change(screen.getByLabelText(COPY.counterLabel), { target: { value: '695' } })
+    answer({ count: 695 })
+    answer(state({ usage: usage(695) }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.counterSet }))
+    await screen.findByText(COPY.counter(695))
+    expect(call).toHaveBeenCalledWith({ action: 'setTestCounter', count: 695 })
+  })
+
+  it('refuses a number outside 0–950 without calling the server', async () => {
+    await openChat()
+    for (const v of ['951', '-1', '2.5', 'abc']) {
+      fireEvent.change(screen.getByLabelText(COPY.counterLabel), { target: { value: v } })
+      fireEvent.click(screen.getByRole('button', { name: COPY.counterSet }))
+    }
+    expect(call.mock.calls.some((c) => c[0].action === 'setTestCounter')).toBe(false)
+  })
+
+  it('writes as the asesor from his WhatsApp: an echo with its own id, shown as his', async () => {
+    await openChat()
+    fireEvent.change(screen.getByLabelText(COPY.message), { target: { value: 'Hola Ana, soy Jorge' } })
+    answer({ status: 'stored' })
+    answer(state({
+      responder: 'asesor',
+      usage: usage(695),
+      messages: [{ id: 'e1', author: 'asesor', type: 'text', text: 'Hola Ana, soy Jorge', sendState: 'received' }],
+    }))
+    fireEvent.click(screen.getByRole('button', { name: COPY.sendAsAsesor }))
+    await screen.findByText('Hola Ana, soy Jorge')
+    expect(screen.getByText(COPY.fromAsesorWhatsApp('Jorge'))).toBeTruthy()
+    const echo = call.mock.calls.find((c) => c[0].action === 'echo')![0]
+    expect(echo).toMatchObject({ action: 'echo', convId: 'sim_abc', text: 'Hola Ana, soy Jorge' })
+    expect(echo.messageId).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
+    expect(call.mock.calls.some((c) => c[0].action === 'send')).toBe(false)
+  })
+
+  it('the service keeps only a well-formed counter', async () => {
+    answer(state({ usage: { count: '700', cap: 950 } }))
+    const r = await readSimulation('sim_abc')
+    expect(r.ok && r.state.usage).toBeNull()
+  })
+})

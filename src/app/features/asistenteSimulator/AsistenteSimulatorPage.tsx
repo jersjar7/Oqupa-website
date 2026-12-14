@@ -10,14 +10,18 @@
 // AS-07: voice notes — the buyer records or uploads one (it reaches her as his
 // words), and the asesor answers her questions by voice (the text lands in
 // the answer box for him to check and save).
+// AS-04 (06 §5): the message counter — the teammate's own test counter, which
+// can be put at a number to run the gate (695 → a text with 4 photos → 700),
+// and "Enviar como asesor": an echo, as if he wrote from his own WhatsApp.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { Button, Card, PageSkeleton, TextField } from '@/app/components/ui'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import {
-  SIMULATOR_SWITCH, TEXT_MAX, VOICE_MAX_BYTES, answerQuestion, closeDay, listSimulations, newMessageId, readSimulation, sendBuyerMessage,
-  sendBuyerVoice, startSimulation, transcribeVoice, type MemoryFact, type NextDayStatus, type SimConversation, type SimState,
+  CAP, SIMULATOR_SWITCH, TEXT_MAX, VOICE_MAX_BYTES, answerQuestion, closeDay, listSimulations, newMessageId, parseCounterInput,
+  readSimulation, sendAsesorEcho, sendBuyerMessage, sendBuyerVoice, setTestCounter, startSimulation, transcribeVoice,
+  type MemoryFact, type NextDayStatus, type SimConversation, type SimState,
 } from './simulatorService'
 import { COPY as VOICE_COPY, VoiceNoteButton } from './VoiceNoteButton'
 
@@ -76,9 +80,22 @@ export const COPY = {
   answerLabel: (name: string, q: string) => `Respuesta de ${name} a «${q}»`,
   saveAnswer: 'Guardar respuesta',
   answered: (a: string) => `Respuesta: ${a}`,
+  // AS-04 — the message counter
+  sendAsAsesor: 'Enviar como asesor',
+  sendAsAsesorHint: (name: string) => `«Enviar como asesor» es como si ${name} escribiera desde su propio WhatsApp: la asistente se calla en este chat y ese mensaje no cuenta.`,
+  fromAsesorWhatsApp: (name: string) => `${name}, desde su WhatsApp`,
+  counterTitle: 'Mensajes de la asistente este mes (contador de prueba)',
+  counter: (n: number) => `Llevas ${n} de ${CAP} mensajes este mes.`,
+  paused: (resumesOn: string) => `En pausa hasta el 1 de ${MONTHS[Number(resumesOn.slice(5, 7)) - 1] ?? ''}: no responde a nadie.`,
+  counterLabel: 'Poner el contador en',
+  counterHint: `Solo tu contador de prueba, de 0 a ${CAP}. Los avisos de 700, 900 y 950 te llegan a ti.`,
+  counterSet: 'Poner',
+  counterBad: `Escribe un número entero de 0 a ${CAP}.`,
   turnMemory: (m: { facts: number; summaries: number; verbatim: number }) =>
     `memoria: ${m.facts} dato${m.facts === 1 ? '' : 's'}, ${m.summaries} resumen${m.summaries === 1 ? '' : 'es'}, ${m.verbatim} mensaje${m.verbatim === 1 ? '' : 's'} completo${m.verbatim === 1 ? '' : 's'}`,
 }
+
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 /** "13 dic. 16:05" in Piura's time. */
 function when(ms: number | null): string {
@@ -102,6 +119,7 @@ const OUTCOMES: Record<string, string> = {
   off: 'No respondió (apagada para este agente)',
   not_hers: 'No respondió (el chat lo tiene el agente)',
   stock_reply: 'Respuesta fija (saludo o agradecimiento)',
+  capped: 'No respondió (en pausa: llegó al límite de mensajes del mes)',
 }
 
 export default function AsistenteSimulatorPage() {
@@ -123,7 +141,8 @@ function Simulator() {
   const [pollUntil, setPollUntil] = useState(0)
   const endRef = useRef<HTMLDivElement>(null)
   // One id per typed message, kept until the send succeeds: a retry is stored once.
-  const pendingId = useRef<{ text: string; id: string } | null>(null)
+  const pendingId = useRef<{ text: string; id: string; who: 'buyer' | 'asesor' } | null>(null)
+  const [counterInput, setCounterInput] = useState('')
   const pendingVoice = useRef<{ audio: string; id: string } | null>(null)
   const pendingNote = useRef<{ audio: string; id: string } | null>(null)
   const [earlier, setEarlier] = useState<SimConversation[] | null>(null)
@@ -168,12 +187,19 @@ function Simulator() {
 
   async function onSend(e: FormEvent) {
     e.preventDefault()
+    await sendAs('buyer')
+  }
+
+  // The buyer's message, or the asesor's from his own WhatsApp (an echo, AS-04).
+  async function sendAs(who: 'buyer' | 'asesor') {
     const t = text.trim()
     if (!conv || !t || busy) return
     setBusy(true)
     setError(null)
-    if (!pendingId.current || pendingId.current.text !== t) pendingId.current = { text: t, id: newMessageId() }
-    const r = await sendBuyerMessage(conv.convId, pendingId.current.id, t)
+    if (!pendingId.current || pendingId.current.text !== t || pendingId.current.who !== who) pendingId.current = { text: t, id: newMessageId(), who }
+    const r = who === 'asesor'
+      ? await sendAsesorEcho(conv.convId, pendingId.current.id, t)
+      : await sendBuyerMessage(conv.convId, pendingId.current.id, t)
     setBusy(false)
     if (!r.ok) { setError(r.message); return }
     pendingId.current = null
@@ -244,6 +270,20 @@ function Simulator() {
     await refresh(conv.convId)
   }
 
+  async function onSetCounter(e: FormEvent) {
+    e.preventDefault()
+    if (!conv || busy) return
+    const n = parseCounterInput(counterInput)
+    if (n === null) { setError(COPY.counterBad); return }
+    setBusy(true)
+    setError(null)
+    const r = await setTestCounter(n)
+    setBusy(false)
+    if (!r.ok) { setError(r.message); return }
+    setCounterInput('')
+    await refresh(conv.convId)
+  }
+
   async function onAnswer(questionId: string, answer: string) {
     if (!conv) return false
     setError(null)
@@ -300,7 +340,7 @@ function Simulator() {
           </div>
 
           <div className="mt-4 flex max-h-[60vh] min-h-48 flex-col gap-2 overflow-y-auto rounded-xl bg-cream p-3" aria-live="polite">
-            {(state?.messages ?? []).map((m) => <Bubble key={m.id} m={m} />)}
+            {(state?.messages ?? []).map((m) => <Bubble key={m.id} m={m} asesor={conv.asesor} />)}
             {state?.pending && state.responder === 'asistente' && (
               <p className="font-sans text-small text-ink-tertiary">{COPY.typing}</p>
             )}
@@ -320,11 +360,31 @@ function Simulator() {
                 className="mt-1 block w-full resize-y rounded-lg border border-separator bg-white px-3 py-2 font-sans text-base text-ink focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary"
               />
             </label>
-            <Button type="submit" variant="main" isLoading={busy} disabled={!text.trim()}>{COPY.send}</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="main" isLoading={busy} disabled={!text.trim()}>{COPY.send}</Button>
+              <Button type="button" variant="outline" isLoading={busy} disabled={!text.trim()} onClick={() => sendAs('asesor')}>{COPY.sendAsAsesor}</Button>
+            </div>
           </form>
           <div className="mt-3">
             <VoiceNoteButton who={COPY.buyerVoice} maxBytes={VOICE_MAX_BYTES} onAudio={onBuyerVoice} disabled={busy} />
           </div>
+          <p className="mt-2 font-sans text-small text-ink-tertiary">{COPY.sendAsAsesorHint(conv.asesor)}</p>
+
+          <section className="mt-5 rounded-xl border border-separator bg-white p-4" aria-label={COPY.counterTitle}>
+            <h3 className="font-sans text-sm font-medium uppercase text-ink-secondary">{COPY.counterTitle}</h3>
+            {state?.usage && (
+              <p className="mt-2 font-sans text-base text-ink">
+                {COPY.counter(state.usage.count)}
+                {state.usage.paused && <span className="block text-ink-secondary">{COPY.paused(state.usage.resumesOn)}</span>}
+              </p>
+            )}
+            <form onSubmit={onSetCounter} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1">
+                <TextField label={COPY.counterLabel} hint={COPY.counterHint} value={counterInput} inputMode="numeric" maxLength={3} onChange={(e) => setCounterInput(e.target.value)} autoComplete="off" />
+              </div>
+              <Button type="submit" variant="outline" size="sm" isLoading={busy} disabled={!counterInput.trim()}>{COPY.counterSet}</Button>
+            </form>
+          </section>
 
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button type="button" variant="outline" size="sm" isLoading={busy} onClick={onNextDay}>{COPY.nextDay}</Button>
@@ -369,14 +429,15 @@ function Notice({ children }: { children: React.ReactNode }) {
   return <p className="self-center rounded-full bg-yellow-soft px-3 py-1 text-center font-sans text-small text-ink">{children}</p>
 }
 
-function Bubble({ m }: { m: SimState['messages'][number] }) {
-  const mine = m.author === 'buyer'
-  const cls = mine ? 'self-end bg-white text-ink' : 'self-start bg-green-soft text-ink'
+function Bubble({ m, asesor }: { m: SimState['messages'][number]; asesor: string }) {
+  const cls = m.author === 'buyer' ? 'self-end bg-white text-ink'
+    : m.author === 'asesor' ? 'self-start border border-separator bg-white text-ink' : 'self-start bg-green-soft text-ink'
   return (
     <div className={`max-w-[85%] rounded-2xl px-3 py-2 font-sans text-base ${cls} ${m.sendState === 'cancelled' ? 'opacity-50' : ''}`}>
       {m.type === 'voice' && (
         <p className="font-sans text-sm font-medium uppercase text-ink-secondary">{VOICE_COPY.badge(m.seconds ?? 0)}</p>
       )}
+      {m.author === 'asesor' && <p className="text-small text-ink-secondary">{COPY.fromAsesorWhatsApp(asesor)}</p>}
       {m.type === 'image'
         ? m.photoUrls.map((u) => <img key={u} src={u} alt={COPY.photo} className="max-h-60 rounded-lg" loading="lazy" />)
         : <p className="whitespace-pre-wrap break-words">{m.text}</p>}

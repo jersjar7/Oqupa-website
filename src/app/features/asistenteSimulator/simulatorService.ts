@@ -12,6 +12,8 @@
 // AS-07: sendVoice (the buyer's voice note) and transcribe (the asesor's own
 // note, back as text for his answer). Audio goes as base64; the server
 // measures it again and refuses notes over 2 minutes.
+// AS-04 (06 §5): setTestCounter (the teammate's own test counter, 0–950),
+// echo (write as the asesor from his own WhatsApp), and read's `usage`.
 //
 // Errors come back as our own Spanish lines, never the server's text.
 import { getFunctions, httpsCallable } from 'firebase/functions'
@@ -22,12 +24,13 @@ export const SIMULATOR_SWITCH = 'asistenteSimulator'
 export const TEXT_MAX = 1000
 /** The server's limit (lib/asistente/transcribe.js VOICE.MAX_BYTES). */
 export const VOICE_MAX_BYTES = 2_000_000
+export const CAP = 950
 
 export type Failure = { ok: false; message: string }
 
 export interface SimMessage {
   id: string
-  author: 'buyer' | 'asistente'
+  author: 'buyer' | 'asistente' | 'asesor'
   type: 'text' | 'image' | 'voice'
   text: string
   /** A voice note's length, as the server measured it. */
@@ -64,7 +67,11 @@ export interface MemorySummary {
 
 export interface SimMemory { facts: MemoryFact[]; summaries: MemorySummary[] }
 
+/** Her messages this month on the teammate's test counter (AS-04). */
+export interface SimUsage { count: number; cap: number; paused: boolean; resumesOn: string }
+
 export interface SimState {
+  usage: SimUsage | null
   messages: SimMessage[]
   questions: SimQuestion[]
   memory: SimMemory
@@ -161,7 +168,7 @@ function parseState(d: unknown): SimState | null {
   if (!Array.isArray(o.messages)) return null
   const messages: SimMessage[] = o.messages.filter((m): m is Record<string, unknown> => !!m && typeof m === 'object').map((m) => ({
     id: isStr(m.id) ? m.id : '',
-    author: m.author === 'buyer' ? 'buyer' : 'asistente',
+    author: m.author === 'buyer' ? 'buyer' : m.author === 'asesor' ? 'asesor' : 'asistente',
     type: m.type === 'image' || m.type === 'voice' ? m.type : 'text',
     text: isStr(m.text) ? m.text : '',
     seconds: m.type === 'voice' && typeof m.seconds === 'number' && Number.isFinite(m.seconds) ? m.seconds : null,
@@ -182,6 +189,7 @@ function parseState(d: unknown): SimState | null {
     : []
   const lt = o.lastTurn && typeof o.lastTurn === 'object' ? o.lastTurn as Record<string, unknown> : null
   return {
+    usage: parseCounter(o.usage),
     messages,
     questions,
     memory: parseMemory(o.memory),
@@ -200,6 +208,13 @@ function parseState(d: unknown): SimState | null {
       memory: parseTurnMemory(lt.memory),
     } : null,
   }
+}
+
+function parseCounter(u: unknown): SimUsage | null {
+  if (!u || typeof u !== 'object') return null
+  const o = u as Record<string, unknown>
+  if (!Number.isInteger(o.count) || !Number.isInteger(o.cap) || !isStr(o.resumesOn) || !/^\d{4}-\d{2}-01$/.test(o.resumesOn)) return null
+  return { count: o.count as number, cap: o.cap as number, paused: o.paused === true, resumesOn: o.resumesOn }
 }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -328,5 +343,32 @@ export async function transcribeVoice(convId: string, audio: string, noteId?: st
     return isStr(data?.text) && data.text ? { ok: true, text: data.text } : { ok: false, message: GENERIC_ERROR }
   } catch (err) {
     return voiceFailure(err)
+  }
+}
+
+/** Whole numbers from 0 to 950 only; anything else never reaches the server. */
+export function parseCounterInput(v: string): number | null {
+  if (!/^\d{1,3}$/.test(v.trim())) return null
+  const n = Number(v.trim())
+  return n >= 0 && n <= CAP ? n : null
+}
+
+/** Puts the teammate's own test counter at `count` (AS-04 gate). Never a real asesor's. */
+export async function setTestCounter(count: number): Promise<{ ok: true } | Failure> {
+  try {
+    await callable<unknown>()({ action: 'setTestCounter', count })
+    return { ok: true }
+  } catch (err) {
+    return failure(err)
+  }
+}
+
+/** The teammate writes as the asesor from his own WhatsApp (an echo): she goes quiet, nothing counts. */
+export async function sendAsesorEcho(convId: string, messageId: string, text: string): Promise<{ ok: true } | Failure> {
+  try {
+    await callable<unknown>()({ action: 'echo', convId, messageId, text })
+    return { ok: true }
+  } catch (err) {
+    return failure(err)
   }
 }
