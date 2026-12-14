@@ -98,11 +98,11 @@ describe('who sees it', () => {
     mount()
     expect((await screen.findAllByText('MI ASISTENTE')).length).toBeGreaterThan(0)
   })
-  it('an admin: Equipo first, Uso last', () => {
+  it('an admin: Equipo first, then Uso and (IA-12) Canales last', () => {
     render(<MemoryRouter><AsistenteTabs /></MemoryRouter>)
     const names = screen.getAllByRole('link').map((a) => a.textContent)
     expect(names[0]).toBe('Equipo')
-    expect(names[names.length - 1]).toBe('Uso')
+    expect(names.slice(-2)).toEqual(['Uso', 'Canales'])
   })
   it('the server says she is no longer an admin: she leaves the page', async () => {
     svc.readTeam.mockResolvedValue({ ok: false, code: 'forbidden', message: 'x' })

@@ -67,6 +67,7 @@ import ConversacionesPage from '@/app/features/asistenteConversations/Conversaci
 import EquipoPage from '@/app/features/asistenteTeam/EquipoPage'
 import AsesorPage from '@/app/features/asistenteTeam/AsesorPage'
 import UsoPage from '@/app/features/asistenteTeam/UsoPage'
+import CanalesPage from '@/app/features/asistenteTeam/CanalesPage'
 import ContentGuard from '@/app/components/guards/ContentGuard'
 import TeamBoardPage from '@/app/features/team/pages/TeamBoardPage'
 import ContentCalendarPage from '@/app/features/content/pages/ContentCalendarPage'
@@ -266,6 +267,12 @@ export default function App() {
             <Route path="asistente/equipo" element={<EquipoPage />} />
             <Route path="asistente/equipo/:uid" element={<AsesorPage />} />
             <Route path="asistente/uso" element={<UsoPage />} />
+            {/* IA-12: Canales for the administradora — WhatsApp Business across the team. Each page checks she is an admin; the server decides. */}
+            <Route path="asistente/canales" element={<CanalesPage view="home" />} />
+            <Route path="asistente/canales/whatsapp" element={<CanalesPage view="whatsapp" />} />
+            <Route path="asistente/canales/chats" element={<CanalesPage view="chats" />} />
+            <Route path="asistente/canales/horario" element={<CanalesPage view="hours" />} />
+            <Route path="asistente/canales/uso" element={<CanalesPage view="usage" />} />
             {/* ASI-04: la asistente's reports, behind the asistente switch (the page checks it; the server checks her plan). */}
             <Route path="asistente/reportes" element={<VerifiedGuard><ReportesPage /></VerifiedGuard>} />
             {/* ASI-11: la asistente's set-up, behind the asistente switch (the page checks it; the server checks her plan). */}
