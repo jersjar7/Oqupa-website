@@ -16,7 +16,7 @@ import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
 import { COPY } from './teamWords'
 
 export type MemberState = 'no_plan' | 'not_set_up' | 'off' | 'team_paused' | 'whatsapp_off' | 'paused' | 'capped' | 'drafts' | 'on'
-const STATES: MemberState[] = ['no_plan', 'not_set_up', 'off', 'team_paused', 'whatsapp_off', 'paused', 'capped', 'drafts', 'on']
+export const STATES: MemberState[] = ['no_plan', 'not_set_up', 'off', 'team_paused', 'whatsapp_off', 'paused', 'capped', 'drafts', 'on']
 export type WhatsappState = 'connected' | 'pending' | 'disconnected' | 'not_connected'
 export type CalendarState = 'connected' | 'needs_reconnect' | 'missing_permission' | 'not_connected'
 export type RemindKind = 'setup' | 'disconnected'
@@ -77,9 +77,9 @@ export interface TeamUsage {
 
 export type Out<T> = { ok: true; value: T } | { ok: false; code: string; message: string }
 
-const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null)
-const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
-const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0)
+export const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null)
+export const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
+export const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0)
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const HHMM = /^\d{2}:\d{2}$/
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
@@ -182,7 +182,8 @@ export function parseUsage(data: unknown): TeamUsage | null {
   }
 }
 
-async function call(inmId: string, command: string, args: Record<string, unknown>, fallback: string): Promise<Out<Record<string, unknown>>> {
+/** One runCommand in the company's own account (IA-12's Canales reads through it too). */
+export async function call(inmId: string, command: string, args: Record<string, unknown>, fallback: string): Promise<Out<Record<string, unknown>>> {
   let data: unknown
   try {
     const fn = httpsCallable<unknown, unknown>(getFunctions(undefined, 'southamerica-east1'), 'runCommand')

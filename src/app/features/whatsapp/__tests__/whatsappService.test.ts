@@ -11,7 +11,7 @@ vi.mock('firebase/functions', () => ({
 }))
 
 import {
-  parseSessionMessage, loadStatus, finishConnect, reportAttempt, loadMetaSdk, _resetSdkForTests,
+  parseSessionMessage, loadStatus, finishConnect, reportAttempt, loadMetaSdk, _resetSdkForTests, disconnectWhatsapp,
 } from '../whatsappService'
 
 const msg = (data: unknown, origin = 'https://www.facebook.com') =>
@@ -114,5 +114,21 @@ describe('loadMetaSdk', () => {
     const p = loadMetaSdk('1', 'v25.0')
     document.querySelector('script')!.dispatchEvent(new Event('error'))
     await expect(p).resolves.toBe(false)
+  })
+})
+
+describe('disconnectWhatsapp (IA-12: her own number, from Canales)', () => {
+  it('asks only {action: disconnect} — never another person\'s uid — and reads the two answers', async () => {
+    call.mockResolvedValueOnce({ data: { result: 'disconnected' } })
+    expect(await disconnectWhatsapp()).toBe('disconnected')
+    expect(call).toHaveBeenCalledWith({ action: 'disconnect' })
+    call.mockResolvedValueOnce({ data: { result: 'already' } })
+    expect(await disconnectWhatsapp()).toBe('already')
+  })
+  it('anything else, or a failure, is failed', async () => {
+    call.mockResolvedValueOnce({ data: { result: 'weird' } })
+    expect(await disconnectWhatsapp()).toBe('failed')
+    call.mockRejectedValueOnce(new Error('internal'))
+    expect(await disconnectWhatsapp()).toBe('failed')
   })
 })

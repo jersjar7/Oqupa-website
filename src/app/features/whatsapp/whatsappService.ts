@@ -6,6 +6,7 @@
 //   status                     → {available, state, phoneDisplay, launch}
 //   finish {code, wabaId?, phoneNumberId?, businessId?}
 //                              → {result: 'connected' | 'pending' | 'not_business_app' | 'other_account' | 'failed', phoneDisplay?}
+//   disconnect                 → {result: 'disconnected' | 'already'} (IA-12, her own)
 //   report {outcome: 'cancel' | 'error', step?, errorCode?}
 //                              → {result: 'cancelled' | 'whatsapp_normal' | 'app_outdated' | 'not_eligible' | 'in_use' | 'failed'}
 //
@@ -138,6 +139,21 @@ export async function reportAttempt(args: { outcome: 'cancel' | 'error'; step?: 
     return r.data && REPORT_RESULTS.includes(r.data.result) ? r.data.result : fallback
   } catch {
     return fallback
+  }
+}
+
+/**
+ * IA-12 — she disconnects HER OWN WhatsApp Business (ASI-08's server action,
+ * always about the signed-in account: the request carries no uid). Never
+ * another asesor's: each connects and disconnects his own number.
+ */
+export async function disconnectWhatsapp(): Promise<'disconnected' | 'already' | 'failed'> {
+  try {
+    const r = await callable<{ result?: string }>()({ action: 'disconnect' })
+    const res = r.data && r.data.result
+    return res === 'disconnected' || res === 'already' ? res : 'failed'
+  } catch {
+    return 'failed'
   }
 }
 
