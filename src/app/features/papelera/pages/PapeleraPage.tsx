@@ -144,16 +144,36 @@ function TrashRow({ entry, onRestore }: { entry: TrashEntry; onRestore: (e: Tras
         <span className="min-w-0 flex-1">
           <span data-title="" className="block font-sans text-base font-medium text-ink">{trashTitle(entry)}</span>
           <span className="block text-sm text-text-secondary">
-            {removedLine(entry)}
-            {entry.deletedAt && <> · <span className="whitespace-nowrap">{dayMonth(entry.deletedAt)}</span></>}
+            <MetaLine parts={[removedLine(entry), ...(entry.deletedAt ? [dayMonth(entry.deletedAt)] : [])]} />
           </span>
-          {purge && <span className="block whitespace-nowrap text-sm text-text-secondary">{purge}</span>}
+          {/* Until when it can be restored: the fact he acts on, in ink (concept w-ia-act-trash). */}
+          {purge && <span className="block whitespace-nowrap text-sm text-ink">{purge}</span>}
         </span>
       </span>
       <Button variant="outline" size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => onRestore(entry)}>
         Restaurar
       </Button>
     </li>
+  )
+}
+
+/**
+ * "Quitada por ChatGPT · lo aprobaste tú · 13 dic": each part after the first
+ * keeps its dot and never breaks inside, so a narrow row wraps on the dots
+ * ("lo aprobaste tú" stays whole, no "·" is left alone at a line's end).
+ */
+function MetaLine({ parts }: { parts: string[] }) {
+  const [first, ...rest] = parts.flatMap((p) => p.split(' · '))
+  return (
+    <>
+      {first}
+      {rest.map((p, i) => (
+        <span key={i}>
+          {' '}
+          <span className="whitespace-nowrap">· {p}</span>
+        </span>
+      ))}
+    </>
   )
 }
 

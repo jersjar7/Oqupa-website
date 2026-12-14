@@ -17,6 +17,11 @@ export interface TrashEntry {
   deletedAt: Date | null
   purgeAt: Date | null
   removedByMe: boolean
+  /**
+   * IA-28: for an approved Quitar, who asked (the server records it from the
+   * approval, lib/gateway/papelera-run.js approvedRequester). Null otherwise.
+   */
+  requestedBy: { kind: 'ai'; provider: 'claude' | 'chatgpt' | null } | { kind: 'asistente' } | null
   propertyType: PropertyType | null
   distrito: string | null
   /** R2 key or legacy URL of the first photo. */
@@ -65,6 +70,7 @@ export function trashFromDoc(id: string, data: unknown, myUid?: string | null): 
     deletedAt: dateOf(d.deletedAt),
     purgeAt: dateOf(d.purgeAt),
     removedByMe: !!me && by?.uid === me,
+    requestedBy: requesterOf(by),
     propertyType: type,
     distrito: typeof location?.distrito === 'string' && location.distrito ? location.distrito : null,
     photo: firstString(media?.photoKeys) ?? firstString(media?.propertyPhotoUrls),
@@ -73,6 +79,17 @@ export function trashFromDoc(id: string, data: unknown, myUid?: string | null): 
       : null,
   }
 }
+
+/** Only with its approval, and only the kinds the server writes. */
+function requesterOf(by: Record<string, unknown> | null): TrashEntry['requestedBy'] {
+  const r = obj(by?.requestedBy)
+  if (!r || typeof by?.confirmationRef !== 'string' || !by.confirmationRef) return null
+  if (r.kind === 'asistente') return { kind: 'asistente' }
+  if (r.kind !== 'ai') return null
+  return { kind: 'ai', provider: r.provider === 'claude' || r.provider === 'chatgpt' ? r.provider : null }
+}
+
+const AI_NAMES = { claude: 'Claude', chatgpt: 'ChatGPT' } as const
 
 /** Shown with Restaurar: kept, restorable, inside its 30 days. */
 export function isRestorableNow(e: TrashEntry, now: Date = new Date()): boolean {
@@ -94,9 +111,17 @@ export function restoreQuestion(e: TrashEntry): string {
   return e.distrito ? `¿Restaurar ${what} en ${e.distrito}?` : `¿Restaurar ${what}?`
 }
 
-/** "Quitada por ti" / "Quitado por ti" (w-ia-act-trash). */
+/**
+ * "Quitada por ti" / "Quitado por ti", and for an approved Quitar "Quitada por
+ * ChatGPT · lo aprobaste tú" (w-ia-act-trash).
+ */
 export function removedLine(e: TrashEntry): string {
   const word = !e.propertyType || FEMININE.has(e.propertyType) ? 'Quitada' : 'Quitado'
+  const r = e.requestedBy
+  if (r) {
+    const who = r.kind === 'asistente' ? 'tu asistente' : (r.provider ? AI_NAMES[r.provider] : 'una IA conectada')
+    return e.removedByMe ? `${word} por ${who} · lo aprobaste tú` : `${word} por ${who}`
+  }
   return e.removedByMe ? `${word} por ti` : word
 }
 
