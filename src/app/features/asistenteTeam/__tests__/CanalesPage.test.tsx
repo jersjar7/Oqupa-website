@@ -153,6 +153,15 @@ describe('Canales (w-ch-home)', () => {
     expect((await screen.findAllByText('Instagram')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Próximamente').length).toBe(2)
   })
+  it('IA-17: each «Próximamente» card offers AVÍSAME CUANDO ESTÉ and «Mira cómo será» into its preview', async () => {
+    st.previews = true
+    mount()
+    const ig = await screen.findByRole('region', { name: 'Instagram' })
+    const fb = screen.getByRole('region', { name: 'Facebook' })
+    for (const card of [ig, fb]) expect(within(card).getByRole('button', { name: 'Avísame cuando esté' })).toBeTruthy()
+    expect(within(ig).getByRole('link', { name: /Mira cómo será/ }).getAttribute('href')).toBe('/app/asistente/canales/instagram')
+    expect(within(fb).getByRole('link', { name: /Mira cómo será/ }).getAttribute('href')).toBe('/app/asistente/canales/cuentas')
+  })
 })
 
 describe('WhatsApp Business (w-ch-wa)', () => {

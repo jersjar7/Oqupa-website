@@ -1,15 +1,18 @@
 // IA-17 — w-ch-consent (Instagram) and w-ch-consent-fb (Facebook): the
-// channel's consent window, preview only. Same pattern as the live WhatsApp
-// consent (what la asistente will and will not do, then an unticked, separate
-// "Aceptación expresa"), but the box cannot be ticked, Continuar con Meta is
-// off, and no Meta window is promised or opened. It sits over the accounts
+// channel's consent window, preview only. Same pattern as the WhatsApp sheet
+// before Meta's screen (IA-10): what la asistente will and will not do, and no
+// checkbox — the one acceptance is at sign-up (Jerson's clickwrap rule, spec 06
+// §16.1), so the board's «Aceptación expresa» box is dropped. Continuar con
+// Meta is off and no Meta window is promised or opened; «Avísame cuando esté»
+// records interest in this channel. It sits over the accounts
 // preview, as on the board.
 import { useNavigate } from 'react-router-dom'
 import { Check, X } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
-import { Button, Checkbox, Modal } from '@/app/components/ui'
+import { Button, Modal } from '@/app/components/ui'
 import { CHANNEL_PREVIEW_ROUTES, COPY } from '../channelPreviewWords'
 import { PreviewGate, PreviewStrip, SoonBadge } from '../components/PreviewParts'
+import NotifyMeButton from '../components/NotifyMeButton'
 import AccountsPreviewPage from './AccountsPreviewPage'
 
 type Channel = 'instagram' | 'facebook'
@@ -57,13 +60,13 @@ function Page({ channel }: { channel: Channel }) {
           <Lines title={COPY.canTitle} items={words.can} can />
           <Lines title={COPY.cannotTitle} items={words.cannot} can={false} />
         </div>
-        <div className="mt-5 rounded-[14px] p-3 inset-ring-[1.5px] inset-ring-separator">
-          <Checkbox label={COPY.accept(name)} checked={false} onChange={() => {}} disabledReason={COPY.acceptNote} />
-        </div>
-        <PreviewStrip className="mt-4" />
-        <div className="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:items-start">
+        <PreviewStrip className="mt-5" />
+        {/* Design review r1: the order of the phone's sheet — CONTINUAR (off), AVÍSAME, VOLVER; side by side from sm. The
+            strip above already says it cannot be connected, so the off button carries no second line. */}
+        <Button variant="main" disabled className="mt-4 w-full">{COPY.continueMeta}</Button>
+        <div className="mt-3 flex flex-col-reverse gap-3 sm:flex-row sm:items-start">
           <Button variant="ghost" className="w-full sm:flex-1" onClick={close}>{COPY.back}</Button>
-          <Button variant="main" disabled reason={COPY.cannotConnect} className="w-full sm:flex-1">{COPY.continueMeta}</Button>
+          <NotifyMeButton channel={channel} size="md" className="w-full sm:flex-1" />
         </div>
       </Modal>
     </>

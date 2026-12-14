@@ -21,6 +21,8 @@ import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { thumbnail } from '@/lib/imageUrl'
 import AsistenteTabs, { TABS_TITLE, TEAM_PATH } from '@/app/features/asistenteMine/components/AsistenteTabs'
 import { CHANNEL_PREVIEWS_SWITCH, CHANNEL_PREVIEW_ROUTES } from '@/app/features/channelPreviews/channelPreviewWords'
+import { ChannelChip } from '@/app/features/channelPreviews/components/PreviewParts'
+import NotifyMeButton from '@/app/features/channelPreviews/components/NotifyMeButton'
 import { disconnectWhatsapp } from '@/app/features/whatsapp/whatsappService'
 import { PAGE, useTeamGate } from './EquipoPage'
 import { isGone, pauseAll } from './teamService'
@@ -252,21 +254,25 @@ function Home({ c }: { c: Channels }) {
         <Link to={CANALES.whatsapp} className={`${LINK_BUTTON} w-full sm:w-auto`}>{CH.manage}</Link>
       </Card>
       {previews && (
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {[
-            { name: 'Instagram', line: CH.igLine, to: CHANNEL_PREVIEW_ROUTES.instagram },
-            { name: 'Facebook', line: CH.fbLine, to: CHANNEL_PREVIEW_ROUTES.accounts },
+            { key: 'instagram' as const, name: 'Instagram', line: CH.igLine, to: CHANNEL_PREVIEW_ROUTES.instagram },
+            { key: 'facebook' as const, name: 'Facebook', line: CH.fbLine, to: CHANNEL_PREVIEW_ROUTES.accounts },
           ].map((p) => (
-            <Card key={p.name} label={p.name} className="flex items-start gap-4 px-5 py-5">
-              <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-green-soft"><MessageCircle className="h-6 w-6 text-secondary" strokeWidth={1.8} /></span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h2 className="font-serif text-[22px] font-normal leading-7 text-ink">{p.name}</h2>
-                  <ChannelBadge text={CH.soon} tone="neutral" />
+            <Card key={p.name} label={p.name} className="flex flex-col px-5 py-5">
+              <div className="flex items-start gap-4">
+                <ChannelChip channel={p.key} size={48} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h2 className="font-serif text-[22px] font-normal leading-7 text-ink">{p.name}</h2>
+                    <ChannelBadge text={CH.soon} tone="neutral" />
+                  </div>
+                  <p className="mt-1 font-sans text-[15px] leading-5 text-ink">{p.line}</p>
                 </div>
-                <p className="mt-1 font-sans text-[15px] leading-5 text-ink">{p.line}</p>
-                <Link to={p.to} className={`mt-2 inline-flex min-h-11 items-center gap-1 font-sans text-[15px] font-medium text-secondary underline-offset-[3px] hover:underline ${FOCUS_RING}`}>{CH.seeHow}<ChevronRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" /></Link>
               </div>
+              {/* IA-17 design review r1: the button spans the card (it overflowed at 768 inside the text column); button first, link under it, as on the phone. */}
+              <NotifyMeButton channel={p.key} className="mt-4" />
+              <Link to={p.to} className={`mt-1 inline-flex min-h-11 items-center justify-center gap-1 self-center px-3 font-sans text-[15px] font-medium text-secondary underline-offset-[3px] hover:underline ${FOCUS_RING}`}>{CH.seeHow}<ChevronRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" /></Link>
             </Card>
           ))}
         </div>
