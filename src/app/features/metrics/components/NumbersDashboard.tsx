@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import UsuariosPanel from './UsuariosPanel'
 import GanchosPanel from './GanchosPanel'
+import AsistentePanel from './AsistentePanel'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { DashboardSeries, SeriesListing } from '@/hooks/useDashboardSeries'
 import {
@@ -35,7 +36,7 @@ const GRID = '#EFE8DF'
 const AXIS = '#737373'
 
 type ChartTabKey = 'checkpoint' | 'resumen' | 'buscadores' | 'oferta' | 'cierres' | 'dinero' | 'publicidad' | 'ganchos'
-type TabKey = ChartTabKey | 'usuarios'
+type TabKey = ChartTabKey | 'asistente' | 'usuarios'
 
 const TABS: Array<{ key: ChartTabKey; label: string; question: string }> = [
   { key: 'checkpoint', label: 'Punto de control', question: '¿Seguimos? Tres números, mes a mes' },
@@ -54,6 +55,13 @@ const TABS: Array<{ key: ChartTabKey; label: string; question: string }> = [
  * (Jerson, Branko) — being on Números is not enough. Hiding the tab is for the
  * screen; the server refuses everyone else on its own.
  */
+/**
+ * La asistente's daily report (AS-10, 06 §17): blocks, refusals, cost per
+ * asesor. Read from Firestore only when opened; not remembered as the tab to
+ * reopen, so opening Números reads nothing extra.
+ */
+const ASISTENTE_TAB = { key: 'asistente' as const, label: 'Asistente', question: '¿Cómo respondió la asistente ayer, y cuánto costó?' }
+
 const USUARIOS_TAB = { key: 'usuarios' as const, label: 'Usuarios', question: '¿A quién llamamos para preguntar qué hacer?' }
 
 const RANGES: Array<{ key: RangeKey; label: string; words: string }> = [
@@ -828,10 +836,12 @@ export default function NumbersDashboard({ data, showUsuarios = false }: { data:
       return view
     })
   const tabs: Array<{ key: TabKey; label: string; question: string }> = showUsuarios
-    ? [...TABS, USUARIOS_TAB]
-    : TABS
+    ? [...TABS, ASISTENTE_TAB, USUARIOS_TAB]
+    : [...TABS, ASISTENTE_TAB]
   const current = tabs.find((t) => t.key === tab) ?? TABS[0]!
   const isUsuarios = current.key === 'usuarios'
+  const isAsistente = current.key === 'asistente'
+  const isPanel = isUsuarios || isAsistente
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -853,7 +863,7 @@ export default function NumbersDashboard({ data, showUsuarios = false }: { data:
             </button>
           ))}
         </div>
-        {current.key !== 'checkpoint' && current.key !== 'ganchos' && !isUsuarios && (
+        {current.key !== 'checkpoint' && current.key !== 'ganchos' && !isPanel && (
         <div role="group" aria-label="Periodo" className="my-1.5 flex rounded-full border border-border bg-white p-0.5">
           {RANGES.map((r) => (
             <button
@@ -873,9 +883,9 @@ export default function NumbersDashboard({ data, showUsuarios = false }: { data:
       </div>
 
       <h2 className="mb-4 font-serif text-xl font-normal text-text-primary">{current.question}</h2>
-      {isUsuarios ? <UsuariosPanel /> : <ChartPanel tab={current.key as ChartTabKey} data={data} range={range} />}
+      {isUsuarios ? <UsuariosPanel /> : isAsistente ? <AsistentePanel /> : <ChartPanel tab={current.key as ChartTabKey} data={data} range={range} />}
 
-      {!isUsuarios && (
+      {!isPanel && (
       <p className="mt-8 font-sans text-xs text-text-tertiary">
         Sin las cuentas del equipo. Fuentes: analítica de la app y la web
         {data.since.analytics ? ` (desde el ${shortDay(data.since.analytics)})` : ''}, registro de contactos del servidor
