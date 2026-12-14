@@ -7,6 +7,9 @@
 // summary, as after a night), answer her questions as the asesor, and a
 // debug panel that says what she remembers and where each fact came from.
 //
+// AS-07: voice notes — the buyer records or uploads one (it reaches her as his
+// words), and the asesor answers her questions by voice (the text lands in
+// the answer box for him to check and save).
 // AS-04 (06 §5): the message counter — the teammate's own test counter, which
 // can be put at a number to run the gate (695 → a text with 4 photos → 700),
 // and "Enviar como asesor": an echo, as if he wrote from his own WhatsApp.
@@ -22,10 +25,11 @@ import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { Button, Card, PageSkeleton, TextField } from '@/app/components/ui'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import {
-  ASESOR_CHAT_MAX, CAP, SIMULATOR_SWITCH, TEXT_MAX, answerHandback, answerQuestion, closeDay, listSimulations, newMessageId,
-  parseCounterInput, readSimulation, sendAsesorChat, sendAsesorEcho, sendBuyerMessage, setTestCounter, startSimulation,
-  type HandbackStatus, type MemoryFact, type NextDayStatus, type SimConversation, type SimState,
+  ASESOR_CHAT_MAX, CAP, SIMULATOR_SWITCH, TEXT_MAX, VOICE_MAX_BYTES, answerHandback, answerQuestion, closeDay, listSimulations,
+  newMessageId, parseCounterInput, readSimulation, sendAsesorChat, sendAsesorEcho, sendBuyerMessage, sendBuyerVoice, setTestCounter,
+  startSimulation, transcribeVoice, type HandbackStatus, type MemoryFact, type NextDayStatus, type SimConversation, type SimState,
 } from './simulatorService'
+import { COPY as VOICE_COPY, VoiceNoteButton } from './VoiceNoteButton'
 
 const PAGE = 'w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8'
 const POLL_MS = 1500
@@ -41,6 +45,8 @@ export const COPY = {
   newBuyer: 'Nuevo comprador',
   message: 'Mensaje del comprador',
   send: 'Enviar',
+  buyerVoice: 'del comprador',
+  asesorVoice: 'del asesor',
   typing: 'La asistente está escribiendo…',
   handoff: (name: string) => `La asistente le pasó el chat a ${name}. En WhatsApp, ${name} seguiría desde aquí.`,
   optedOut: 'El comprador pidió que no le escriban más.',
@@ -112,6 +118,8 @@ export const COPY = {
   asesorChatHint: 'Escribe como el asesor en su chat con ella, por ejemplo «sigue tú con Rosa». Te lo lee de vuelta y espera tu SÍ.',
   asesorChatInput: 'Mensaje para la asistente',
   asesorChatSend: 'Enviar a la asistente',
+  // AS-08 + AS-07: his voice note here is his writing to her, never a message to the buyer.
+  asesorChatVoice: 'del asesor para la asistente',
   turnMemory: (m: { facts: number; summaries: number; verbatim: number }) =>
     `memoria: ${m.facts} dato${m.facts === 1 ? '' : 's'}, ${m.summaries} resumen${m.summaries === 1 ? '' : 'es'}, ${m.verbatim} mensaje${m.verbatim === 1 ? '' : 's'} completo${m.verbatim === 1 ? '' : 's'}`,
 }
@@ -165,6 +173,8 @@ function Simulator() {
   // One id per typed message, kept until the send succeeds: a retry is stored once.
   const pendingId = useRef<{ text: string; id: string; who: 'buyer' | 'asesor' } | null>(null)
   const [counterInput, setCounterInput] = useState('')
+  const pendingVoice = useRef<{ audio: string; id: string } | null>(null)
+  const pendingNote = useRef<{ audio: string; id: string } | null>(null)
   const [earlier, setEarlier] = useState<SimConversation[] | null>(null)
   const [dayNote, setDayNote] = useState<string | null>(null)
   const [handNote, setHandNote] = useState<string | null>(null)
@@ -232,7 +242,31 @@ function Simulator() {
     setPollUntil(Date.now() + POLL_FOR_MS)
   }
 
+  /** The buyer's voice note: one id per recording, kept until it is sent, so a retried send is stored once. */
+  async function onBuyerVoice(audio: string): Promise<string | null> {
+    if (!conv) return null
+    setError(null)
+    if (!pendingVoice.current || pendingVoice.current.audio !== audio) pendingVoice.current = { audio, id: newMessageId() }
+    const r = await sendBuyerVoice(conv.convId, pendingVoice.current.id, audio)
+    if (!r.ok) return r.message
+    pendingVoice.current = null
+    await refresh(conv.convId)
+    setPollUntil(Date.now() + POLL_FOR_MS)
+    return null
+  }
+
+  async function onAsesorVoice(audio: string): Promise<{ text: string } | { error: string }> {
+    if (!conv) return { error: '' }
+    // One id per recording, kept for a retry of the same audio: heard once.
+    if (!pendingNote.current || pendingNote.current.audio !== audio) pendingNote.current = { audio, id: newMessageId() }
+    const r = await transcribeVoice(conv.convId, audio, pendingNote.current.id)
+    if (r.ok) pendingNote.current = null
+    return r.ok ? { text: r.text } : { error: r.message }
+  }
+
   function onNewBuyer() {
+    pendingVoice.current = null
+    pendingNote.current = null
     setConv(null)
     setState(null)
     setText('')
@@ -439,6 +473,9 @@ function Simulator() {
               <Button type="button" variant="outline" isLoading={busy} disabled={!text.trim()} onClick={() => sendAs('asesor')}>{COPY.sendAsAsesor}</Button>
             </div>
           </form>
+          <div className="mt-3">
+            <VoiceNoteButton who={COPY.buyerVoice} maxBytes={VOICE_MAX_BYTES} onAudio={onBuyerVoice} disabled={busy} />
+          </div>
           <p className="mt-2 font-sans text-small text-ink-tertiary">{COPY.sendAsAsesorHint(conv.asesor)}</p>
 
           <section className="mt-5 rounded-xl border border-separator bg-white p-4" aria-label={COPY.asesorChatTitle(conv.asesor)}>
@@ -464,6 +501,20 @@ function Simulator() {
               </label>
               <Button type="submit" variant="outline" size="sm" isLoading={busy} disabled={!chatText.trim()}>{COPY.asesorChatSend}</Button>
             </form>
+            <div className="mt-2">
+              <VoiceNoteButton
+                who={COPY.asesorChatVoice}
+                maxBytes={VOICE_MAX_BYTES}
+                disabled={busy}
+                onAudio={async (audio) => {
+                  const r = await onAsesorVoice(audio)
+                  if ('error' in r) return r.error
+                  // His words land in the box (cut to what the chat takes) for him to check and send.
+                  setChatText(r.text.slice(0, ASESOR_CHAT_MAX))
+                  return null
+                }}
+              />
+            </div>
           </section>
 
           <section className="mt-5 rounded-xl border border-separator bg-white p-4" aria-label={COPY.counterTitle}>
@@ -496,7 +547,7 @@ function Simulator() {
                     {q.question}{q.auto && <span className="text-ink-tertiary"> · {COPY.autoQuestion}</span>}
                     {q.status === 'answered' && q.answer
                       ? <p className="text-ink-secondary">{COPY.answered(q.answer)}</p>
-                      : q.id ? <AnswerForm label={COPY.answerLabel(conv.asesor, q.question)} onSave={(a) => onAnswer(q.id, a)} /> : null}
+                      : q.id ? <AnswerForm label={COPY.answerLabel(conv.asesor, q.question)} onSave={(a) => onAnswer(q.id, a)} onVoice={onAsesorVoice} /> : null}
                   </li>
                 ))}
               </ul>
@@ -530,6 +581,9 @@ function Bubble({ m, asesor }: { m: SimState['messages'][number]; asesor: string
     : m.author === 'asesor' ? 'self-start border border-separator bg-white text-ink' : 'self-start bg-green-soft text-ink'
   return (
     <div className={`max-w-[85%] rounded-2xl px-3 py-2 font-sans text-base ${cls} ${m.sendState === 'cancelled' ? 'opacity-50' : ''}`}>
+      {m.type === 'voice' && (
+        <p className="font-sans text-sm font-medium uppercase text-ink-secondary">{VOICE_COPY.badge(m.seconds ?? 0)}</p>
+      )}
       {m.author === 'asesor' && <p className="text-small text-ink-secondary">{COPY.fromAsesorWhatsApp(asesor)}</p>}
       {m.type === 'image'
         ? m.photoUrls.map((u) => <img key={u} src={u} alt={COPY.photo} className="max-h-60 rounded-lg" loading="lazy" />)
@@ -539,7 +593,11 @@ function Bubble({ m, asesor }: { m: SimState['messages'][number]; asesor: string
   )
 }
 
-function AnswerForm({ label, onSave }: { label: string; onSave: (answer: string) => Promise<boolean> }) {
+function AnswerForm({ label, onSave, onVoice }: {
+  label: string
+  onSave: (answer: string) => Promise<boolean>
+  onVoice: (audio: string) => Promise<{ text: string } | { error: string }>
+}) {
   const [value, setValue] = useState('')
   const [saving, setSaving] = useState(false)
   async function submit(e: FormEvent) {
@@ -551,20 +609,34 @@ function AnswerForm({ label, onSave }: { label: string; onSave: (answer: string)
     if (ok) setValue('')
   }
   return (
-    <form onSubmit={submit} className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end">
-      <label className="min-w-0 flex-1">
-        <span className="sr-only">{label}</span>
-        <textarea
-          aria-label={label}
-          value={value}
-          maxLength={500}
-          rows={1}
-          onChange={(e) => setValue(e.target.value)}
-          className="block w-full resize-y rounded-lg border border-separator bg-white px-3 py-2 font-sans text-base text-ink focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary"
-        />
-      </label>
-      <Button type="submit" variant="outline" size="sm" isLoading={saving} disabled={!value.trim()}>{COPY.saveAnswer}</Button>
-    </form>
+    <div className="mt-2 flex flex-col gap-2">
+      <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">{label}</span>
+          <textarea
+            aria-label={label}
+            value={value}
+            maxLength={500}
+            rows={1}
+            onChange={(e) => setValue(e.target.value)}
+            className="block w-full resize-y rounded-lg border border-separator bg-white px-3 py-2 font-sans text-base text-ink focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary"
+          />
+        </label>
+        <Button type="submit" variant="outline" size="sm" isLoading={saving} disabled={!value.trim()}>{COPY.saveAnswer}</Button>
+      </form>
+      <VoiceNoteButton
+        who={COPY.asesorVoice}
+        maxBytes={VOICE_MAX_BYTES}
+        disabled={saving}
+        onAudio={async (audio) => {
+          const r = await onVoice(audio)
+          if ('error' in r) return r.error
+          // His words land in the box (cut to the answer's 500 characters) for him to check and save.
+          setValue(r.text.slice(0, 500))
+          return null
+        }}
+      />
+    </div>
   )
 }
 
