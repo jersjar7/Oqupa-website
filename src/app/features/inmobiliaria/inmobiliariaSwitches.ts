@@ -24,3 +24,23 @@ export function useInmobiliariaCreateOn(): boolean {
   const c = useCapabilitySwitch('inmobiliariaCreate')
   return a && b && c
 }
+
+// ACC-05 — joining an inmobiliaria (invitations, Pedir entrar, Equipo) needs
+// the gateway, the inmobiliarias capability and membershipJoin, all true.
+export const MEMBERSHIP_JOIN_SWITCHES = ['commandGateway', 'inmobiliarias', 'membershipJoin'] as const
+
+export function useMembershipJoinState(): boolean | 'loading' {
+  const a = useCapabilitySwitchState('commandGateway')
+  const b = useCapabilitySwitchState('inmobiliarias')
+  const c = useCapabilitySwitchState('membershipJoin')
+  if (a === false || b === false || c === false) return false
+  if (a === 'loading' || b === 'loading' || c === 'loading') return 'loading'
+  return true
+}
+
+export function useMembershipJoinOn(): boolean {
+  const a = useCapabilitySwitch('commandGateway')
+  const b = useCapabilitySwitch('inmobiliarias')
+  const c = useCapabilitySwitch('membershipJoin')
+  return a && b && c
+}
