@@ -15,6 +15,8 @@ vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitchState: (name: string) => state.switches[name] ?? false,
   useCapabilitySwitch: (name: string) => state.switches[name] === true,
 }))
+const privatePage = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/analyticsSuppression', () => ({ setPrivatePage: privatePage }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => state.auth }))
 vi.mock('@/lib/utils', async (orig) => ({
   ...(await orig<typeof import('@/lib/utils')>()),
@@ -138,5 +140,11 @@ describe('InvitacionPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: /verificar mi celular/i }))
     expect(state.returnUrl).toBe(`/invitacion/${TOKEN}`)
     expect(screen.queryByRole('button', { name: /aceptar/i })).toBeNull()
+  })
+
+  it('turns analytics off for the page load: the address is a key (hostile review r3)', async () => {
+    svc.read.mockResolvedValue({ ok: true, invitation: inv() })
+    renderAt()
+    expect(privatePage).toHaveBeenCalledWith(true)
   })
 })

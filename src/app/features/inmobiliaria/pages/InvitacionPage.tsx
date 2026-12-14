@@ -4,10 +4,11 @@
 // phone, already a member, closed or expired, and the open invitation with
 // ACEPTAR. Accepting makes her a member at once — the invitation was the
 // inmobiliaria's yes. The server decides each state; this only shows it.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { setReturnUrl } from '@/lib/utils'
+import { setPrivatePage } from '@/lib/analyticsSuppression'
 import Button from '@/app/components/ui/Button'
 import Card from '@/app/components/ui/Card'
 import { Spinner } from '@/app/components/ui'
@@ -58,6 +59,10 @@ function blocked(inv: Invitation): { title: string; text: string } | null {
 
 export default function InvitacionPage() {
   const { token = '' } = useParams()
+  // The address is a key: Google Analytics and Meta stay off for the rest of
+  // this page load, also when she arrived here from another page of the site
+  // (hostile review r3). One way, as on the owner report.
+  useLayoutEffect(() => { setPrivatePage(true) }, [])
   const navigate = useNavigate()
   const on = useMembershipJoinState()
   const { firebaseUser, user, isLoading, isInitialized } = useAuthStore()

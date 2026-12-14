@@ -78,7 +78,7 @@ export default function JoinRequest({ ruc, name }: Props) {
           {pending.expiresAt !== null ? ` Tu pedido vence el ${dayMonth(pending.expiresAt)}.` : ''}
         </p>
         {error && <p role="alert" className="mt-2 text-[15px] text-error-strong">{error}</p>}
-        <Button variant="ghost" size="sm" className="mt-2 -ml-2" onClick={() => void withdraw()} isLoading={busy}>
+        <Button variant="ghost" size="sm" className="mt-2 -ml-3" onClick={() => void withdraw()} isLoading={busy}>
           Retirar
         </Button>
       </div>
