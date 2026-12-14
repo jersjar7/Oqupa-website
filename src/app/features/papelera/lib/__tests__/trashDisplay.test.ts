@@ -77,6 +77,27 @@ describe('words', () => {
     expect(removedLine(trashFromDoc('P1_1', doc({ deletedBy: { kind: 'person', uid: 'other' } }))!)).toBe('Quitada')
   })
 
+  // IA-28 (concept w-ia-act-trash): an AI's Quitar that the person approved.
+  it('an approved Quitar names who asked: "Quitada por ChatGPT · lo aprobaste tú"', () => {
+    const asked = (requestedBy: unknown, over: Record<string, unknown> = {}) => trashFromDoc('P1_1', doc({
+      deletedBy: { kind: 'person', uid: 'me', via: 'web', confirmationRef: 'apr1', requestedBy }, ...over,
+    }))!
+    expect(removedLine(asked({ kind: 'ai', provider: 'chatgpt' }))).toBe('Quitada por ChatGPT · lo aprobaste tú')
+    expect(removedLine(asked({ kind: 'ai', provider: 'claude' }, { property: { propertyType: 'terreno', location: {}, media: {} } })))
+      .toBe('Quitado por Claude · lo aprobaste tú')
+    expect(removedLine(asked({ kind: 'ai', provider: null }))).toBe('Quitada por una IA conectada · lo aprobaste tú')
+    expect(removedLine(asked({ kind: 'ai', provider: 'Gemini<script>' }))).toBe('Quitada por una IA conectada · lo aprobaste tú')
+    expect(removedLine(asked({ kind: 'asistente' }))).toBe('Quitada por tu asistente · lo aprobaste tú')
+    // Someone else approved it (never in a personal Papelera today): no "tú".
+    expect(removedLine(trashFromDoc('P1_1', doc({
+      deletedBy: { kind: 'person', uid: 'other', confirmationRef: 'apr1', requestedBy: { kind: 'ai', provider: 'chatgpt' } },
+    }))!)).toBe('Quitada por ChatGPT')
+    // A requester with no approval, or an unknown kind, is not believed.
+    expect(removedLine(trashFromDoc('P1_1', doc({ deletedBy: { kind: 'person', uid: 'me', requestedBy: { kind: 'ai', provider: 'chatgpt' } } }))!))
+      .toBe('Quitada por ti')
+    expect(removedLine(asked({ kind: 'team' }))).toBe('Quitada por ti')
+  })
+
   it('dates in Lima: "11 dic", "Hasta el 10 ene"', () => {
     const e = trashFromDoc('P1_1', doc())!
     expect(dayMonth(e.deletedAt!)).toBe('11 dic')

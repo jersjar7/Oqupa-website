@@ -37,6 +37,7 @@ const entry = (over: Partial<TrashEntry> = {}): TrashEntry => ({
   deletedAt: new Date(Date.now() - 86400000),
   purgeAt: FUTURE,
   removedByMe: true,
+  requestedBy: null,
   propertyType: 'casa',
   distrito: 'Castilla',
   photo: 'k1',
@@ -115,6 +116,14 @@ describe('PapeleraPage', () => {
     expect(rows[1]!.textContent).toContain('Quitado por ti')
     expect(rows[0]!.textContent).toMatch(/Hasta el \d{1,2} \w+/)
     expect(within(rows[0]!).getByRole('button', { name: 'Restaurar' })).toBeTruthy()
+  })
+
+  it('IA-28: an AI\'s Quitar that he approved says who asked', () => {
+    state.query.data = [entry({ requestedBy: { kind: 'ai', provider: 'chatgpt' } })]
+    renderPage()
+    const row = within(screen.getByRole('list', { name: 'Papelera' })).getAllByRole('listitem')[0]!
+    expect(row.textContent).toContain('Quitada por ChatGPT · lo aprobaste tú')
+    expect(row.textContent).toMatch(/Hasta el \d{1,2} \w+/)
   })
 
   it('only restored or expired entries: the empty state', () => {
