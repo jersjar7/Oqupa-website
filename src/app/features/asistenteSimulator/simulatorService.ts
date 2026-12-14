@@ -131,11 +131,12 @@ const VOICE_MESSAGES: Record<string, string> = {
 /** The server's reason for refusing a note (it sends {reason}); our own line for each. */
 const VOICE_REASONS: Record<string, string> = {
   off: VOICE_COPY.errors.off,
-  too_large: VOICE_COPY.errors.tooLong,
+  too_large: VOICE_COPY.errors.tooBig,
   too_long: VOICE_COPY.errors.tooLong,
   too_short: VOICE_COPY.errors.silent,
   empty: VOICE_COPY.errors.silent,
-  unsupported: VOICE_COPY.errors.unusable,
+  unsupported: VOICE_COPY.errors.unreadable,
+  format_off: VOICE_COPY.errors.m4aOff,
   daily_limit: VOICE_COPY.errors.limit,
   cost_ceiling: VOICE_COPY.errors.limit,
   conversation_limit: VOICE_COPY.errors.chatLimit,

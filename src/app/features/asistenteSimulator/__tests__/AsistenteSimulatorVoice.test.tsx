@@ -245,3 +245,37 @@ describe('with the AS-04 message counter', () => {
     expect(screen.getByLabelText(VOICE_COPY.upload(COPY.buyerVoice))).toBeTruthy()
   })
 })
+
+// AS-07b: an AAC .m4a was refused and the page said "hasta 2 minutos, y que se
+// escuche una voz" — neither was the reason.
+describe('AS-07b — the line matches the real reason', () => {
+  it('a file the server cannot read says which files work; too heavy says 2 MB; neither blames length or voice', async () => {
+    const reject = (reason: string) =>
+      call.mockRejectedValueOnce(Object.assign(new Error('server text'), { code: 'functions/invalid-argument', details: { reason } }))
+    reject('unsupported')
+    const unreadable = await transcribeVoice('sim_abc', 'AA==')
+    expect(unreadable).toEqual({ ok: false, message: VOICE_COPY.errors.unreadable })
+    expect(VOICE_COPY.errors.unreadable).toMatch(/M4A/)
+    reject('too_large')
+    expect(await transcribeVoice('sim_abc', 'AA==')).toEqual({ ok: false, message: VOICE_COPY.errors.tooBig })
+    expect(VOICE_COPY.errors.tooBig).toMatch(/2 MB/)
+    for (const line of [VOICE_COPY.errors.unreadable, VOICE_COPY.errors.tooBig, VOICE_COPY.errors.unusable]) {
+      expect(line).not.toMatch(/2 minutos|se escuche una voz/)
+    }
+  })
+
+  it('an m4a while M4A is switched off says so, and what works meanwhile', async () => {
+    call.mockRejectedValueOnce(Object.assign(new Error('server text'), { code: 'functions/invalid-argument', details: { reason: 'format_off' } }))
+    expect(await transcribeVoice('sim_abc', 'AA==')).toEqual({ ok: false, message: VOICE_COPY.errors.m4aOff })
+    expect(VOICE_COPY.errors.m4aOff).toMatch(/M4A/)
+    expect(VOICE_COPY.errors.m4aOff).toMatch(/OGG o WebM/)
+  })
+
+  it('the upload offers .m4a beside Ogg and WebM', async () => {
+    await startChat()
+    const input = screen.getByLabelText(VOICE_COPY.upload(COPY.buyerVoice)) as HTMLInputElement
+    expect(input.accept).toMatch(/\.m4a/)
+    expect(input.accept).toMatch(/audio\/mp4/)
+    expect(input.accept).toMatch(/\.ogg/)
+  })
+})
