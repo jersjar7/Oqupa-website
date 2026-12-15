@@ -58,7 +58,8 @@ let requested = false
  * COOKIE CHOICE + TEAM ACCOUNTS (2026-12-07, ADR-050): loading itself
  * reports a PageView and sets Meta's cookie, so the script is never requested
  * until the visitor chose "Aceptar" AND sign-in is known to be a non-team
- * account. The PageView sent as it loads right after "Aceptar" is the current
+ * account. Its purpose is "Anuncios" (DISC-13): choosing only "Medición" in
+ * Elegir cookies never loads it. The PageView sent as it loads right after "Aceptar" is the current
  * page's view. If the visitor switches to "Rechazar", or a team account signs
  * in, consent is revoked (Meta then sends nothing) and granted again when both
  * conditions hold. See analyticsSuppression.ts.
@@ -66,7 +67,7 @@ let requested = false
 export function initMetaPixel(): void {
   if (!isProduction || started || typeof window === 'undefined') return
   requested = true
-  if (!isAnalyticsAllowed()) return
+  if (!isAnalyticsAllowed('ads')) return
   start()
 }
 
@@ -81,7 +82,7 @@ onAnalyticsSuppressionChange((suppressed) => {
   } catch {
     /* blocked; nothing is being sent anyway */
   }
-})
+}, 'ads')
 
 function start(): void {
   started = true
@@ -126,7 +127,7 @@ export function trackMeta(event: string, params?: Record<string, unknown>): void
     } catch {
       /* an ad blocker ate it; not our problem to solve */
     }
-  })
+  }, 'ads')
 }
 
 /** For events Meta has no standard name for. */
@@ -138,7 +139,7 @@ export function trackMetaCustom(event: string, params?: Record<string, unknown>)
     } catch {
       /* see trackMeta */
     }
-  })
+  }, 'ads')
 }
 
 export const __testing = { DATASET_ID, isProduction }

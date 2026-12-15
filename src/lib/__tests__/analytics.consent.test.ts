@@ -139,3 +139,34 @@ describe('"Rechazar"', () => {
     expect(logEventMock).not.toHaveBeenCalled()
   })
 })
+
+describe('Elegir cookies (DISC-13)', () => {
+  it('Medición only: Google Analytics starts and sends; nothing goes to Meta', async () => {
+    const { suppression, AnalyticsLogger } = await pageLoad()
+    suppression.applyAnalyticsAccount(null)
+    suppression.setCookiePurposes({ measurement: true, ads: false })
+    expect(getAnalyticsMock).toHaveBeenCalledTimes(1)
+    AnalyticsLogger.listingViewed('L1', 'Piura')
+    expect(logEventMock).toHaveBeenCalled()
+    expect(trackMetaMock).not.toHaveBeenCalled()
+  })
+
+  it('Anuncios only: Google Analytics never starts; Meta events go out', async () => {
+    const { suppression, AnalyticsLogger } = await pageLoad()
+    suppression.applyAnalyticsAccount(null)
+    suppression.setCookiePurposes({ measurement: false, ads: true })
+    AnalyticsLogger.pageView('Home')
+    AnalyticsLogger.listingViewed('L1', 'Piura')
+    expect(getAnalyticsMock).not.toHaveBeenCalled()
+    expect(logEventMock).not.toHaveBeenCalled()
+    expect(trackMetaMock).toHaveBeenCalledWith('ViewContent', expect.anything())
+  })
+
+  it('turning Medición off later stops Google Analytics collection at once', async () => {
+    const { suppression } = await pageLoad()
+    suppression.applyAnalyticsAccount(null)
+    suppression.setCookiePurposes({ measurement: true, ads: true })
+    suppression.setCookiePurposes({ measurement: false, ads: true })
+    expect(setCollectionMock).toHaveBeenLastCalledWith({ __analytics: true }, false)
+  })
+})

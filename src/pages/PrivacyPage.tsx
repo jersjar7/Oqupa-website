@@ -4,6 +4,8 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useScrollToHash } from '@/hooks/useScrollToHash'
 import { privacyLastUpdated } from '@/lib/legalLastUpdated'
 import { openCookieSettings } from '@/lib/cookieSettings'
+import { COOKIE_CHOICES_SWITCH } from '@/components/consent/cookieChoicesSwitch'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import Button from '@/app/components/ui/Button'
 import { H3, LegalLayout, LINK, P, Section, UL } from './legal/LegalLayout'
 
@@ -67,6 +69,11 @@ export default function PrivacyPage() {
   // "Más información" in the cookie banner links to /privacy#cookies; every
   // section has its own anchor too.
   useScrollToHash()
+
+  // DISC-13: with "Elegir cookies" on, Meta is its own purpose (Anuncios) and
+  // Google Analytics another (Medición); off, both are "de medición", as live.
+  const choicesOn = useCapabilitySwitch(COOKIE_CHOICES_SWITCH)
+  const metaCookies = choicesOn ? 'las cookies de anuncios' : 'las cookies de medición'
 
   return (
     <LegalLayout
@@ -424,7 +431,7 @@ export default function PrivacyPage() {
                 No enviamos tu nombre, correo, teléfono ni la dirección exacta de ninguna propiedad
               </strong>
               , y no usamos la función de emparejamiento avanzado de Meta. En el sitio web, el píxel
-              de Meta solo se carga si aceptas las cookies de medición (ver «Cookies» más abajo).{' '}
+              de Meta solo se carga si aceptas {metaCookies} (ver «Cookies» más abajo).{' '}
               <Ext href="https://www.facebook.com/privacy/policy">Política de privacidad de Meta</Ext>
             </li>
             <li>
@@ -482,7 +489,7 @@ export default function PrivacyPage() {
           <H3 id="cookies">Cookies</H3>
           <P>
             En el sitio web usamos cookies y tecnologías parecidas (datos que se guardan en tu
-            navegador) de dos tipos:
+            navegador) de {choicesOn ? 'tres' : 'dos'} tipos:
           </P>
           <UL>
             <li>
@@ -494,20 +501,43 @@ export default function PrivacyPage() {
               se abre cada propiedad; eso funciona igual sea cual sea tu elección y no usa cookies de
               terceros.
             </li>
-            <li>
-              <strong>De medición — solo con tu permiso:</strong> el píxel de Meta y Google
-              Analytics, descritos arriba, guardan sus propias cookies para que sepamos si nuestros
-              anuncios funcionan y cómo se usa Oqupa. Solo se cargan si eliges «Aceptar». Mientras no
-              elijas, o si eliges «Rechazar», no se cargan ni reciben nada. Los datos que reciben se
-              envían a Estados Unidos (ver la sección 11).
-            </li>
+            {choicesOn ? (
+              <>
+                <li>
+                  <strong>De medición — solo con tu permiso:</strong> Google Analytics, descrito
+                  arriba, guarda sus propias cookies para que sepamos cómo se usa Oqupa.
+                </li>
+                <li>
+                  <strong>De anuncios — solo con tu permiso:</strong> el píxel de Meta, descrito
+                  arriba, guarda sus propias cookies para que sepamos si nuestros anuncios funcionan.
+                </li>
+              </>
+            ) : (
+              <li>
+                <strong>De medición — solo con tu permiso:</strong> el píxel de Meta y Google
+                Analytics, descritos arriba, guardan sus propias cookies para que sepamos si nuestros
+                anuncios funcionan y cómo se usa Oqupa. Solo se cargan si eliges «Aceptar». Mientras no
+                elijas, o si eliges «Rechazar», no se cargan ni reciben nada. Los datos que reciben se
+                envían a Estados Unidos (ver la sección 11).
+              </li>
+            )}
           </UL>
+          {choicesOn && (
+            <P>
+              Las de medición y las de anuncios empiezan apagadas. «Aceptar» activa las dos,
+              «Rechazar» ninguna, y en «Elegir» activas solo la que quieras. Mientras no elijas, no se
+              cargan ni reciben nada, y cada una se carga solo si la activas. Los datos que reciben se
+              envían a Estados Unidos (ver la sección 11).
+            </P>
+          )}
           <P>
             <strong>Cómo cambiar tu elección:</strong> usa el enlace «Cookies» al pie de cualquier
-            página, o el botón de abajo. Si cambias a «Rechazar», dejamos de enviarles datos en ese
-            momento y borramos sus cookies de este sitio.
+            página, o el botón de abajo.{' '}
+            {choicesOn
+              ? 'Si apagas un tipo, dejamos de enviarle datos en ese momento y borramos sus cookies de este sitio.'
+              : 'Si cambias a «Rechazar», dejamos de enviarles datos en ese momento y borramos sus cookies de este sitio.'}
           </P>
-          <Button type="button" onClick={openCookieSettings} className="mt-4">
+          <Button type="button" onClick={openCookieSettings} className="mt-4 font-sans">
             Cambiar mi elección
           </Button>
         </Section>
@@ -628,7 +658,7 @@ export default function PrivacyPage() {
                 </li>
                 <li>
                   <strong>Meta:</strong> medición de anuncios, sin tu nombre, correo ni teléfono; en
-                  el sitio web, solo si aceptas las cookies de medición.
+                  el sitio web, solo si aceptas {metaCookies}.
                 </li>
                 <li>
                   <strong>Mapbox:</strong> mapas.

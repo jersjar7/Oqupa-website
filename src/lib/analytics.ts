@@ -119,7 +119,7 @@ let ga: Analytics | null = null
 
 function startGa(): Analytics | null {
   if (ga) return ga
-  if (!isAnalyticsAllowed()) return null
+  if (!isAnalyticsAllowed('measurement')) return null
   try {
     ga = getAnalytics(firebaseApp)
   } catch {
@@ -142,12 +142,14 @@ function applyCollection(suppressed: boolean) {
     /* analytics unavailable in this browser; nothing to switch */
   }
 }
-if (isAnalyticsAllowed()) startGa()
-onAnalyticsSuppressionChange(applyCollection)
+// Google Analytics is the "Medición" purpose; the Meta pixel is "Anuncios"
+// (DISC-13) — each starts and stops on its own purpose only.
+if (isAnalyticsAllowed('measurement')) startGa()
+onAnalyticsSuppressionChange(applyCollection, 'measurement')
 
-const trackMeta: typeof sendMeta = (...args) => whenAnalyticsAllowed(() => sendMeta(...args))
+const trackMeta: typeof sendMeta = (...args) => whenAnalyticsAllowed(() => sendMeta(...args), 'ads')
 const trackMetaCustom: typeof sendMetaCustom = (...args) =>
-  whenAnalyticsAllowed(() => sendMetaCustom(...args))
+  whenAnalyticsAllowed(() => sendMetaCustom(...args), 'ads')
 
 /** Every Firebase event goes through here, so every one gets its dev line. */
 function sendFirebaseEvent(name: string, params?: Record<string, string | number>) {
@@ -157,7 +159,7 @@ function sendFirebaseEvent(name: string, params?: Record<string, string | number
     printInDev(`${name} ${JSON.stringify(params ?? {})}`)
     if (params) logEvent(analytics, name, params)
     else logEvent(analytics, name)
-  })
+  }, 'measurement')
 }
 
 /**
@@ -526,7 +528,7 @@ export const AnalyticsLogger = {
       if (!analytics) return
       for (const key of Object.keys(values)) printInDev(`${key} ${values[key]}`)
       setUserProperties(analytics, values)
-    })
+    }, 'measurement')
   },
 
   /**
@@ -542,6 +544,6 @@ export const AnalyticsLogger = {
       if (!analytics) return
       printInDev('user_segment, home_district, is_realtor (cleared)')
       setUserProperties(analytics, { user_segment: null, home_district: null, is_realtor: null })
-    })
+    }, 'measurement')
   },
 }
