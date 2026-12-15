@@ -8,6 +8,9 @@ export const TEST_PEOPLE = [
   { name: 'Solo Ventas', email: 'ventas@test.oqupa', access: ['sales'] },
   { name: 'Verónica Ruiz', email: 'vero@test.oqupa', access: ['verification'] },
   { name: 'Luis Paz', email: 'luis@test.oqupa', access: ['verification'] },
+  // PUB-32
+  { name: 'Sofía Supervisa', email: 'sofi@test.oqupa', access: ['supervision'] },
+  { name: 'Walter Wasap', email: 'walter@test.oqupa', access: ['whatsapp'] },
 ]
 
 let seq = 0
