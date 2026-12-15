@@ -40,10 +40,12 @@ function ErrorLine({ id, children }: { id: string; children: ReactNode }) {
 
 /** A long answer, with the text field's look (UI-03 b-w-inputs). */
 function TextArea({
-  label, value, onChange, error, rows, optional = false, inputRef, maxLength, placeholder,
+  label, value, onChange, error, rows, optional = false, inputRef, maxLength, placeholder, tallOnWide = false,
 }: {
   label: string; value: string; onChange: (v: string) => void; error?: string; rows: number; optional?: boolean
   inputRef?: (el: HTMLTextAreaElement | null) => void; maxLength: number; placeholder?: string
+  /** About 8 lines on a computer, so the two columns end together. */
+  tallOnWide?: boolean
 }) {
   const id = useId()
   return (
@@ -60,7 +62,7 @@ function TextArea({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="block w-full resize-y bg-transparent font-sans text-base leading-6 text-ink outline-none placeholder:text-ink-tertiary"
+          className={`block w-full resize-y bg-transparent ${tallOnWide ? 'lg:min-h-[192px]' : ''} font-sans text-base leading-6 text-ink outline-none placeholder:text-ink-tertiary`}
         />
       </div>
       {error && <ErrorLine id={`${id}-error`}>{error}</ErrorLine>}
@@ -71,7 +73,7 @@ function TextArea({
 function ProviderLines({ provider }: { provider: Provider }) {
   return (
     <>
-      <span className="block">{provider.legalName} · RUC {provider.ruc || RUC_PENDING}</span>
+      <span className="block">{provider.legalName} · RUC {provider.ruc || RUC_PENDING.toLowerCase()}</span>
       <span className="block">{provider.address}</span>
       <span className="block">{PROVIDER_EMAIL}</span>
     </>
@@ -233,7 +235,7 @@ export default function LibroPage() {
                   <button
                     type="button"
                     onClick={() => set('showAddress', true)}
-                    className="self-start rounded-md py-1 font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover focus-visible:outline-2 focus-visible:outline-secondary"
+                    className="inline-flex min-h-[44px] items-center self-start rounded-md font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover focus-visible:outline-2 focus-visible:outline-secondary"
                   >
                     Prefiero dar mi domicilio
                   </button>
@@ -266,10 +268,10 @@ export default function LibroPage() {
                 error={errors.phone}
               />
 
-              <div className="flex flex-col gap-1">
+              <div className="-ml-1 flex flex-col gap-1 [&>p]:ml-1">
                 <Checkbox label="Soy menor de edad" checked={form.isMinor} onChange={(v) => set('isMinor', v)} />
                 {!form.isMinor && (
-                  <p className="pl-1 text-[14px] leading-5 text-ink-secondary">Te pediremos los datos de tu padre, madre o apoderado.</p>
+                  <p className="text-[14px] leading-5 text-ink-secondary">Si eres menor, te pediremos los datos de tu padre, madre o apoderado.</p>
                 )}
               </div>
 
@@ -346,6 +348,7 @@ export default function LibroPage() {
               <TextArea
                 label="Detalle"
                 rows={5}
+                tallOnWide
                 maxLength={5000}
                 placeholder="Cuéntanos qué pasó."
                 value={form.detail}
@@ -369,7 +372,7 @@ export default function LibroPage() {
 
           <div className="mt-8 flex flex-col gap-5 border-t border-border pt-6 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
             <div className="flex max-w-[640px] flex-col gap-2 text-[14px] leading-5 text-ink-secondary">
-              <p className="font-medium text-ink">Te respondemos por escrito en un máximo de 15 días hábiles.</p>
+              <p className="font-medium text-ink">Te respondemos por escrito a tu correo, o por carta si nos das solo tu domicilio.</p>
               {NOTICES.map((n) => <p key={n}>{n}</p>)}
             </div>
             <div className="flex flex-col gap-2 lg:w-[260px] lg:shrink-0">
@@ -424,8 +427,8 @@ export function LibroDone({ filed, provider }: { filed: { receipt: Receipt; hoja
         <h1 className="mt-5 font-serif text-[28px] font-normal leading-tight text-ink sm:text-[34px]">Recibimos tu {noun}</h1>
         <p className="mt-3 text-base leading-6 text-ink-secondary">
           Hoja N.º <span className="font-medium text-ink">{receipt.number}</span>.
-          {email ? <> Te enviamos una copia a <span className="break-all text-ink">{email}</span>.</> : null}
-          {' '}Te respondemos por escrito hasta el <span className="font-medium text-ink">{longDate(receipt.dueDate)}</span>.
+          {email ? <> Te enviamos una copia a <span className="block text-ink [overflow-wrap:anywhere]">{email}</span></> : null}
+          {email ? '' : ' '}Te respondemos por escrito hasta el <span className="whitespace-nowrap font-medium text-ink">{longDate(receipt.dueDate)}</span>.
         </p>
         <p className="mt-2 text-[14px] leading-5 text-ink-secondary">15 días hábiles, sin contar sábados, domingos ni feriados.</p>
         <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
@@ -453,9 +456,9 @@ export function HojaCopy({ hoja, receipt, provider }: { hoja: Hoja; receipt: Rec
       {title && <h2 className="border-b-2 border-secondary pb-1 font-sans text-[13px] font-bold uppercase tracking-[0.6px] text-ink">{title}</h2>}
       <dl className="mt-2">
         {rows.map(([k, v]) => (
-          <div key={k} className="grid grid-cols-[200px_1fr] gap-3 py-1 text-[12px] leading-[17px]">
-            <dt className="text-ink-secondary">{k}</dt>
-            <dd className="whitespace-pre-wrap text-ink">{v}</dd>
+          <div key={k} className="grid grid-cols-[140px_minmax(0,1fr)] gap-3 py-1 sm:grid-cols-[minmax(0,40%)_minmax(0,1fr)] text-[12px] leading-[17px]">
+            <dt className="text-ink-secondary [overflow-wrap:anywhere]">{k}</dt>
+            <dd className="whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">{v}</dd>
           </div>
         ))}
       </dl>

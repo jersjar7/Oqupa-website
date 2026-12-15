@@ -112,7 +112,7 @@ export default function App() {
       {/* The cookie choice comes before Meta and Google Analytics (2026-12-07). */}
       <CookieBanner />
       {import.meta.env.DEV && (
-        <div style={{
+        <div className="print:hidden" style={{
           position: 'fixed', bottom: 8, right: 8, zIndex: 9999,
           background: '#f59e0b', color: '#fff', padding: '2px 8px',
           borderRadius: 4, fontSize: 11, fontWeight: 700, opacity: 0.85,

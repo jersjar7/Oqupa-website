@@ -39,7 +39,11 @@ describe('LibroPage', () => {
   it('shows the provider, the notices and asks for no account', async () => {
     page()
     expect(screen.getByRole('heading', { name: 'Libro de Reclamaciones' })).toBeTruthy()
-    expect(screen.getByText(/RUC En trámite/)).toBeTruthy()
+    expect(screen.getByText(/RUC en trámite/)).toBeTruthy()
+    // The promise adds how the answer reaches you; the law's text follows it.
+    expect(screen.getByText('Te respondemos por escrito a tu correo, o por carta si nos das solo tu domicilio.')).toBeTruthy()
+    expect(screen.queryByText('Te respondemos por escrito en un máximo de 15 días hábiles.')).toBeNull()
+    expect(screen.getByText('Si eres menor, te pediremos los datos de tu padre, madre o apoderado.')).toBeTruthy()
     expect(screen.getByText('reclamos@oqupa.com')).toBeTruthy()
     expect(screen.getByText(/ni es requisito previo para interponer una denuncia ante el INDECOPI\./)).toBeTruthy()
     expect(screen.getByText(/plazo no mayor a quince \(15\) días hábiles, el cual es improrrogable\./)).toBeTruthy()
@@ -76,6 +80,9 @@ describe('LibroPage', () => {
     expect(screen.getAllByText('000000018-2026').length).toBeGreaterThan(0)
     expect(screen.getByText('7 de enero de 2027')).toBeTruthy()
     expect(screen.getByText(/Te enviamos una copia a/)).toBeTruthy()
+    // The address on a line of its own, so it never splits mid-word with the sentence.
+    expect(screen.getByText('prueba@example.com', { selector: 'span' }).tagName).toBe('SPAN')
+    expect(screen.getByText('prueba@example.com', { selector: 'span' }).className).toMatch(/block/)
     expect(screen.getByRole('link', { name: 'Ir al mapa' }).getAttribute('href')).toBe('/explorar')
     expect(screen.getByRole('button', { name: /Descargar o imprimir/ })).toBeTruthy()
     expect(state.calls).toEqual([expect.objectContaining({ requestId: 'req-123456789' })])
