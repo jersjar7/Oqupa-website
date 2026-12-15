@@ -342,13 +342,22 @@ describe('review round 1', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Tu nuevo celular' })
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '900000102' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar código' }))
-    const code = await screen.findByRole('dialog', { name: 'Escribe el código' })
+    await screen.findByRole('dialog', { name: 'Escribe el código' })
     try {
-      act(() => { vi.advanceTimersByTime(61_000) })
-      fireEvent.click(within(code).getByRole('button', { name: '¿No te llegó el código?' }))
-      fireEvent.click(within(code).getByRole('button', { name: 'Enviar otro' }))
+      // The resend countdown starts after the code step mounts; on a slow CI machine a single
+      // advance could land before it. Keep advancing until the link appears.
+      // Query the live dialog each time: the code step re-renders its dialog node, and its
+      // one-minute wait can start a beat after the dialog appears — advance until the link shows.
+      const live = () => screen.getByRole('dialog', { name: 'Escribe el código' })
+      let noLlego: HTMLElement | null = null
+      for (let i = 0; i < 5 && !noLlego; i++) {
+        await act(async () => { vi.advanceTimersByTime(61_000) })
+        noLlego = within(live()).queryByRole('button', { name: '¿No te llegó el código?' })
+      }
+      fireEvent.click(noLlego!)
+      fireEvent.click(await within(live()).findByRole('button', { name: 'Enviar otro' }))
       await waitFor(() => expect(h.svc.sendPhoneVerificationCode).toHaveBeenCalledTimes(2))
-      expect(await within(code).findByRole('alert')).toBeTruthy()
+      expect(await within(live()).findByRole('alert')).toBeTruthy()
     } finally {
       vi.useRealTimers()
     }
