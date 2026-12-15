@@ -174,8 +174,8 @@ describe('LISTING_STATUS_LABELS', () => {
     }
   })
 
-  it('maps active to "Activo"', () => {
-    expect(LISTING_STATUS_LABELS.active).toBe('Activo')
+  it('maps active to "Disponible" (PUB-01: "Activo" is never shown)', () => {
+    expect(LISTING_STATUS_LABELS.active).toBe('Disponible')
   })
 })
 

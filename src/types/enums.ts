@@ -183,7 +183,9 @@ export const propertyTypeIsRoom = (type: PropertyType): boolean =>
 export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
   draft: 'Borrador',
   paymentPending: 'Pago Pendiente',
-  active: 'Activo',
+  // PUB-01 / ADR-071: "Disponible" replaces "Activo" wherever people see it
+  // (the stored value stays 'active'). Reservada: lib/listingStatusWord.ts.
+  active: 'Disponible',
   // ADR-014: listings never expire; an old `expired` reads as Desactivado.
   expired: 'Desactivado',
   deactivated: 'Desactivado',

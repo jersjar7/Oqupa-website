@@ -174,6 +174,7 @@ function listingFromDoc(id: string, data: Record<string, unknown>): Listing {
     displayLongitude: data['displayLongitude'] as number | undefined,
     version: Number.isInteger(data['version']) ? (data['version'] as number) : undefined,
     contactNotes: typeof data['contactNotes'] === 'string' ? data['contactNotes'] : undefined,
+    availability: data['availability'] === 'reserved' ? 'reserved' : undefined,
   }
 }
 

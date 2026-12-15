@@ -24,8 +24,8 @@ describe('the catalogue copy', () => {
     // the same hash, so a catalogue change there fails until it is copied here.
     const raw = readFileSync(resolve(__dirname, '../notification-catalogue.json'))
     expect(createHash('sha256').update(raw).digest('hex')).toBe(
-      // Changed by design (WA-04 + LEAD-06 / ACC-13): whatsappIdle added, four hand-over notices, all off.
-      '4d4e5530194b057169e1ea07962ec063cc09e6d49c6f9774850da1cab728f38c',
+      // Changed by design (WA-04 + LEAD-06 / ACC-13 + LST-12): whatsappIdle, hand-over notices, Reservada check, all off.
+      'f32971c1a5674ce4779d1d1cb6e0b352cc056a3a3d3214dab0c2af9884430f16',
     )
   })
 

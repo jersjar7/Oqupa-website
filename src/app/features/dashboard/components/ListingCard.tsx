@@ -11,7 +11,7 @@ const ShareWindow = lazy(() => import('@/app/features/share/ShareWindow'))
 import { Button, PhotoCarousel, PhotoOverlayBadge } from '@/app/components/ui'
 import DialogActions from '@/app/components/ui/DialogActions'
 import ConfirmDialog from '@/app/components/ui/ConfirmDialog'
-import { LISTING_STATUS_TONE } from '@/lib/listingStatusTone'
+import { listingStatusTone, listingStatusWord } from '@/lib/listingStatusWord'
 import { useToggleListingStatus, useDeleteListing, useMarkListingClosed, useSetRealtorHelp } from '@/hooks/useListings'
 import CloseSurveyModal from './CloseSurveyModal'
 import BoostStatusBadge from '@/app/features/boost/components/BoostStatusBadge'
@@ -20,7 +20,6 @@ import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
 import {
   PROPERTY_TYPE_LABELS,
-  LISTING_STATUS_LABELS,
   CURRENCY_SYMBOLS,
 } from '@/types/enums'
 import { getPriceSuffix } from '@/lib/formatters'
@@ -164,10 +163,10 @@ export default function ListingCard({ listing, property, apariciones, chosenAses
           className="h-48"
         />
         <PhotoOverlayBadge
-          tone={LISTING_STATUS_TONE[listing.status]}
+          tone={listingStatusTone(listing)}
           className="absolute top-3 left-3"
         >
-          {LISTING_STATUS_LABELS[listing.status]}
+          {listingStatusWord(listing, property.propertyType)}
         </PhotoOverlayBadge>
       </div>
 

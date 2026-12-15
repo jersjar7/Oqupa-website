@@ -170,6 +170,44 @@ describe('an active listing', () => {
   })
 })
 
+describe('a Reservada (LST-12): stored status still active', () => {
+  function showReserved(propertyType = 'casa') {
+    mockProperty.listing = { ...LISTING, status: 'active', availability: 'reserved' }
+    mockProperty.property = { ...PROPERTY, propertyType }
+    mockProperty.view = 'open'
+    mockAuth.user = { id: 'stranger', isPhoneVerified: true }
+  }
+
+  it('buyers see RESERVADA and the no-new-contacts line, never "Activo"', () => {
+    showReserved()
+    renderPage()
+    expect(screen.getByTestId('reserved-chip').textContent).toBe('Reservada')
+    expect(screen.getByRole('status').textContent).toBe('Está reservada: por ahora no recibe contactos nuevos.')
+    expect(document.body.textContent).not.toMatch(/\bactiv[oa]\b/i)
+  })
+
+  it('a departamento agrees: Reservado', () => {
+    showReserved('departamento')
+    renderPage()
+    expect(screen.getByTestId('reserved-chip').textContent).toBe('Reservado')
+    expect(screen.getByRole('status').textContent).toContain('Está reservado')
+  })
+
+  it('a buyer who taps WhatsApp anyway is told it is reserved', async () => {
+    showReserved()
+    getListingContactMock.mockRejectedValue(new ContactDenied('listing-reserved'))
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: /whatsapp/i }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Esta publicación está reservada.'))
+  })
+
+  it('an ordinary active listing shows no reserved chip', () => {
+    show('active', 'open')
+    renderPage()
+    expect(screen.queryByTestId('reserved-chip')).toBeNull()
+  })
+})
+
 describe('the owner, on their own listing', () => {
   it('sees a deactivated listing, with a note that only they can see it', () => {
     show('deactivated', 'owner-only', 'owner-1')

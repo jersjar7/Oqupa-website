@@ -34,6 +34,8 @@ export type ContactDenialReason =
   | 'needs-email-verification'
   /** The LISTING has no number — nothing about the caller is wrong. */
   | 'listing-has-no-contact'
+  /** LST-12: a Reservada takes no new contacts (the server's `not-found`, "está reservada"). */
+  | 'listing-reserved'
   /** The listing is no longer active (sold, rented, deactivated) or gone. */
   | 'listing-not-available'
   | 'rate-limited'
@@ -89,6 +91,9 @@ export const contactService = {
       if (code.includes('failed-precondition')) throw new ContactDenied('needs-phone-verification', raw)
       // The seller has no number on file. Telling the buyer to verify THEIR
       // phone was both false and a dead loop (hostile review, 2026-08-27).
+      // LST-12: the same code every installed build shows as a dead end; the
+      // server's words tell a Reservada apart.
+      if (code.includes('not-found') && /reservad/i.test(message)) throw new ContactDenied('listing-reserved', raw)
       if (code.includes('not-found')) throw new ContactDenied('listing-has-no-contact', raw)
       // The server refuses with its own code when the email link is still
       // unclicked (phone-first pipeline, 2026-08-26).
