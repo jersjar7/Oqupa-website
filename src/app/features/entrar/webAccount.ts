@@ -69,16 +69,26 @@ export interface DeleteAccountLines {
  * The titular's company listings carry her as owner today, so the server
  * retires them with her account until the heir picker (ACC-12) exists: she is
  * told so, in one line, and never promised that they stay.
+ *
+ * An answer that could not be read is never taken for "no" (review round 1,
+ * M3): `ctx` 'unknown' (her inmobiliaria could not be read) or `isTitular`
+ * 'unknown' say the rule as a condition, so a titular is always told.
  */
-export function deleteAccountLines(ctx: AccountContext | null, isTitular: boolean): DeleteAccountLines {
+export function deleteAccountLines(
+  ctx: AccountContext | 'unknown' | null,
+  isTitular: boolean | 'unknown',
+): DeleteAccountLines {
   const goes = ['Tu perfil y tu cuenta', 'Las propiedades publicadas a tu nombre', 'Tus guardados y a quién sigues']
   const law = 'Algunos datos se guardan el tiempo que exige la ley.'
-  if (ctx?.kind === 'member' && isTitular) {
-    return {
-      goes,
-      stays: [law],
-      handOver: `Eres titular de ${ctx.inmName}: antes, pásala a otra persona escribiéndonos desde Ayuda; si no, sus publicaciones se retiran con tu cuenta.`,
-    }
+  const rule = 'antes, pásala a otra persona escribiéndonos desde Ayuda; si no, sus publicaciones se retiran con tu cuenta.'
+  if (ctx === 'unknown') {
+    return { goes, stays: [law], handOver: `Si eres titular de una inmobiliaria, ${rule}` }
+  }
+  if (ctx?.kind === 'member' && isTitular === true) {
+    return { goes, stays: [law], handOver: `Eres titular de ${ctx.inmName}: ${rule}` }
+  }
+  if (ctx?.kind === 'member' && isTitular === 'unknown') {
+    return { goes, stays: [law], handOver: `Si eres titular de ${ctx.inmName}, ${rule}` }
   }
   if (ctx?.kind === 'member') {
     return { goes, stays: [`Lo publicado como ${ctx.inmName} sigue con ${ctx.inmName}`, law], handOver: null }

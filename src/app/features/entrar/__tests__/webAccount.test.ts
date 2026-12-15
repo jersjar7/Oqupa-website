@@ -65,3 +65,18 @@ describe('Eliminar la cuenta: what goes and what stays', () => {
     expect(l.stays.join(' ')).not.toMatch(/sigue con/)
   })
 })
+
+// Hostile review round 1, M3: an unknown answer is never read as "not titular".
+describe('Eliminar la cuenta when the inmobiliaria cannot be read', () => {
+  const RULE = 'antes, pásala a otra persona escribiéndonos desde Ayuda; si no, sus publicaciones se retiran con tu cuenta.'
+  it('her inmobiliaria unknown: the rule as a condition', () => {
+    const l = deleteAccountLines('unknown', false)
+    expect(l.handOver).toBe(`Si eres titular de una inmobiliaria, ${RULE}`)
+    expect(l.stays).toEqual(['Algunos datos se guardan el tiempo que exige la ley.'])
+  })
+  it('an administrator whose titularity is unknown: the rule for her inmobiliaria, nothing promised', () => {
+    const l = deleteAccountLines({ kind: 'member', inmId: 'i', inmName: 'Sol del Norte', logoKey: null, role: 'admin' }, 'unknown')
+    expect(l.handOver).toBe(`Si eres titular de Sol del Norte, ${RULE}`)
+    expect(l.stays.join(' ')).not.toMatch(/sigue con/)
+  })
+})

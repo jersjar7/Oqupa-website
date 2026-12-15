@@ -217,3 +217,20 @@ describe('email', () => {
     expect(useEntrarStore.getState().isOpen).toBe(false)
   })
 })
+
+describe('review round 1', () => {
+  it('L5: while a declined sign-in is being undone, the buttons wait', async () => {
+    h.svc.signInWithGoogle.mockRejectedValue(new TermsRequiredError('google', 'nueva@gmail.com'))
+    let undone: () => void = () => {}
+    h.svc.abandonNewSocialAccount.mockReturnValue(new Promise<void>((r) => { undone = r }))
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }))
+    await screen.findByText('nueva@gmail.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(h.svc.abandonNewSocialAccount).toHaveBeenCalled())
+    expect((screen.getByRole('button', { name: /Continuar con Google/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /Continuar con Apple/ }) as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => { undone() })
+    await waitFor(() => expect((screen.getByRole('button', { name: /Continuar con Google/ }) as HTMLButtonElement).disabled).toBe(false))
+  })
+})

@@ -3,14 +3,15 @@
 // Cerrar sesión back to the map with a toast (W-C9), Eliminar la cuenta
 // (W-I9) and Cuenta eliminada (W-I10). Behind the `webAccount` switch.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, waitFor, within, act } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { AccountContext } from '@/app/features/account/accountContext'
 
 const h = vi.hoisted(() => ({
   sw: true as boolean | 'loading',
   ctx: { kind: 'person' } as AccountContext | null,
-  titular: false,
+  titular: false as boolean | 'loading' | 'unknown',
+  ready: true,
   auth: {
     firebaseUser: { uid: 'u1', emailVerified: true, providerData: [{ providerId: 'password' }] } as unknown,
     user: {
@@ -45,7 +46,7 @@ vi.mock('@/app/features/entrar/webAccount', async (orig) => ({
 }))
 vi.mock('@/app/features/account/accountContext', async (orig) => ({
   ...(await orig<typeof import('@/app/features/account/accountContext')>()),
-  useAccountContext: () => ({ on: true, ctx: h.ctx }),
+  useAccountContext: () => ({ on: true, ctx: h.ctx, ready: h.ready }),
 }))
 vi.mock('../titular', () => ({ useIsTitular: () => h.titular }))
 
@@ -74,6 +75,7 @@ beforeEach(() => {
   h.sw = true
   h.ctx = { kind: 'person' }
   h.titular = false
+  h.ready = true
   Object.values(h.svc).forEach((f) => f.mockReset())
   h.wa.mockReset().mockResolvedValue({ available: true, state: 'not_connected', phoneDisplay: null, launch: null })
   h.toast.success.mockReset()
@@ -262,5 +264,113 @@ describe('Eliminar la cuenta', () => {
     h.ctx = { kind: 'member', inmId: 'sol', inmName: 'Sol del Norte', logoKey: null, role: 'asesor' }
     const d = await openDelete()
     expect(within(d).getByText('Lo publicado como Sol del Norte sigue con Sol del Norte')).toBeTruthy()
+  })
+})
+
+// Hostile review, round 1 (2026-12-14): M1–M4, L7, L8.
+describe('review round 1', () => {
+  async function openDelete() {
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }))
+    return screen.findByRole('dialog', { name: 'Antes de eliminar tu cuenta' })
+  }
+  it('M1: an account whose email is not confirmed goes through the steps, never to Ajustes', () => {
+    h.auth.firebaseUser = { uid: 'u1', emailVerified: false, providerData: [{ providerId: 'password' }] }
+    renderAt()
+    expect(where()).toBe('/app/verify')
+  })
+  it('M1: an account with no name goes through the steps', () => {
+    h.auth.user = { ...(h.auth.user as Record<string, unknown>), name: '  ' }
+    renderAt()
+    expect(where()).toBe('/app/verify')
+  })
+  it('M3: while it is not yet known whether she belongs to an inmobiliaria, Eliminar waits', async () => {
+    h.ready = false
+    h.ctx = null
+    const d = await openDelete()
+    expect(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    expect(h.svc.deleteAccount).not.toHaveBeenCalled()
+  })
+  it('M3: while the titular is being read, Eliminar waits', async () => {
+    h.ctx = { kind: 'member', inmId: 'sol', inmName: 'Sol del Norte', logoKey: null, role: 'admin' }
+    h.titular = 'loading'
+    const d = await openDelete()
+    expect(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    expect(h.svc.deleteAccount).not.toHaveBeenCalled()
+  })
+  it('M3: the inmobiliaria could not be read: the hand-over rule is still said, as a condition', async () => {
+    h.ctx = null
+    h.ready = true
+    const d = await openDelete()
+    expect(within(d).getByText(/^Si eres titular de una inmobiliaria,/)).toBeTruthy()
+    expect(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }).getAttribute('aria-disabled')).toBeNull()
+  })
+  it('M3: the titular could not be read: the rule is said for her inmobiliaria', async () => {
+    h.ctx = { kind: 'member', inmId: 'sol', inmName: 'Sol del Norte', logoKey: null, role: 'admin' }
+    h.titular = 'unknown'
+    const d = await openDelete()
+    expect(within(d).getByText(/^Si eres titular de Sol del Norte,/)).toBeTruthy()
+  })
+  it('M4: the number is confirmed but the profile save fails: said apart, saved again without a new code', async () => {
+    h.svc.sendPhoneVerificationCode.mockResolvedValue('ver-1')
+    h.svc.verifyPhoneCode.mockResolvedValue(undefined)
+    h.svc.updateUserContactInfo.mockRejectedValueOnce({ code: 'unavailable' }).mockResolvedValueOnce(undefined)
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar celular' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Tu nuevo celular' })
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '900000102' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar código' }))
+    const code = await screen.findByRole('dialog', { name: 'Escribe el código' })
+    fireEvent.change(within(code).getByRole('textbox'), { target: { value: '123456' } })
+    const saving = await screen.findByRole('dialog', { name: 'Falta guardar tu número' })
+    expect(saving.textContent).toContain('Tu número quedó confirmado')
+    fireEvent.click(within(saving).getByRole('button', { name: 'Intentar de nuevo' }))
+    await waitFor(() => expect(h.svc.updateUserContactInfo).toHaveBeenCalledTimes(2))
+    expect(h.svc.verifyPhoneCode).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith('Cambiaste tu celular'))
+  })
+  it('L7: a failed resend is said on the code step', async () => {
+    h.svc.sendPhoneVerificationCode.mockResolvedValueOnce('ver-1').mockRejectedValueOnce({ code: 'auth/too-many-requests' })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar celular' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Tu nuevo celular' })
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '900000102' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar código' }))
+    const code = await screen.findByRole('dialog', { name: 'Escribe el código' })
+    try {
+      act(() => { vi.advanceTimersByTime(61_000) })
+      fireEvent.click(within(code).getByRole('button', { name: '¿No te llegó el código?' }))
+      fireEvent.click(within(code).getByRole('button', { name: 'Enviar otro' }))
+      await waitFor(() => expect(h.svc.sendPhoneVerificationCode).toHaveBeenCalledTimes(2))
+      expect(await within(code).findByRole('alert')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('L8: Eliminar pressed before the WhatsApp answer arrives still shows the Desconectar taps', async () => {
+    let answer: (v: unknown) => void = () => {}
+    h.wa.mockReturnValue(new Promise((r) => { answer = r }))
+    h.svc.deleteAccount.mockImplementation(async () => { h.auth.firebaseUser = null; h.auth.user = null })
+    const d = await openDelete()
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    answer({ available: true, state: 'connected', phoneDisplay: null, launch: null })
+    await waitFor(() => expect(where()).toBe('/cuenta-eliminada'))
+    expect(screen.getByText('Toca «Desconectar».')).toBeTruthy()
+  })
+})
+
+describe('review round 1, M1 (the window itself)', () => {
+  it('Cambiar celular sends nothing for an account whose email is not confirmed', async () => {
+    const { default: ChangePhoneModal } = await import('../ChangePhoneModal')
+    h.auth.firebaseUser = { uid: 'u1', emailVerified: false, providerData: [{ providerId: 'password' }] }
+    render(<MemoryRouter><ChangePhoneModal open onClose={() => {}} /></MemoryRouter>)
+    const dialog = await screen.findByRole('dialog', { name: 'Tu nuevo celular' })
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '900000102' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar código' }))
+    await waitFor(() => expect(dialog.textContent).toContain('Primero confirma tu correo.'))
+    expect(h.svc.sendPhoneVerificationCode).not.toHaveBeenCalled()
   })
 })

@@ -124,3 +124,13 @@ describe('the avatar menu', () => {
     expect(screen.queryByRole('button', { name: 'Menú de Carla Zapata' })).toBeNull()
   })
 })
+
+describe('review round 1', () => {
+  it('L6: inmobiliarias on but her membership not read yet: no doors until it is known', () => {
+    h.inm = true
+    h.ctx = null
+    renderHeader()
+    fireEvent.click(screen.getByRole('button', { name: 'Menú de Carla Zapata' }))
+    expect(within(screen.getByRole('menu')).queryByText('¿Trabajas en bienes raíces?')).toBeNull()
+  })
+})

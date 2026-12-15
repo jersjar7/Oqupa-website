@@ -6,16 +6,19 @@ import { accountExit } from './accountExit'
 
 /**
  * DISC-11 (W-C9): Cerrar sesión asks first (the app's words), then returns to
- * the map with "Cerraste sesión". `before` runs first (closing a menu).
+ * the map with "Cerraste sesión". `after` runs once signed out (closing the
+ * phone menu): closing it earlier would take the confirmation it holds away
+ * mid-way (review round 1, L9).
  */
-export function useSignOutToMap(before?: () => void) {
+export function useSignOutToMap(after?: () => void) {
   const navigate = useNavigate()
   return useSignOutConfirm(async () => {
-    before?.()
     accountExit.start()
     try {
       await authService.logout()
+      accountExit.done()
       navigate('/explorar')
+      after?.()
       toast.success('Cerraste sesión')
     } catch {
       accountExit.failed()

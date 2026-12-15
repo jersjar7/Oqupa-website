@@ -43,6 +43,8 @@ export default function EntrarModal() {
   const [error, setError] = useState<string | null>(null)
   const [termsFor, setTermsFor] = useState<{ provider: Provider; email: string | null; errand: ReturnType<typeof pendingContactErrand> } | null>(null)
   const [finishing, setFinishing] = useState(false)
+  // A declined sign-in being undone: nothing starts another meanwhile (review round 1, L5).
+  const [declining, setDeclining] = useState(false)
   // The uid just signed in here, until the store has read its profile.
   const [signedIn, setSignedIn] = useState<string | null>(null)
 
@@ -74,7 +76,7 @@ export default function EntrarModal() {
   }, [signedIn, isLoading, firebaseUser, user, here, navigate, closeEntrar])
 
   async function onProvider(provider: Provider) {
-    if (busy || termsFor) return
+    if (busy || termsFor || declining) return
     setError(null)
     setBusy(provider)
     const errand = pendingContactErrand()
@@ -119,6 +121,7 @@ export default function EntrarModal() {
 
   async function onTermsDeclined() {
     if (!termsFor || finishing) return
+    setDeclining(true)
     setTermsFor(null)
     try {
       await authService.abandonNewSocialAccount()
@@ -126,6 +129,7 @@ export default function EntrarModal() {
       // Signed out or not, nothing was created.
     } finally {
       accountCreation.end()
+      setDeclining(false)
     }
   }
 
@@ -139,7 +143,7 @@ export default function EntrarModal() {
     <>
       <Modal
         isOpen={isOpen}
-        onClose={() => { if (!busy && !finishing) closeEntrar() }}
+        onClose={() => { if (!busy && !finishing && !declining) closeEntrar() }}
         ariaLabel="Entra a Oqupa"
         placement="sheet"
         dataAttributes={{ 'data-sheet': 'entrar' }}
@@ -152,7 +156,7 @@ export default function EntrarModal() {
           <button
             type="button"
             onClick={() => onProvider('google')}
-            disabled={busy !== null}
+            disabled={busy !== null || declining}
             className={`${PROVIDER_SHAPE} bg-white text-ink inset-ring-[1.5px] inset-ring-separator hover:bg-cream-strong`}
           >
             <GoogleMark />
@@ -161,7 +165,7 @@ export default function EntrarModal() {
           <button
             type="button"
             onClick={() => onProvider('apple')}
-            disabled={busy !== null}
+            disabled={busy !== null || declining}
             className={`${PROVIDER_SHAPE} bg-ink text-white hover:bg-[color-mix(in_srgb,var(--color-ink)_85%,white)]`}
           >
             <AppleMark />
@@ -170,7 +174,7 @@ export default function EntrarModal() {
           <button
             type="button"
             onClick={onEmail}
-            disabled={busy !== null}
+            disabled={busy !== null || declining}
             className="flex min-h-12 w-full items-center justify-center font-sans text-base font-medium text-secondary hover:text-secondary-hover focus:outline-none focus-visible:underline disabled:opacity-60"
           >
             Continuar con correo

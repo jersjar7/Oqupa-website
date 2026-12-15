@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Modal from '@/app/components/ui/Modal'
 import Button from '@/app/components/ui/Button'
 import DialogActions from '@/app/components/ui/DialogActions'
@@ -16,30 +16,34 @@ import { accountExit } from './accountExit'
  * The server (deleteUserAccount) does the deleting; nothing happens here
  * until it answers. Whether a WhatsApp Business is connected is read when
  * the window opens, so Cuenta eliminada can show the four Desconectar taps
- * (ACC-17b) — the account, and with it that answer, is gone afterwards.
+ * (ACC-17b) — the account, and with it that answer, is gone afterwards; a
+ * press before the answer arrives waits for it (review round 1, L8).
+ * Eliminar waits until it is known whether she is an inmobiliaria's titular
+ * (`loading`), so the hand-over line is never missing (M3).
  */
 export default function DeleteAccountModal({
-  open, onClose, ctx, isTitular, onDeleted,
+  open, onClose, ctx, isTitular, loading = false, onDeleted,
 }: {
   open: boolean
   onClose: () => void
-  ctx: AccountContext | null
-  isTitular: boolean
+  ctx: AccountContext | 'unknown' | null
+  isTitular: boolean | 'unknown'
+  loading?: boolean
   onDeleted: (hadWhatsapp: boolean) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [whatsapp, setWhatsapp] = useState(false)
+  const whatsapp = useRef<Promise<boolean>>(Promise.resolve(false))
 
   useEffect(() => {
     if (!open) return
     setError(null)
-    setWhatsapp(false)
-    let live = true
-    void loadStatus().then((s) => {
-      if (live) setWhatsapp(s?.state === 'connected' || s?.state === 'pending')
-    }).catch(() => {})
-    return () => { live = false }
+    // Never held up for long: past 8 s the deletion goes on, and the steps
+    // still go by email.
+    whatsapp.current = Promise.race([
+      loadStatus().then((s) => s?.state === 'connected' || s?.state === 'pending').catch(() => false),
+      new Promise<boolean>((r) => setTimeout(() => r(false), 8000)),
+    ])
   }, [open])
 
   const lines = deleteAccountLines(ctx, isTitular)
@@ -50,8 +54,10 @@ export default function DeleteAccountModal({
     setError(null)
     accountExit.start()
     try {
+      const hadWhatsapp = await whatsapp.current
       await authService.deleteAccount()
-      onDeleted(whatsapp)
+      accountExit.done()
+      onDeleted(hadWhatsapp)
     } catch (err) {
       accountExit.failed()
       setError(getAccountDeleteError(err).message)
@@ -70,7 +76,7 @@ export default function DeleteAccountModal({
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
       <DialogActions>
         <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>No, volver</Button>
-        <Button type="button" variant="destructive" onClick={() => void confirm()} isLoading={busy} disabled={busy}>Eliminar mi cuenta</Button>
+        <Button type="button" variant="destructive" onClick={() => void confirm()} isLoading={busy} disabled={busy || loading}>Eliminar mi cuenta</Button>
       </DialogActions>
     </Modal>
   )

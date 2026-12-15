@@ -40,8 +40,13 @@ export default function AjustesPage() {
   const { firebaseUser, user, isInitialized, isLoading } = useAuthStore()
   const location = useLocation()
   const navigate = useNavigate()
-  const { ctx } = useAccountContext()
+  const { on: inmOn, ctx, ready } = useAccountContext()
   const isTitular = useIsTitular(ctx)
+  // Her inmobiliaria, for the deletion window: not known yet, could not be
+  // read (said as a condition, never as "none"), or known. With the
+  // inmobiliarias switch off there are none to hand over.
+  const deleteCtx = inmOn && ready && ctx === null ? 'unknown' as const : ctx
+  const deleteFactsLoading = !ready || isTitular === 'loading'
   const signOut = useSignOutToMap()
   const [phoneOpen, setPhoneOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -56,6 +61,10 @@ export default function AjustesPage() {
     return <Navigate to="/app/login" state={{ from: location }} replace />
   }
   if (!user) return <Navigate to="/app/verify" replace />
+  // An unfinished account (email not confirmed, no name) finishes its steps
+  // first, as every signed-in page: never a phone confirmed around them
+  // (review round 1, M1).
+  if (!firebaseUser.emailVerified || !user.name?.trim()) return <Navigate to="/app/verify" replace />
 
   const hasPassword = firebaseUser.providerData.some((p) => p.providerId === 'password')
   const phone = user.isPhoneVerified ? maskedPhone(user.contactInfo?.whatsappPhoneNumber) : null
@@ -121,8 +130,9 @@ export default function AjustesPage() {
       <DeleteAccountModal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
-        ctx={ctx}
-        isTitular={isTitular}
+        ctx={deleteCtx}
+        isTitular={isTitular === 'loading' ? false : isTitular}
+        loading={deleteFactsLoading}
         onDeleted={(whatsapp) => navigate('/cuenta-eliminada', { replace: true, state: { whatsapp } })}
       />
       {/* The invisible reCAPTCHA for the SMS, outside every window. */}

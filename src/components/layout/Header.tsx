@@ -102,8 +102,13 @@ function accountPages(ctx: AccountContext | null, webAccount = false) {
 
 const DOOR_ICONS = { asesor: IdCard, negocio: Building2 } as const
 
-/** DISC-11 (W-C2): "¿Trabajas en bienes raíces?" — Soy asesor, Oqupa Negocio. */
-function doorLinks(ctx: AccountContext | null, isVerifiedRealtor: boolean) {
+/**
+ * DISC-11 (W-C2): "¿Trabajas en bienes raíces?" — Soy asesor, Oqupa Negocio.
+ * With inmobiliarias on, none until her membership is known: a member must
+ * never be offered to create one (review round 1, L6).
+ */
+function doorLinks(inmOn: boolean, ctx: AccountContext | null, isVerifiedRealtor: boolean) {
+  if (inmOn && !ctx) return []
   return workDoors(ctx, isVerifiedRealtor).map((d) => {
     const Icon = DOOR_ICONS[d.id]
     return { ...d, icon: <Icon className="h-[19px] w-[19px]" /> }
@@ -165,7 +170,7 @@ function AuthBlock() {
             photoUrl: user?.photoUrl ? profilePhoto(user.photoUrl) : undefined,
           }}
           pages={accountPages(ctx, web).map((p) => ({ id: p.id, label: p.label, icon: p.icon, onSelect: () => navigate(p.to) }))}
-          workLinks={web ? doorLinks(ctx, Boolean(user?.isVerifiedRealtor)).map((d) => ({ id: d.id, label: d.label, icon: d.icon, onSelect: () => navigate(d.to) })) : []}
+          workLinks={web ? doorLinks(on, ctx, Boolean(user?.isVerifiedRealtor)).map((d) => ({ id: d.id, label: d.label, icon: d.icon, onSelect: () => navigate(d.to) })) : []}
           onSignOut={out.ask}
         />
         {out.dialog}
@@ -240,7 +245,7 @@ function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
 
   if (on || web) {
     const out = web ? signOutToMap : signOut
-    const doors = web ? doorLinks(ctx, Boolean(user?.isVerifiedRealtor)) : []
+    const doors = web ? doorLinks(on, ctx, Boolean(user?.isVerifiedRealtor)) : []
     const subtitle = ctx ? personSubtitle(ctx) : undefined
     return (
       <div className="mt-4 border-t border-border pt-4">

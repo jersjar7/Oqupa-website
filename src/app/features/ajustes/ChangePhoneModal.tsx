@@ -22,10 +22,17 @@ const codeOf = (err: unknown) =>
  * account (updatePhoneNumber, or a first link), the token is refreshed, and
  * then the profile's copy is saved — the same order as Mi perfil, so a typo
  * never replaces a confirmed number. Peru mobiles only, as the concept.
+ *
+ * Review round 1: an account whose email is not confirmed is refused (M1 —
+ * the page sends it through its steps too); a number confirmed whose profile
+ * save fails is said apart and saved again without a new code (M4); a failed
+ * "Enviar otro" is said on the code step (L7).
  */
 export default function ChangePhoneModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { user, refreshUser } = useAuthStore()
-  const [step, setStep] = useState<'number' | 'code'>('number')
+  const { user, firebaseUser, refreshUser } = useAuthStore()
+  const [step, setStep] = useState<'number' | 'code' | 'save'>('number')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState(false)
   const [digits, setDigits] = useState('')
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -42,6 +49,7 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
     setVerificationId(null)
     setStatus('idle')
     setCodeError(null)
+    setSaveError(false)
     authService.initializeRecaptcha(RECAPTCHA_CONTAINER)
     return () => authService.cleanupRecaptcha()
   }, [open])
@@ -50,6 +58,10 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
 
   async function send() {
     if (sending) return
+    if (!firebaseUser?.emailVerified) {
+      setFieldError('Primero confirma tu correo.')
+      return
+    }
     const parsed = phoneSchema.safeParse({ phoneNumber: digits, countryCode: '+51' })
     if (!parsed.success) {
       setFieldError(parsed.error.issues[0]?.message ?? 'Revisa el número')
@@ -61,11 +73,15 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
       const id = await authService.sendPhoneVerificationCode(`+51${parsed.data.phoneNumber}`)
       setVerificationId(id)
       setStatus('idle')
+      setCodeError(null)
       setStep('code')
     } catch (err) {
       const code = codeOf(err)
       void reportPhoneStepFailure({ code, step: 'send' })
-      setFieldError(getPhoneAuthError(err, 'send').message)
+      const message = getPhoneAuthError(err, 'send').message
+      setFieldError(message)
+      // A resend from the code step: said there, where the person is.
+      setCodeError(message)
       if (code === 'auth/captcha-check-failed' || code === 'auth/missing-client-identifier') {
         authService.cleanupRecaptcha()
         authService.initializeRecaptcha(RECAPTCHA_CONTAINER)
@@ -75,20 +91,24 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
     }
   }
 
+  // The profile's copy of the number, after Firebase has linked it.
+  async function saveProfile() {
+    if (!user) return
+    await authService.updateUserContactInfo(user.id, {
+      whatsappPhoneNumber: e164,
+      countryCode: 'peru',
+      preferredContactTimeSlot: user.contactInfo?.preferredContactTimeSlot ?? 'anytime',
+      additionalContactNotes: user.contactInfo?.additionalContactNotes ?? '',
+    })
+    await refreshUser()
+  }
+
   async function verify(code: string) {
     if (!verificationId || !user) return
     setCodeError(null)
     setStatus('checking')
     try {
       await authService.verifyPhoneCode(verificationId, code)
-      await authService.updateUserContactInfo(user.id, {
-        whatsappPhoneNumber: e164,
-        countryCode: 'peru',
-        preferredContactTimeSlot: user.contactInfo?.preferredContactTimeSlot ?? 'anytime',
-        additionalContactNotes: user.contactInfo?.additionalContactNotes ?? '',
-      })
-      await refreshUser()
-      setStatus('right')
     } catch (err) {
       const c = codeOf(err)
       void reportPhoneStepFailure({ code: c, step: 'verify' })
@@ -100,14 +120,39 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
         setCodeError(info.message)
         toast.error(info.message)
       }
+      return
+    }
+    try {
+      await saveProfile()
+      setStatus('right')
+    } catch {
+      // The number is confirmed on the account; only the profile's copy is
+      // missing. Never ask for a new code for it.
+      setSaveError(false)
+      setStep('save')
+    }
+  }
+
+  async function retrySave() {
+    if (saving) return
+    setSaving(true)
+    setSaveError(false)
+    try {
+      await saveProfile()
+      toast.success('Cambiaste tu celular')
+      onClose()
+    } catch {
+      setSaveError(true)
+    } finally {
+      setSaving(false)
     }
   }
 
   return (
     <Modal
       isOpen={open}
-      onClose={() => { if (status !== 'checking') onClose() }}
-      title={step === 'number' ? 'Tu nuevo celular' : 'Escribe el código'}
+      onClose={() => { if (status !== 'checking' && !saving) onClose() }}
+      title={step === 'number' ? 'Tu nuevo celular' : step === 'code' ? 'Escribe el código' : 'Falta guardar tu número'}
       placement="sheet"
     >
       {step === 'number' ? (
@@ -121,6 +166,17 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
             <Button type="submit" variant="main" isLoading={sending} disabled={sending}>Enviar código</Button>
           </DialogActions>
         </form>
+      ) : step === 'save' ? (
+        <div>
+          <p className="font-sans text-base text-text-secondary">
+            Tu número quedó confirmado, pero no pudimos guardarlo en tu perfil. Inténtalo de nuevo; no necesitas otro código.
+          </p>
+          {saveError && <p role="alert" className="mt-3 text-sm text-error-strong">Todavía no se pudo guardar. Revisa tu conexión e inténtalo de nuevo.</p>}
+          <DialogActions>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>Ahora no</Button>
+            <Button type="button" variant="main" onClick={() => void retrySave()} isLoading={saving} disabled={saving}>Intentar de nuevo</Button>
+          </DialogActions>
+        </div>
       ) : (
         <div>
           <p className="font-sans text-base text-text-secondary">
