@@ -4,7 +4,7 @@ import { BackLink, Button } from '@/app/components/ui'
 import { ToastProvider, useToast } from '@/app/components/ui/Toast'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { OpsError, opsApi, type OpsRow } from '../opsApi'
-import { areaLabel, areaOfCaseId, decisionHref, dueLabel, kindLabel, subjectLine } from '../opsWords'
+import { areaLabel, areaOfCaseId, decisionHref, dueLabel, kindLabel, rowSubject } from '../opsWords'
 import { takeResult } from '../takeWords'
 import { stateOfError, type AreaState } from '../useOpsQueues'
 import {
@@ -138,7 +138,7 @@ function CaseCard({ row: r, areaName, busy, first, onTake, onTakeOver, onRelease
         <KindIcon kind={r.kind} />
         <div className="min-w-0 flex-1">
           <h2 className="font-serif text-[22px] font-normal leading-7 text-ink">{kindLabel(r.kind)}</h2>
-          <p className="mt-0.5 break-all text-[14.5px] text-ink-secondary">{subjectLine(r.subject)}</p>
+          <p className="mt-0.5 break-all text-[14.5px] text-ink-secondary">{rowSubject(r)}</p>
         </div>
       </div>
 

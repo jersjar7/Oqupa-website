@@ -29,6 +29,25 @@ export interface OpsRow {
    */
   diditNotDeleted?: boolean
   bounced?: { name?: string | null } | null
+  /**
+   * PUB-29: a RUC case's row, pre-checked by machine (server ruc-review
+   * queueDetails): the company, its RUC, who asks, whether her phone is a
+   * verified Peruvian line, and SUNAT's padrón as read at creation. Only the
+   * Verificar area ever receives it.
+   */
+  ruc?: RucRowDetails
+}
+
+export interface RucRowDetails {
+  name: string | null
+  ruc: string | null
+  requester: string | null
+  phonePeru: boolean
+  /** `ok` only for ACTIVO and HABIDO; `unchecked` when the padrón never answered. */
+  check: 'ok' | 'not_ok' | 'unchecked'
+  estado: string | null
+  condicion: string | null
+  padronDate: string | null
 }
 
 export interface OpsList {
@@ -81,15 +100,24 @@ export function errorMessage(err: unknown): string {
 /** No access, whether the area is unknown or not held: the server sent nothing and logged the try. */
 export const isDenied = (code: string) => code === 'permission-denied' || code === 'invalid-argument'
 
-async function call<T>(name: string, data: Record<string, unknown>): Promise<T> {
+/**
+ * Calls one team callable. `serverWords`: codes whose message the server
+ * wrote for the person in Spanish (a decision's «Escribe el nombre…») and
+ * that are shown as sent; every other failure gets this file's words.
+ */
+export async function callOps<T>(name: string, data: Record<string, unknown>, serverWords: readonly string[] = []): Promise<T> {
   const [{ httpsCallable }, { functions }] = await Promise.all([import('firebase/functions'), import('@/lib/firebase')])
   try {
     const res = await httpsCallable<Record<string, unknown>, T>(functions, name)(data)
     return res.data
   } catch (err) {
-    throw new OpsError(errorCode(err), errorMessage(err))
+    const code = errorCode(err)
+    const said = (err as { message?: unknown } | null)?.message
+    const keep = serverWords.includes(code) && typeof said === 'string' && said.trim() !== '' && !/^[A-Za-z ]+$/.test(said)
+    throw new OpsError(code, keep ? said : errorMessage(err))
   }
 }
+const call = callOps
 
 export const opsApi = {
   /** An area's open cases; with `caseId`, that one case only (the server logs which case was tried). */

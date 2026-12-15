@@ -103,9 +103,16 @@ export function subjectLine(subject: { type?: string; id?: string } | null | und
 }
 
 /** Where a case's own decision screen is, when it exists. */
-export function decisionHref(row: { kind: string; subject?: { id?: string } | null }): string | null {
+export function decisionHref(row: { kind: string; caseId?: string; subject?: { id?: string } | null }): string | null {
   if (row.kind === 'libro.hoja' && row.subject?.id) return `/app/reclamos/${encodeURIComponent(row.subject.id)}`
+  // PUB-29: a RUC case is decided on its own page.
+  if (row.kind === 'ruc.check' && row.caseId) return `/app/equipo-oqupa/verificar-ruc/${encodeURIComponent(row.caseId)}`
   return null
+}
+
+/** A row's second line: the company's name on a RUC row (the server sends it to Verificar only), else the subject. */
+export function rowSubject(row: { subject?: { type?: string; id?: string } | null; ruc?: { name?: string | null } | null }): string {
+  return row.ruc?.name || subjectLine(row.subject)
 }
 
 export const caseHref = (caseId: string) => `/app/equipo-oqupa/caso/${encodeURIComponent(caseId)}`

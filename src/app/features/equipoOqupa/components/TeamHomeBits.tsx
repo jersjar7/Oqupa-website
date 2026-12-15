@@ -23,20 +23,25 @@ export function KindIcon({ kind }: { kind: string }) {
 }
 
 /**
- * Hoy · Accesos. Accesos only for Supervisión (concept M18); a person with one
- * tab sees no tab row at all.
+ * Hoy · Verificar RUC · Accesos. Verificar RUC only for the Verificar area
+ * (PUB-29), Accesos only for Supervisión (concept M18); a person with one tab
+ * sees no tab row at all.
  */
 export function TeamHomeTabs() {
   const { user } = useAuthStore()
-  if (!canAccess(user?.email, 'supervision')) return null
+  // PUB-29: Verificar RUC for the Verificar area. One tab alone (Hoy) is no row.
+  const ruc = canAccess(user?.email, 'verification')
+  const accesos = canAccess(user?.email, 'supervision')
+  if (!ruc && !accesos) return null
   const tab = ({ isActive }: { isActive: boolean }) =>
     `inline-flex h-10 items-center rounded-full px-4 font-sans text-sm font-medium uppercase tracking-[0.6px] transition-colors ${
       isActive ? 'bg-secondary text-white' : 'text-ink-secondary hover:bg-cream-strong hover:text-ink'
     }`
   return (
-    <nav aria-label="Equipo Oqupa" className="mb-5 flex gap-1.5">
+    <nav aria-label="Equipo Oqupa" className="mb-5 flex flex-wrap gap-1.5">
       <NavLink to="/app/equipo-oqupa" end className={tab}>Hoy</NavLink>
-      <NavLink to="/app/equipo-oqupa/accesos" className={tab}>Accesos</NavLink>
+      {ruc && <NavLink to="/app/equipo-oqupa/verificar-ruc" className={tab}>Verificar RUC</NavLink>}
+      {accesos && <NavLink to="/app/equipo-oqupa/accesos" className={tab}>Accesos</NavLink>}
     </nav>
   )
 }
