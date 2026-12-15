@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { openedPhrase, shownPhrase } from '@/lib/countWords'
 import { bathroomsLabel, bedroomsLabel } from '@/lib/roomCounts'
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
+import { companyBack } from '@/app/features/companyPages/lib/publicPages'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, Bath, BedDouble, Car, Eye, Image as ImageIcon, LayoutGrid, MapPin, Ruler, Share2, Sparkles } from 'lucide-react'
 import { useProperty } from '@/hooks/useProperty'
@@ -195,12 +196,13 @@ function ClosedWithSimilar({ listing, property, photoUrl }: { listing: Listing; 
 export default function PropertyPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, state: routerState } = useLocation()
   const { firebaseUser, user, isInitialized } = useAuthStore()
   const { listing, property, isLoading, failure, refetch } = useProperty(id, {
     viewerId: user?.id,
     authReady: isInitialized,
   })
+  const back = companyBack(routerState, listing)
   // ADR-051: Apariciones is owner-only; only the owner's page ever asks for it.
   // Called before any early return (hook order — see PropertyPage.hooks.test).
   const viewerIsOwner = !!user && !!listing && user.id === listing.ownerId
@@ -650,9 +652,10 @@ export default function PropertyPage() {
   return (
     <div className="min-h-screen bg-background pb-28 pt-20 lg:pb-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 sm:pt-5">
-        <p className="mb-3 hidden items-center gap-2 font-sans text-sm text-ink-secondary sm:flex">
-          <Link to="/explorar" className={`inline-flex min-h-11 items-center gap-2 font-medium text-secondary hover:text-green-d ${FOCUS_RING}`}>
-            <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" /> Volver al mapa
+        {/* DISC-25: opened from an inmobiliaria's page, back says «Volver a Sol del Norte» (phones too). */}
+        <p className={`mb-3 items-center gap-2 font-sans text-sm text-ink-secondary ${back ? 'flex' : 'hidden sm:flex'}`}>
+          <Link to={back ? back.path : '/explorar'} className={`inline-flex min-h-11 min-w-0 items-center gap-2 font-medium text-secondary hover:text-green-d ${FOCUS_RING}`}>
+            <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px] flex-none" /> <span className="truncate">{back ? `Volver a ${back.name}` : 'Volver al mapa'}</span>
           </Link>
           {property.location?.distrito && <span>· {property.location.distrito} · {propertyTypeLabel}</span>}
         </p>

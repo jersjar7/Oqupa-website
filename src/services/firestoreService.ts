@@ -123,7 +123,7 @@ function toDate(value: unknown): Date {
   return new Date(0)
 }
 
-function listingFromDoc(id: string, data: Record<string, unknown>): Listing {
+export function listingFromDoc(id: string, data: Record<string, unknown>): Listing {
   const priceData = data['price'] as Record<string, unknown> | undefined
   const contactData = data['contactInfo'] as Record<string, unknown> | undefined
   const mediaData = data['media'] as Record<string, unknown> | undefined
@@ -190,7 +190,7 @@ function listingFromDoc(id: string, data: Record<string, unknown>): Listing {
   }
 }
 
-function propertyFromDoc(id: string, data: Record<string, unknown>): Property {
+export function propertyFromDoc(id: string, data: Record<string, unknown>): Property {
   const specsData = data['specs'] as Record<string, unknown> | undefined
   const locationData = data['location'] as Record<string, unknown> | undefined
   const mediaData = data['media'] as Record<string, unknown> | undefined

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import Layout from '@/components/layout/Layout'
 import LandingPage from '@/pages/LandingPage'
@@ -25,6 +25,11 @@ const OwnerReportsPage = lazy(() => import('@/app/features/ownerReport/OwnerRepo
 // PUB-05: the Libro de Reclamaciones' bandeja — the team's Reclamos area only (the server checks and logs every call).
 const LibroBandejaPage = lazy(() => import('@/app/features/reclamos/pages/LibroBandejaPage'))
 const LibroHojaPage = lazy(() => import('@/app/features/reclamos/pages/LibroHojaPage'))
+// DISC-25: an inmobiliaria's page, an asesor's profile and Modo vitrina (switches companyPages / asesorProfiles; each page checks).
+const CompanyBySlugPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyBySlugPage })))
+const CompanyByIdPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyByIdPage })))
+const AsesorProfilePage = lazy(() => import('@/app/features/companyPages/pages/AsesorProfilePage'))
+const VitrinaPage = lazy(() => import('@/app/features/companyPages/pages/VitrinaPage'))
 // Design tokens page (UI-01): staging and local development only. MODE is
 // replaced at build time, so the production build has neither the route nor
 // the chunk.
@@ -110,6 +115,12 @@ import GuardadosPage from '@/pages/GuardadosPage'
 import TitularHandoverPage from '@/app/features/titular/TitularHandoverPage'
 import CookieBanner from '@/components/consent/CookieBanner'
 
+/** Modo vitrina runs on a TV nobody touches: no cookie question there (no answer = no trackers). */
+function CookieBannerOutsideVitrina() {
+  const { pathname } = useLocation()
+  return /^\/inmobiliaria\/[^/]+\/vitrina\/?$/.test(pathname) ? null : <CookieBanner />
+}
+
 export default function App() {
   const initialize = useAuthStore((s) => s.initialize)
   useEffect(() => { initialize() }, [initialize])
@@ -122,7 +133,7 @@ export default function App() {
       {/* A11b: "¿Pudiste contactar al dueño?" on coming back from WhatsApp. */}
       <ContactFollowUpHost />
       {/* The cookie choice comes before Meta and Google Analytics (2026-12-07). */}
-      <CookieBanner />
+      <CookieBannerOutsideVitrina />
       {import.meta.env.DEV && (
         <div className="print:hidden" style={{
           position: 'fixed', bottom: 8, right: 8, zIndex: 9999,
@@ -154,7 +165,14 @@ export default function App() {
               at /app/numbers. Redirect old bookmarks through AuthGuard +
               MetricsGuard so only allowlisted teammates can reach it. */}
           <Route path="/numbers" element={<Navigate to="/app/numbers" replace />} />
+          {/* DISC-25: oqupa.com/<slug>, /inmobiliaria/<id> and /a/<slug>. A one-word address no page holds shows Página no encontrada. */}
+          <Route path="/inmobiliaria/:inmId" element={<Suspense fallback={null}><CompanyByIdPage /></Suspense>} />
+          <Route path="/a/:slug" element={<Suspense fallback={null}><AsesorProfilePage /></Suspense>} />
+          <Route path="/:slug" element={<Suspense fallback={null}><CompanyBySlugPage /></Suspense>} />
         </Route>
+
+        {/* DISC-25: Modo vitrina for the office TV — the whole screen, no site header. */}
+        <Route path="/inmobiliaria/:inmId/vitrina" element={<ErrorBoundary><Suspense fallback={null}><VitrinaPage /></Suspense></ErrorBoundary>} />
 
         {/* NEG-05: its own page (logo, report, footer), outside the site header. */}
         <Route path="/informe/:reportId" element={<ErrorBoundary><Suspense fallback={null}><OwnerReportPage /></Suspense></ErrorBoundary>} />
