@@ -8,8 +8,6 @@ import { step4Schema, fullListingSchema, type Step4Data } from '@/schemas/listin
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { useAuthStore } from '@/stores/authStore'
 import { auth } from '@/lib/firebase'
-import { firestoreService } from '@/services/firestoreService'
-import { storageService } from '@/services/storageService'
 import {
   publishListing,
   PublishError,
@@ -25,33 +23,13 @@ import { parseLocaleNumber } from '@/lib/localeNumber'
 import { formatLocaleNumberText, formatSavedNumber, useGroupedNumberBox } from '@/lib/groupedNumber'
 import { AnalyticsLogger } from '@/lib/analytics'
 import { publishRealProgress } from '@/lib/fillProgress'
-import type { Listing } from '@/types/listing'
-import type { Property } from '@/types/property'
 import { attributionForListing } from '@/lib/attribution'
-import { normalizedAddressOnEdit, publicLocationOnEdit } from '../editLocation'
-import { coverMicroThumbOnEdit } from '../editMedia'
 import { editAwareResolver, issuesThatCount } from '../editLimits'
 import { storeWayBackFor } from '@/lib/returnPath'
 import { authService } from '@/services/authService'
 import { buildPublishDocs } from '../publishDocs'
 import { invalidateListingQueries } from '@/lib/listingQueries'
-import { isSwitchOn, readCapabilitySwitches } from '@/lib/capabilitySwitches'
-import {
-  COMMAND_GATEWAY_SWITCH,
-  EDIT_SAVE_FAILED,
-  EDIT_PARTLY_SAVED,
-  descriptionToSend,
-  expectedFromListing,
-  directListingFields,
-  sendDescriptionFirst,
-} from '../editListingSave'
-import { updateListingDescription } from '../services/listingUpdateService'
-import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
-
-/** What makes two description requests "the same request" (one gateway key). */
-function descriptionRequest(listingId: string, send: string, expected: { version: number; description: string }): string {
-  return JSON.stringify([listingId, send, expected.version, expected.description])
-}
+import { saveListingEdit, type DescriptionKeyRef } from '../saveListingEdit'
 
 /** Shown when the draft was changed after an earlier attempt had already landed. */
 export const ALREADY_PUBLISHED_NOTICE = 'Tu anuncio ya se había publicado. Puedes editarlo aquí.'
@@ -90,7 +68,7 @@ export default function WizardStep5() {
   // The gateway request key of an edit's description (PUB-03/PUB-04). Kept
   // while the same request may be sent again (a lost answer), so the server
   // never applies it twice; a different request gets a new key.
-  const descriptionKey = useRef<{ key: string; request: string } | null>(null)
+  const descriptionKey: DescriptionKeyRef = useRef<{ key: string; request: string } | null>(null)
 
   // Leaving while photos and the listing are on their way would lose them.
   //
@@ -213,218 +191,38 @@ export default function WizardStep5() {
 
     setIsSubmitting(true)
     setSubmitError(null)
-    // Set once the gateway saved the description: a later failure must say so.
-    let descriptionSaved = false
-
     try {
-      if (editPropertyId && editListingId) {
-        // UPDATE FLOW
-        // PUB-03/PUB-04: with the server's commandGateway switch on, the
-        // description goes through the gateway FIRST — before any upload or
-        // direct write — so a refusal leaves the listing as it was. Switch
-        // off (production): skipped, and the save below is today's.
-        const expected = useListingFormStore.getState().editExpected
-        const gatewayOn = isSwitchOn(await readCapabilitySwitches(), COMMAND_GATEWAY_SWITCH)
-        const send = descriptionToSend(data.description, expected, gatewayOn)
-        let idempotencyKey: string | undefined
-        if (send !== null && expected) {
-          const request = descriptionRequest(editListingId, send, expected)
-          if (descriptionKey.current?.request !== request) descriptionKey.current = { key: newIdempotencyKey(), request }
-          idempotencyKey = descriptionKey.current.key
-          setUploadProgress('Guardando descripción...')
-        }
-        const first = await sendDescriptionFirst({
-          send,
-          gatewayOn,
-          expected,
-          idempotencyKey,
-          call: (req) => updateListingDescription({ listingId: editListingId, uid: user.id, ...req }),
-          refresh: async () => {
-            const fresh = await firestoreService.getListingWithProperty(editListingId)
-            return fresh ? expectedFromListing(fresh.listing, fresh.property) : null
-          },
-          newKey: newIdempotencyKey,
-        })
-        if (first.kind === 'refused') {
-          // A lost answer keeps its key: GUARDAR again is the same request —
-          // the resend's own, with the fresh version, when it was the resend.
-          if (first.code === 'error' && first.sent && send !== null) {
-            useListingFormStore.getState().setEditExpected(first.sent.expected)
-            descriptionKey.current = { key: first.sent.key, request: descriptionRequest(editListingId, send, first.sent.expected) }
-          } else {
-            descriptionKey.current = null
-          }
-          if (first.code === 'stale') {
-            // "Alguien cambió esto mientras lo editabas. Vuelve a abrirlo."
-            // The form loads the listing again (EditListingPage).
-            toast.error(first.message)
-            useListingFormStore.getState().requestEditReload()
-          } else {
-            setSubmitError(first.message || EDIT_SAVE_FAILED)
-          }
-          return
-        }
-        if (first.applied) {
-          descriptionKey.current = null
-          // A retry after a later step fails compares against what the server now holds.
-          useListingFormStore.getState().setEditExpected({
-            ...first.applied.expected,
-            version: first.applied.version,
-            description: first.applied.description,
-          })
-          descriptionSaved = true
-        }
-
-        // Upload new photos if any
-        let newPhotoKeys: string[] = []
-        let newBlurHashes: string[] = []
-        let newMicroThumbs: string[] = []
-        if (data.photos.length > 0) {
-          setUploadProgress('Subiendo fotos...')
-          const results = await storageService.uploadMultiplePropertyPhotos(
-            editPropertyId,
-            data.photos,
-          )
-          newPhotoKeys = results.map(r => r.objectKey)
-          newBlurHashes = results.map(r => r.blurHash)
-          newMicroThumbs = results.map(r => r.microThumb)
-        }
-
-        // Build ordered photo key + blurHash arrays using photoOrder from Step 4.
-        // Both arrays are aligned position-for-position so the cover photo's
-        // hash is at index 0, etc.
-        let allPhotoKeys: string[]
-        let allBlurHashes: string[]
-        if (data.photoOrder.length > 0) {
-          allPhotoKeys = data.photoOrder.map(entry =>
-            entry.type === 'existing'
-              ? data.existingPhotoUrls[entry.index]!
-              : newPhotoKeys[entry.index]!
-          )
-          allBlurHashes = data.photoOrder.map(entry =>
-            entry.type === 'existing'
-              ? data.existingPhotoBlurHashes[entry.index] ?? ''
-              : newBlurHashes[entry.index] ?? ''
-          )
-        } else {
-          // Fallback for listings edited before photo ordering was added
-          allPhotoKeys = [...data.existingPhotoUrls, ...newPhotoKeys]
-          allBlurHashes = [...data.existingPhotoBlurHashes, ...newBlurHashes]
-        }
-
-        // Diff against the originals captured at edit-init time to find
-        // photos the user removed in Step 4. Anything no longer kept must
-        // be deleted from R2 after the Firestore writes succeed.
-        const keptKeys = new Set(data.existingPhotoUrls)
-        const removedKeys = data.originalExistingPhotoUrls.filter(
-          (k) => !keptKeys.has(k)
-        )
-
-        // The cover's blurred preview: rewriting `media` without it dropped it.
-        const coverMicroThumb = coverMicroThumbOnEdit({
-          photoOrder: data.photoOrder,
-          existingPhotoUrls: data.existingPhotoUrls,
-          newMicroThumbs,
-          originalCoverKey: data.originalExistingPhotoUrls[0],
-          originalCoverMicroThumb: data.originalCoverMicroThumb ?? '',
-        })
-        const editedMedia = {
-          propertyPhotoUrls: allPhotoKeys,
-          photoKeys: allPhotoKeys,
-          photoBlurHashes: allBlurHashes,
-          ...(coverMicroThumb ? { primaryPhotoMicroThumb: coverMicroThumb } : {}),
-        }
-
-        setUploadProgress('Actualizando propiedad...')
-        const publicLocation = publicLocationOnEdit(data)
-        await firestoreService.updateProperty(editPropertyId, {
-          propertyType: data.propertyType as Property['propertyType'],
-          operationType: data.operationType as Property['operationType'],
-          ...(data.operationType === 'alquiler' && data.rentalDurationType
-            ? { rentalDurationType: data.rentalDurationType as Property['rentalDurationType'] }
-            : {}),
-          specs: {
-            totalAreaInSquareMeters: data.totalAreaInSquareMeters!,
-            bedroomCount: data.bedroomCount ?? undefined,
-            bathroomCount: data.bathroomCount ?? undefined,
-            availableParkingSpaces: data.availableParkingSpaces,
-            propertyAmenities: data.propertyAmenities,
-            ...(data.propertyType === 'habitacion' ? { hasPrivateBathroom: data.hasPrivateBathroom } : {}),
-          },
-          location: {
-            ...publicLocation,
-            urbanizacion: data.urbanizacion,
-            distrito: data.distrito,
-            provincia: data.provincia,
-            departamento: data.departamento,
-            countryIsoCode: 'PE',
-          },
-          currentPrice: {
-            amount: formData.amount,
-            currency: formData.currency,
-          },
-          // The address text went stale after an address change: an edit
-          // never rewrote it.
-          normalizedAddress: normalizedAddressOnEdit(publicLocation.calle, data),
-          media: editedMedia,
-        })
-
-        await firestoreService.updateListing(editListingId, directListingFields({
-          // operationType is denormalized from Property → Listing so Firestore
-          // can filter without joining. Must be re-written on edit, otherwise
-          // the listing's tab assignment goes stale (see Phase 1 fix in
-          // oqupa/docs/diagnostics/listing-denormalization-divergence.md).
-          // Phase 2 will move this to a server-managed sync trigger and remove
-          // the client write.
-          operationType: data.operationType as Listing['operationType'],
-          description: data.description,
-          price: { amount: formData.amount, currency: formData.currency },
-          role: data.role as Listing['role'],
-          // Agent help is not written: the Mis Propiedades card owns it
-          // (ADR-043 D10; hostile review #4).
-          media: editedMedia,
-          contactInfo: user.contactInfo,
-          showExactLocation: data.showExactLocation,
-        }, { gatewayUsed: first.gatewayUsed, expected: useListingFormStore.getState().editExpected }))
-
-        // Best-effort R2 cleanup. Failure here does not roll back the
-        // listing update — the orphaned objects can be reaped later.
-        if (removedKeys.length > 0) {
-          try {
-            await storageService.deleteR2Photos(removedKeys)
-          } catch (cleanupErr) {
-            console.warn('R2 cleanup failed for removed photos:', cleanupErr)
-          }
-        }
+      if (!editPropertyId || !editListingId) {
+        await invalidateListingQueries(queryClient, undefined)
+        leaveEdit()
+        navigate('/app')
+        return
       }
-
-      await invalidateListingQueries(queryClient, editListingId ?? undefined)
+      // The one edit engine (saveListingEdit), shared with PUB-04b's Editar.
+      const result = await saveListingEdit({
+        user,
+        data,
+        price: { amount: formData.amount, currency: formData.currency },
+        listingId: editListingId,
+        propertyId: editPropertyId,
+        descriptionKey,
+        onProgress: setUploadProgress,
+        queryClient,
+      })
+      if (result.kind === 'stale') {
+        // "Alguien cambió esto mientras lo editabas. Vuelve a abrirlo."
+        // The form loads the listing again (EditListingPage).
+        toast.error(result.message)
+        useListingFormStore.getState().requestEditReload()
+        return
+      }
+      if (result.kind === 'failed') {
+        setSubmitError(result.message)
+        return
+      }
       // Back to the stored new-listing draft, untouched by the edit.
       leaveEdit()
       navigate('/app')
-    } catch (err) {
-      console.error('Submission error:', err)
-
-      // Invalidate queries even on error so dashboard reflects any partial changes
-      await invalidateListingQueries(queryClient, editListingId ?? undefined)
-
-      const message = err instanceof Error ? err.message : ''
-      let shown: string
-      if (message.includes('permission-denied') || message.includes('PERMISSION_DENIED')) {
-        shown = 'No tienes permisos para realizar esta acción.'
-      } else if (message.includes('not-found')) {
-        shown = 'No se encontró la publicación. Puede haber sido eliminada.'
-      } else if (/storage|upload/i.test(message)) {
-        // Case-insensitive: the upload error says "Upload failed", which the
-        // old lowercase check never matched.
-        shown = 'Error al subir las fotos. Verifica tu conexión e intenta de nuevo.'
-      } else if (!navigator.onLine) {
-        shown = 'Sin conexión a internet. Verifica tu conexión e intenta de nuevo.'
-      } else {
-        shown = 'Error al guardar. Intenta de nuevo.'
-      }
-      // The description already went through the gateway: say so first.
-      setSubmitError(descriptionSaved ? `${EDIT_PARTLY_SAVED} ${shown}` : shown)
     } finally {
       setIsSubmitting(false)
       setUploadProgress(null)

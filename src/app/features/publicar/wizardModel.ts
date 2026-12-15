@@ -247,3 +247,38 @@ export function publishedSentence(type: PropertyType | '', wantsHelp: boolean): 
 export function hasDraft(d: ListingFormData, step: number): boolean {
   return step > 1 || d.photos.length > 0 || !!d.propertyType || !!d.description.trim() || d.latitude != null || d.amount != null
 }
+
+// --- PUB-04b: Editar, the same sections on one page ---------------------------
+
+/** "Editar tu casa en Castilla", "Editar tu departamento" (concept w-x-edit). */
+export function editTitle(type: PropertyType | '', distrito: string): string {
+  const noun = type ? NOUN[type].word : 'propiedad'
+  const where = distrito.trim()
+  return where ? `Editar tu ${noun} en ${where}` : `Editar tu ${noun}`
+}
+
+/**
+ * What Editar still needs, by field: Detalles, Ubicación and Precio as
+ * publishing checks them, minus the newer limits on a field the owner left as
+ * it was loaded (hostile review #6: an older listing stays editable). The
+ * caller passes the waiver (editLimits.issuesThatCount) so this stays plain.
+ */
+export function editErrors(
+  d: ListingFormData,
+  keep: (issues: Array<{ path: PropertyKey[]; message: string }>, values: Record<string, unknown>) => Array<{ path: PropertyKey[]; message: string }>,
+): StepErrors {
+  const all: StepErrors = { ...stepErrors(4, d), ...stepErrors(3, d), ...stepErrors(2, d) }
+  const issues = Object.entries(all)
+    .filter((e): e is [string, string] => typeof e[1] === 'string')
+    .map(([k, message]) => ({ path: [k], message }))
+  const out: StepErrors = {}
+  for (const i of keep(issues, d as unknown as Record<string, unknown>)) out[String(i.path[0])] = i.message
+  return out
+}
+
+/** Which card holds a field, for the first error to scroll to. */
+export function editSectionOf(field: string): 'detalles' | 'ubicacion' | 'precio' {
+  if (field === 'amount' || field === 'currency') return 'precio'
+  if (['latitude', 'longitude', 'calle', 'urbanizacion', 'distrito', 'provincia', 'departamento'].includes(field)) return 'ubicacion'
+  return 'detalles'
+}

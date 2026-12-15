@@ -49,9 +49,10 @@ import VerifiedGuard from '@/app/components/guards/VerifiedGuard'
 import WizardBackButton from '@/app/features/listings/components/WizardBackButton'
 import { NegocioAnalytics, NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
-import { OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
+import { EditarGate, OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
 const PublicarPage = lazy(() => import('@/app/features/publicar/PublicarPage'))
 const PublicadaPage = lazy(() => import('@/app/features/publicar/PublicadaPage'))
+const EditarPage = lazy(() => import('@/app/features/publicar/EditarPage'))
 import EditListingPage from '@/app/features/listings/pages/EditListingPage'
 import AgentEditListingPage from '@/app/features/listings/pages/AgentEditListingPage'
 import ProfilePage from '@/app/features/profile/pages/ProfilePage'
@@ -202,7 +203,8 @@ export default function App() {
             <Route path="listings" element={<VerifiedGuard><NegocioListings /></VerifiedGuard>} />
             {/* WizardBackButton: the browser's back button moves one wizard page (ADR-043 step 3). */}
             <Route path="listings/new" element={<VerifiedGuard><OldWizardGate><CreateListingPage /><WizardBackButton /></OldWizardGate></VerifiedGuard>} />
-            <Route path="listings/:id/edit" element={<VerifiedGuard><EditListingPage /><WizardBackButton forEdit /></VerifiedGuard>} />
+            {/* PUB-04b: Editar in the concept's look when publishWizard is on; the older edit otherwise. */}
+            <Route path="listings/:id/edit" element={<VerifiedGuard><EditarGate newPage={<Suspense fallback={null}><EditarPage /></Suspense>} oldPage={<><EditListingPage /><WizardBackButton forEdit /></>} /></VerifiedGuard>} />
             <Route path="listings/:id/agent-edit" element={<VerifiedGuard><AgentEditListingPage /></VerifiedGuard>} />
             <Route path="listings/:id/agents" element={<VerifiedGuard><InterestedAgentsPage /></VerifiedGuard>} />
             {/* PUB-10: one listing's numbers — the same Analítica page, opened on that listing. */}

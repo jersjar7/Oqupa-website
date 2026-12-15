@@ -27,6 +27,10 @@ export interface PhotoQueue {
   addFiles: (files: File[]) => void
   remove: (index: number) => void
   reorder: (fromIndex: number, toIndex: number) => void
+  /** Keep only these photos, in this order (PUB-04b: the grid's new order, or one removed). */
+  setOrder: (ids: string[]) => void
+  /** Put a removed photo back where it was (Deshacer), if there is room. */
+  restore: (item: PhotoItem, index: number) => void
   toSubmitData: () => SubmitData
 }
 
@@ -75,6 +79,21 @@ export function usePhotoQueue(initial: InitialPhotos): PhotoQueue {
       const [moved] = next.splice(fromIndex, 1)
       next.splice(toIndex, 0, moved!)
       return next
+    })
+  }, [])
+
+  const setOrder = useCallback((ids: string[]) => {
+    setItems((prev) => {
+      const byId = new Map(prev.map((it) => [it.id, it]))
+      return ids.map((id) => byId.get(id)).filter((it): it is PhotoItem => !!it)
+    })
+  }, [])
+
+  const restore = useCallback((item: PhotoItem, index: number) => {
+    setItems((prev) => {
+      if (prev.some((it) => it.id === item.id) || prev.length >= MAX_PHOTOS) return prev
+      const at = Math.min(Math.max(0, index), prev.length)
+      return [...prev.slice(0, at), item, ...prev.slice(at)]
     })
   }, [])
 
@@ -129,6 +148,8 @@ export function usePhotoQueue(initial: InitialPhotos): PhotoQueue {
     addFiles,
     remove,
     reorder,
+    setOrder,
+    restore,
     toSubmitData,
   }
 }

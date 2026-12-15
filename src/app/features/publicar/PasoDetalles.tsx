@@ -71,7 +71,11 @@ function Counter({ label, value, min, onChange }: { label: string; value: number
   )
 }
 
-export default function PasoDetalles({ errors, showErrors }: { errors: StepErrors; showErrors: boolean }) {
+/**
+ * `section` (PUB-04b): drawn inside Editar's "Detalles" card — no page title,
+ * the card names it.
+ */
+export default function PasoDetalles({ errors, showErrors, section = false }: { errors: StepErrors; showErrors: boolean; section?: boolean }) {
   const data = useListingFormStore((s) => s.data)
   const updateData = useListingFormStore((s) => s.updateData)
   const descId = useId()
@@ -90,12 +94,14 @@ export default function PasoDetalles({ errors, showErrors }: { errors: StepError
 
   return (
     <div>
-      <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">
-        <span className="hidden lg:inline">Cuéntanos de la propiedad</span>
-        <span className="lg:hidden">Detalles</span>
-      </h1>
+      {!section && (
+        <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">
+          <span className="hidden lg:inline">Cuéntanos de la propiedad</span>
+          <span className="lg:hidden">Detalles</span>
+        </h1>
+      )}
 
-      <div className="mt-5 flex max-w-[640px] flex-col gap-6">
+      <div className={`${section ? '' : 'mt-5 max-w-[640px]'} flex flex-col gap-6`}>
         <section className="flex flex-col gap-2.5">
           <span className={LABEL}>¿Vendes o alquilas?</span>
           <DealChoice value={deal} onChange={(d) => updateData(dealFields(d, data))} />
