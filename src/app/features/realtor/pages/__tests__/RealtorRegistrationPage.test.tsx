@@ -26,6 +26,11 @@ vi.mock('@/lib/analytics', () => ({
     realtorApplicationStarted: startedMock,
   },
 }))
+// DISC-23's `soyAsesor` switch off: this file pins the page as it was.
+vi.mock('@/lib/capabilitySwitches', () => ({
+  useCapabilitySwitch: () => false,
+  useCapabilitySwitchState: () => false,
+}))
 vi.mock('@/services/firestoreService', () => ({
   firestoreService: { submitRealtorApplication: submitApplicationMock },
 }))

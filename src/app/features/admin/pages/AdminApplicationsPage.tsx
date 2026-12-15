@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronDown, ChevronUp, Mail, Phone, Building2, MapPin, Clock, Quote } from 'lucide-react'
+import { ChevronDown, ChevronUp, Mail, Phone, Building2, MapPin, Clock, Quote, BadgeCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/authStore'
 import { firestoreService } from '@/services/firestoreService'
@@ -40,6 +40,9 @@ function formatRelativeDate(date: Date): string {
   }
   return date.toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+
+// DISC-23: the range the asesor chose on "Soy asesor".
+const RANGE_LABELS = { lt1: 'Menos de 1 año', '1to5': '1 a 5 años', gt5: 'Más de 5 años' } as const
 
 function formatExperience(years: number): string {
   if (years === 0) return 'Sin experiencia'
@@ -247,8 +250,22 @@ export default function AdminApplicationsPage() {
                             )}
                             <span className="flex items-center gap-2">
                               <Clock className="h-4 w-4 text-text-tertiary" />
-                              {formatExperience(app.yearsExperience)}
+                              {app.experienceRange ? RANGE_LABELS[app.experienceRange] : formatExperience(app.yearsExperience)}
                             </span>
+                            {app.worksWith && (
+                              <span className="flex items-center gap-2">
+                                <Building2 className="h-4 w-4 flex-shrink-0 text-text-tertiary" />
+                                {app.worksWith === 'inmobiliaria'
+                                  ? `Con una inmobiliaria${app.inmRuc ? ` · RUC ${app.inmRuc}` : ''}`
+                                  : 'Independiente'}
+                              </span>
+                            )}
+                            {app.mvcsNumber && (
+                              <span className="flex items-center gap-2" data-testid="mvcs-number">
+                                <BadgeCheck className="h-4 w-4 flex-shrink-0 text-text-tertiary" />
+                                N.º de registro MVCS {app.mvcsNumber} · por confirmar en Verificar
+                              </span>
+                            )}
                             {app.serviceZones.length > 0 && (
                               <span className="flex items-center gap-2">
                                 <MapPin className="h-4 w-4 flex-shrink-0 text-text-tertiary" />

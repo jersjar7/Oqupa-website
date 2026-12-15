@@ -26,7 +26,10 @@ export default function SegmentedControl<T extends string>({
   label, options, value, onChange, className = 'w-[300px] max-w-full', demoHover, demoFocus,
 }: SegmentedControlProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
-  const index = Math.max(0, options.findIndex((o) => o.value === value))
+  // A value no option has (nothing chosen yet, as in Soy asesor) shows no
+  // thumb and no option chosen; the first option takes the Tab stop.
+  const found = options.findIndex((o) => o.value === value)
+  const index = Math.max(0, found)
 
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
@@ -39,14 +42,14 @@ export default function SegmentedControl<T extends string>({
 
   return (
     <div role="radiogroup" aria-label={label} className={`relative flex rounded-full bg-surface-muted p-1 ${className}`}>
-      <span
+      {found >= 0 && <span
         data-thumb=""
         aria-hidden="true"
         className="absolute bottom-1 left-1 top-1 rounded-full bg-white shadow-[0_1px_3px_color-mix(in_srgb,var(--color-ink)_12%,transparent)] transition-transform duration-200 ease-out"
         style={{ width: `calc((100% - 8px) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
-      />
+      />}
       {options.map((o, i) => {
-        const on = i === index
+        const on = i === found
         return (
           <button
             key={o.value}
@@ -54,7 +57,7 @@ export default function SegmentedControl<T extends string>({
             type="button"
             role="radio"
             aria-checked={on}
-            tabIndex={on ? 0 : -1}
+            tabIndex={i === index ? 0 : -1}
             data-demo={o.value === demoHover ? 'hover' : o.value === demoFocus ? 'focus' : undefined}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, i)}

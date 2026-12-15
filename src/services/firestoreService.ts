@@ -98,6 +98,18 @@ function representationUidOf(rep: unknown): string | null | undefined {
   return typeof uid === 'string' && uid ? uid : null
 }
 
+/** DISC-23: the Soy asesor answers on an application, when it has them. */
+function soyAsesorFieldsOf(data: Record<string, unknown>): Pick<RealtorApplication, 'experienceRange' | 'mvcsNumber' | 'worksWith' | 'inmRuc'> {
+  const out: Pick<RealtorApplication, 'experienceRange' | 'mvcsNumber' | 'worksWith' | 'inmRuc'> = {}
+  const range = data['experienceRange']
+  if (range === 'lt1' || range === '1to5' || range === 'gt5') out.experienceRange = range
+  if (typeof data['mvcsNumber'] === 'string') out.mvcsNumber = data['mvcsNumber']
+  const ww = data['worksWith']
+  if (ww === 'independent' || ww === 'inmobiliaria') out.worksWith = ww
+  if (typeof data['inmRuc'] === 'string') out.inmRuc = data['inmRuc']
+  return out
+}
+
 function toDate(value: unknown): Date {
   if (!value) {
     console.warn('[firestoreService] Missing timestamp field, defaulting to epoch')
@@ -755,6 +767,12 @@ export const firestoreService = {
       yearsExperience: number
       serviceZones: string[]
       motivation: string
+      // DISC-23 (Soy asesor, step 1). The MVCS number stays on the
+      // application only — never on users/{uid}, which others can read.
+      experienceRange?: 'lt1' | '1to5' | 'gt5'
+      mvcsNumber?: string
+      worksWith?: 'independent' | 'inmobiliaria'
+      inmRuc?: string
     }
   ): Promise<void> {
     const batch = writeBatch(db)
@@ -770,6 +788,10 @@ export const firestoreService = {
       yearsExperience: data.yearsExperience,
       serviceZones: data.serviceZones,
       motivation: data.motivation,
+      ...(data.experienceRange ? { experienceRange: data.experienceRange } : {}),
+      ...(data.mvcsNumber ? { mvcsNumber: data.mvcsNumber } : {}),
+      ...(data.worksWith ? { worksWith: data.worksWith } : {}),
+      ...(data.worksWith === 'inmobiliaria' && data.inmRuc ? { inmRuc: data.inmRuc } : {}),
       status: 'pending',
       submittedAt: serverTimestamp(),
     })
@@ -805,6 +827,7 @@ export const firestoreService = {
       yearsExperience: (data['yearsExperience'] as number) ?? 0,
       serviceZones: (data['serviceZones'] as string[]) ?? [],
       motivation: data['motivation'] as string,
+      ...soyAsesorFieldsOf(data),
       status: (data['status'] as RealtorApplication['status']) ?? 'pending',
       submittedAt: toDate(data['submittedAt']),
       reviewedAt: data['reviewedAt'] ? toDate(data['reviewedAt']) : undefined,
@@ -834,6 +857,7 @@ export const firestoreService = {
         yearsExperience: (data['yearsExperience'] as number) ?? 0,
         serviceZones: (data['serviceZones'] as string[]) ?? [],
         motivation: data['motivation'] as string,
+        ...soyAsesorFieldsOf(data),
         status: (data['status'] as RealtorApplication['status']) ?? 'pending',
         submittedAt: toDate(data['submittedAt']),
         reviewedAt: data['reviewedAt'] ? toDate(data['reviewedAt']) : undefined,
