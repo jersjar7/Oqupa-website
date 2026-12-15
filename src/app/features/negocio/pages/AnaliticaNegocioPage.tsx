@@ -226,7 +226,14 @@ function Line({ line, avatar, total = false }: { line: EquipoLine; avatar?: stri
 }
 
 function EquipoTable({ team, period, inmName, members }: { team: TeamAnalytics; period: PeriodKey; inmName: string; members: Team['members'] | null }) {
-  const t = useMemo(() => equipoTable(team, period, inmName), [team, period, inmName])
+  const me = useAuthStore((s: { user: { id?: string; name?: string } | null }) => s.user)
+  // Names the nightly row lacks: the team's, and for the viewer her own profile name.
+  const names = useMemo(() => {
+    const out: Record<string, string> = Object.fromEntries((members ?? []).filter((m) => m.name?.trim()).map((m) => [m.uid, m.name]))
+    if (me?.id && me.name?.trim() && !out[me.id]) out[me.id] = me.name
+    return out
+  }, [members, me?.id, me?.name])
+  const t = useMemo(() => equipoTable(team, period, inmName, names), [team, period, inmName, names])
   const photo = (uid: string | null) => (uid ? members?.find((m) => m.uid === uid)?.photoKey ?? null : null)
   const columns = ['Asesor', 'Disponibles hoy', 'Se mostraron', 'Las abrieron', 'Las guardaron', 'WhatsApp'].map((c, i) => (
     <span key={c} className={i === 0 ? '' : 'block text-right'}>{c}</span>
@@ -306,7 +313,7 @@ function AsesorView({ inmId, inmName }: { inmId: string; inmName: string }) {
   useSetPageMeta({
     title: 'Analítica',
     subtitle: ready
-      ? `Tus ${propiedades(ready.activeListings)} en ${inmName}${block ? ` · ${shortDay(block.from)} – ${shortDay(block.to)}` : ''}`
+      ? `${ready.activeListings === 1 ? 'Tu propiedad' : `Tus ${propiedades(ready.activeListings)}`} en ${inmName}${block ? ` · ${shortDay(block.from)} – ${shortDay(block.to)}` : ''}`
       : inmName,
   })
 
