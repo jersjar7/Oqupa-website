@@ -14,7 +14,7 @@ import { doc, getDoc } from 'firebase/firestore'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { db, functions } from '@/lib/firebase'
 import { getOrCreateClientId } from '@/lib/clientId'
-import { storageService } from '@/services/storageService'
+import imageCompression from 'browser-image-compression'
 import { call, newIdempotencyKey, type Result } from '@/app/features/inmobiliaria/services/membershipService'
 import type { VitrinaSettings } from '@/app/features/companyPages/lib/publicPages'
 
@@ -60,15 +60,16 @@ export async function updateProfile(inmId: string, change: ProfileChange, idempo
 
 /** A logo or cover: made smaller, uploaded to this inmobiliaria's folder; answers its key. */
 export async function uploadPageImage(inmId: string, file: File): Promise<string> {
-  const compressed = await storageService.compressImage(file)
+  // Always a webp of at most 1 MB: the server signs exactly that type and size.
+  const compressed = await imageCompression(file, { maxSizeMB: 1, maxWidthOrHeight: 1920, useWebWorker: true, fileType: 'image/webp' })
   const fn = httpsCallable<
-    { category: 'company'; entityId: string; fileCount: number; contentType: string },
+    { category: 'company'; entityId: string; fileCount: number; contentType: string; sizes: number[] },
     { uploads: Array<{ uploadUrl: string; objectKey: string }> }
   >(functions, 'getUploadUrl')
-  const { data } = await fn({ category: 'company', entityId: inmId, fileCount: 1, contentType: compressed.type || 'image/webp' })
+  const { data } = await fn({ category: 'company', entityId: inmId, fileCount: 1, contentType: 'image/webp', sizes: [compressed.size] })
   const slot = data.uploads[0]
   if (!slot) throw new Error('no upload slot')
-  const res = await fetch(slot.uploadUrl, { method: 'PUT', headers: { 'Content-Type': compressed.type || 'image/webp' }, body: compressed })
+  const res = await fetch(slot.uploadUrl, { method: 'PUT', headers: { 'Content-Type': 'image/webp' }, body: compressed })
   if (!res.ok) throw new Error(`upload ${res.status}`)
   return slot.objectKey
 }

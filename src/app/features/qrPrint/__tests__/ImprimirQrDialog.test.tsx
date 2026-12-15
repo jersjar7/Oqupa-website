@@ -74,3 +74,12 @@ describe('ImprimirQrDialog', () => {
     expect(container.innerHTML).toBe('')
   })
 })
+
+describe('the card address (design review: never into the cut line)', () => {
+  it('short addresses at 8.5 pt on one line; long ones smaller; too long breaks', async () => {
+    const { cardAddressStyle } = await import('../QrSheets')
+    expect(cardAddressStyle('oqupa.com/sol-del-norte')).toMatchObject({ fontSize: '8.5pt', whiteSpace: 'nowrap' })
+    expect(cardAddressStyle('oqupa-staging.web.app/sol-del-norte')).toMatchObject({ fontSize: '6.3pt', whiteSpace: 'nowrap' })
+    expect(cardAddressStyle(`oqupa.com/${'x'.repeat(60)}`)).toMatchObject({ fontSize: '6.0pt', whiteSpace: 'normal' })
+  })
+})

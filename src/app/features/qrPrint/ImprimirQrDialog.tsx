@@ -100,8 +100,8 @@ export default function ImprimirQrDialog({
   return (
     <>
       <Modal isOpen={open} onClose={onClose} title="Imprimir QR" size="wide">
-        <div className="flex flex-col gap-6 md:flex-row" data-testid="imprimir-qr">
-          <div className="flex flex-none items-center justify-center rounded-[16px] bg-cream-strong p-4 md:w-[300px]">
+        <div className="flex max-h-[calc(100dvh-160px)] flex-col gap-6 overflow-y-auto md:max-h-none md:flex-row md:overflow-visible" data-testid="imprimir-qr">
+          <div className="order-last flex flex-none items-center justify-center rounded-[16px] bg-cream-strong p-4 md:order-none md:w-[300px]">
             {svg ? <Preview format={format} sheet={sheet} svg={svg} /> : <div className="h-[260px] w-[184px] animate-pulse rounded bg-surface-muted" />}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-4">

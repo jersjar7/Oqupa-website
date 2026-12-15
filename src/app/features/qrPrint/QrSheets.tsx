@@ -37,7 +37,7 @@ export function PosterA4({ company, svg }: { company: SheetCompany; svg: string 
   return (
     <div
       className="qr-sheet relative flex flex-col items-center bg-white text-center text-ink"
-      style={{ width: '210mm', height: '297mm', padding: '22mm 20mm 16mm', boxSizing: 'border-box', ...EXACT }}
+      style={{ width: '210mm', height: '297mm', padding: '24mm 20mm 18mm', boxSizing: 'border-box', ...EXACT }}
       data-testid="qr-poster"
     >
       <div style={{ width: '24mm', height: '24mm' }} className="flex items-center justify-center">
@@ -45,14 +45,25 @@ export function PosterA4({ company, svg }: { company: SheetCompany; svg: string 
       </div>
       <p className="font-serif font-normal leading-tight" style={{ fontSize: '30pt', marginTop: '7mm', maxWidth: '170mm', overflowWrap: 'anywhere' }}>{company.name}</p>
       <p className="font-sans" style={{ fontSize: '15pt', marginTop: '3mm', color: 'var(--color-ink-secondary)' }}>Mira todas nuestras propiedades</p>
-      <div style={{ marginTop: '12mm' }}>
-        <Qr svg={svg} sizeMm={118} label={`Código QR de la página de ${company.name}`} />
+      <div style={{ marginTop: 'auto' }}>
+        <Qr svg={svg} sizeMm={132} label={`Código QR de la página de ${company.name}`} />
       </div>
-      <p className="font-sans font-medium" style={{ fontSize: '16pt', marginTop: '9mm' }}>{company.address}</p>
-      <p className="font-sans" style={{ fontSize: '12pt', marginTop: '2mm', color: 'var(--color-ink-secondary)' }}>Escanea el código con la cámara de tu celular.</p>
-      <img src={logo} alt="Oqupa" className="absolute" style={{ bottom: '14mm', height: '9mm', width: 'auto' }} />
+      <p className="font-sans font-medium" style={{ fontSize: '18pt', marginTop: '8mm', whiteSpace: 'nowrap' }}>{company.address}</p>
+      <p className="font-sans" style={{ fontSize: '16pt', marginTop: '3mm' }}>Escanea el código con la cámara de tu celular.</p>
+      <img src={logo} alt="Oqupa" style={{ marginTop: 'auto', height: '13mm', width: 'auto' }} />
     </div>
   )
+}
+
+/**
+ * The card's address on one line: about 220 pt·characters fit beside the QR
+ * (measured on the A4 sheet), so a long address gets smaller type, never below
+ * 6 pt; one too long even then breaks rather than running into the cut line.
+ */
+export function cardAddressStyle(address: string) {
+  const pt = Math.max(6, Math.min(8.5, 220 / Math.max(1, address.length)))
+  const fits = pt * address.length <= 220
+  return { fontSize: `${pt.toFixed(1)}pt`, marginTop: '1.5mm', whiteSpace: fits ? 'nowrap' : 'normal', overflowWrap: 'anywhere' } as const
 }
 
 /** One card, 90 × 50 mm. */
@@ -66,9 +77,9 @@ export function BusinessCard({ company, svg }: { company: SheetCompany; svg: str
       <Qr svg={svg} sizeMm={36} label={`Código QR de la página de ${company.name}`} />
       <div className="flex min-w-0 flex-1 flex-col self-stretch">
         <p className="font-serif font-normal leading-tight" style={{ fontSize: '12.5pt', overflowWrap: 'anywhere' }}>{company.name}</p>
-        <p className="font-sans" style={{ fontSize: '7.5pt', marginTop: '1.5mm', color: 'var(--color-ink-secondary)' }}>Mira todas nuestras propiedades</p>
-        <p className="font-sans font-medium" style={{ fontSize: '7.5pt', marginTop: '1mm', overflowWrap: 'anywhere' }}>{company.address}</p>
-        <img src={logo} alt="Oqupa" className="mt-auto self-start" style={{ height: '4.2mm', width: 'auto' }} />
+        <p className="font-sans" style={{ fontSize: '8pt', marginTop: '1.5mm' }}>Mira todas nuestras propiedades</p>
+        <p className="font-sans font-medium" style={cardAddressStyle(company.address)}>{company.address}</p>
+        <img src={logo} alt="Oqupa" className="mt-auto self-start" style={{ height: '6mm', width: 'auto' }} />
       </div>
     </div>
   )

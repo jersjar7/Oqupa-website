@@ -172,7 +172,7 @@ export function TuPaginaView({
                 />
               </div>
               <p className="font-sans text-sm text-ink-secondary">
-                Dirección para el televisor: <span className="break-all font-medium text-ink">{shownAddress(tvUrl)}</span>
+                Dirección para el televisor:<br /><span className="break-all font-medium text-ink">{shownAddress(tvUrl)}</span>
               </p>
             </>
           ) : (
@@ -187,7 +187,7 @@ export function TuPaginaView({
       {/* Este mes. «personas empezaron a seguirte» llega con ACC-09. */}
       <div className="grid gap-4 sm:grid-cols-2 sm:gap-5" data-testid="tu-pagina-numeros">
         <MonthNumber value={stats?.qrVisits ?? null} line={`${visitsWord(stats?.qrVisits ?? 0)} a tu página desde el QR este mes`} testId="visitas-qr" />
-        <MonthNumber value={stats?.pageVisits ?? null} line={`${visitsWord(stats?.pageVisits ?? 0)} a tu página en total este mes`} testId="visitas-pagina" />
+        <MonthNumber value={stats?.pageVisits ?? null} line={`${visitsWord(stats?.pageVisits ?? 0)} a tu página este mes`} testId="visitas-pagina" />
       </div>
 
       {printing && feed.shortCode && (
