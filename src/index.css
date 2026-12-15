@@ -243,3 +243,16 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* DISC-10: "Descargar o imprimir" on the Libro's done page prints only the
+   Hoja (the browser's "Guardar como PDF" makes the download). Scoped with
+   :has(), so no other page's printing changes. */
+@media print {
+  body:has(.hoja-print) * { visibility: hidden; }
+  body:has(.hoja-print) .hoja-print,
+  body:has(.hoja-print) .hoja-print * { visibility: visible; }
+  body:has(.hoja-print) .min-h-screen { min-height: 0; }
+  body:has(.hoja-print) { background: white; }
+  /* Take the rest out of the flow too, or it prints as blank pages. */
+  body:has(.hoja-print) :is(header, footer, .hoja-screen) { display: none; }
+}
