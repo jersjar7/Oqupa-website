@@ -19,6 +19,7 @@ import { useNegocioPages } from '@/app/features/negocio/negocioSwitches'
 import { useTuPaginaAccess } from '@/app/features/tuPagina/hooks/useTuPaginaAccess'
 import { useMembershipJoinOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
 import { LIBRO_SWITCH } from '@/app/features/reclamos/libroSwitch'
+import { OPS_SWITCH } from '@/app/features/equipoOqupa/opsSwitch'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -32,6 +33,9 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
   if (pathname === '/app/admin/applications')           return { title: 'Aplicaciones de agentes', subtitle: 'Revisa y aprueba solicitudes pendientes.' }
   if (pathname === '/app/numbers')                      return { title: 'Números',       subtitle: 'Métricas internas de la plataforma.' }
   if (pathname.startsWith('/app/reclamos'))             return { title: 'Libro de Reclamaciones' }
+  if (pathname === '/app/equipo-oqupa')                 return { title: 'Hoy' }
+  if (pathname === '/app/equipo-oqupa/accesos')         return { title: 'Accesos' }
+  if (pathname.startsWith('/app/equipo-oqupa/caso/'))   return { title: 'Caso' }
   if (pathname === '/app/equipo')                       return { title: 'Ing. de Software', subtitle: 'Tareas del equipo y en qué trabaja cada quien.' }
   if (pathname === '/app/verify')                       return { title: 'Verificación',  subtitle: 'Completa la verificación de tu cuenta.' }
   if (pathname === '/app/lists')                        return { title: 'Guardados' }
@@ -76,6 +80,8 @@ function DashboardShellInner() {
   const joinOn = useMembershipJoinOn()
   // PUB-05: Reclamos (the Libro's bandeja) for the Reclamos area, while the Libro is on.
   const libroOn = useCapabilitySwitch(LIBRO_SWITCH)
+  // PUB-28: Equipo Oqupa (Hoy) for anyone with a team area, while the queues are on.
+  const opsOn = useCapabilitySwitch(OPS_SWITCH)
   // NEG-22: Tu página y QR for an admin, while her page's switches are on.
   const tuPagina = useTuPaginaAccess()
   const base = effectiveCapabilities(rawCaps, viewAs)
@@ -86,6 +92,7 @@ function DashboardShellInner() {
     negocioPages: negocio.status === 'on' && viewAs === 'self' ? { resumen: negocio.resumen } : null,
     showEquipo: joinOn && viewAs === 'self' && account?.kind === 'member' && account.role === 'admin',
     showReclamos: libroOn && base.hasReclamosArea === true,
+    showEquipoOqupa: opsOn && base.hasTeamArea === true,
     showTuPagina: tuPagina.status === 'on' && viewAs === 'self',
   }
 

@@ -8,6 +8,7 @@ import { isAdminEmail } from '@/app/components/guards/AdminGuard'
 import { isMetricsAllowedEmail } from '@/app/components/guards/MetricsGuard'
 import { isMarketingMemberEmail, isTeamMemberEmail } from '@/app/features/team/teamRoster'
 import { canAccess } from '@/app/features/access/people'
+import { teamAreasOf } from '@/app/features/equipoOqupa/opsWords'
 
 export type Capabilities = {
   isAdmin: boolean
@@ -26,6 +27,17 @@ export type Capabilities = {
    * call to the bandeja is checked and logged on the server.
    */
   showReclamos?: boolean
+  /**
+   * PUB-28: any team tools area of people.ts (identity … sales). Not the tab
+   * by itself: see showEquipoOqupa.
+   */
+  hasTeamArea?: boolean
+  /**
+   * PUB-28: the Equipo Oqupa tab (Hoy) is shown — a team area AND the server
+   * switch `opsQueues` (read in DashboardShell). Not a permission: every
+   * queue call is checked and logged on the server.
+   */
+  showEquipoOqupa?: boolean
   /**
    * F-03b: the plain Actividad list is shown (website switch `activityList`,
    * read in DashboardShell; off on production). Not a permission — the rows
@@ -80,6 +92,7 @@ export function capabilitiesFor(user: User | null | undefined): Capabilities {
     isTeamMember: isTeamMemberEmail(user?.email),
     isMarketingMember: isMarketingMemberEmail(user?.email),
     hasReclamosArea: canAccess(user?.email, 'reclamos'),
+    hasTeamArea: teamAreasOf(user?.email).length > 0,
   }
 }
 
@@ -111,5 +124,6 @@ export function effectiveCapabilities(caps: Capabilities, viewAs: ViewAs): Capab
     isTeamMember: caps.isTeamMember && viewAs === 'self',
     isMarketingMember: caps.isMarketingMember && viewAs === 'self',
     hasReclamosArea: caps.hasReclamosArea === true && viewAs === 'self',
+    hasTeamArea: caps.hasTeamArea === true && viewAs === 'self',
   }
 }
