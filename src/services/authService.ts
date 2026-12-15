@@ -1,4 +1,5 @@
 import { forgetAllInviteLinks } from '@/app/features/inmobiliaria/lib/teamWords'
+import { confirmAppleBeforeDeletion } from '@/app/features/ajustes/appleRevoke'
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -705,6 +706,14 @@ export const authService = {
       }
     }
     await signOut(auth)
+  },
+
+  /**
+   * ACC-17e: an Apple-signed-in account is asked by Apple again and its Apple
+   * token revoked, before deleteAccount. Call it straight from the press.
+   */
+  confirmAppleBeforeDeletion() {
+    return confirmAppleBeforeDeletion()
   },
 
   async deleteAccount() {

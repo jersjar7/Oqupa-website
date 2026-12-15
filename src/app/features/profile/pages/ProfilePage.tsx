@@ -35,6 +35,7 @@ export default function ProfilePage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [deleteNotice, setDeleteNotice] = useState<string | null>(null)
 
   // Phone verification state
   const [phoneMode, setPhoneMode] = useState<PhoneMode>('idle')
@@ -210,7 +211,16 @@ export default function ProfilePage() {
 
   async function handleDeleteAccount() {
     setDeleteError(null)
+    setDeleteNotice(null)
     setIsDeleting(true)
+    // ACC-17e: Apple asks again first, straight from the press (Safari blocks
+    // a late window); closing it deletes nothing.
+    const apple = await authService.confirmAppleBeforeDeletion()
+    if (!apple.proceed) {
+      setDeleteNotice(apple.message)
+      setIsDeleting(false)
+      return
+    }
     try {
       await authService.deleteAccount()
       toast.success('Cuenta eliminada')
@@ -519,6 +529,7 @@ export default function ProfilePage() {
           if (!isDeleting) {
             setShowDeleteModal(false)
             setDeleteError(null)
+            setDeleteNotice(null)
           }
         }}
         title="Eliminar cuenta"
@@ -540,6 +551,9 @@ export default function ProfilePage() {
           ¿Estás seguro que deseas continuar?
         </p>
 
+        {deleteNotice && (
+          <p role="status" className="mt-3 text-sm text-text-primary">{deleteNotice}</p>
+        )}
         {deleteError && (
           <p className="mt-3 text-sm text-error">{deleteError}</p>
         )}

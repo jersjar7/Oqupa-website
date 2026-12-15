@@ -33,6 +33,7 @@ const h = vi.hoisted(() => ({
     markPhoneVerified: vi.fn(),
     linkedPhone: vi.fn(),
     accountGone: vi.fn(),
+    confirmAppleBeforeDeletion: vi.fn(),
   },
   wa: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn() },
@@ -83,6 +84,7 @@ beforeEach(() => {
   h.wa.mockReset().mockResolvedValue({ available: true, state: 'not_connected', phoneDisplay: null, launch: null })
   h.toast.success.mockReset()
   h.toast.error.mockReset()
+  h.svc.confirmAppleBeforeDeletion.mockResolvedValue({ proceed: true, revoked: false })
   h.auth.firebaseUser = { uid: 'u1', emailVerified: true, providerData: [{ providerId: 'password' }] }
   h.auth.user = {
     id: 'u1', name: 'Carmen Silva', email: 'carmen.silva@example.com', isPhoneVerified: true,
@@ -564,5 +566,50 @@ describe('design review round 2', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }))
     const d = await screen.findByRole('dialog', { name: 'Antes de eliminar tu cuenta' })
     expect(within(d).getByText('Deja de verse').closest('.grid')!.className).toMatch(/sm:grid-cols-\[3fr_2fr\]/)
+  })
+})
+
+// ACC-17e — an Apple-signed-in account: Apple asks again before the deletion.
+describe('Eliminar la cuenta with Apple', () => {
+  async function openDelete() {
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }))
+    return screen.findByRole('dialog', { name: 'Antes de eliminar tu cuenta' })
+  }
+  it('Apple is asked first, then the account is deleted', async () => {
+    h.svc.confirmAppleBeforeDeletion.mockResolvedValue({ proceed: true, revoked: true })
+    h.svc.deleteAccount.mockImplementation(async () => { h.auth.firebaseUser = null; h.auth.user = null })
+    const d = await openDelete()
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    await waitFor(() => expect(where()).toBe('/cuenta-eliminada'))
+    expect(h.svc.confirmAppleBeforeDeletion).toHaveBeenCalledOnce()
+    expect(h.svc.confirmAppleBeforeDeletion.mock.invocationCallOrder[0]!).toBeLessThan(h.svc.deleteAccount.mock.invocationCallOrder[0]!)
+  })
+  it('Apple is asked straight from the press, before anything else is awaited (Safari blocks a late window)', async () => {
+    h.wa.mockReturnValue(new Promise(() => {}))
+    h.svc.confirmAppleBeforeDeletion.mockReturnValue(new Promise(() => {}))
+    const d = await openDelete()
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    expect(h.svc.confirmAppleBeforeDeletion).toHaveBeenCalledOnce()
+  })
+  it('a cancelled Apple re-prompt: nothing is deleted, a calm line says so', async () => {
+    const APPLE_CANCELLED = 'No se eliminó tu cuenta. Para eliminarla, confirma con Apple que eres tú.'
+    h.svc.confirmAppleBeforeDeletion.mockResolvedValue({ proceed: false, message: APPLE_CANCELLED })
+    const d = await openDelete()
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    expect((await within(d).findByRole('status')).textContent).toBe(APPLE_CANCELLED)
+    expect(within(d).queryByRole('alert')).toBeNull()
+    expect(h.svc.deleteAccount).not.toHaveBeenCalled()
+    expect(where()).toBe('/ajustes')
+    // She can press again.
+    expect(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }).getAttribute('aria-disabled')).toBeNull()
+  })
+  it('the server timing out asks Apple only once', async () => {
+    h.svc.deleteAccount.mockRejectedValueOnce({ code: 'functions/deadline-exceeded' }).mockImplementationOnce(async () => { h.auth.firebaseUser = null; h.auth.user = null })
+    h.svc.accountGone.mockResolvedValue(false)
+    const d = await openDelete()
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    await waitFor(() => expect(where()).toBe('/cuenta-eliminada'))
+    expect(h.svc.confirmAppleBeforeDeletion).toHaveBeenCalledOnce()
   })
 })
