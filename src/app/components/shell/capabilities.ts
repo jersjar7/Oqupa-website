@@ -7,6 +7,7 @@ import type { User } from '@/types/user'
 import { isAdminEmail } from '@/app/components/guards/AdminGuard'
 import { isMetricsAllowedEmail } from '@/app/components/guards/MetricsGuard'
 import { isMarketingMemberEmail, isTeamMemberEmail } from '@/app/features/team/teamRoster'
+import { canAccess } from '@/app/features/access/people'
 
 export type Capabilities = {
   isAdmin: boolean
@@ -14,6 +15,17 @@ export type Capabilities = {
   isMetricsViewer: boolean
   isTeamMember: boolean
   isMarketingMember: boolean
+  /**
+   * PUB-05: the Reclamos area of people.ts (the Libro de Reclamaciones'
+   * bandeja). Not the tab by itself: see showReclamos.
+   */
+  hasReclamosArea?: boolean
+  /**
+   * PUB-05: the Reclamos tab is shown — the area AND the Libro's server switch
+   * `libroReclamaciones` (read in DashboardShell). Not a permission: every
+   * call to the bandeja is checked and logged on the server.
+   */
+  showReclamos?: boolean
   /**
    * F-03b: the plain Actividad list is shown (website switch `activityList`,
    * read in DashboardShell; off on production). Not a permission — the rows
@@ -60,6 +72,7 @@ export function capabilitiesFor(user: User | null | undefined): Capabilities {
     isMetricsViewer: isMetricsAllowedEmail(user?.email),
     isTeamMember: isTeamMemberEmail(user?.email),
     isMarketingMember: isMarketingMemberEmail(user?.email),
+    hasReclamosArea: canAccess(user?.email, 'reclamos'),
   }
 }
 
@@ -90,5 +103,6 @@ export function effectiveCapabilities(caps: Capabilities, viewAs: ViewAs): Capab
     // Same reasoning for the internal team board.
     isTeamMember: caps.isTeamMember && viewAs === 'self',
     isMarketingMember: caps.isMarketingMember && viewAs === 'self',
+    hasReclamosArea: caps.hasReclamosArea === true && viewAs === 'self',
   }
 }

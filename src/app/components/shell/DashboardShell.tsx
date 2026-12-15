@@ -17,6 +17,7 @@ import { profilePhoto } from '@/lib/imageUrl'
 import { accountHeader, useAccountContext } from '@/app/features/account/accountContext'
 import { useNegocioPages } from '@/app/features/negocio/negocioSwitches'
 import { useMembershipJoinOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
+import { LIBRO_SWITCH } from '@/app/features/reclamos/libroSwitch'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -29,6 +30,7 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
   if (pathname === '/app/realtor-registration')         return { title: 'Mi registro de agente' }
   if (pathname === '/app/admin/applications')           return { title: 'Aplicaciones de agentes', subtitle: 'Revisa y aprueba solicitudes pendientes.' }
   if (pathname === '/app/numbers')                      return { title: 'Números',       subtitle: 'Métricas internas de la plataforma.' }
+  if (pathname.startsWith('/app/reclamos'))             return { title: 'Libro de Reclamaciones' }
   if (pathname === '/app/equipo')                       return { title: 'Ing. de Software', subtitle: 'Tareas del equipo y en qué trabaja cada quien.' }
   if (pathname === '/app/verify')                       return { title: 'Verificación',  subtitle: 'Completa la verificación de tu cuenta.' }
   if (pathname === '/app/lists')                        return { title: 'Guardados' }
@@ -71,6 +73,8 @@ function DashboardShellInner() {
   const negocio = useNegocioPages()
   // NEG-17: Equipo for an admin, while joining is on.
   const joinOn = useMembershipJoinOn()
+  // PUB-05: Reclamos (the Libro's bandeja) for the Reclamos area, while the Libro is on.
+  const libroOn = useCapabilitySwitch(LIBRO_SWITCH)
   const base = effectiveCapabilities(rawCaps, viewAs)
   const effective = {
     ...base, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor,
@@ -78,6 +82,7 @@ function DashboardShellInner() {
     isMember: account?.kind === 'member' && viewAs === 'self',
     negocioPages: negocio.status === 'on' && viewAs === 'self' ? { resumen: negocio.resumen } : null,
     showEquipo: joinOn && viewAs === 'self' && account?.kind === 'member' && account.role === 'admin',
+    showReclamos: libroOn && base.hasReclamosArea === true,
   }
 
   const meta = usePageMeta()
