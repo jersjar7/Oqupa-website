@@ -86,11 +86,15 @@ export default function ContactWindow({
   const phoneDevice = device === 'phone'
 
   return (
-    <Modal isOpen={open} onClose={onClose} title={name} placement="sheet" dataAttributes={{ 'data-window': 'contact' }}>
+    <Modal isOpen={open} onClose={onClose} title={personPhotoUrl ? undefined : name} ariaLabel={name} placement="sheet" dataAttributes={{ 'data-window': 'contact' }}>
       {personPhotoUrl ? (
-        <div className="-mt-1 flex items-center gap-2.5">
-          <img src={personPhotoUrl} alt="" className="h-9 w-9 flex-none rounded-full object-cover" />
-          <p className="font-sans text-[15px] leading-5 text-ink-secondary">{line}</p>
+        // Concept B10: the photo left of the name and the line, on the close button's row.
+        <div className="-mt-10 flex items-center gap-3 pr-10">
+          <img src={personPhotoUrl} alt="" className="h-10 w-10 flex-none rounded-full object-cover" />
+          <div className="min-w-0">
+            <h2 className="truncate font-serif text-[22px] font-normal leading-snug text-text-primary">{name}</h2>
+            <p className="font-sans text-[15px] leading-5 text-ink-secondary">{line}</p>
+          </div>
         </div>
       ) : (
         <p className="-mt-1 font-sans text-[15px] leading-5 text-ink-secondary">{line}</p>

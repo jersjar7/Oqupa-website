@@ -104,6 +104,7 @@ describe('design review', () => {
   it('#5 an asesor\'s photo beside the line (concept B10); none for an owner', () => {
     const view = render(<ContactWindow {...base} device="computer" personPhotoUrl="https://img/a.webp" />)
     expect(view.container.ownerDocument.querySelector('img[src="https://img/a.webp"]')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Lucía Paredes' })).toBeTruthy()
     cleanup()
     const v2 = render(<ContactWindow {...base} device="computer" />)
     expect(v2.container.ownerDocument.querySelectorAll('img[src^="https://img/"]').length).toBe(0)
