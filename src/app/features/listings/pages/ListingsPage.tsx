@@ -16,7 +16,7 @@
  * Legacy `?tab=reclamadas` links (older dashboards or bookmarks) redirect
  * to the Oportunidades → En espera tab.
  */
-import { useEffect, useMemo } from 'react'
+import { Suspense, lazy, useEffect, useMemo } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -39,6 +39,11 @@ import { isValidTab, filterAsignadasAccepted, type Tab } from './listingsHelpers
 import OwnerAsesorArea from '@/app/features/asesores/components/OwnerAsesorArea'
 import { listingsNeedingOffers } from '@/app/features/asesores/hooks/useOwnerAsesorClaims'
 import { ASESOR_COPY, noticeLine } from '@/app/features/asesores/lib/asesorChoice'
+import { useMisPropiedadesTable } from '@/app/features/listings/myListings/useMisPropiedadesTable'
+import OwnerTableSkeleton from '@/app/features/listings/myListings/OwnerTableSkeleton'
+
+// PUB-14: loaded only where its switch is on (never on production today).
+const PropiasTable = lazy(() => import('@/app/features/listings/myListings/PropiasTablePane'))
 
 export type { Tab }
 
@@ -265,6 +270,29 @@ function PropiasPane({
   ownerId?: string
   onStopNotice: (outcome: 'stopped' | 'cancelled') => void
 }) {
+  // PUB-14: the table, behind its server switch; off (production) the cards.
+  const table = useMisPropiedadesTable()
+  if (table === true || (table === 'loading' && isLoading)) {
+    return (
+      <Suspense fallback={<OwnerTableSkeleton />}>
+        <PropiasTable items={items} isLoading={isLoading || table === 'loading'} error={error} refetch={refetch} ownerId={ownerId} onStopNotice={onStopNotice} />
+      </Suspense>
+    )
+  }
+  if (table === 'loading') return <OwnerTableSkeleton />
+  return <PropiasCards items={items} isLoading={isLoading} error={error} refetch={refetch} ownerId={ownerId} onStopNotice={onStopNotice} />
+}
+
+export type PaneProps = {
+  items: ReturnType<typeof useUserListingsWithProperties>['data']
+  isLoading: boolean
+  error: boolean
+  refetch: () => unknown
+  ownerId?: string
+  onStopNotice: (outcome: 'stopped' | 'cancelled') => void
+}
+
+function PropiasCards({ items, isLoading, error, refetch, ownerId, onStopNotice }: PaneProps) {
   // ADR-051: each card shows its Apariciones beside its Vistas.
   const apariciones = useListingsApariciones((items ?? []).map(({ listing }) => listing.id), items?.[0]?.listing.ownerId)
   return (

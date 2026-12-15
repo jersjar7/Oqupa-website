@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router-dom'
 const state = vi.hoisted(() => ({ on: true }))
 // PUB-16: the toast lift above the phone tabs is always mounted now (asesor notices use the toast too).
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => true }))
-vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (name: string) => name === 'activityList' && state.on }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (name: string) => name === 'activityList' && state.on, useCapabilitySwitchState: () => false }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => {} }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => ({ user: { id: 'me', isVerifiedRealtor: false } }) }))
 vi.mock('@/hooks/useListings', () => ({ useUserListingsWithProperties: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }) }))
