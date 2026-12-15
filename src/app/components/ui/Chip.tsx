@@ -2,11 +2,12 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp, X } from 'lucide-react'
 import { FOCUS_RING, type DemoState } from './states'
 
-const CHIP =
+/** The chip's look, for a chip that opens something else (DISC-02's Tipo, Precio…). */
+export const CHIP =
   'inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 font-sans text-[15px] font-medium leading-none transition-colors'
-const CHIP_IDLE =
+export const CHIP_IDLE =
   'bg-white text-ink inset-ring-1 inset-ring-border hover:bg-surface-muted data-[demo=hover]:bg-surface-muted'
-const CHIP_ON = 'bg-secondary text-white'
+export const CHIP_ON = 'bg-secondary text-white'
 
 interface FilterChipProps {
   selected: boolean

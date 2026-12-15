@@ -1,0 +1,47 @@
+// DISC-02 — the search finds places only (districts and Mapbox places in
+// Piura) until DISC-31; it never sends where the person is.
+import { describe, it, expect, vi } from 'vitest'
+import { matchingDistricts, searchPlaces, PLACE_SEARCH_PLACEHOLDER } from '../placeSearch'
+
+const mapboxAnswer = (features: unknown[]) => vi.fn(async (_url: RequestInfo | URL) => new Response(JSON.stringify({ features })))
+const feature = (name: string, featureType = 'neighborhood') => ({
+  id: name,
+  geometry: { coordinates: [-80.63, -5.19] },
+  properties: { name, place_formatted: 'Piura, Piura, Perú', feature_type: featureType, context: { region: { region_code_full: 'PE-PIU' } } },
+})
+
+describe('place search', () => {
+  it('asks for places, not inmobiliarias or asesores', () => {
+    expect(PLACE_SEARCH_PLACEHOLDER).toBe('Busca un distrito o una zona')
+  })
+  it('districts by the start of a word, accents ignored', () => {
+    expect(matchingDistricts('cas').map((d) => d.distrito)).toEqual(['Castilla'])
+    expect(matchingDistricts('octubre').map((d) => d.distrito)).toEqual(['Veintiséis de Octubre'])
+    expect(matchingDistricts('colan').map((d) => d.distrito)).toEqual(['Colán'])
+    expect(matchingDistricts('c')).toEqual([])
+  })
+  it('districts first, then Mapbox places, every result a zone', async () => {
+    const fetchFn = mapboxAnswer([feature('Los Ejidos'), feature('Castilla')])
+    const { results, hits } = await searchPlaces('cas', { token: 'pk.test', fetchFn })
+    expect(results.map((r) => r.title)).toEqual(['Castilla', 'Los Ejidos'])
+    expect(results.every((r) => r.kind === 'zone')).toBe(true)
+    expect(hits.get(results[0]!.id)).toMatchObject({ kind: 'district' })
+    expect(hits.get(results[1]!.id)).toMatchObject({ kind: 'point', lat: -5.19, lng: -80.63 })
+  })
+  it('never sends a proximity point to Mapbox', async () => {
+    const fetchFn = mapboxAnswer([])
+    await searchPlaces('los ejidos', { token: 'pk.test', fetchFn })
+    expect(String(fetchFn.mock.calls[0]![0])).not.toContain('proximity')
+  })
+  it('zones only: asks Mapbox for zones and drops any street it still sends', async () => {
+    const fetchFn = mapboxAnswer([feature('Calle Castro Pozo', 'street'), feature('Av. Grau 123', 'address'), feature('Los Ejidos')])
+    const { results } = await searchPlaces('los ejidos', { token: 'pk.test', fetchFn })
+    expect(results.map((r) => r.title)).toEqual(['Los Ejidos'])
+    expect(new URL(String(fetchFn.mock.calls[0]![0])).searchParams.get('types')).toBe('neighborhood,locality,place,district')
+  })
+  it('Mapbox down: the districts still answer; nothing at all is an error', async () => {
+    const down = vi.fn(async () => new Response('', { status: 500 }))
+    expect((await searchPlaces('castilla', { token: 'pk.test', fetchFn: down })).results.map((r) => r.title)).toEqual(['Castilla'])
+    await expect(searchPlaces('los ejidos', { token: 'pk.test', fetchFn: down })).rejects.toThrow()
+  })
+})

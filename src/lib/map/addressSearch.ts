@@ -40,7 +40,7 @@ const inPiura = (lat: number, lng: number) =>
 /** Up to 5 places in Piura matching `query`. Throws when the search cannot be made. */
 export async function searchAddresses(
   query: string,
-  { token, near, fetchFn = fetch, signal }: { token: string; near?: { lat: number; lng: number }; fetchFn?: typeof fetch; signal?: AbortSignal },
+  { token, near, types, fetchFn = fetch, signal }: { token: string; near?: { lat: number; lng: number }; /** Mapbox feature types to ask for (all when absent). */ types?: readonly string[]; fetchFn?: typeof fetch; signal?: AbortSignal },
 ): Promise<AddressResult[]> {
   const q = query.trim()
   if (q.length < MIN_SEARCH_LENGTH || !token) return []
@@ -52,6 +52,7 @@ export async function searchAddresses(
     limit: '5',
     access_token: token,
   })
+  if (types?.length) params.set('types', types.join(','))
   if (near) params.set('proximity', `${near.lng},${near.lat}`)
   const res = await fetchFn(`https://api.mapbox.com/search/geocode/v6/forward?${params}`, { signal })
   if (!res.ok) throw new Error(`address search ${res.status}`)

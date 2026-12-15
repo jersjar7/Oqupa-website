@@ -23,4 +23,11 @@ export interface MapFilters {
   /** The currency the Mín/Máx boxes are typed in (dollars by default, as in
    *  the app). Each listing is compared in its own currency. */
   priceCurrency: 'USD' | 'PEN'
+  /** DISC-02 (Explorar redesign only): "3+" habitaciones; absent or null = any. */
+  bedroomsMin?: number | null
+  /** DISC-02 (Explorar redesign only): who published it; absent or null = everyone. */
+  publishedBy?: PublishedBy | null
 }
+
+/** Publicado por: an inmobiliaria, an independent asesor, or the owner directly. */
+export type PublishedBy = 'inmobiliarias' | 'asesores' | 'dueno'
