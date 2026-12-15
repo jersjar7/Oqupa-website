@@ -226,7 +226,7 @@ describe('review round 1', () => {
     renderAt()
     fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }))
     await screen.findByText('nueva@gmail.com')
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
     await waitFor(() => expect(h.svc.abandonNewSocialAccount).toHaveBeenCalled())
     expect((screen.getByRole('button', { name: /Continuar con Google/ }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: /Continuar con Apple/ }) as HTMLButtonElement).disabled).toBe(true)
