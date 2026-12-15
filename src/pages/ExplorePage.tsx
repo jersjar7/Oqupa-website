@@ -191,7 +191,8 @@ export default function ExplorePage() {
   )
 
   return (
-    <div className="fixed inset-0 top-16 sm:top-[72px] flex flex-col">
+    // VAR-01: ends above the phone tab bar when the phone shell is on (0 otherwise).
+    <div className="fixed inset-0 top-16 sm:top-[72px] flex flex-col" style={{ bottom: 'var(--phone-tabbar, 0px)' }}>
       {/* Main content */}
       <div className="relative flex flex-1 overflow-hidden">
         {/* Map */}
@@ -328,7 +329,7 @@ export default function ExplorePage() {
       {/* Phone: the list of what the map shows, over the map (the map stays
           mounted, so VER MAPA returns to exactly the same view). */}
       {!isDesktop && listOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-16 sm:top-[72px] z-20 overflow-y-auto bg-cream px-4 pb-40 pt-4">
+        <div className="fixed inset-x-0 bottom-0 top-16 sm:top-[72px] z-20 overflow-y-auto bg-cream px-4 pb-40 pt-4" style={{ bottom: 'var(--phone-tabbar, 0px)' }}>
           <MapListView
             items={spotItems ?? visible}
             isVenta={isVenta}
@@ -348,7 +349,8 @@ export default function ExplorePage() {
           className="fixed left-1/2 z-40 -translate-x-1/2 transition-[bottom] duration-[250ms] ease-out md:hidden"
           // Above the card when one is open (its height includes the safe
           // area); otherwise above the browser's bar and the home line.
-          style={{ bottom: !listOpen && sheetHeight > 0 ? sheetHeight + 12 : 'calc(24px + env(safe-area-inset-bottom, 0px))' }}
+          // VAR-01: and above the phone tab bar when there is one (--phone-tabbar is 0 otherwise).
+          style={{ bottom: !listOpen && sheetHeight > 0 ? `calc(${sheetHeight + 12}px + var(--phone-tabbar, 0px))` : 'max(calc(24px + env(safe-area-inset-bottom, 0px)), calc(var(--phone-tabbar, 0px) + 28px))' }}
         >
           {/* One bar: the list and the filters side by side (UX review
               2026-10-25; they were two stacked buttons). */}

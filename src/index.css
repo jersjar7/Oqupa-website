@@ -215,6 +215,19 @@ body {
   overflow-x: hidden;
 }
 
+/* VAR-01: the phone website's tab bar (62 px + the iPhone's home line). Its
+   height is reserved only at phone width and only while the phoneShell switch
+   puts data-phone-shell on <html>; everywhere else it is 0. */
+@media (max-width: 767.98px) {
+  html[data-phone-shell] {
+    --phone-tabbar: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+  /* One orange Publicar per screen: the tab bar's, not the header's pill too. */
+  html[data-phone-shell] .phone-shell-hide {
+    display: none;
+  }
+}
+
 /* Sonner toast overrides for brand consistency */
 [data-sonner-toaster] [data-sonner-toast] {
   --normal-bg: #FFF9F0;

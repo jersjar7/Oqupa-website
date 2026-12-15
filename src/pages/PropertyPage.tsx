@@ -14,6 +14,9 @@ import { useListingsApariciones } from '@/hooks/useListingApariciones'
 import { useAuthStore } from '@/stores/authStore'
 import { setReturnUrl } from '@/lib/utils'
 import { card as cardImage, fullSize } from '@/lib/imageUrl'
+import ProgressivePhoto, { phonePhotoUrl } from '@/app/components/shell/ProgressivePhoto'
+import { ListingSkeleton } from '@/app/components/shell/ShellSkeletons'
+import { usePhoneShell, usePhoneShellSwitch } from '@/app/components/shell/phoneShell'
 import { contactGateCopy, contactReturnUrl, wantsAutoContact } from '@/app/features/listings/contactGate'
 import {
   CONTACT_GATE_STEPS,
@@ -78,7 +81,15 @@ function isPhone(): boolean {
 
 /** Phone: one photo at a time, swiped, with "1 / 12". Computer: one large
  *  photo and four small ones, with "Ver las N fotos" (concept board w-listing). */
-function ListingPhotos({ images, onOpen, boosted }: { images: string[]; onOpen: (index: number) => void; boosted: boolean }) {
+function ListingPhotos({ images, refs, phoneShell = false, onOpen, boosted }: {
+  images: string[]
+  /** The photos' R2 keys, for the phone-sized copies (VAR-01). */
+  refs?: string[]
+  /** VAR-01: phone-sized photos, blurred until they arrive, with the slow-network line. */
+  phoneShell?: boolean
+  onOpen: (index: number) => void
+  boosted: boolean
+}) {
   const phone = useGallery(images.length)
 
   if (images.length === 0) {
@@ -118,7 +129,9 @@ function ListingPhotos({ images, onOpen, boosted }: { images: string[]; onOpen: 
               className="block h-[300px] w-full shrink-0 cursor-pointer border-0 p-0"
               onClick={() => onOpen(i)}
             >
-              <AnimatedImage src={url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
+              {phoneShell && refs?.[i]
+                ? <ProgressivePhoto photoRef={refs[i]} alt={`Foto ${i + 1}`} className="h-full w-full" eager={i === 0} announceSlow={i === 0} />
+                : <AnimatedImage src={url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />}
             </button>
           ))}
         </div>
@@ -303,14 +316,19 @@ export default function PropertyPage() {
 
   const photoRefs = property?.media?.photoKeys ?? property?.media?.propertyPhotoUrls ?? []
   const images = photoRefs.map(fullSize)
+  // VAR-01: on a phone with the shell on, the page shows phone-sized photos
+  // and fetches only those — the 1200 px copies wait for the full-screen gallery.
+  const phoneShell = usePhoneShell()
+  const shellSwitch = usePhoneShellSwitch()
 
   // Prefetch all gallery images when property data loads
   useEffect(() => {
-    for (const url of images) {
+    for (const url of phoneShell ? photoRefs.map(phonePhotoUrl) : images) {
       const img = new window.Image()
       img.src = url
     }
-  }, [images])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [images, phoneShell])
 
   // Compartir (DISC-04): a phone browser opens the phone's own share sheet
   // (w-x-share-phone); a computer opens Oqupa's window (w-x-share).
@@ -331,6 +349,18 @@ export default function PropertyPage() {
   }
 
   if (isLoading) {
+    // VAR-01: at phone width, grey shapes where the listing will be (never a spinner on an empty page).
+    if (shellSwitch) {
+      return (
+        <>
+          <div className="min-h-screen px-4 pt-20 md:hidden"><ListingSkeleton /></div>
+          <div className="hidden min-h-screen flex-col items-center justify-center gap-4 md:flex">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            <p className="text-text-secondary">Cargando propiedad...</p>
+          </div>
+        </>
+      )
+    }
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -549,7 +579,7 @@ export default function PropertyPage() {
           {property.location?.distrito && <span>· {property.location.distrito} · {propertyTypeLabel}</span>}
         </p>
 
-        <ListingPhotos images={images} onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }} boosted={isBoostLive(listing)} />
+        <ListingPhotos images={images} refs={photoRefs} phoneShell={phoneShell} onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }} boosted={isBoostLive(listing)} />
 
         <div className="mt-5 grid grid-cols-1 gap-6 lg:mt-6 lg:grid-cols-[1fr_400px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-6">
           {/* Left column, top — the home at a glance */}

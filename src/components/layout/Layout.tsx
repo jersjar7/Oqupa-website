@@ -1,9 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useScrollHeader } from '@/hooks/useScrollHeader'
 import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
 import PageTransition from '@/app/components/ui/PageTransition'
+import PublicTabBar from '@/app/components/shell/PublicTabBar'
+import PhoneFooter from '@/app/components/shell/PhoneFooter'
+import OfflineScreen, { useLostConnection } from '@/app/components/shell/OfflineScreen'
+import GetAppStrip from '@/app/components/shell/GetAppStrip'
+import { useSmartAppBanner } from '@/app/components/shell/getApp'
+import { hidesTabBar, usePhoneShellRoot, usePhoneShellSwitch } from '@/app/components/shell/phoneShell'
 
 export default function Layout() {
   const location = useLocation()
@@ -13,6 +19,17 @@ export default function Layout() {
   const headerVariant = isLanding ? 'full' : 'minimal'
   // Non-landing pages have no hero element, so force compact header
   const effectiveIsScrolled = isLanding ? isScrolled : true
+  const isExplore = location.pathname === '/explorar'
+
+  // VAR-01: the phone website's shell, behind the phoneShell switch. Every
+  // piece below is drawn under 768 px only; the computer is unchanged.
+  const shell = usePhoneShellSwitch()
+  const withTabs = shell && !hidesTabBar(location.pathname)
+  usePhoneShellRoot(shell, withTabs)
+  useSmartAppBanner(shell, location.pathname)
+  const { lost, retry } = useLostConnection()
+  const [attempt, setAttempt] = useState(0)
+  const offline = shell && lost
 
   // Scroll to top on route change
   useEffect(() => {
@@ -20,21 +37,39 @@ export default function Layout() {
   }, [location.pathname])
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-[var(--phone-tabbar,0px)]">
       <Header
         variant={headerVariant}
         isScrolled={effectiveIsScrolled}
       />
 
-      <main className="flex-1">
-        <PageTransition key={location.pathname}>
-          <Outlet context={{ heroRef }} />
-        </PageTransition>
+      <GetAppStrip enabled={shell && !isExplore} />
+
+      <main className="flex-1 max-md:pt-[var(--getapp-strip,0px)]">
+        {offline && (
+          <div className="md:hidden">
+            <OfflineScreen onRetry={() => { if (retry()) setAttempt((n) => n + 1) }} />
+          </div>
+        )}
+        {/* Offline on a phone: the page gives way to "Sin conexión"; REINTENTAR draws it again. */}
+        <div className={offline ? 'contents max-md:hidden' : 'contents'}>
+          <PageTransition key={`${location.pathname}#${attempt}`}>
+            <Outlet context={{ heroRef }} />
+          </PageTransition>
+        </div>
       </main>
 
       {/* The explore page is a full-screen map: a footer behind it only ever
           showed through as a strip under the header (2026-10-25). */}
-      {location.pathname !== '/explorar' && <Footer />}
+      {!isExplore && (shell ? (
+        <>
+          {/* Offline: the message alone above the tab bar, as in the concept. */}
+          {!offline && <PhoneFooter />}
+          <div className="hidden md:block"><Footer /></div>
+        </>
+      ) : <Footer />)}
+
+      {withTabs && <PublicTabBar />}
     </div>
   )
 }

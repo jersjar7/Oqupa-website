@@ -57,6 +57,8 @@ export default function MobileListingSheet({ item, onClose, onHeightChange }: Mo
           role="dialog"
           aria-label="Detalle de la propiedad"
           className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] outline-none"
+          // VAR-01: above the phone tab bar when the phone shell is on (0 otherwise).
+          style={{ bottom: 'var(--phone-tabbar, 0px)' }}
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
