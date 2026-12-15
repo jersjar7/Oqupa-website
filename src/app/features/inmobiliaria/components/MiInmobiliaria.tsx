@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useMembershipJoinOn } from '../inmobiliariaSwitches'
 import { dayMonth, readMine, type Mine } from '../services/membershipService'
 import CrearInmobiliariaLink from './CrearInmobiliariaLink'
+import SalirInmobiliaria from './SalirInmobiliaria'
 import type { AccountContext } from '@/app/features/account/accountContext'
 
 const ROW = 'flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-white px-4 py-3'
@@ -38,7 +39,7 @@ export default function MiInmobiliaria({ className = '', account }: { className?
         {m.admin && <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-text-secondary" strokeWidth={2} />}
       </>
     )
-    return m.admin ? (
+    const row = m.admin ? (
       <Link
         to="/app/inmobiliaria/equipo"
         className={`${ROW} transition-colors hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 ${className}`}
@@ -46,6 +47,13 @@ export default function MiInmobiliaria({ className = '', account }: { className?
         {body}
       </Link>
     ) : <div className={`${ROW} ${className}`}>{body}</div>
+    // NEG-17: SALIR (ACC-13) under where she works.
+    return (
+      <>
+        {row}
+        <SalirInmobiliaria className="mt-3" inmId={m.inmId} inmName={m.name} titular={m.titular} admin={m.admin} />
+      </>
+    )
   }
   if (on && mine?.request) {
     return (

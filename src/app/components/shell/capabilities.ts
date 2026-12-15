@@ -44,6 +44,12 @@ export type Capabilities = {
    * (useNegocioPages: server switches, all off on production). Not a permission.
    */
   negocioPages?: { resumen: boolean } | null
+  /**
+   * NEG-17: Equipo is shown — an active admin of an inmobiliaria while the
+   * membershipJoin switches are on. Read in DashboardShell. Not a permission:
+   * the page asks the server (membership.mine, membership.team) again.
+   */
+  showEquipo?: boolean
   // everyone is implicitly a property owner
 }
 

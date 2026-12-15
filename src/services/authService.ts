@@ -1,3 +1,4 @@
+import { forgetAllInviteLinks } from '@/app/features/inmobiliaria/lib/teamWords'
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -234,6 +235,8 @@ export const authService = {
     // A change of email waiting for its link belongs to this session only
     // (hostile review 2026-10-24, finding 5).
     clearPendingEmailChange()
+    // NEG-17: invitation links an admin kept for COPIAR ENLACE leave with her.
+    forgetAllInviteLinks()
     // A deliberate sign-out (Salir, "Usar otra cuenta") drops the publishing
     // draft: the next person on this computer must not inherit its photos,
     // address or ids (hostile review of the wizard fixes, #1). A session that
