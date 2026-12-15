@@ -42,7 +42,8 @@ export function TotalsCards({
 }: {
   /** NEG-06 General: all the listings — "Se mostraron", "Las abrieron", "Las guardaron", in the concept's order. */
   many?: boolean
-  block: Block
+  /** NEG-20's Resumen passes the team numbers: only these parts are read. */
+  block: Pick<Block, 'from' | 'to' | 'totals' | 'previous' | 'whatsappFrom'>
   period: PeriodKey
   propertyType?: string | null
   /** The first counted day, said when there is no period before to compare with. */

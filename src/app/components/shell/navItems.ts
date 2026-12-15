@@ -46,6 +46,9 @@ const ITEMS = {
   numeros:            { id: 'numeros',            label: 'Números',       to: '/app/numbers',                  icon: BarChart3 } as NavItem,
   equipo:             { id: 'equipo',             label: 'Ing. de Software', to: '/app/equipo',                icon: KanbanSquare } as NavItem,
   contenido:          { id: 'contenido',          label: 'Contenido',     to: '/app/contenido',                icon: CalendarDays } as NavItem,
+  // NEG-20: a member's business pages, at the same addresses as Mi panel and Mis propiedades.
+  resumen:            { id: 'resumen',            label: 'Resumen',       to: '/app',                          icon: Home } as NavItem,
+  propiedades:        { id: 'propiedades',        label: 'Propiedades',   to: '/app/listings',                 icon: Briefcase } as NavItem,
 }
 
 /**
@@ -91,10 +94,22 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
   return withoutOwnListingsForMember(groups, caps)
 }
 
-/** NEG-13 (ADR-082, ADR-086): a member publishes only under her inmobiliaria — no Mis propiedades. */
+/**
+ * NEG-13 (ADR-082, ADR-086): a member publishes only under her inmobiliaria — no Mis propiedades.
+ * NEG-20: with her business pages on, Propiedades (the inmobiliaria's) takes its place, and
+ * Resumen takes Mi panel's for an admin.
+ */
 function withoutOwnListingsForMember(groups: NavGroup[], caps: Capabilities): NavGroup[] {
   if (!caps.isMember) return groups
-  return groups.map((g) => ({ ...g, items: g.items.filter((it) => it.id !== 'misAnuncios') }))
+  return groups.map((g) => ({ ...g, items: g.items.flatMap((it) => negocioSwap(it, caps)) }))
+}
+
+/** One nav item as a member sees it: Mis propiedades gone or Propiedades, Mi panel or Resumen. */
+function negocioSwap(it: NavItem, caps: Capabilities): NavItem[] {
+  const biz = caps.isMember ? caps.negocioPages : null
+  if (it.id === 'misAnuncios') return biz ? [ITEMS.propiedades] : caps.isMember ? [] : [it]
+  if (it.id === 'dashboard' && biz?.resumen) return [ITEMS.resumen]
+  return [it]
 }
 
 function navGroupsByRole(caps: Capabilities): NavGroup[] {
@@ -141,7 +156,10 @@ export function getMobileNavItems(caps: Capabilities): NavItem[] {
                                      [dashboard, misAnuncios, misListas, pagos, miPerfil]
 
   // NEG-13: a member has no Mis propiedades; Guardados, else Pagos, else Analítica takes its tab.
-  const roleTabs = caps.isMember
+  // NEG-20: with her business pages on, Propiedades takes it (and Resumen Mi panel's, for an admin).
+  const roleTabs = caps.isMember && caps.negocioPages
+    ? base.flatMap((t) => negocioSwap(t, caps))
+    : caps.isMember
     ? (() => {
         const kept = base.filter((t) => t.id !== 'misAnuncios')
         const fill = [misListas, pagos, ITEMS.analitica].find((t) => !kept.includes(t))
