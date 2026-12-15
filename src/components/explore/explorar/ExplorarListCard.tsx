@@ -11,11 +11,13 @@ import { explorarTile } from '@/lib/map/explorar'
 import type { ListingWithProperty } from '@/types/explore'
 
 export default function ExplorarListCard({
-  item, highlighted, onHover,
+  item, highlighted, onHover, linkState,
 }: {
   item: ListingWithProperty
   highlighted: boolean
   onHover?: (id: string | null) => void
+  /** DISC-25: router state the opened listing gets («Volver a Sol del Norte»). */
+  linkState?: unknown
 }) {
   const navigate = useNavigate()
   const countRef = useCountShownWhenVisible(item.listing.id, item.listing.ownerId)
@@ -26,7 +28,7 @@ export default function ExplorarListCard({
     const a = (e.target as HTMLElement).closest('a')
     if (!a || a.getAttribute('href') !== tile.href) return
     e.preventDefault()
-    navigate(tile.href)
+    navigate(tile.href, linkState ? { state: linkState } : undefined)
   }
   return (
     <div

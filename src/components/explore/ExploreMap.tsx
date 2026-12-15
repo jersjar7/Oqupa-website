@@ -69,6 +69,11 @@ export interface ExploreMapProps {
   cardBottomReserve?: number
   /** DISC-02: lets the page move the camera (the search). */
   cameraRef?: React.MutableRefObject<MapCamera | null>
+  /** DISC-25: an inmobiliaria's own map. It opens on these bounds and never
+   *  reads or overwrites the camera Explorar remembers; no Mi ubicación. */
+  ownBounds?: Bounds
+  /** DISC-25: router state for the listing a pin opens («Volver a …»). */
+  linkState?: unknown
 }
 
 /** What the page may ask of the camera. */
@@ -96,6 +101,7 @@ export default function ExploreMap(props: ExploreMapProps) {
 function MapboxExploreMap({
   items, selectedId, hoveredId, onSelect, onHover, onBoundsChanged, initialCenter, showPreviewCard, isVenta, onOpenSpot,
   emphasizedId = null, coveredBottom = 0, layers, locate, locateButtonClassName, cardBottomReserve = 0, cameraRef,
+  ownBounds, linkState,
 }: ExploreMapProps) {
   const navigate = useNavigate()
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -126,7 +132,7 @@ function MapboxExploreMap({
   useEffect(() => {
     if (!containerRef.current) return
     mapboxgl.accessToken = TOKEN
-    const saved = loadMapboxCamera()
+    const saved = ownBounds ? null : loadMapboxCamera()
     const start = initialCenter
       ? { center: initialCenter, zoom: MAPBOX_FOCUS_ZOOM }
       : saved
@@ -139,6 +145,10 @@ function MapboxExploreMap({
       style: layers ? styleFor(layers.base) : MAPBOX_STYLE,
       center: [start.center.lng, start.center.lat],
       zoom: start.zoom,
+      ...(ownBounds ? {
+        bounds: [[ownBounds.west, ownBounds.south], [ownBounds.east, ownBounds.north]] as [[number, number], [number, number]],
+        fitBoundsOptions: { padding: { top: 96, bottom: 56, left: 56, right: 56 }, maxZoom: 15 },
+      } : {}),
       attributionControl: true,
     })
     // + / − only on a computer: on a phone, pinching does it (UX review
@@ -156,6 +166,7 @@ function MapboxExploreMap({
         { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() },
         map.getZoom(),
       )
+      if (ownBounds) return
       const c = map.getCenter()
       saveMapboxCamera(c.lat, c.lng, map.getZoom())
     }
@@ -432,11 +443,11 @@ function MapboxExploreMap({
     <>
       <div ref={containerRef} className="h-full w-full" data-testid="explore-map" />
       {/* My Location, top right in the controls column (ADR-040, ADR-046 #4). */}
-      <MyLocationButton
+      {!ownBounds && <MyLocationButton
         onTarget={(t) => mapRef.current?.flyTo({ center: [t.lng, t.lat], zoom: t.zoom, essential: true })}
         {...(locate ? { locate } : {})}
         className={locateButtonClassName}
-      />
+      />}
       {previewEl && selectedItem &&
         createPortal(
           <div
@@ -446,12 +457,12 @@ function MapboxExploreMap({
             className="cursor-pointer"
             onClick={(e) => {
               e.stopPropagation()
-              navigate(`/property/${selectedItem.listing.id}`)
+              navigate(`/property/${selectedItem.listing.id}`, linkState ? { state: linkState } : undefined)
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()
-                navigate(`/property/${selectedItem.listing.id}`)
+                navigate(`/property/${selectedItem.listing.id}`, linkState ? { state: linkState } : undefined)
               }
             }}
           >

@@ -1,0 +1,192 @@
+// DISC-25 — Modo vitrina (concept w-vitrina, B15): the office TV shows the
+// inmobiliaria's map and goes through its listings one by one, each with a
+// QR to take it on the phone. A Negocio extra (feed.extras); without it the
+// address shows the page instead.
+//
+// Built to run unattended for hours: one timer, the feed re-read every
+// 10 minutes (a failed read keeps what is on screen), the screen kept awake
+// where the browser allows it, the pointer hidden, and a full reload every
+// 6 hours between two listings to start clean. The QR is always this site's
+// own listing page for an id the feed names — never an address from data.
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Navigate, useParams } from 'react-router-dom'
+import NotFoundPage from '@/pages/NotFoundPage'
+import Avatar from '@/app/components/ui/Avatar'
+import DestacadoBadge from '@/app/components/ui/DestacadoBadge'
+import { listingFacts } from '@/app/components/ui/ListingTile'
+import { explorarTile } from '@/lib/map/explorar'
+import { fullSize, profilePhoto } from '@/lib/imageUrl'
+import type { ListingWithProperty } from '@/types/explore'
+import QrCode from '../components/QrCode'
+import { useCompanyPage } from '../hooks/useCompanyPage'
+import { companyPath, initialsName, propertiesWord, siteOrigin, vitrinaQrText, type PublicCompany } from '../lib/publicPages'
+import { publicPagesService } from '../services/publicPagesService'
+import { boundsOf } from '../lib/mapBounds'
+
+const ExploreMap = lazy(() => import('@/components/explore/ExploreMap'))
+
+export const VITRINA_SLIDE_MS = 12_000
+export const VITRINA_REFRESH_MS = 10 * 60_000
+export const VITRINA_RELOAD_MS = 6 * 60 * 60_000
+const MAX_DOTS = 12
+
+/** The listings Modo vitrina goes through: the feed's vitrina ids, in its order, that are on the page. */
+export function vitrinaItems(items: ListingWithProperty[], vitrinaIds: readonly string[]): ListingWithProperty[] {
+  const byId = new Map(items.map((i) => [i.listing.id, i]))
+  return vitrinaIds.map((id) => byId.get(id)).filter((i): i is ListingWithProperty => !!i)
+}
+
+/** "Casa en El Chipe": the type word and the public place (district), never the street of a hidden address. */
+function titleOf(item: ListingWithProperty): string {
+  const tile = explorarTile(item)
+  const place = item.property.location?.distrito
+  return place ? `${tile.typeLabel} en ${place}` : tile.typeLabel
+}
+
+export default function VitrinaPage() {
+  const { inmId = '' } = useParams()
+  // Its address is /inmobiliaria/<id>/vitrina: no move to the page's slug.
+  const page = useCompanyPage({ inmId }, { withTeam: false, canonical: false })
+  if (page.status === 'loading') return <div className="h-dvh w-full bg-background" aria-busy="true" />
+  if (page.status === 'not_found') return <NotFoundPage />
+  if (page.status === 'error') return <VitrinaRetry onRetry={page.retry} />
+  if (page.status === 'redirect') return <Navigate to={page.to} replace />
+  // Without the Negocio extras the address shows the page instead.
+  if (!page.feed.extras) return <Navigate to={companyPath(page.company)} replace />
+  return <Vitrina company={page.company} initial={vitrinaItems(page.items, page.feed.vitrinaIds)} listingCount={page.feed.listingCount} />
+}
+
+function VitrinaRetry({ onRetry }: { onRetry: () => void }) {
+  // A TV has nobody to press a button: try again on its own.
+  useEffect(() => {
+    const t = window.setTimeout(onRetry, 30_000)
+    return () => window.clearTimeout(t)
+  }, [onRetry])
+  return (
+    <div className="flex h-dvh w-full items-center justify-center bg-background px-8 text-center">
+      <p className="font-serif text-[28px] text-ink">Sin conexión. Volvemos a intentar en unos segundos…</p>
+    </div>
+  )
+}
+
+function useWakeLock() {
+  useEffect(() => {
+    type Sentinel = { release: () => Promise<void> }
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<Sentinel> } }
+    let sentinel: Sentinel | null = null
+    const take = () => { nav.wakeLock?.request('screen').then((s) => { sentinel = s }).catch(() => {}) }
+    const again = () => { if (document.visibilityState === 'visible') take() }
+    take()
+    document.addEventListener('visibilitychange', again)
+    return () => {
+      document.removeEventListener('visibilitychange', again)
+      sentinel?.release().catch(() => {})
+    }
+  }, [])
+}
+
+function Vitrina({ company, initial, listingCount }: { company: PublicCompany; initial: ListingWithProperty[]; listingCount: number }) {
+  const origin = siteOrigin()
+  const [items, setItems] = useState(initial)
+  const [count, setCount] = useState(listingCount)
+  const [index, setIndex] = useState(0)
+  const startedAt = useRef(Date.now())
+  useWakeLock()
+
+  useEffect(() => {
+    document.title = `${company.name} · Modo vitrina`
+  }, [company.name])
+
+  // The feed again every 10 minutes; a failed read keeps the screen as it is.
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      ;(async () => {
+        const feed = await publicPagesService.getFeed(company.id)
+        if (!feed) return
+        const fresh = vitrinaItems(await publicPagesService.getCompanyListings(company.id, feed.listingIds), feed.vitrinaIds)
+        setItems(fresh)
+        setCount(feed.listingCount)
+      })().catch(() => {})
+    }, VITRINA_REFRESH_MS)
+    return () => window.clearInterval(t)
+  }, [company.id])
+
+  const advance = useCallback(() => {
+    if (Date.now() - startedAt.current > VITRINA_RELOAD_MS) { window.location.reload(); return }
+    setIndex((i) => i + 1)
+  }, [])
+  useEffect(() => {
+    const t = window.setInterval(advance, VITRINA_SLIDE_MS)
+    return () => window.clearInterval(t)
+  }, [advance])
+
+  const current = items.length > 0 ? items[index % items.length] : null
+  const currentId = current?.listing.id ?? null
+
+  const qr = currentId ? vitrinaQrText(origin, currentId) : null
+  const photoRef = current?.property.media?.photoKeys?.[0] ?? current?.property.media?.propertyPhotoUrls?.[0]
+  const tile = current ? explorarTile(current) : null
+  const dots = Math.min(items.length, MAX_DOTS)
+  const dotOn = items.length > 0 ? index % items.length % dots : 0
+  const noop = useMemo(() => () => {}, [])
+  // All of them in view; the one on screen is the lit pin.
+  const [bounds] = useState(() => boundsOf(initial))
+
+  return (
+    <div className="flex h-dvh w-full cursor-none overflow-hidden bg-background" data-testid="vitrina">
+      <div className="relative min-w-0 flex-1">
+        <Suspense fallback={null}>
+          <ExploreMap
+            items={items}
+            selectedId={currentId}
+            hoveredId={null}
+            onSelect={noop}
+            onHover={noop}
+            showPreviewCard={false}
+            isVenta={current?.listing.operationType !== 'alquiler'}
+            emphasizedId={currentId}
+            ownBounds={bounds}
+          />
+        </Suspense>
+      </div>
+      <aside className="flex w-[34%] min-w-[340px] max-w-[520px] flex-col gap-[2.2vh] overflow-hidden bg-background p-[3vh]">
+        <div className="flex items-center gap-3">
+          <Avatar name={initialsName(company.name)} photoUrl={company.logoKey ? profilePhoto(company.logoKey) : undefined} size={52} square />
+          <div className="min-w-0">
+            <p className="truncate font-serif text-[clamp(20px,2.2vh,30px)] leading-tight text-ink">{company.name}</p>
+            <p className="font-sans text-[clamp(13px,1.5vh,18px)] text-ink-secondary">{propertiesWord(count)} en Oqupa</p>
+          </div>
+        </div>
+        {current && tile ? (
+          <>
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-card bg-surface-muted shadow-card">
+              {photoRef && <img key={currentId} src={fullSize(photoRef)} alt="" className="h-full w-full object-cover" />}
+              {tile.destacado && <div className="absolute left-3 top-3"><DestacadoBadge /></div>}
+            </div>
+            <div>
+              <p className="font-serif text-[clamp(30px,4.6vh,56px)] leading-none text-secondary">{tile.price}</p>
+              <p className="mt-[1vh] font-serif text-[clamp(20px,2.6vh,32px)] leading-tight text-ink">{titleOf(current)}</p>
+              <p className="mt-1 font-sans text-[clamp(14px,1.7vh,20px)] text-ink-secondary">{listingFacts(tile)}</p>
+            </div>
+            <div className="flex gap-1.5" aria-hidden="true">
+              {Array.from({ length: dots }, (_, i) => (
+                <span key={i} className={`h-1 flex-1 rounded-full ${i === dotOn ? 'bg-secondary' : 'bg-border'}`} />
+              ))}
+            </div>
+            {qr && (
+              <div className="mt-auto flex items-center gap-4 rounded-card bg-white p-[2vh] shadow-card">
+                <QrCode text={qr} label="Código QR de esta propiedad" className="h-[clamp(110px,16vh,200px)] w-[clamp(110px,16vh,200px)]" />
+                <div>
+                  <p className="font-sans text-[clamp(15px,2vh,24px)] font-medium text-ink">Llévatela en tu celular</p>
+                  <p className="mt-1 font-sans text-[clamp(13px,1.6vh,19px)] text-ink-secondary">Escanea para verla en tu celular.</p>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="font-serif text-[clamp(22px,3vh,34px)] text-ink">Pronto verás aquí las propiedades de {company.name}.</p>
+        )}
+      </aside>
+    </div>
+  )
+}
