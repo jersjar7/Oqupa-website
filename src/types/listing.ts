@@ -44,6 +44,12 @@ export interface Listing {
   assignmentStatus?: 'pending_acceptance' | 'accepted'
   declinedRealtorIds?: string[]
 
+  // A company listing (ACC-05): its inmobiliaria, and who answers its buyers
+  // (`representation.uid`). null = nobody yet — "sin asesor" (03 §2.2):
+  // no contact, the page says the inmobiliaria is choosing.
+  inmId?: string
+  representationUid?: string | null
+
   // Boost fields
   isBoosted: boolean
   boostedUntil?: Date

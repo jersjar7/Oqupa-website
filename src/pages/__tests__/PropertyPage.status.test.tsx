@@ -192,3 +192,23 @@ describe('the owner, on their own listing', () => {
     expect(screen.queryByRole('button', { name: /whatsapp/i })).toBeNull()
   })
 })
+
+describe('a company listing nobody attends yet (ACC-13, "sin asesor")', () => {
+  it('stays open, says the inmobiliaria is choosing, and offers no WhatsApp', () => {
+    mockProperty.listing = { ...LISTING, status: 'active', inmId: 'inm1', representationUid: null, ownerDisplayName: 'Sol del Norte' }
+    mockProperty.view = 'open'
+    mockAuth.user = { id: 'stranger', isPhoneVerified: true }
+    renderPage()
+    expect(screen.getAllByText('Sol del Norte está eligiendo quién te atiende').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /whatsapp/i })).toBeNull()
+  })
+  it('auto-contact after sign-in asks for no number', async () => {
+    mockProperty.listing = { ...LISTING, status: 'active', inmId: 'inm1', representationUid: null, ownerDisplayName: 'Sol del Norte' }
+    mockProperty.view = 'open'
+    mockAuth.user = { id: 'stranger', isPhoneVerified: true }
+    renderPage('/property/listing_1#contactar')
+    await new Promise((r) => setTimeout(r, 0))
+    expect(getListingContactMock).not.toHaveBeenCalled()
+  })
+})
+

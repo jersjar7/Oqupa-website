@@ -15,7 +15,8 @@ import { Button, PageSkeleton, useToast } from '@/app/components/ui'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { WhatsAppGlyph } from '@/app/features/share/WhatsAppGlyph'
 import SlotSheet, { type SlotSheetConfig } from '@/app/features/contactos/components/SlotSheet'
-import { getAgenda, moveVisit, noticeMessage, offerMoveSlots, reminderMessage, type Agenda, type AgendaVisit } from '../visitasService'
+import { confirmHandover, getAgenda, moveVisit, noticeMessage, offerMoveSlots, reminderMessage, type Agenda, type AgendaVisit } from '../visitasService'
+import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
 import { cancelledKeepUntil, clearNotice, movingVisit, readNotices, saveNotice, type Notices } from '../visitNotices'
 import { openWhatsApp } from '../whatsapp'
 import {
@@ -53,6 +54,7 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [moveConfig, setMoveConfig] = useState<SlotSheetConfig | null>(null)
   const [cancelling, setCancelling] = useState<AgendaVisit | null>(null)
+  const [confirming, setConfirming] = useState(false)
   // The last visit the drawer showed, kept while a new week loads after a move.
   const lastShown = useRef<AgendaVisit | null>(null)
   const seq = useRef(0)
@@ -101,7 +103,7 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
     }
     const booked: WeekItem[] = agenda.visits.filter((v) => !cancelledHere(v)).map((v) => ({
       visit: v,
-      kind: movingVisit(notices, v) ? 'moving' : v.bookedVia === 'asistente' ? 'asistente' : v.bookedVia === 'admin' ? 'admin' : 'mine',
+      kind: movingVisit(notices, v) ? 'moving' : v.handover?.state === 'unconfirmed' && Date.parse(v.start) > Date.now() ? 'unconfirmed' : v.bookedVia === 'asistente' ? 'asistente' : v.bookedVia === 'admin' ? 'admin' : 'mine',
     }))
     const ids = new Set(agenda.visits.filter((v) => !cancelledHere(v)).map((v) => v.visitId))
     const weekEnd = addDays(view.monday, 7)
@@ -199,6 +201,21 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
     reloadNotices()
   }
 
+  // LEAD-06: his yes to a visit handed over to him; one key per tap.
+  const confirm = async (v: AgendaVisit) => {
+    if (confirming) return
+    setConfirming(true)
+    const out = await confirmHandover({ visit: v, idempotencyKey: newIdempotencyKey() })
+    setConfirming(false)
+    if (!out.ok) {
+      toast.show({ kind: 'error', message: out.message })
+      void load(mondayRef.current, true)
+      return
+    }
+    toast.show({ kind: 'done', message: COPY.confirmedToast })
+    void load(mondayRef.current, true)
+  }
+
   const sendReminder = async (v: AgendaVisit) => {
     const out = await openWhatsApp(() => reminderMessage(v))
     if (!out.ok) toast.show({ kind: 'error', message: out.message })
@@ -280,6 +297,8 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
         onSendNotice={() => drawerVisit && void sendNotice(drawerVisit, drawerCancelled)}
         onAnswered={() => { if (drawerVisit) { clearNotice(uid, drawerVisit.visitId); reloadNotices() } }}
         onSendReminder={() => drawerVisit && void sendReminder(drawerVisit)}
+        onConfirm={() => drawerVisit && void confirm(drawerVisit)}
+        confirming={confirming}
       />
       <SlotSheet config={moveConfig} onClose={() => setMoveConfig(null)} onDone={onMoved} />
       <CancelVisitSheet visit={cancelling} now={now} onClose={() => setCancelling(null)} onCancelled={onCancelled} />

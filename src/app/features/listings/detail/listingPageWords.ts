@@ -33,6 +33,17 @@ export function offererOf(
   return { kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy }
 }
 
+/**
+ * ACC-13 (03 §2.2 "sin asesor", ADR-086 #10): a company listing nobody
+ * attends yet stays on the map but takes no contact. "Sol del Norte está
+ * eligiendo quién te atiende"; null for every other listing.
+ */
+export function choosingLine(listing: Pick<Listing, 'inmId' | 'representationUid' | 'ownerDisplayName'>): string | null {
+  if (!listing.inmId || listing.representationUid !== null) return null
+  const name = listing.ownerDisplayName?.trim()
+  return `${name || 'La inmobiliaria'} está eligiendo quién te atiende`
+}
+
 const DAY = 86_400_000
 
 /** "Publicado hace 2 días" — counted in whole days; null when the date is unknown. */

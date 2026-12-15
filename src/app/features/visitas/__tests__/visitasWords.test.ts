@@ -8,7 +8,7 @@ import {
   addDays, bookedBy, bookedWhen, buyer, cancelLine, cancelTitle, cancelledPendingToast, chipLabel, dayColumnLabel,
   dayKeyOfIso, drawerTitle, durationLine, factsLine, firstName, limaParts, mondayOf, moveButton, moveTitle,
   movedToast, movingBadge, movingLine, noticeBody, noticeHeading, notifyTitle, priceLine, reminderWhen,
-  weekRangeLabel, weekSummary, whoAsked,
+  weekRangeLabel, weekSummary, whoAsked, handoverLine
 } from '../visitasWords'
 
 // 12:00 Lima, Saturday 12 December 2026.
@@ -18,7 +18,7 @@ const visit = (over: Partial<AgendaVisit> = {}): AgendaVisit => ({
   visitId: 'v1', version: 1, accountKey: 'me', listingId: 'l1', leadId: 'lead-1',
   start: '2026-12-14T15:00:00.000Z', end: '2026-12-14T15:30:00.000Z', local: '2026-12-14 10:00',
   buyerName: 'Daniel Prueba', bookedVia: 'asesor', bookedAt: '2026-12-12T07:20:00.000Z',
-  reminderAt: null, reminderSentAt: null,
+  reminderAt: null, reminderSentAt: null, handover: null,
   listing: {
     title: 'Casa en Castilla', photo: null, active: true, district: 'Castilla', operationType: 'venta',
     price: 333330, currency: 'PEN', propertyType: 'casa', bedrooms: 3, areaM2: 120,
@@ -132,3 +132,15 @@ describe('move and cancel — the app’s words', () => {
     expect(movingLine(visit({ buyerName: null }), NOW)).toBe('La moviste al lunes 14 a las 10:00. Cuando te conteste, toca Ya respondió.')
   })
 })
+
+describe('handoverLine (LEAD-06)', () => {
+  it('who had it and until when to confirm; overdue asks for it now; nothing otherwise', () => {
+    expect(handoverLine(visit({ handover: { state: 'unconfirmed', confirmBy: '2026-12-13T15:00:00.000Z', overdue: false, fromName: 'Jorge Paz' } }), NOW))
+      .toBe('Te pasaron esta visita de Jorge Paz. Tienes hasta mañana, 10:00 para confirmarla.')
+    expect(handoverLine(visit({ handover: { state: 'unconfirmed', confirmBy: null, overdue: true, fromName: null } }), NOW))
+      .toBe('Te pasaron esta visita. Confírmala cuanto antes: el comprador espera saber que vas.')
+    expect(handoverLine(visit({ handover: { state: 'confirmed' } }), NOW)).toBeNull()
+    expect(handoverLine(visit(), NOW)).toBeNull()
+  })
+})
+

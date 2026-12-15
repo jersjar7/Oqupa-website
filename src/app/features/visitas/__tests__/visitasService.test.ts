@@ -11,7 +11,7 @@ vi.mock('firebase/functions', () => ({
 }))
 
 import {
-  AGENDA_ERROR, CHANGE_ERROR, HOURS_ERROR, NOTICE_ERROR, cancelVisit, getAgenda, moveVisit, needsWhoAsked,
+  AGENDA_ERROR, CHANGE_ERROR, HOURS_ERROR, NOTICE_ERROR, cancelVisit, confirmHandover, getAgenda, moveVisit, needsWhoAsked,
   noticeMessage, offerMoveSlots, reminderMessage, saveHours, type AgendaVisit,
 } from '../visitasService'
 
@@ -30,7 +30,7 @@ const rawVisit = (over: Record<string, unknown> = {}) => ({
 const v: AgendaVisit = {
   visitId: 'v1', version: 2, accountKey: 'acct-1', listingId: 'l1', leadId: 'lead-1',
   start: '2026-12-14T15:00:00.000Z', end: '2026-12-14T15:30:00.000Z', local: '2026-12-14 10:00',
-  buyerName: 'Daniel Prueba', bookedVia: 'asesor', bookedAt: null, reminderAt: null, reminderSentAt: null,
+  buyerName: 'Daniel Prueba', bookedVia: 'asesor', bookedAt: null, reminderAt: null, reminderSentAt: null, handover: null,
   listing: { title: 'Casa', photo: null, active: true, district: null, operationType: null, price: null, currency: null, propertyType: null, bedrooms: null, areaM2: null },
 }
 
@@ -142,3 +142,31 @@ describe('the texts for WhatsApp', () => {
     expect(await noticeMessage(v, 'cancelled')).toEqual({ ok: false, code: 'error', message: NOTICE_ERROR })
   })
 })
+
+describe('a visit handed over to him (LEAD-06)', () => {
+  it('reads "sin confirmar" with its deadline and who had it; confirmed; or never handed over', async () => {
+    answer({
+      status: 'ok', remindersOn: false, truncated: false, hours: null,
+      visits: [
+        rawVisit({ visitId: 'a', handover: { state: 'unconfirmed', confirmBy: '2026-12-15T15:00:00.000Z', overdue: false, fromName: ' Jorge Paz ' } }),
+        rawVisit({ visitId: 'b', start: '2026-12-14T16:00:00.000Z', end: '2026-12-14T16:30:00.000Z', local: '2026-12-14 11:00', handover: { state: 'confirmed' } }),
+        rawVisit({ visitId: 'c', start: '2026-12-14T17:00:00.000Z', end: '2026-12-14T17:30:00.000Z', local: '2026-12-14 12:00', handover: { state: 'weird' } }),
+      ],
+    })
+    const out = await getAgenda('me', '2026-12-14')
+    if (!out.ok) throw new Error('expected ok')
+    expect(out.agenda.visits.map((x) => x.handover)).toEqual([
+      { state: 'unconfirmed', confirmBy: '2026-12-15T15:00:00.000Z', overdue: false, fromName: 'Jorge Paz' },
+      { state: 'confirmed' },
+      null,
+    ])
+  })
+  it('visit.confirmHandover at the version read, no arguments', async () => {
+    answer({ status: 'applied', version: 3 })
+    expect(await confirmHandover({ visit: v, idempotencyKey: 'k' })).toEqual({ ok: true, version: 3 })
+    expect(sent(0)).toMatchObject({ command: 'visit.confirmHandover', accountKey: 'acct-1', target: { kind: 'visit', id: 'v1' }, args: {}, expectedVersion: 2 })
+    answer({ status: 'refused', refusal: { code: 'invalid', message: 'Esta visita no está esperando tu confirmación.' } })
+    expect(await confirmHandover({ visit: v, idempotencyKey: 'k2' })).toMatchObject({ ok: false, message: 'Esta visita no está esperando tu confirmación.' })
+  })
+})
+

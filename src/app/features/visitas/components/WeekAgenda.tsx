@@ -7,7 +7,7 @@
 // ends), a ring while its drawer is open. The time now is an orange line on
 // today. No Google Calendar "Ocupado" blocks (the busy times already hide
 // slots, ASI-01).
-import { Building2, Clock, Sparkles, UserRound } from 'lucide-react'
+import { Building2, CircleHelp, Clock, Sparkles, UserRound } from 'lucide-react'
 import type { AgendaVisit, VisitHours } from '../visitasService'
 import { DAY_KEYS } from '../hoursRanges'
 import {
@@ -16,7 +16,7 @@ import {
 } from '../visitasWords'
 import { FOCUS_RING } from '@/app/components/ui/states'
 
-export type ChipKind = 'mine' | 'asistente' | 'admin' | 'moving' | 'cancelled'
+export type ChipKind = 'mine' | 'asistente' | 'admin' | 'moving' | 'cancelled' | 'unconfirmed'
 export interface WeekItem { visit: AgendaVisit; kind: ChipKind }
 
 interface Props {
@@ -67,6 +67,8 @@ const CHIP_STYLE: Record<ChipKind, string> = {
   mine: 'bg-white text-ink inset-ring-[1.5px] inset-ring-secondary',
   moving: 'bg-yellow-soft text-ink outline-[1.5px] outline-dashed -outline-offset-[1.5px] outline-ink-secondary',
   cancelled: 'bg-surface-muted text-ink-tertiary line-through',
+  // LEAD-06: handed over to him, waiting for his yes — dashed green, like a draft.
+  unconfirmed: 'bg-white text-ink outline-[1.5px] outline-dashed -outline-offset-[1.5px] outline-secondary',
 }
 
 function ChipIcon({ kind }: { kind: ChipKind }) {
@@ -75,6 +77,7 @@ function ChipIcon({ kind }: { kind: ChipKind }) {
   if (kind === 'admin') return <Building2 aria-hidden="true" className={`${cls} text-secondary`} strokeWidth={2.2} />
   if (kind === 'mine') return <UserRound aria-hidden="true" className={`${cls} text-secondary`} strokeWidth={2.2} />
   if (kind === 'moving') return <Clock aria-hidden="true" className={cls} strokeWidth={2.2} />
+  if (kind === 'unconfirmed') return <CircleHelp aria-hidden="true" className={`${cls} text-secondary`} strokeWidth={2.2} />
   return null
 }
 
@@ -84,7 +87,7 @@ function VisitChip({ item, top, height, selected, onOpen, hoverCard, cardLeft }:
     <button
       type="button"
       data-kind={kind}
-      aria-label={kind === 'cancelled' ? `${chipLabel(visit)}, cancelada` : kind === 'moving' ? `${chipLabel(visit)}, ${waitingChip(visit).replace(/^E/, 'e')}` : chipLabel(visit)}
+      aria-label={kind === 'cancelled' ? `${chipLabel(visit)}, cancelada` : kind === 'moving' ? `${chipLabel(visit)}, ${waitingChip(visit).replace(/^E/, 'e')}` : kind === 'unconfirmed' ? `${chipLabel(visit)}, sin confirmar` : chipLabel(visit)}
       aria-current={selected ? 'true' : undefined}
       onClick={onOpen}
       style={{ top, height }}
@@ -162,6 +165,7 @@ export default function WeekAgenda({ monday, items, hours, now, desktop, day, on
   const adminThisWeek = items.some((i) => i.kind === 'admin')
   const movingThisWeek = items.some((i) => i.kind === 'moving')
   const cancelledThisWeek = items.some((i) => i.kind === 'cancelled')
+  const unconfirmedThisWeek = items.some((i) => i.kind === 'unconfirmed')
 
   return (
     <div>
@@ -235,6 +239,9 @@ export default function WeekAgenda({ monday, items, hours, now, desktop, day, on
         )}
         {movingThisWeek && (
           <li className="flex items-center gap-2"><i aria-hidden="true" className="size-4 rounded-[5px] bg-yellow-soft outline-[1.5px] outline-dashed -outline-offset-[1.5px] outline-ink-secondary" />{COPY.legendMoving}</li>
+        )}
+        {unconfirmedThisWeek && (
+          <li className="flex items-center gap-2"><i aria-hidden="true" className="size-4 rounded-[5px] bg-white outline-[1.5px] outline-dashed -outline-offset-[1.5px] outline-secondary" />{COPY.legendUnconfirmed}</li>
         )}
         {cancelledThisWeek && (
           <li className="flex items-center gap-2"><i aria-hidden="true" className="size-4 rounded-[5px] bg-surface-muted" /><span>{COPY.legendCancelled}</span></li>

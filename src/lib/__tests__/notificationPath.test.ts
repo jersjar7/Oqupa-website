@@ -24,8 +24,8 @@ describe('the catalogue copy', () => {
     // the same hash, so a catalogue change there fails until it is copied here.
     const raw = readFileSync(resolve(__dirname, '../notification-catalogue.json'))
     expect(createHash('sha256').update(raw).digest('hex')).toBe(
-      // Changed by design (LEAD-07): newLead now opens Visitas → Contactos.
-      'eed596fbe0936f943c1fe73b76a64ece8c09943bf4fecac83ca87b54d3857c06',
+      // Changed by design (LEAD-06 / ACC-13): four hand-over notices, all off.
+      '31df88ef0bf4cfbf785cd7a6cc28761d723f52a3ec0e186bc1ecda51e5339d6c',
     )
   })
 
@@ -60,6 +60,13 @@ describe('notificationPath', () => {
 
   it('a new lead opens Visitas → Contactos (LEAD-07)', () => {
     expect(notificationPath('newLead', { leadId: 'd-1', listingId: 'l-1' })).toBe('/app/visitas')
+  })
+
+  it('the hand-over notices (LEAD-06 / ACC-13) open where the app opens them', () => {
+    expect(notificationPath('visitInherited', {})).toBe('/app/visitas')
+    expect(notificationPath('visitHandedOver', { listingId: 'L1' })).toBe('/property/L1')
+    expect(notificationPath('agentLeftInmobiliaria', { listingId: 'L1' })).toBe('/app/listings')
+    expect(notificationPath('memberLeft', {})).toBe('/app/notificaciones')
   })
 
   it('an unknown type opens the notifications list', () => {

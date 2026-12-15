@@ -50,6 +50,7 @@ import {
   aboutHeading,
   listingShareLink,
   offererOf,
+  choosingLine,
   parkingLabel,
   priceInItsCurrency,
   priceWithPeriod,
@@ -288,6 +289,8 @@ export default function PropertyPage() {
     if (autoContactDone.current || !listing) return
     // Closed or unpublished meanwhile: nothing to contact.
     if (listing.status !== 'active') return
+    // Nobody attends it yet (ACC-13): there is no contact to open.
+    if (choosingLine(listing)) return
     if (!wantsAutoContact(hash)) return
     if (!firebaseUser?.emailVerified || !user?.isPhoneVerified) return
     autoContactDone.current = true
@@ -375,6 +378,8 @@ export default function PropertyPage() {
   const view = listingPageView(listing.status, isOwner)
   // Only an active listing can be contacted; the server refuses the rest.
   const canContact = view === 'open'
+  // ACC-13: nobody attends this company listing yet — no contact button, one line instead.
+  const choosing = canContact ? choosingLine(listing) : null
   const gate = contactGateCopy({
     signedIn: Boolean(firebaseUser),
     emailVerified: firebaseUser?.emailVerified ?? false,
@@ -615,7 +620,9 @@ export default function PropertyPage() {
             <OfferersPanel
               offerer={offerer}
               since={null}
-              contact={canContact ? (
+              contact={choosing ? (
+                <p className="font-sans text-[15px] leading-[22px] text-ink-secondary">{choosing}</p>
+              ) : canContact ? (
                 // On a phone this bar sits at the foot of the screen; on a computer, in the panel.
                 <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-float lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
                   {revealedPhone && <RevealedContact phone={revealedPhone} whatsappUrl={revealedWhatsAppUrl} onWhatsApp={() => { if (id) listingCounts.add(id, 'whatsapp') }} />}
