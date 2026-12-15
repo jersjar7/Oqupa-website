@@ -365,14 +365,18 @@ export default function PublicarPage() {
         <div className="mx-auto flex h-[76px] max-w-[640px] items-center gap-3 px-4 sm:px-6 lg:h-[84px] lg:max-w-none lg:px-16">
           {step > 1 && (
             <>
-              <Button variant="ghost" className="lg:hidden" onClick={() => setStep(step - 1)} disabled={busy}>Atrás</Button>
+              <span className="lg:hidden">
+                <Button variant="ghost" onClick={() => setStep(step - 1)} disabled={busy}>Atrás</Button>
+              </span>
               <span className="flex-1 lg:hidden" />
             </>
           )}
           <span className="hidden flex-1 lg:block" />
           {step === 1 && <span className="flex-1 lg:hidden" />}
           {step > 1 && (
-            <Button variant="outline" className="hidden w-[150px] lg:inline-flex" onClick={() => setStep(step - 1)} disabled={busy}>Atrás</Button>
+            <span className="hidden lg:block">
+              <Button variant="outline" className="w-[150px]" onClick={() => setStep(step - 1)} disabled={busy}>Atrás</Button>
+            </span>
           )}
           {step < STEP_COUNT ? (
             <Button variant="main" className="min-w-[160px] lg:min-w-[220px]" onClick={next}>Siguiente</Button>

@@ -50,7 +50,7 @@ function SortablePhoto({ photo, index, total, onCover, onMove, onRemove, onRetry
   const { role: _role, tabIndex: _tab, 'aria-roledescription': _rd, 'aria-describedby': _db, ...dragAttrs } = attributes
   void _role; void _tab; void _rd; void _db
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition: transition ?? 'transform 200ms ease' }} className={isDragging ? 'relative z-10' : ''}>
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition: transition ?? 'transform 200ms ease' }} className={`${isDragging ? 'relative z-10' : ''} ${aspect === 'h-full' ? 'h-full' : ''}`}>
       <PhotoTile
         ref={focusRef}
         src={photo.src}

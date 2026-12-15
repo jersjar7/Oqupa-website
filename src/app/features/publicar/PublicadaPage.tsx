@@ -90,7 +90,7 @@ export default function PublicadaPage() {
 
   const toMap = () => {
     if (!state) return
-    navigate('/explorar', { state: { focusLat: state.point.lat, focusLng: state.point.lng } })
+    navigate('/explorar', { state: { focusLat: state.point.lat, focusLng: state.point.lng, focusOperation: state.card.operation } })
   }
 
   return (

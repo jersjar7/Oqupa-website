@@ -65,14 +65,15 @@ export default function ExplorePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   // Venta or Alquiler, never both — no "Todos" on the map (map plan step 4).
-  const [filters, setFilters] = useState<MapFilters>({
-    operationType: 'venta',
+  // PUB-08: a just-published rental opens on Alquiler, where its pin is.
+  const [filters, setFilters] = useState<MapFilters>(() => ({
+    operationType: (location.state as { focusOperation?: string } | null)?.focusOperation === 'alquiler' ? 'alquiler' : 'venta',
     rentalDurationType: null,
     propertyTypes: [],
     priceMin: null,
     priceMax: null,
     priceCurrency: 'USD',
-  })
+  }))
   // The visit's soles-per-dollar rate, for comparing a typed price with
   // listings priced in the other currency (audit 2026-11-02, top item 11).
   const [penPerUsd, setPenPerUsd] = useState(penPerUsdRightNow)

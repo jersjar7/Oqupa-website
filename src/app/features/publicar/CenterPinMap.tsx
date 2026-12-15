@@ -104,7 +104,8 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
   return (
     <div>
       <div className={`relative overflow-hidden rounded-card inset-ring-1 inset-ring-ink/10 ${className}`}>
-        <div ref={containerRef} className="absolute inset-0" />
+        {/* Not absolute: mapbox-gl.css makes .mapboxgl-map position: relative. */}
+        <div ref={containerRef} className="h-full w-full" />
         <span className="pointer-events-none absolute left-1/2 top-3 z-10 inline-flex h-9 max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-white px-3.5 font-sans text-[14px] font-medium text-ink shadow-card">
           <Move aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
           <span className="truncate">Mueve el mapa para ajustar el punto</span>
