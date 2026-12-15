@@ -85,6 +85,7 @@ import LeadDetailPage from '@/app/features/leads/pages/LeadDetailPage'
 import InterestedAgentsPage from '@/app/features/leads/pages/InterestedAgentsPage'
 import GuidelinesPage from '@/app/features/realtor/pages/GuidelinesPage'
 import HelpPage from '@/app/features/help/HelpPage'
+import HelpCentrePage from '@/app/features/help/HelpCentrePage'
 import LibroPage from '@/pages/LibroPage'
 import PaymentHistoryPage from '@/app/features/boost/pages/PaymentHistoryPage'
 import AccountGuardadosPage from '@/app/features/guardados/pages/AccountGuardadosPage'
@@ -138,6 +139,8 @@ export default function App() {
           <Route path="/reportar" element={<BugReportPage />} />
           {/* DISC-10: the Libro de Reclamaciones — open to anyone, no account. */}
           <Route path="/libro-de-reclamaciones" element={<LibroPage />} />
+          {/* DISC-12: Ayuda, the help centre — open to anyone, behind the helpCentre switch (the page checks it). */}
+          <Route path="/ayuda" element={<HelpCentrePage />} />
           <Route path="/property/:id" element={<PropertyPage />} />
           <Route path="/explorar" element={<ExplorePage />} />
           <Route path="/guardados" element={<GuardadosPage />} />
