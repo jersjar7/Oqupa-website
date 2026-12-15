@@ -2,13 +2,18 @@
 // Resumen and Propiedades in place of Mi panel and Mis propiedades (the plan:
 // "extends today's Dashboard and ListingsPage"). Everyone else, and everyone
 // while the switches are off (production), gets exactly the page they had.
-import type { ReactNode } from 'react'
+import { lazy, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PageSkeleton } from '@/app/components/ui/EmptyState'
 import DashboardPage from '@/app/features/dashboard/pages/DashboardPage'
 import ListingsPage from '@/app/features/listings/pages/ListingsPage'
 import { useNegocioPages } from './negocioSwitches'
 import ResumenPage from './pages/ResumenPage'
 import PropiedadesPage from './pages/PropiedadesPage'
+
+// Analítica stays out of the first download (charts, maps): App.tsx wraps the route in Suspense.
+const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/AnalyticsPage'))
+const AnaliticaNegocioPage = lazy(() => import('./pages/AnaliticaNegocioPage'))
 
 const Waiting = () => <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8"><PageSkeleton rows={3} /></div>
 
@@ -27,4 +32,20 @@ export function NegocioHome() {
 /** /app/listings: Propiedades for a member, else Mis propiedades. */
 export function NegocioListings() {
   return <Pick before={<ListingsPage />} negocio={(n) => <PropiedadesPage inmId={n.inmId} inmName={n.inmName} role={n.role} />} />
+}
+
+/**
+ * /app/analitica (NEG-24): the inmobiliaria's Analítica for a member while team
+ * numbers are on — an admin gets General and Equipo, an asesor only her homes.
+ * `?personal=1` keeps a member's own page (her personal listings, ADR-058).
+ */
+export function NegocioAnalytics() {
+  const [params] = useSearchParams()
+  const personal = params.get('personal') === '1'
+  return (
+    <Pick
+      before={<AnalyticsPage />}
+      negocio={(n) => (n.teamNumbers && !personal ? <AnaliticaNegocioPage inmId={n.inmId} inmName={n.inmName} role={n.role} /> : null)}
+    />
+  )
 }

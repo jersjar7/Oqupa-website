@@ -14,8 +14,13 @@
 //                          in charge (`companyListingsRead`).
 //   teamAnalytics/{inmId}  the whole inmobiliaria (AN-02) — the admins, while
 //                          the plan is on (`teamNumbersRead`).
+//   teamMemberAnalytics/{inmId}_{uid}
+//                          one asesor's own row (NEG-24) — that asesor and
+//                          the admins, behind the same flag.
 import { call, newIdempotencyKey, type Refusal, type Result } from '@/app/features/inmobiliaria/services/membershipService'
 import { isRowStatus, listingPeriod30, teamNumbersFrom, type PeriodCounts, type RowStatus, type TeamNumbers } from '../lib/negocioNumbers'
+import { memberAnalyticsFrom, sumSources, teamAnalyticsFrom, type MemberAnalytics, type TeamAnalytics } from '../lib/teamAnalytics'
+import type { PeriodKey, Sources } from '@/app/features/analytics/types'
 
 export { newIdempotencyKey }
 export type { Refusal }
@@ -156,5 +161,63 @@ export async function readTeamNumbers(inmId: string): Promise<TeamNumbers | 'non
     return teamNumbersFrom(inmId, raw) ?? 'error'
   } catch {
     return 'error'
+  }
+}
+
+// ── NEG-24: Analítica for an inmobiliaria ───────────────────────────────────
+
+/**
+ * The whole team page (admins). 'none': not built yet; 'error': not readable
+ * (refused — the plan paused, the flag off — is never «not built yet»).
+ */
+export async function readTeamAnalytics(inmId: string): Promise<TeamAnalytics | 'none' | 'error'> {
+  try {
+    const raw = await readDoc('teamAnalytics', inmId, false)
+    if (!raw) return 'none'
+    return teamAnalyticsFrom(inmId, raw) ?? 'error'
+  } catch {
+    return 'error'
+  }
+}
+
+/** One asesor's own row (teamMemberAnalytics/{inmId}_{uid}). */
+export async function readMyTeamRow(inmId: string, uid: string): Promise<MemberAnalytics | 'none' | 'error'> {
+  if (!ID.test(inmId) || !ID.test(uid)) return 'error'
+  try {
+    const raw = await readDoc('teamMemberAnalytics', `${inmId}_${uid}`, false)
+    if (!raw) return 'none'
+    return memberAnalyticsFrom(raw) ?? 'error'
+  } catch {
+    return 'error'
+  }
+}
+
+/**
+ * «Cómo llegaron» of the whole inmobiliaria for one period: each listing's
+ * recorded arrivals (its ownerListingAnalytics record, read by the admins),
+ * added up. A record that cannot be read leaves its opens as «Sin dato».
+ */
+export async function readTeamSources(inmId: string, period: PeriodKey): Promise<Sources | 'error'> {
+  const out = await listCompanyListings(inmId)
+  if (!out.ok) return 'error'
+  try {
+    const records = await Promise.all(out.listings.map((l) => readDoc('ownerListingAnalytics', l.id)))
+    return sumSources(records.map((r) => {
+      const p = ((r?.periods ?? {}) as Record<string, unknown>)[period] as { sources?: Sources } | undefined
+      return p?.sources ?? null
+    }))
+  } catch {
+    return 'error'
+  }
+}
+
+/** A member's own page (ADR-058) still holds personal listings — Analítica then links to it. */
+export async function hasPersonalPage(uid: string): Promise<boolean> {
+  if (!ID.test(uid)) return false
+  try {
+    const raw = await readDoc('ownerAnalytics', uid)
+    return Array.isArray(raw?.listings) && raw.listings.length > 0
+  } catch {
+    return false
   }
 }
