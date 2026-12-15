@@ -117,3 +117,22 @@ describe('the code, one field, checks itself', () => {
     expect(screen.getByRole('heading', { name: '¿Cuál es tu celular?' })).toBeTruthy()
   })
 })
+
+describe('hostile review round 1', () => {
+  it('#2 a wait between SMS sends, kept when going back to the number', async () => {
+    await toCodeStep()
+    fireEvent.click(screen.getByRole('button', { name: /atrás/i }))
+    const again = screen.getByRole('button', { name: /espera \d+ s/i })
+    expect(again.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(again)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('#4 the pipeline\'s recovery hint is shown too', async () => {
+    send.mockRejectedValue(Object.assign(new Error('x'), { code: 'auth/captcha-check-failed' }))
+    render(<ContactPhoneWindow open onClose={vi.fn()} onVerified={vi.fn()} />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '912345678' } })
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/extensiones de privacidad/))
+  })
+})

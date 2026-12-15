@@ -260,3 +260,35 @@ describe('DISC-11 plugged in: signing in over the page carries on', () => {
     }
   })
 })
+
+describe('hostile review round 1', () => {
+  it('#1 a new person the server finds with no phone (aborted) is NOT told "otra vez"', async () => {
+    mockAuth.user = { id: 'viewer', name: 'Ana', isPhoneVerified: false }
+    deny('needs-phone-reverification')
+    renderPage()
+    tapContact()
+    expect(await screen.findByText('NORMAL')).toBeTruthy()
+  })
+
+  it('#3 another listing in the same page never reuses the previous number', async () => {
+    getListingContactMock.mockResolvedValue(CONTACT)
+    const { useNavigate } = await import('react-router-dom')
+    function GoToSecond() {
+      const navigate = useNavigate()
+      return <button onClick={() => navigate('/property/listing_2')}>OTRA</button>
+    }
+    render(
+      <MemoryRouter initialEntries={['/property/listing_1']}>
+        <GoToSecond />
+        <Routes><Route path="/property/:id" element={<PropertyPage />} /></Routes>
+      </MemoryRouter>,
+    )
+    tapContact()
+    await screen.findByText('Escanea con tu celular')
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'OTRA' }))
+    getListingContactMock.mockClear()
+    tapContact()
+    await waitFor(() => expect(getListingContactMock).toHaveBeenCalledTimes(1))
+  })
+})

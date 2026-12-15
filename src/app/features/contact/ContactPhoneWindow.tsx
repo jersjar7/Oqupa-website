@@ -10,7 +10,7 @@
 // — never a new phone sign-in), saved as the WhatsApp number, the profile is
 // refreshed, and only then does the page ask the server for the contact
 // again. The server, not this window, decides whether the phone is there.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import Modal from '@/app/components/ui/Modal'
 import { Button } from '@/app/components/ui'
@@ -25,6 +25,8 @@ import { reportPhoneStepFailure } from '@/services/phoneStepFailures'
 import { CONTACT_GATE_STEPS, logContactGateStep } from '@/app/features/listings/contactFunnel'
 
 const RECAPTCHA_ID = 'contact-phone-recaptcha'
+/** As the pipeline: a wait between SMS sends, kept across Cambiar número (hostile review DISC-21 #2). */
+export const RESEND_SECONDS = 30
 
 const errorCode = (err: unknown) =>
   err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : ''
@@ -47,10 +49,14 @@ export default function ContactPhoneWindow({
   const [digits, setDigits] = useState('')
   const [submitCount, setSubmitCount] = useState(0)
   const [sending, setSending] = useState(false)
-  const [sendError, setSendError] = useState<string | null>(null)
+  const [sendError, setSendError] = useState<{ message: string; hint?: string } | null>(null)
+  const [cooldown, setCooldown] = useState(0)
   const [verificationId, setVerificationId] = useState<string | null>(null)
   const [status, setStatus] = useState<CodeStatus>('idle')
-  const [verifyError, setVerifyError] = useState<string | null>(null)
+  const [verifyError, setVerifyError] = useState<{ message: string; hint?: string } | null>(null)
+  // Closed while "Listo" shows: the contact is not asked for (hostile review DISC-21 #5).
+  const openRef = useRef(open)
+  openRef.current = open
   // A new window each time it opens: the first step, nothing typed.
   const [codeKey, setCodeKey] = useState(0)
 
@@ -77,11 +83,16 @@ export default function ContactPhoneWindow({
     return () => clearTimeout(t)
   }, [open, step])
   useEffect(() => () => authService.cleanupRecaptcha(), [])
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000)
+    return () => clearTimeout(t)
+  }, [cooldown])
 
   const fullNumber = `+51${digits}`
 
   async function send() {
-    if (sending) return
+    if (sending || cooldown > 0) return
     setSubmitCount((n) => n + 1)
     if (validatePhone(digits)) return
     setSendError(null)
@@ -90,12 +101,14 @@ export default function ContactPhoneWindow({
       const id = await authService.sendPhoneVerificationCode(fullNumber)
       logContactGateStep(CONTACT_GATE_STEPS.phoneCodeSent)
       setVerificationId(id)
+      setCooldown(RESEND_SECONDS)
       setStatus('idle')
       setVerifyError(null)
       setCodeKey((k) => k + 1)
       setStep('code')
     } catch (err) {
-      setSendError(getPhoneAuthError(err, 'send').message)
+      const info = getPhoneAuthError(err, 'send')
+      setSendError({ message: info.message, hint: info.recoveryHint })
       const code = errorCode(err)
       void reportPhoneStepFailure({ code, step: 'send' })
       if (code === 'auth/captcha-check-failed' || code === 'auth/missing-client-identifier') {
@@ -134,7 +147,8 @@ export default function ContactPhoneWindow({
         setStatus('wrong')
       } else {
         setStatus('idle')
-        setVerifyError(getPhoneAuthError(err, 'verify').message)
+        const info = getPhoneAuthError(err, 'verify')
+        setVerifyError({ message: info.message, hint: info.recoveryHint })
       }
     }
   }
@@ -186,10 +200,13 @@ export default function ContactPhoneWindow({
             />
           </div>
           {sendError && (
-            <p role="alert" className="mt-3 font-sans text-[15px] leading-5 text-error-strong">{sendError}</p>
+            <div role="alert" className="mt-3 font-sans text-[15px] leading-5">
+              <p className="text-error-strong">{sendError.message}</p>
+              {sendError.hint && <p className="mt-1 text-ink-secondary">{sendError.hint}</p>}
+            </div>
           )}
-          <Button type="submit" variant="main" className="mt-5 w-full" isLoading={sending} disabled={sending}>
-            Enviar código
+          <Button type="submit" variant="main" className="mt-5 w-full" isLoading={sending} disabled={sending || cooldown > 0}>
+            {cooldown > 0 ? `Espera ${cooldown} s` : 'Enviar código'}
           </Button>
         </form>
       ) : (
@@ -205,14 +222,17 @@ export default function ContactPhoneWindow({
               autoFocus
               onComplete={(code) => { void check(code) }}
               onInput={() => { if (status === 'wrong') setStatus('idle') }}
-              onSuccessShown={onVerified}
+              onSuccessShown={() => { if (openRef.current) onVerified() }}
               // Back to the number, kept, with a fresh reCAPTCHA (as the pipeline).
               onResend={backToNumber}
               onChangeNumber={backToNumber}
             />
           </div>
           {verifyError && (
-            <p role="alert" className="mt-3 font-sans text-[15px] leading-5 text-error-strong">{verifyError}</p>
+            <div role="alert" className="mt-3 font-sans text-[15px] leading-5">
+              <p className="text-error-strong">{verifyError.message}</p>
+              {verifyError.hint && <p className="mt-1 text-ink-secondary">{verifyError.hint}</p>}
+            </div>
           )}
         </div>
       )}

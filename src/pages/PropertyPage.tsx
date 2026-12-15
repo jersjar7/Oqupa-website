@@ -258,6 +258,12 @@ export default function PropertyPage() {
     setPhoneWindow(null)
     setEmailRefused(false)
   }, [firebaseUser?.uid])
+  // What was handed over belongs to this listing only (hostile review DISC-21 #3).
+  useEffect(() => {
+    setContactDetails(null)
+    setContactWindowOpen(false)
+    setPhoneWindow(null)
+  }, [id])
   // DISC-11's «Entrar» window signs in over the page (signInSeam): once the
   // account and its profile are here, carry on to the phone or the contact.
   useEffect(() => {
@@ -562,7 +568,10 @@ export default function PropertyPage() {
       if (flowStep === 'sign-in' || flowStep === 'phone') {
         logContactGateStep(CONTACT_GATE_STEPS.gateShown)
         if (flowStep === 'sign-in') setSignInOpen(true)
-        else setPhoneWindow({ force: reason === 'needs-phone-reverification' })
+        // "Otra vez" only when our own record says the number WAS verified:
+        // the server answers the same for anyone with no phone linked
+        // (hostile review DISC-21 #1; the 2026-10-24 rule below).
+        else setPhoneWindow({ force: reason === 'needs-phone-reverification' && user?.isPhoneVerified === true })
       } else if (opensGate) {
         if (contactFlowOn) setEmailRefused(reason === 'needs-email-verification')
         // "Otra vez" only when our own record says the number WAS verified.
