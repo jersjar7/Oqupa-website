@@ -20,6 +20,9 @@ import { accountExit } from './accountExit'
  * press before the answer arrives waits for it (review round 1, L8).
  * Eliminar waits until it is known whether she is an inmobiliaria's titular
  * (`loading`), so the hand-over line is never missing (M3).
+ * ACC-17e: an Apple-signed-in account is asked by Apple again first, straight
+ * from the press, and its Apple token is revoked; closing Apple's window
+ * stops here with a calm line, nothing deleted.
  */
 export default function DeleteAccountModal({
   open, onClose, ctx, isTitular, loading = false, onDeleted,
@@ -33,11 +36,13 @@ export default function DeleteAccountModal({
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const whatsapp = useRef<Promise<boolean>>(Promise.resolve(false))
 
   useEffect(() => {
     if (!open) return
     setError(null)
+    setNotice(null)
     // Never held up for long: past 8 s the deletion goes on, and the steps
     // still go by email.
     whatsapp.current = Promise.race([
@@ -48,10 +53,18 @@ export default function DeleteAccountModal({
 
   const lines = deleteAccountLines(ctx, isTitular)
 
-  async function confirm() {
+  async function confirm(skipApple = false) {
     if (busy) return
     setBusy(true)
     setError(null)
+    setNotice(null)
+    // First, before any other await (Safari blocks a late window).
+    const apple = await authService.confirmAppleBeforeDeletion(skipApple ? { skipApple: true } : undefined)
+    if (!apple.proceed) {
+      setNotice(apple.message)
+      setBusy(false)
+      return
+    }
     accountExit.start()
     const hadWhatsapp = await whatsapp.current
     const timedOut = (e: unknown) => {
@@ -90,6 +103,12 @@ export default function DeleteAccountModal({
       </div>
       {lines.handOver && <p className="mt-4 font-sans text-[15px] leading-[21px] text-ink">{lines.handOver}</p>}
       <p className="mt-4 font-sans text-base font-medium text-ink">No se puede deshacer.</p>
+      {notice && (
+        <div className="mt-3">
+          <p role="status" className="font-sans text-[15px] leading-[21px] text-ink">{notice}</p>
+          <button type="button" className="mt-1 font-sans text-[15px] leading-[21px] text-ink underline underline-offset-2 disabled:opacity-50" onClick={() => void confirm(true)} disabled={busy}>Eliminar sin confirmar con Apple</button>
+        </div>
+      )}
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
       <DialogActions>
         <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>No, volver</Button>
