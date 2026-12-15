@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const state = vi.hoisted(() => ({ items: [] as unknown[] }))
 const getClaimsForOwner = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (name: string) => name === 'commandGateway' }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (name: string) => name === 'commandGateway', useCapabilitySwitchState: () => false }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => {} }))
 vi.mock('@/stores/authStore', () => {
   const s = { user: { id: 'me', isVerifiedRealtor: false }, firebaseUser: { uid: 'me' } }

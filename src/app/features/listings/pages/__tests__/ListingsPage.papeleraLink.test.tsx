@@ -7,7 +7,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const state = vi.hoisted(() => ({ on: true, items: [] as unknown[] }))
-vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (name: string) => name === 'papelera' && state.on }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (name: string) => name === 'papelera' && state.on, useCapabilitySwitchState: () => false }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => {} }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => ({ user: { id: 'me', isVerifiedRealtor: false } }) }))
 vi.mock('@/hooks/useListings', () => ({ useUserListingsWithProperties: () => ({ data: state.items, isLoading: false, error: null, refetch: vi.fn() }) }))
