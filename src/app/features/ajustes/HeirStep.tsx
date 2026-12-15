@@ -57,7 +57,7 @@ export default function HeirStep({
               <Avatar name={m.name} photoUrl={m.photoKey ? profilePhoto(m.photoKey) : undefined} size={32} />
               <span className="min-w-0">
                 <span className="block truncate font-sans text-[15px] font-medium leading-5 text-ink">{m.name}</span>
-                <span className="block truncate font-sans text-sm leading-5 text-ink-secondary">{heirRole(m)}</span>
+                <span className="block font-sans text-sm leading-5 text-ink-secondary">{heirRole(m)}</span>
               </span>
             </button>
           )

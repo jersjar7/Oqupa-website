@@ -22,7 +22,7 @@ afterEach(cleanup)
 describe('the heir', () => {
   it('reads who chose her and until when; ACEPTAR waits for the 11 digits', async () => {
     show()
-    expect(await screen.findByText('Ada Ríos te eligió como titular de Sol del Norte. Al aceptar, lo eres.')).toBeTruthy()
+    expect(await screen.findByText('Ada Ríos te eligió como titular de Sol del Norte. Al aceptar, serás titular.')).toBeTruthy()
     expect(screen.getByText('Puedes aceptar hasta el 18 de diciembre.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Aceptar' }).getAttribute('aria-disabled')).toBe('true')
   })

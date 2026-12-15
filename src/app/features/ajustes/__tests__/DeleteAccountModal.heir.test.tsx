@@ -73,7 +73,7 @@ describe('the titular picks who receives', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /Lucía Paredes/ }))
     expect(screen.getByText(/Lucía tiene 7 días para aceptar/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Pasar a Lucía y eliminar mi cuenta' }))
-    expect(await screen.findByText('Listo. Lucía tiene hasta el 18 de diciembre para aceptar. Tu cuenta se elimina cuando acepte, o ese día.')).toBeTruthy()
+    expect(await screen.findByText('Listo. Lucía tiene hasta el 18 de diciembre para aceptar. Tu cuenta se elimina cuando Lucía acepte, o el 18 de diciembre si no acepta.')).toBeTruthy()
     expect(h.svc.deleteAccount).toHaveBeenCalledWith({ heirUid: 'lucia' })
     expect(onDeleted).not.toHaveBeenCalled()
   })

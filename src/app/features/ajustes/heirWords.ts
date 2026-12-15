@@ -98,5 +98,7 @@ export function closeWords(inmName: string): HeirWords {
 
 /** After a hand-over that waits: what she reads instead of Cuenta eliminada. */
 export function scheduledWords(heirName: string, deleteAt: number): string {
-  return `Listo. ${firstName(heirName)} tiene hasta el ${limaDateWords(deleteAt)} para aceptar. Tu cuenta se elimina cuando acepte, o ese día.`
+  const who = firstName(heirName)
+  const day = limaDateWords(deleteAt)
+  return `Listo. ${who} tiene hasta el ${day} para aceptar. Tu cuenta se elimina cuando ${who} acepte, o el ${day} si no acepta.`
 }

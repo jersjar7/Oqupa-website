@@ -50,7 +50,7 @@ export default function TitularHandoverPage() {
       {facts.status === 'ok' && (
         <div className="mt-4 rounded-2xl border border-border bg-white px-5 py-4">
           <p className="font-sans text-base text-ink">
-            {facts.fromName} te eligió como titular de {facts.inmName}. Al aceptar, lo eres.
+            {facts.fromName} te eligió como titular de {facts.inmName}. Al aceptar, serás titular.
           </p>
           {facts.deleteAt !== null && (
             <p className="mt-2 font-sans text-[15px] leading-[21px] text-ink-secondary">Puedes aceptar hasta el {limaDateWords(facts.deleteAt)}.</p>
@@ -62,6 +62,7 @@ export default function TitularHandoverPage() {
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={11}
+                placeholder="11 dígitos"
                 value={ruc}
                 onChange={(e) => setRuc(e.target.value.replace(/\D/g, ''))}
                 className="mt-1 block h-12 w-full rounded-xl border border-border bg-white px-3 font-sans text-base text-ink focus:border-secondary focus:outline-none"
@@ -73,6 +74,7 @@ export default function TitularHandoverPage() {
             <Button
               type="button"
               variant="main"
+              className="w-full sm:w-auto"
               onClick={() => void accept()}
               isLoading={busy}
               disabled={busy || (facts.needsRuc && ruc.length !== 11)}

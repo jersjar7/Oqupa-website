@@ -51,6 +51,6 @@ describe('what she reads', () => {
     expect(closeWords('Sol del Norte').button).toBe('Cerrar inmobiliaria y eliminar mi cuenta')
   })
   it('after a hand-over that waits', () => {
-    expect(scheduledWords('Lucía Paredes', deleteDayOf(T0))).toBe('Listo. Lucía tiene hasta el 18 de diciembre para aceptar. Tu cuenta se elimina cuando acepte, o ese día.')
+    expect(scheduledWords('Lucía Paredes', deleteDayOf(T0))).toBe('Listo. Lucía tiene hasta el 18 de diciembre para aceptar. Tu cuenta se elimina cuando Lucía acepte, o el 18 de diciembre si no acepta.')
   })
 })
