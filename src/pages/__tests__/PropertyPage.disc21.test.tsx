@@ -292,3 +292,67 @@ describe('hostile review round 1', () => {
     await waitFor(() => expect(getListingContactMock).toHaveBeenCalledTimes(1))
   })
 })
+
+describe('hostile review round 2', () => {
+  async function gateUp() {
+    const { registerContactSignInWindow } = await import('@/app/features/contact/signInSeam')
+    registerContactSignInWindow((p) => (p.open ? <p>VENTANA ENTRAR</p> : null))
+    mockAuth.firebaseUser = null
+    mockAuth.user = null
+    deny('needs-login')
+    return registerContactSignInWindow
+  }
+  const page = (path = '/property/listing_1') => (
+    <MemoryRouter initialEntries={[path]}>
+      <Routes><Route path="/property/:id" element={<PropertyPage />} /></Routes>
+    </MemoryRouter>
+  )
+
+  it('#2 an account going through the steps (no name) is not contacted from behind', async () => {
+    const reg = await gateUp()
+    try {
+      const view = renderPage()
+      tapContact()
+      await screen.findByText('VENTANA ENTRAR')
+      mockAuth.firebaseUser = { uid: 'nuevo', emailVerified: true }
+      mockAuth.user = { id: 'nuevo', name: '', isPhoneVerified: true }
+      getListingContactMock.mockClear()
+      getListingContactMock.mockResolvedValue(CONTACT)
+      view.rerender(page())
+      await new Promise((r) => setTimeout(r, 20))
+      expect(getListingContactMock).not.toHaveBeenCalled()
+    } finally {
+      reg(null)
+    }
+  })
+
+  it('#1 a sign-in started on another listing never contacts this one', async () => {
+    const reg = await gateUp()
+    try {
+      const { useNavigate } = await import('react-router-dom')
+      function GoToSecond() {
+        const navigate = useNavigate()
+        return <button onClick={() => navigate('/property/listing_2')}>OTRA</button>
+      }
+      const tree = () => (
+        <MemoryRouter initialEntries={['/property/listing_1']}>
+          <GoToSecond />
+          <Routes><Route path="/property/:id" element={<PropertyPage />} /></Routes>
+        </MemoryRouter>
+      )
+      const view = render(tree())
+      tapContact()
+      await screen.findByText('VENTANA ENTRAR')
+      fireEvent.click(screen.getByRole('button', { name: 'OTRA' }))
+      await waitFor(() => expect(screen.queryByText('VENTANA ENTRAR')).toBeNull())
+      getListingContactMock.mockClear()
+      mockAuth.firebaseUser = { uid: 'nuevo', emailVerified: true }
+      mockAuth.user = { id: 'nuevo', name: 'Ana', isPhoneVerified: true }
+      view.rerender(tree())
+      await new Promise((r) => setTimeout(r, 20))
+      expect(getListingContactMock).not.toHaveBeenCalled()
+    } finally {
+      reg(null)
+    }
+  })
+})

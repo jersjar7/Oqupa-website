@@ -32,6 +32,8 @@ export interface ContactSignInProps {
   onClose: () => void
   /** Told just before the person leaves the page to sign in. */
   onLeaveToSignIn?: () => void
+  /** The Entrar window signed someone in and keeps them on the listing. */
+  onSignedIn?: () => void
 }
 
 let registered: ComponentType<ContactSignInProps> | null = null
@@ -71,17 +73,21 @@ function DefaultContactSignIn({ open, title, body, returnTo, onClose, onLeaveToS
  * back: dismissed → onClose; left for the email page → onLeaveToSignIn;
  * signed in → nothing, PropertyPage carries on with the new session.
  */
-function EntrarContactSignIn({ open, title, body, returnTo, onClose, onLeaveToSignIn }: ContactSignInProps) {
+function EntrarContactSignIn({ open, title, body, returnTo, onClose, onLeaveToSignIn, onSignedIn }: ContactSignInProps) {
   const isOpen = useEntrarStore((s) => s.isOpen)
   // Opens once per opening of the gate (open going true), never again on a re-render.
   const wasOpen = useRef(false)
   const opened = useRef(false)
-  const callbacks = useRef({ onClose, onLeaveToSignIn })
-  callbacks.current = { onClose, onLeaveToSignIn }
+  const callbacks = useRef({ onClose, onLeaveToSignIn, onSignedIn })
+  callbacks.current = { onClose, onLeaveToSignIn, onSignedIn }
   useEffect(() => {
     if (open && !wasOpen.current) {
       opened.current = true
       useEntrarStore.getState().openEntrar({ title, body, returnTo })
+    } else if (!open && opened.current) {
+      // The gate was withdrawn (another listing, another person): its Entrar goes too (r2 #1).
+      opened.current = false
+      useEntrarStore.getState().closeEntrar()
     }
     wasOpen.current = open
   }, [open, title, body, returnTo])
@@ -90,7 +96,8 @@ function EntrarContactSignIn({ open, title, body, returnTo, onClose, onLeaveToSi
     if (!opened.current || store.isOpen) return
     opened.current = false
     if (store.lastClose === 'left') callbacks.current.onLeaveToSignIn?.()
-    else if (store.lastClose !== 'signed-in') callbacks.current.onClose()
+    else if (store.lastClose === 'signed-in') callbacks.current.onSignedIn?.()
+    else callbacks.current.onClose()
   }, [isOpen])
   // Leaving the listing with the window still up closes it.
   useEffect(() => () => {

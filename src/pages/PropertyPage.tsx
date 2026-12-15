@@ -71,6 +71,7 @@ import { boostDaysLeft } from '@/app/features/boost/lib/boostDaysLeft'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { CONTACT_FLOW_SWITCH, contactStepForDenial, gateWords } from '@/app/features/contact/contactFlow'
 import { ContactSignIn } from '@/app/features/contact/signInSeam'
+import { landingAfterEntrar } from '@/app/features/entrar/webAccount'
 import ContactPhoneWindow from '@/app/features/contact/ContactPhoneWindow'
 import ContactWindow from '@/app/features/contact/ContactWindow'
 
@@ -263,11 +264,16 @@ export default function PropertyPage() {
     setContactDetails(null)
     setContactWindowOpen(false)
     setPhoneWindow(null)
+    // A sign-in started on another listing never contacts this one (r2 #1).
+    setSignIn(null)
   }, [id])
   // DISC-11's «Entrar» window signs in over the page (signInSeam): once the
   // account and its profile are here, carry on to the phone or the contact.
   useEffect(() => {
     if (!signIn || !firebaseUser || !user || firebaseUser.uid === signIn.fromUid) return
+    // Only an account that stays here: one going through the steps comes back
+    // with #contactar and asks then, never twice and never unseen (r2 #2).
+    if (landingAfterEntrar(firebaseUser, user, { phoneOverPage: true }) !== 'stay') return
     setSignIn(null)
     void handleWhatsAppClick(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -879,8 +885,13 @@ export default function PropertyPage() {
                 logContactGateStep(CONTACT_GATE_STEPS.gateCreateAccount)
                 setSignInOpen(false)
               }}
+              // Signed in again as the same account: nothing new carries on, so
+              // the gate is free to open on the next press (r2 #3).
+              onSignedIn={() => setSignIn((s) => (s && s.fromUid === useAuthStore.getState().firebaseUser?.uid ? null : s))}
             />
             <ContactPhoneWindow
+              // Another person on this tab starts with an empty number and no wait (r2 #4).
+              key={firebaseUser?.uid ?? 'guest'}
               open={phoneWindow !== null}
               forcePhone={phoneWindow?.force ?? false}
               onClose={() => {

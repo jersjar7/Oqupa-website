@@ -26,8 +26,9 @@ vi.mock('@/services/authService', () => ({
     updateUserContactInfo: updateContact,
   },
 }))
+const who = vi.hoisted(() => ({ user: null as null | { contactInfo?: Record<string, string> } }))
 vi.mock('@/stores/authStore', () => ({
-  useAuthStore: () => ({ firebaseUser: { uid: 'u1' }, refreshUser }),
+  useAuthStore: () => ({ firebaseUser: { uid: 'u1' }, user: who.user, refreshUser }),
 }))
 vi.mock('@/services/phoneStepFailures', () => ({ reportPhoneStepFailure: vi.fn() }))
 vi.mock('@/app/features/listings/contactFunnel', () => ({
@@ -48,7 +49,7 @@ beforeEach(() => {
   updateContact.mockResolvedValue(undefined)
   refreshUser.mockResolvedValue(undefined)
 })
-afterEach(cleanup)
+afterEach(() => { cleanup(); who.user = null })
 
 async function toCodeStep(onVerified = vi.fn()) {
   render(<ContactPhoneWindow open onClose={vi.fn()} onVerified={onVerified} />)
@@ -134,5 +135,34 @@ describe('hostile review round 1', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '912345678' } })
     fireEvent.click(screen.getByRole('button', { name: /enviar código/i }))
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/extensiones de privacidad/))
+  })
+})
+
+describe('hostile review round 2', () => {
+  it('#5 the number linked but the profile not saved: Reintentar finishes without a code', async () => {
+    const onVerified = await toCodeStep()
+    updateContact.mockRejectedValueOnce(new Error('offline'))
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '482913' } })
+      expect(await screen.findByText('Tu celular quedó confirmado, pero no pudimos guardarlo.')).toBeTruthy()
+      expect(onVerified).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+      await waitFor(() => expect(updateContact).toHaveBeenCalledTimes(2))
+      expect(verify).toHaveBeenCalledTimes(1)
+      await act(async () => { vi.advanceTimersByTime(500) })
+      await waitFor(() => expect(onVerified).toHaveBeenCalledTimes(1))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('#5 an existing seller keeps the contact time and note', async () => {
+    who.user = { contactInfo: { whatsappPhoneNumber: '+51900000000', countryCode: 'peru', preferredContactTimeSlot: 'evening', additionalContactNotes: 'Solo tardes' } }
+    await toCodeStep()
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '482913' } })
+    await waitFor(() => expect(updateContact).toHaveBeenCalledWith('u1', {
+      whatsappPhoneNumber: '+51912345678', countryCode: 'peru', preferredContactTimeSlot: 'evening', additionalContactNotes: 'Solo tardes',
+    }))
   })
 })

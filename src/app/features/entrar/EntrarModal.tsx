@@ -75,10 +75,13 @@ export default function EntrarModal() {
     setSignedIn(null)
     const fromContact = contactRef.current
     const back = fromContact?.returnTo ?? here
-    closeEntrar('signed-in')
     if (landingAfterEntrar(firebaseUser, user, { phoneOverPage: Boolean(fromContact) }) === 'verify') {
+      // Leaving for the steps: the page behind must not carry on meanwhile (DISC-21 r2 #2).
+      closeEntrar('left')
       setReturnUrl(back)
       navigate('/app/verify')
+    } else {
+      closeEntrar('signed-in')
     }
   }, [signedIn, isLoading, firebaseUser, user, here, navigate, closeEntrar])
 

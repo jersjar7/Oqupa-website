@@ -44,7 +44,7 @@ export default function ContactPhoneWindow({
   /** The server found no phone linked although our record says verified. */
   forcePhone?: boolean
 }) {
-  const { firebaseUser, refreshUser } = useAuthStore()
+  const { firebaseUser, user, refreshUser } = useAuthStore()
   const [step, setStep] = useState<'phone' | 'code'>('phone')
   const [digits, setDigits] = useState('')
   const [submitCount, setSubmitCount] = useState(0)
@@ -54,6 +54,9 @@ export default function ContactPhoneWindow({
   const [verificationId, setVerificationId] = useState<string | null>(null)
   const [status, setStatus] = useState<CodeStatus>('idle')
   const [verifyError, setVerifyError] = useState<{ message: string; hint?: string } | null>(null)
+  // The number linked but the profile not saved: finished without a code
+  // (the code is spent), as Ajustes' Cambiar celular (hostile review DISC-21 r2 #5).
+  const [savePending, setSavePending] = useState(false)
   // Closed while "Listo" shows: the contact is not asked for (hostile review DISC-21 #5).
   const openRef = useRef(open)
   openRef.current = open
@@ -67,6 +70,7 @@ export default function ContactPhoneWindow({
     setVerifyError(null)
     setStatus('idle')
     setVerificationId(null)
+    setSavePending(false)
   }, [open])
 
   // The invisible reCAPTCHA Firebase needs to send an SMS, on the phone step.
@@ -124,32 +128,65 @@ export default function ContactPhoneWindow({
     }
   }
 
+  // The profile's copy of the number. The person's contact time and note are
+  // kept: an existing seller confirming again must not lose them (r2 #5).
+  async function saveProfile() {
+    if (firebaseUser) {
+      const prev = user?.contactInfo
+      await authService.updateUserContactInfo(firebaseUser.uid, {
+        whatsappPhoneNumber: fullNumber,
+        countryCode: 'peru',
+        preferredContactTimeSlot: prev?.preferredContactTimeSlot ?? 'anytime',
+        ...(prev?.additionalContactNotes ? { additionalContactNotes: prev.additionalContactNotes } : {}),
+      })
+    }
+    await refreshUser()
+  }
+
+  async function finishSave() {
+    if (status === 'checking') return
+    setStatus('checking')
+    setVerifyError(null)
+    try {
+      await saveProfile()
+      setSavePending(false)
+      setStatus('right')
+    } catch {
+      setStatus('idle')
+      setVerifyError({ message: 'Tu celular quedó confirmado, pero no pudimos guardarlo.', hint: 'Revisa tu conexión y toca Reintentar.' })
+    }
+  }
+
   async function check(code: string) {
     if (!verificationId || status === 'checking') return
+    if (savePending) return finishSave()
     setStatus('checking')
     setVerifyError(null)
     try {
       await authService.verifyPhoneCode(verificationId, code)
       logContactGateStep(CONTACT_GATE_STEPS.phoneVerified)
-      if (firebaseUser) {
-        await authService.updateUserContactInfo(firebaseUser.uid, {
-          whatsappPhoneNumber: fullNumber,
-          countryCode: 'peru',
-          preferredContactTimeSlot: 'anytime',
-        })
-      }
-      await refreshUser()
-      setStatus('right') // → CodeField shows "Listo", then onSuccessShown
     } catch (err) {
-      const c = errorCode(err)
-      void reportPhoneStepFailure({ code: c, step: 'verify' })
-      if (c === 'auth/invalid-verification-code') {
-        setStatus('wrong')
-      } else {
-        setStatus('idle')
-        const info = getPhoneAuthError(err, 'verify')
-        setVerifyError({ message: info.message, hint: info.recoveryHint })
-      }
+      return verifyFailed(err)
+    }
+    try {
+      await saveProfile()
+      setStatus('right') // → CodeField shows "Listo", then onSuccessShown
+    } catch {
+      setSavePending(true)
+      setStatus('idle')
+      setVerifyError({ message: 'Tu celular quedó confirmado, pero no pudimos guardarlo.', hint: 'Revisa tu conexión y toca Reintentar.' })
+    }
+  }
+
+  function verifyFailed(err: unknown) {
+    const c = errorCode(err)
+    void reportPhoneStepFailure({ code: c, step: 'verify' })
+    if (c === 'auth/invalid-verification-code') {
+      setStatus('wrong')
+    } else {
+      setStatus('idle')
+      const info = getPhoneAuthError(err, 'verify')
+      setVerifyError({ message: info.message, hint: info.recoveryHint })
     }
   }
 
@@ -232,6 +269,11 @@ export default function ContactPhoneWindow({
             <div role="alert" className="mt-3 font-sans text-[15px] leading-5">
               <p className="text-error-strong">{verifyError.message}</p>
               {verifyError.hint && <p className="mt-1 text-ink-secondary">{verifyError.hint}</p>}
+              {savePending && (
+                <Button type="button" variant="main" className="mt-3 w-full" onClick={() => void finishSave()}>
+                  Reintentar
+                </Button>
+              )}
             </div>
           )}
         </div>

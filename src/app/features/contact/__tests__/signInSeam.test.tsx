@@ -88,7 +88,23 @@ describe('with DISC-11 (webAccount on): the one Entrar window', () => {
     expect(onLeave).toHaveBeenCalledTimes(1)
     expect(onClose).not.toHaveBeenCalled()
   })
-  it('signed in over the page: neither — the listing carries on, and Entrar is not reopened', () => {
+  it('withdrawn by the listing (open goes false): Entrar closes too', () => {
+    sw.webAccount = true
+    const props = { title: 'T', body: 'B', returnTo: '/property/l1#contactar', onClose: vi.fn() }
+    const view = render(<MemoryRouter><ContactSignIn open {...props} /></MemoryRouter>)
+    expect(useEntrarStore.getState().isOpen).toBe(true)
+    view.rerender(<MemoryRouter><ContactSignIn open={false} {...props} /></MemoryRouter>)
+    expect(useEntrarStore.getState().isOpen).toBe(false)
+  })
+  it('signed in over the page: onSignedIn only — the listing carries on, and Entrar is not reopened', () => {
+    sw.webAccount = true
+    const onSignedIn = vi.fn()
+    const onClose = renderGate({ onSignedIn })
+    act(() => useEntrarStore.getState().closeEntrar('signed-in'))
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+  it('signed in over the page: neither close callback — the listing carries on, and Entrar is not reopened', () => {
     const { onClose, onLeave } = renderWith()
     act(() => useEntrarStore.getState().closeEntrar('signed-in'))
     expect(onClose).not.toHaveBeenCalled()
