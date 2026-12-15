@@ -103,7 +103,8 @@ export function rejectedMessage(name: string, reason: RejectReason, reasonText =
     ? `Revisamos el RUC de ${name} en SUNAT y no figuras entre sus representantes legales. Si una vigencia de poder de SUNARP te autoriza a representarla, escríbenos a equipo@oqupa.com y te enviaremos un enlace privado para subirla. No la adjuntes a un correo.`
     : reason === 'ruc_not_active'
       ? `En SUNAT, el RUC de ${name} no figura como activo y habido: o no está activo, o SUNAT no encuentra a la empresa en su domicilio fiscal. Cuando SUNAT lo actualice, escríbenos a equipo@oqupa.com y lo revisamos de nuevo.`
-      : (reasonText.trim().replace(/\s+/g, ' ') || '…')
+      // Empty until the reviewer writes it; the preview shows a placeholder.
+      : reasonText.trim().replace(/\s+/g, ' ')
   return {
     subject: `No pudimos verificar ${name}`,
     body: [why, MEANWHILE],

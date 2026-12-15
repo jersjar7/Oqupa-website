@@ -17,7 +17,7 @@ import { OpsError } from '../opsApi'
 
 const FAKE_RUC_A = '20000000001'
 const FAKE_RUC_B = '20000000028'
-const ok = (over = {}) => ({ name: 'Norte Hogar', ruc: FAKE_RUC_A, requester: 'Gabriela Ojeda', phoneVerified: true, check: 'ok' as const, estado: 'ACTIVO', condicion: 'HABIDO', padronDate: '2026-12-14', ...over })
+const ok = (over = {}) => ({ name: 'Norte Hogar', ruc: FAKE_RUC_A, requester: 'Gabriela Ojeda', phonePeru: true, check: 'ok' as const, estado: 'ACTIVO', condicion: 'HABIDO', padronDate: '2026-12-14', ...over })
 
 function open() {
   return render(<MemoryRouter><RucQueuePage /></MemoryRouter>)
@@ -32,7 +32,7 @@ describe('Verificar RUC · la cola', () => {
   it('shows each RUC pre-checked; «no habido» is red; MVCS cases are not here', async () => {
     api.list.mockResolvedValue(list('verification', [
       row({ caseId: 'ruc.check_a', kind: 'ruc.check', subject: { type: 'inmobiliaria', id: 'a' }, ruc: ok() }),
-      row({ caseId: 'ruc.check_b', kind: 'ruc.check', subject: { type: 'inmobiliaria', id: 'b' }, ruc: ok({ name: 'Grupo Tallán', ruc: FAKE_RUC_B, requester: 'Rosa Chunga', check: 'not_ok', condicion: 'NO HABIDO', phoneVerified: false }) }),
+      row({ caseId: 'ruc.check_b', kind: 'ruc.check', subject: { type: 'inmobiliaria', id: 'b' }, ruc: ok({ name: 'Grupo Tallán', ruc: FAKE_RUC_B, requester: 'Rosa Chunga', check: 'not_ok', condicion: 'NO HABIDO', phonePeru: false }) }),
       row({ caseId: 'mvcs.check_u1', kind: 'mvcs.check', subject: { type: 'user', id: 'u1' } }),
     ]))
     open()

@@ -23,7 +23,9 @@ export function MessagePreview({ who, message, tone = 'cream' }: { who: string; 
           <Mail aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />Correo
         </p>
         <p className="mt-1 font-medium">{message.subject}</p>
-        {message.body.map((line, i) => <p key={i} className="mt-1.5">{line}</p>)}
+        {message.body.map((line, i) => line
+          ? <p key={i} className="mt-1.5">{line}</p>
+          : <p key={i} className="mt-1.5 font-serif text-[14px] font-light italic text-ink-tertiary">Tu motivo aparece aquí, tal como lo escribas.</p>)}
         {message.button && (
           <p className="mt-2 font-sans text-[12px] font-bold uppercase tracking-[1px] text-green-d">Botón: {message.button}</p>
         )}
@@ -99,7 +101,7 @@ export function RejectDialog({ open, onClose, name, who, initial, busy, onReject
             className={`w-full resize-y rounded-chip bg-white px-3.5 py-3 font-sans text-base text-ink outline-none inset-ring-1 inset-ring-separator placeholder:text-ink-tertiary ${FIELD_FOCUS}`}
           />
           <span className={`text-[13px] ${n > LIMITS.reasonText[1] ? 'text-error-strong' : 'text-ink-secondary'}`}>
-            Lo lee tal como lo escribes. De 10 a 300 caracteres ({n}).
+            Lo lee tal como lo escribes. De 10 a 300 caracteres · {n}/300
           </span>
         </div>
       )}

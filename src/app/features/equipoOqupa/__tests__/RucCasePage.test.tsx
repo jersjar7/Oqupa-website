@@ -94,6 +94,9 @@ describe('one RUC case', () => {
     })
     expect(await screen.findByText('Verificada')).toBeDefined()
     expect(screen.getByText(/ya muestra Verificada/)).toBeDefined()
+    // A decided case shows the result, not an empty form.
+    expect(screen.queryByRole('button', { name: 'Aprobar y avisar' })).toBeNull()
+    expect(screen.queryByLabelText('Nombre')).toBeNull()
   })
 
   it('no habido: approval is refused on screen, and Rechazar starts on that reason with its message', async () => {
@@ -101,6 +104,10 @@ describe('one RUC case', () => {
     ruc.decide.mockResolvedValue({ status: 'rejected', caseId: CASE, version: 4, mailQueued: true })
     open()
     expect(await screen.findByText('Solo verificamos un RUC activo y habido.')).toBeDefined()
+    // It starts on Rechazar: no approval message is shown for a RUC that cannot be verified.
+    expect(screen.getByRole('radio', { name: /Rechazar/ }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByText(/confirmamos que eres su representante legal/)).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /Aprobar/ }))
     fillRepresentative()
     expect(screen.getByRole('button', { name: 'Aprobar y avisar' }).getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(screen.getByRole('radio', { name: /Rechazar/ }))
@@ -146,7 +153,7 @@ describe('one RUC case', () => {
   it('waiting for the document: the clock is stopped and says until when', async () => {
     ruc.get.mockResolvedValue(rucCase({ request: { requestId: 'r1', state: 'open', doc: 'vigencia_poder', docLabel: null, askedAt: Date.now() - 60_000, expiresAt: Date.now() + 7 * 86400_000 } }))
     open()
-    expect(await screen.findByText('Esperando la vigencia de poder.')).toBeDefined()
+    expect(await screen.findByText(/^Pedimos la vigencia de poder/)).toBeDefined()
     expect(screen.getByText(/El plazo de 1 día se detiene hasta que llegue/)).toBeDefined()
     expect(screen.getAllByText('Esperando un documento').length).toBeGreaterThan(0)
   })

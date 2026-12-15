@@ -101,7 +101,7 @@ function RucQueue() {
               <caption className="sr-only">Casos de RUC, el que vence primero arriba</caption>
               <thead>
                 <tr className="border-b border-border">
-                  {['Inmobiliaria', 'RUC', 'Pide', 'Identidad', 'En SUNAT', 'Llegó', 'Vence', ''].map((h, i) => (
+                  {['Inmobiliaria · RUC', 'Pide', 'Identidad', 'En SUNAT', 'Llegó', 'Vence', ''].map((h, i) => (
                     <th key={i} scope="col" className={`px-3 py-3 font-sans text-[12px] font-medium uppercase tracking-[0.6px] text-ink-secondary first:pl-5 last:pr-5 ${COL[i]}`}>{h || <span className="sr-only">Quién lo tiene</span>}</th>
                   ))}
                 </tr>
@@ -136,7 +136,7 @@ function RucQueue() {
 }
 
 // Column widths of the computer table.
-const COL = ['w-[22%]', 'w-[13%]', 'w-[15%]', 'w-[13%]', 'w-[15%]', 'w-[10%]', 'w-[12%]', 'w-[78px]']
+const COL = ['', 'w-[14%]', 'w-[156px]', 'w-[168px]', 'w-[86px]', 'w-[164px]', 'w-[92px]']
 
 function Page({ children }: { children: React.ReactNode }) {
   return (
@@ -184,7 +184,7 @@ export function SunatCell({ row }: { row: QueueRow }) {
   const c = padronCell(row.ruc)
   const Icon = c.tone === 'ok' ? CircleCheck : c.tone === 'bad' ? AlertTriangle : CircleHelp
   return (
-    <span className={`inline-flex items-start gap-1.5 text-[14px] leading-5 ${TONE[c.tone]}`}>
+    <span className={`inline-flex items-start gap-1.5 text-[14px] leading-5 ${c.tone === 'unchecked' ? '' : 'whitespace-nowrap'} ${TONE[c.tone]}`}>
       <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.4} />
       <span>{c.text}</span>
     </span>
@@ -194,10 +194,10 @@ export function SunatCell({ row }: { row: QueueRow }) {
 /** The identity result only: whether her phone is a verified Peruvian line. */
 function IdentityCell({ row }: { row: QueueRow }) {
   if (!row.ruc) return <span className="text-ink-tertiary">—</span>
-  return row.ruc.phoneVerified ? (
-    <span className="inline-flex items-center gap-1.5 text-[14px] text-green-d"><Smartphone aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.4} />Celular verificado</span>
+  return row.ruc.phonePeru ? (
+    <span title="Celular de Perú verificado en Oqupa" className="inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] text-green-d"><Smartphone aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.4} />Celular verificado</span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 text-[14px] text-ink-secondary"><Smartphone aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.4} />Sin celular verificado</span>
+    <span title="Sin celular de Perú verificado" className="inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] text-ink-secondary"><Smartphone aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.4} />Sin verificar</span>
   )
 }
 
@@ -226,10 +226,12 @@ function TableRow({ row: r, now, taking, onTake }: { row: QueueRow; now: number;
       <td className="py-3 pr-3 pl-5">
         <Link to={rucCaseHref(r.caseId)} className="group flex min-w-0 items-center gap-2.5 rounded-[10px] outline-offset-4">
           <Avatar name={name} size={34} square />
-          <span className="truncate font-sans text-[15px] font-medium text-ink group-hover:underline">{name}</span>
+          <span className="min-w-0">
+            <span className="block truncate font-sans text-[15px] font-medium text-ink group-hover:underline">{name}</span>
+            <span className="block text-[13px] text-ink-secondary [font-variant-numeric:lining-nums_tabular-nums]">{r.ruc?.ruc ?? '—'}</span>
+          </span>
         </Link>
       </td>
-      <td className="px-3 py-3 text-[14px] text-ink [font-variant-numeric:lining-nums_tabular-nums]">{r.ruc?.ruc ?? '—'}</td>
       <td className="truncate px-3 py-3 text-[14px] text-ink">{r.ruc?.requester ?? '—'}</td>
       <td className="px-3 py-3"><IdentityCell row={r} /></td>
       <td className="px-3 py-3"><SunatCell row={r} /></td>

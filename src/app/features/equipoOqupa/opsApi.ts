@@ -42,7 +42,7 @@ export interface RucRowDetails {
   name: string | null
   ruc: string | null
   requester: string | null
-  phoneVerified: boolean
+  phonePeru: boolean
   /** `ok` only for ACTIVO and HABIDO; `unchecked` when the padrón never answered. */
   check: 'ok' | 'not_ok' | 'unchecked'
   estado: string | null

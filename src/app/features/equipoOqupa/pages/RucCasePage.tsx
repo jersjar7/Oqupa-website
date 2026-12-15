@@ -201,13 +201,19 @@ function CaseBody({ c, busy, first, onTake, onTakeOver, onRelease, onDecide }: {
           <div role="status" className="flex gap-2.5 rounded-[14px] bg-yellow-soft px-4 py-3 text-[14.5px] leading-5 text-ink">
             <Clock aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} />
             <span>
-              <strong className="font-medium">Esperando {c.request.doc === 'vigencia_poder' ? 'la vigencia de poder' : `«${c.request.docLabel ?? 'el documento'}»`}.</strong>{' '}
-              Lo pedimos {whenLabel(c.request.askedAt, now).replace(/^Hoy/, 'hoy').replace(/^Ayer/, 'ayer')}; el enlace vence el {dayLabel(c.request.expiresAt)}. El plazo de 1 día se detiene hasta que llegue.
+              <strong className="font-medium">Pedimos {c.request.doc === 'vigencia_poder' ? 'la vigencia de poder' : `«${c.request.docLabel ?? 'el documento'}»`} {whenLabel(c.request.askedAt, now).replace(/^Hoy/, 'hoy').replace(/^Ayer/, 'ayer')}.</strong>{' '}
+              El enlace vence el {dayLabel(c.request.expiresAt)}. El plazo de 1 día se detiene hasta que llegue; puedes decidir antes si ya tienes cómo.
             </span>
           </div>
         )}
       </div>
 
+      {!open ? (
+        <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+          <SunatCard c={c} />
+          <RequesterCard c={c} />
+        </div>
+      ) : (
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-5">
           <SunatCard c={c} />
@@ -226,6 +232,7 @@ function CaseBody({ c, busy, first, onTake, onTakeOver, onRelease, onDecide }: {
           rep={rep} fullList={fullList} isRequester={isRequester} byHand={byHand}
         />
       </div>
+      )}
     </>
   )
 }
@@ -309,9 +316,9 @@ function RepresentativesCard({ c, editable, rep, setRep, fullList, setFullList, 
       <p className="text-[14px] text-ink-secondary">Lo escribes tú, como figura en SUNAT. Consulta RUC no se puede leer desde aquí.</p>
       <div className="mt-3 flex flex-col gap-3">
         <TextField label="Nombre" value={rep.name} maxLength={LIMITS.repName[1]} readOnly={!editable} hint={locked}
-          onChange={(e) => setRep({ ...rep, name: e.target.value })} placeholder="Como lo escribe SUNAT" />
+          onChange={(e) => setRep({ ...rep, name: e.target.value })} placeholder="Ej.: como lo escribe SUNAT" />
         <TextField label="Cargo" value={rep.role} maxLength={LIMITS.repRole[1]} readOnly={!editable}
-          onChange={(e) => setRep({ ...rep, role: e.target.value })} placeholder="Gerente general" />
+          onChange={(e) => setRep({ ...rep, role: e.target.value })} placeholder="Ej.: Gerente general" />
         {editable && (
           <div className="flex flex-col gap-1">
             <Checkbox label="Revisé la lista completa de representantes en Consulta RUC." checked={fullList} onChange={setFullList} />
@@ -438,13 +445,12 @@ function DecisionCard({ c, name, who, mine, busy, onDecide, rep, fullList, isReq
   c: RucCase; name: string; who: string; mine: boolean; busy: boolean; onDecide: (d: Decision) => Promise<boolean>
   rep: { name: string; role: string }; fullList: boolean; isRequester: boolean; byHand: boolean
 }) {
-  const [choice, setChoice] = useState<Choice>('approve')
-  const [basis, setBasis] = useState<'consulta_ruc' | 'document'>(c.document ? 'document' : 'consulta_ruc')
-  const [dialog, setDialog] = useState<'ask' | 'reject' | null>(null)
-  if (c.state !== 'open') return <div />
-
   const p = c.legal.padron
   const padronBad = !c.legal.unchecked && !!p && !(p.estado === 'ACTIVO' && p.condicion === 'HABIDO')
+  // A RUC that cannot be verified starts on Rechazar, so no approval message is shown for it.
+  const [choice, setChoice] = useState<Choice>(padronBad ? 'reject' : 'approve')
+  const [basis, setBasis] = useState<'consulta_ruc' | 'document'>(c.document ? 'document' : 'consulta_ruc')
+  const [dialog, setDialog] = useState<'ask' | 'reject' | null>(null)
   const first = who.split(/\s+/)[0] || who
 
   const approveWhy = !mine ? 'Tómalo para decidir.'
@@ -534,7 +540,7 @@ function Closed({ c, busy, onReopen }: { c: RucCase; busy: boolean; onReopen: ()
   if (state === 'verified') {
     return (
       <div className="flex flex-col gap-3 rounded-[14px] bg-green-soft px-4 py-3 sm:flex-row sm:items-center">
-        <span className="flex min-w-0 flex-1 items-center gap-2.5 text-[14.5px] text-ink">
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-2 text-[14.5px] text-ink sm:flex-row sm:items-center sm:gap-2.5">
           <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 font-sans text-[13px] font-medium uppercase tracking-[0.3px] text-green-d">
             <BadgeCheck aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />Verificada
           </span>
