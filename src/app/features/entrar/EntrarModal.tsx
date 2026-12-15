@@ -34,11 +34,15 @@ const PROVIDER_SHAPE =
  * Email opens the sign-in page with this page as the way back.
  */
 export default function EntrarModal() {
-  const { isOpen, closeEntrar } = useEntrarStore()
+  const { isOpen, closeEntrar, contact } = useEntrarStore()
   const location = useLocation()
   const navigate = useNavigate()
   const { firebaseUser, user, isLoading } = useAuthStore()
-  const here = location.pathname + location.search
+  // DISC-21: from the contact gate, the way back is the listing with the intent.
+  const here = contact?.returnTo ?? location.pathname + location.search
+  // Kept past the close: the landing decision runs after the window closes.
+  const contactRef = useRef(contact)
+  if (isOpen) contactRef.current = contact
 
   const [busy, setBusy] = useState<Provider | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -69,10 +73,15 @@ export default function EntrarModal() {
   useEffect(() => {
     if (!signedIn || isLoading || firebaseUser?.uid !== signedIn) return
     setSignedIn(null)
-    closeEntrar()
-    if (landingAfterEntrar(firebaseUser, user) === 'verify') {
-      setReturnUrl(here)
+    const fromContact = contactRef.current
+    const back = fromContact?.returnTo ?? here
+    if (landingAfterEntrar(firebaseUser, user, { phoneOverPage: Boolean(fromContact) }) === 'verify') {
+      // Leaving for the steps: the page behind must not carry on meanwhile (DISC-21 r2 #2).
+      closeEntrar('steps')
+      setReturnUrl(back)
       navigate('/app/verify')
+    } else {
+      closeEntrar('signed-in')
     }
   }, [signedIn, isLoading, firebaseUser, user, here, navigate, closeEntrar])
 
@@ -80,7 +89,8 @@ export default function EntrarModal() {
     if (busy || termsFor || declining) return
     setError(null)
     setBusy(provider)
-    const errand = pendingContactErrand()
+    // From the contact gate the errand starts now; nothing is stored unless the person leaves.
+    const errand = contact ? { at: Date.now() } : pendingContactErrand()
     accountCreation.begin()
     let holding = false
     try {
@@ -136,7 +146,7 @@ export default function EntrarModal() {
 
   function onEmail() {
     setReturnUrl(here)
-    closeEntrar()
+    closeEntrar('left')
     navigate('/app/login?correo=1')
   }
 
@@ -145,16 +155,21 @@ export default function EntrarModal() {
       <Modal
         isOpen={isOpen}
         onClose={() => { if (!busy && !finishing && !declining) closeEntrar() }}
-        ariaLabel="Entra a Oqupa"
+        ariaLabel={contact?.title ?? 'Entra a Oqupa'}
         placement="sheet"
         dataAttributes={{ 'data-sheet': 'entrar' }}
       >
         {/* Concept C1: the multicolour logo heads the window. */}
         <img src={logo} alt="Oqupa" className="mb-3 h-7 w-auto" />
-        <h2 className="font-serif text-[28px] font-normal leading-tight text-text-primary">Entra a Oqupa</h2>
-        <p className="mt-1.5 font-sans text-base text-text-secondary">
-          Para guardar, seguir, contactar y publicar. Mirar el mapa no necesita cuenta.
-        </p>
+        <h2 className="font-serif text-[28px] font-normal leading-tight text-text-primary">{contact?.title ?? 'Entra a Oqupa'}</h2>
+        {contact ? (
+          // Concept B7: the gate's one line, nothing more.
+          <p className="mt-1.5 font-sans text-base text-text-secondary">{contact.body}</p>
+        ) : (
+          <p className="mt-1.5 font-sans text-base text-text-secondary">
+            Para guardar, seguir, contactar y publicar. Mirar el mapa no necesita cuenta.
+          </p>
+        )}
         <div className="mt-6 space-y-3">
           <button
             type="button"

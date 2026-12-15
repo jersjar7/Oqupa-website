@@ -31,8 +31,12 @@ export function useWebAccountState(): boolean | 'loading' {
 export function landingAfterEntrar(
   firebaseUser: { emailVerified: boolean } | null,
   user: { name?: string; isPhoneVerified?: boolean } | null,
+  opts: { phoneOverPage?: boolean } = {},
 ): 'stay' | 'verify' {
-  const done = Boolean(firebaseUser?.emailVerified && user?.name?.trim() && user?.isPhoneVerified)
+  // DISC-21: opened by the contact gate, the listing asks for the phone itself
+  // («Tu celular» over the listing); email and name still go through the steps.
+  const phoneDone = opts.phoneOverPage || user?.isPhoneVerified
+  const done = Boolean(firebaseUser?.emailVerified && user?.name?.trim() && phoneDone)
   return done ? 'stay' : 'verify'
 }
 

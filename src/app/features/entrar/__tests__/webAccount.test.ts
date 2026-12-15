@@ -26,6 +26,13 @@ describe('after Entrar', () => {
   it('no profile at all: the pipeline (it repairs or asks)', () => {
     expect(landingAfterEntrar(done, null)).toBe('verify')
   })
+  it('DISC-21, from the contact gate: no phone stays — the listing asks for it', () => {
+    expect(landingAfterEntrar(done, { ...profile, isPhoneVerified: false }, { phoneOverPage: true })).toBe('stay')
+  })
+  it('DISC-21, from the contact gate: email and name still go through the steps', () => {
+    expect(landingAfterEntrar({ emailVerified: false }, { ...profile, isPhoneVerified: false }, { phoneOverPage: true })).toBe('verify')
+    expect(landingAfterEntrar(done, { name: '', isPhoneVerified: false }, { phoneOverPage: true })).toBe('verify')
+  })
 })
 
 describe('the two doors into business', () => {

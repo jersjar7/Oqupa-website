@@ -241,3 +241,50 @@ describe('concept C1', () => {
     expect(screen.getByRole('img', { name: 'Oqupa' })).toBeTruthy()
   })
 })
+
+describe('DISC-21: opened by the contact gate', () => {
+  const contact = { title: 'Entra para contactar', body: 'Confirma tu celular para escribirle a Lucía.', returnTo: '/property/l1#contactar' }
+  function renderContact() {
+    act(() => useEntrarStore.getState().openEntrar(contact))
+    return render(
+      <MemoryRouter initialEntries={['/property/l1']}>
+        <Routes><Route path="*" element={<><EntrarModal /><Where /></>} /></Routes>
+      </MemoryRouter>,
+    )
+  }
+  it('the same window with the gate words', () => {
+    renderContact()
+    expect(screen.getByRole('heading', { name: 'Entra para contactar' })).toBeTruthy()
+    expect(screen.getByText('Confirma tu celular para escribirle a Lucía.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Continuar con Google/ })).toBeTruthy()
+  })
+  it('email confirmed, no phone: stays on the listing (the phone is asked over it)', async () => {
+    signsInAs(h.svc.signInWithGoogle, { emailVerified: true, name: 'Carla', phone: false })
+    renderContact()
+    fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }))
+    await waitFor(() => expect(useEntrarStore.getState().isOpen).toBe(false))
+    expect(where()).toBe('/property/l1')
+    expect(useEntrarStore.getState().lastClose).toBe('signed-in')
+    expect(h.returnUrl).not.toHaveBeenCalled()
+  })
+  it('email not confirmed: the steps, coming back to contact', async () => {
+    signsInAs(h.svc.signInWithGoogle, { emailVerified: false, name: 'Carla', phone: false })
+    renderContact()
+    fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }))
+    await waitFor(() => expect(where()).toBe('/app/verify'))
+    expect(h.returnUrl).toHaveBeenCalledWith('/property/l1#contactar')
+    // Leaving for the steps: the listing behind must not carry on (r2 #2).
+    expect(useEntrarStore.getState().lastClose).toBe('steps')
+  })
+  it('email: the sign-in page with the listing as the errand', () => {
+    renderContact()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+    expect(h.returnUrl).toHaveBeenCalledWith('/property/l1#contactar')
+    expect(useEntrarStore.getState().lastClose).toBe('left')
+  })
+  it('opened again from the header: the usual words', () => {
+    act(() => useEntrarStore.getState().closeEntrar())
+    renderAt()
+    expect(screen.getByRole('heading', { name: 'Entra a Oqupa' })).toBeTruthy()
+  })
+})
