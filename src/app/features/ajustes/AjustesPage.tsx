@@ -58,11 +58,13 @@ export default function AjustesPage() {
   const [resume, setResume] = useState<PendingPhoneSave | null>(null)
   const uid = firebaseUser?.uid
   const profileNumber = user?.contactInfo?.whatsappPhoneNumber
+  const profileReady = Boolean(user) && !isLoading
   useEffect(() => {
-    if (on !== true || !uid) return
+    // Only once the profile is here, or a number already saved looks unsaved (review round 3, #2).
+    if (on !== true || !uid || !profileReady) return
     const p = pendingPhoneSave(uid, authService.linkedPhone(), profileNumber)
-    if (p) { setResume(p); setPhoneOpen(true) }
-  }, [on, uid, profileNumber])
+    if (p) { setResume(p); setPhoneOpen(true) } else { setResume((r) => { if (r) setPhoneOpen(false); return null }) }
+  }, [on, uid, profileNumber, profileReady])
 
   if (on === false) return <Navigate to="/app/profile" replace />
   if (on === 'loading' || !isInitialized || isLoading) {

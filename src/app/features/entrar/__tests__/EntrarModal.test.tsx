@@ -234,3 +234,10 @@ describe('review round 1', () => {
     await waitFor(() => expect((screen.getByRole('button', { name: /Continuar con Google/ }) as HTMLButtonElement).disabled).toBe(false))
   })
 })
+
+describe('concept C1', () => {
+  it('the Oqupa logo heads the window', () => {
+    renderAt()
+    expect(screen.getByRole('img', { name: 'Oqupa' })).toBeTruthy()
+  })
+})

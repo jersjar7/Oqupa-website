@@ -54,20 +54,28 @@ export default function DeleteAccountModal({
     setError(null)
     accountExit.start()
     const hadWhatsapp = await whatsapp.current
+    const timedOut = (e: unknown) => {
+      const code = (e as { code?: unknown } | null)?.code
+      return code === 'functions/deadline-exceeded' || code === 'functions/unavailable'
+    }
     try {
-      await authService.deleteAccount()
+      try {
+        await authService.deleteAccount()
+      } catch (first) {
+        // No answer in time: the server may have finished (round 2), or
+        // stopped half-way with the profile already gone, which would leave
+        // an account no page can delete (round 3, #1). Gone: done. Still
+        // there: ask once more — the deletion is safe to repeat.
+        if (!timedOut(first)) throw first
+        if (await authService.accountGone()) {
+          await authService.logout().catch(() => {})
+        } else {
+          await authService.deleteAccount()
+        }
+      }
       accountExit.done()
       onDeleted(hadWhatsapp)
     } catch (err) {
-      // No answer in time: the server may still have finished. Ask Firebase
-      // whether the account exists before saying it failed (review round 2).
-      const code = (err as { code?: unknown } | null)?.code
-      if ((code === 'functions/deadline-exceeded' || code === 'functions/unavailable') && await authService.accountGone()) {
-        await authService.logout().catch(() => {})
-        accountExit.done()
-        onDeleted(hadWhatsapp)
-        return
-      }
       accountExit.failed()
       setError(getAccountDeleteError(err).message)
       setBusy(false)

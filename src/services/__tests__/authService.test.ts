@@ -1166,6 +1166,12 @@ describe('DISC-11 review round 2', () => {
     _currentUser = { ...makeUser('uid-gone'), reload: vi.fn().mockRejectedValue({ code: 'auth/user-not-found' }) }
     await expect(authService.accountGone()).resolves.toBe(true)
   })
+  it('accountGone (round 3): only "no such account" counts; an expired session is not a deletion', async () => {
+    _currentUser = { ...makeUser('uid-x'), reload: vi.fn().mockRejectedValue({ code: 'auth/user-token-expired' }) }
+    await expect(authService.accountGone()).resolves.toBe(false)
+    _currentUser = { ...makeUser('uid-x'), reload: vi.fn().mockRejectedValue({ code: 'auth/user-disabled' }) }
+    await expect(authService.accountGone()).resolves.toBe(false)
+  })
   it('accountGone: still there, or the network is down: not gone', async () => {
     _currentUser = { ...makeUser('uid-here'), reload: vi.fn().mockResolvedValue(undefined) }
     await expect(authService.accountGone()).resolves.toBe(false)

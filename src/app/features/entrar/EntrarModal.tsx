@@ -13,6 +13,7 @@ import TermsLine from '@/app/features/auth/components/TermsLine'
 import NewAccountTermsSheet from '@/app/features/auth/components/NewAccountTermsSheet'
 import { useEntrarStore } from './entrarStore'
 import { landingAfterEntrar } from './webAccount'
+import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 
 type Provider = 'google' | 'apple'
 
@@ -148,6 +149,8 @@ export default function EntrarModal() {
         placement="sheet"
         dataAttributes={{ 'data-sheet': 'entrar' }}
       >
+        {/* Concept C1: the multicolour logo heads the window. */}
+        <img src={logo} alt="Oqupa" className="mb-3 h-7 w-auto" />
         <h2 className="font-serif text-[28px] font-normal leading-tight text-text-primary">Entra a Oqupa</h2>
         <p className="mt-1.5 font-sans text-base text-text-secondary">
           Para guardar, seguir, contactar y publicar. Mirar el mapa no necesita cuenta.

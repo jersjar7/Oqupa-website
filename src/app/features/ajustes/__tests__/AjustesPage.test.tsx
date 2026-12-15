@@ -464,3 +464,46 @@ describe('review round 2', () => {
     expect(screen.getByText('+34612 *** 678')).toBeTruthy()
   })
 })
+
+// Hostile review round 3.
+describe('review round 3', () => {
+  beforeEach(() => { try { localStorage.clear() } catch { /* none */ } })
+  it('#1 a time-out with the account still there: the deletion is asked once more before any error', async () => {
+    h.svc.deleteAccount.mockRejectedValueOnce({ code: 'functions/deadline-exceeded' }).mockImplementationOnce(async () => { h.auth.firebaseUser = null; h.auth.user = null })
+    h.svc.accountGone.mockResolvedValue(false)
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }))
+    const d = await screen.findByRole('dialog', { name: 'Antes de eliminar tu cuenta' })
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    await waitFor(() => expect(where()).toBe('/cuenta-eliminada'))
+    expect(h.svc.deleteAccount).toHaveBeenCalledTimes(2)
+  })
+  it('#2 a pending save already finished elsewhere: no window once the profile shows the number', async () => {
+    localStorage.setItem('oqupa.pendingPhoneSave.u1', JSON.stringify({ e164: '+51900000101', mark: false }))
+    h.svc.linkedPhone.mockReturnValue('+51900000101')
+    renderAt()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('dialog', { name: 'Falta guardar tu número' })).toBeNull()
+    expect(localStorage.getItem('oqupa.pendingPhoneSave.u1')).toBeNull()
+  })
+  it('#2 the profile still loading: the check waits for it, then finds nothing to do', async () => {
+    localStorage.setItem('oqupa.pendingPhoneSave.u1', JSON.stringify({ e164: '+51900000101', mark: false }))
+    h.svc.linkedPhone.mockReturnValue('+51900000101')
+    const profile = h.auth.user
+    h.auth.isLoading = true
+    h.auth.user = null
+    const tree = (n: number) => (
+      <MemoryRouter initialEntries={['/ajustes']}>
+        <Routes><Route path="/ajustes" element={<AjustesPage key="a" data-n={n} />} /><Route path="*" element={<div />} /></Routes>
+      </MemoryRouter>
+    )
+    const r = render(tree(1))
+    await new Promise((res) => setTimeout(res, 20))
+    h.auth.isLoading = false
+    h.auth.user = profile
+    r.rerender(tree(2))
+    await screen.findByRole('heading', { level: 1, name: 'Ajustes' })
+    await new Promise((res) => setTimeout(res, 20))
+    expect(screen.queryByRole('dialog', { name: 'Falta guardar tu número' })).toBeNull()
+  })
+})

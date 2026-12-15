@@ -590,7 +590,9 @@ export const authService = {
       return false
     } catch (err) {
       const code = (err as { code?: unknown } | null)?.code
-      return code === 'auth/user-not-found' || code === 'auth/user-token-expired' || code === 'auth/user-disabled'
+      // Only "no such account": an expired session or a disabled account still
+      // exists (review round 3, #4).
+      return code === 'auth/user-not-found'
     }
   },
 
