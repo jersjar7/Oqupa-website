@@ -33,6 +33,11 @@ describe('PrivacyPage — cookies', () => {
     expect(text).toMatch(/enlace «Cookies» al pie de cualquier página/)
   })
 
+  it('"Cambiar mi elección" is in the button font, not the legal text\'s serif', () => {
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Cambiar mi elección' }).className).toMatch(/\bfont-sans\b/)
+  })
+
   it('"Cambiar mi elección" reopens the banner', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar mi elección' }))

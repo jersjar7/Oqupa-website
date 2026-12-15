@@ -537,7 +537,7 @@ export default function PrivacyPage() {
               ? 'Si apagas un tipo, dejamos de enviarle datos en ese momento y borramos sus cookies de este sitio.'
               : 'Si cambias a «Rechazar», dejamos de enviarles datos en ese momento y borramos sus cookies de este sitio.'}
           </P>
-          <Button type="button" onClick={openCookieSettings} className="mt-4">
+          <Button type="button" onClick={openCookieSettings} className="mt-4 font-sans">
             Cambiar mi elección
           </Button>
         </Section>
