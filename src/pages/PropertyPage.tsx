@@ -68,6 +68,11 @@ import { contactFailureMessage, whatsappGreeting } from '@/app/features/listings
 import { OFFLINE_MESSAGE } from '@/lib/friendlyErrors'
 import { isBoostLive } from '@/lib/boostState'
 import { boostDaysLeft } from '@/app/features/boost/lib/boostDaysLeft'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { CONTACT_FLOW_SWITCH, contactStepForDenial, gateWords } from '@/app/features/contact/contactFlow'
+import { ContactSignIn } from '@/app/features/contact/signInSeam'
+import ContactPhoneWindow from '@/app/features/contact/ContactPhoneWindow'
+import ContactWindow from '@/app/features/contact/ContactWindow'
 
 /** A phone opens WhatsApp in place: a new tab opened after the server call is
  *  outside the tap, and iPhone Safari can block it silently (audit 2026-11-02). */
@@ -227,11 +232,40 @@ export default function PropertyPage() {
   // Phone only: the WhatsApp address, offered as a button in the panel
   // instead of leaving the page on its own (review 2026-11-02, decision).
   const [revealedWhatsAppUrl, setRevealedWhatsAppUrl] = useState<string | null>(null)
+  // DISC-21: the contact flow over the listing (switch `webContactFlow`, off
+  // on production). Off: the gate and hand-off below, unchanged.
+  const contactFlowOn = useCapabilitySwitch(CONTACT_FLOW_SWITCH)
+  // The sign-in window, with who was signed in when it opened: only a NEW
+  // session carries on by itself (a server that says "sign in" to someone
+  // already signed in must not loop).
+  const [signIn, setSignIn] = useState<{ fromUid: string | null } | null>(null)
+  const signInOpen = signIn !== null
+  const setSignInOpen = (open: boolean) => setSignIn(open ? { fromUid: firebaseUser?.uid ?? null } : null)
+  // «Tu celular» over the listing; `force` when the server found no phone.
+  const [phoneWindow, setPhoneWindow] = useState<{ force: boolean } | null>(null)
+  // What the server handed over, kept for this person so a second tap reopens
+  // the window without asking again; and whether the window is open.
+  const [contactDetails, setContactDetails] = useState<{ phone: string; name: string | null; role: 'owner' | 'agent'; greeting: string } | null>(null)
+  const [contactWindowOpen, setContactWindowOpen] = useState(false)
+  // The server said the email is unconfirmed, whatever the browser's token says.
+  const [emailRefused, setEmailRefused] = useState(false)
   // A different person signed in must not see the previous one's number.
   useEffect(() => {
     setRevealedPhone(null)
     setRevealedWhatsAppUrl(null)
+    setContactDetails(null)
+    setContactWindowOpen(false)
+    setPhoneWindow(null)
+    setEmailRefused(false)
   }, [firebaseUser?.uid])
+  // DISC-11's «Entrar» window signs in over the page (signInSeam): once the
+  // account and its profile are here, carry on to the phone or the contact.
+  useEffect(() => {
+    if (!signIn || !firebaseUser || !user || firebaseUser.uid === signIn.fromUid) return
+    setSignIn(null)
+    void handleWhatsAppClick(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signIn, firebaseUser, user])
   // SEO meta tags
   const metaTitle = useMemo(() => {
     if (!listing || !property) return 'Propiedad - Oqupa'
@@ -413,7 +447,7 @@ export default function PropertyPage() {
   const choosing = canContact ? choosingLine(listing) : null
   const gate = contactGateCopy({
     signedIn: Boolean(firebaseUser),
-    emailVerified: firebaseUser?.emailVerified ?? false,
+    emailVerified: (firebaseUser?.emailVerified ?? false) && !emailRefused,
     phoneNeedsReverification,
   })
   const showExact = listing.showExactLocation !== false
@@ -446,6 +480,11 @@ export default function PropertyPage() {
     if (contactLoading) return
     // A real tap only: the automatic retry after the pipeline is `returned`.
     if (!auto) logContactTapped(listingIdForContact, contactAuthState(firebaseUser, user))
+    // DISC-21: already handed over to this person — the window again, no second disclosure.
+    if (contactFlowOn && contactDetails) {
+      setContactWindowOpen(true)
+      return
+    }
     setContactLoading(true)
     // The follow-up card (A11b) holds off while the number is fetched, and
     // asks on the next return to this tab once WhatsApp was opened.
@@ -461,7 +500,6 @@ export default function PropertyPage() {
       // site produces. Reported after the call succeeds, so a denial is not
       // counted as interest.
       AnalyticsLogger.contactRevealed(listingIdForContact, segmentParams)
-      setRevealedPhone(contact.phone)
       const greeting = whatsappGreeting({
         displayName: contact.displayName,
         propertyTypeLabel,
@@ -473,6 +511,18 @@ export default function PropertyPage() {
       // either way; it waits for the person to come back from WhatsApp.
       handedOff = true
       contactFollowUpCoordinator.contactHandedOff()
+      if (contactFlowOn) {
+        // DISC-21: the contact window opens over the listing — after the
+        // code, by itself — and the page never leaves for WhatsApp alone.
+        setEmailRefused(false)
+        setContactDetails({ phone: contact.phone, name: contact.displayName, role: contact.contactRole, greeting })
+        setContactWindowOpen(true)
+        // ADR-058 R3: on a computer the window IS the WhatsApp hand-off (the QR
+        // cannot be seen being scanned); on a phone, counted on the tap.
+        if (!isPhone() && listingIdForContact) listingCounts.add(listingIdForContact, 'whatsapp')
+        return
+      }
+      setRevealedPhone(contact.phone)
       if (isPhone()) {
         // A phone shows the number panel first — WHATSAPP, LLAMAR, COPIAR —
         // and never leaves the page on its own (review 2026-11-02).
@@ -501,7 +551,20 @@ export default function PropertyPage() {
       if (!revealed && !opensGate) {
         logContactRevealFailed(listingIdForContact, error instanceof ContactDenied ? error : null)
       }
-      if (opensGate) {
+      const flowStep = contactFlowOn && opensGate
+        ? contactStepForDenial(reason, {
+            signedIn: Boolean(firebaseUser),
+            emailVerified: Boolean(firebaseUser?.emailVerified),
+            hasName: Boolean(user?.name),
+            phoneVerified: Boolean(user?.isPhoneVerified),
+          })
+        : null
+      if (flowStep === 'sign-in' || flowStep === 'phone') {
+        logContactGateStep(CONTACT_GATE_STEPS.gateShown)
+        if (flowStep === 'sign-in') setSignInOpen(true)
+        else setPhoneWindow({ force: reason === 'needs-phone-reverification' })
+      } else if (opensGate) {
+        if (contactFlowOn) setEmailRefused(reason === 'needs-email-verification')
         // "Otra vez" only when our own record says the number WAS verified.
         // The server gives the same answer to anyone with no phone attached,
         // and a brand-new person was being told to verify "again" a number
@@ -785,6 +848,59 @@ export default function PropertyPage() {
       />
 
       {showProfileNotFound && <ProfileNotFoundDialog onClose={() => setShowProfileNotFound(false)} />}
+
+      {/* DISC-21: the contact flow over the listing (switch webContactFlow). */}
+      {contactFlowOn && (() => {
+        const words = gateWords(offerer)
+        const beds = property.specs?.bedroomCount
+        const area = property.specs?.totalAreaInSquareMeters
+        const facts = [priceText, beds ? `${beds} hab.` : null, area ? `${area} m²` : null].filter(Boolean).join(' · ')
+        return (
+          <>
+            <ContactSignIn
+              open={signInOpen}
+              title={words.title}
+              body={words.body}
+              returnTo={contactReturnUrl(pathname)}
+              onClose={() => {
+                logContactGateStep(CONTACT_GATE_STEPS.gateDismissed)
+                setSignInOpen(false)
+              }}
+              onLeaveToSignIn={() => {
+                logContactGateStep(CONTACT_GATE_STEPS.gateCreateAccount)
+                setSignInOpen(false)
+              }}
+            />
+            <ContactPhoneWindow
+              open={phoneWindow !== null}
+              forcePhone={phoneWindow?.force ?? false}
+              onClose={() => {
+                logContactGateStep(CONTACT_GATE_STEPS.gateDismissed)
+                setPhoneWindow(null)
+              }}
+              onVerified={() => {
+                setPhoneWindow(null)
+                void handleWhatsAppClick(true)
+              }}
+            />
+            {contactDetails && (
+              <ContactWindow
+                open={contactWindowOpen}
+                onClose={() => setContactWindowOpen(false)}
+                device={isPhone() ? 'phone' : 'computer'}
+                name={contactDetails.name?.trim() || offerer.name}
+                line={contactDetails.role === 'agent' ? 'Asesor' : 'Dueño directo'}
+                listingTitle={title}
+                listingFacts={facts}
+                photoUrl={photo}
+                phone={contactDetails.phone}
+                greeting={contactDetails.greeting}
+                onWhatsApp={() => { if (isPhone() && id) listingCounts.add(id, 'whatsapp') }}
+              />
+            )}
+          </>
+        )
+      })()}
 
       {/* Auth required modal */}
       <AnimatePresence>

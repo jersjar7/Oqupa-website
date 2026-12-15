@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react'
+
+// DISC-21 (board w-phone1 / w-phone2): «Tu celular» and the code in one
+// field, over the listing. The same Firebase calls as the account pipeline:
+// the phone is LINKED to the account (never a new sign-in), the profile is
+// refreshed, and only then is the contact asked for again.
+
+const { send, verify, initRecaptcha, cleanupRecaptcha, updateContact, refreshUser, milestone } = vi.hoisted(() => ({
+  send: vi.fn(),
+  verify: vi.fn(),
+  initRecaptcha: vi.fn(),
+  cleanupRecaptcha: vi.fn(),
+  updateContact: vi.fn(),
+  refreshUser: vi.fn(),
+  milestone: vi.fn(),
+}))
+
+vi.mock('@/services/authService', () => ({
+  authService: {
+    sendPhoneVerificationCode: send,
+    verifyPhoneCode: verify,
+    initializeRecaptcha: initRecaptcha,
+    cleanupRecaptcha,
+    updateUserContactInfo: updateContact,
+  },
+}))
+vi.mock('@/stores/authStore', () => ({
+  useAuthStore: () => ({ firebaseUser: { uid: 'u1' }, refreshUser }),
+}))
+vi.mock('@/services/phoneStepFailures', () => ({ reportPhoneStepFailure: vi.fn() }))
+vi.mock('@/app/features/listings/contactFunnel', () => ({
+  CONTACT_GATE_STEPS: { phoneCodeSent: 'phone_code_sent', phoneVerified: 'phone_verified' },
+  logContactGateStep: milestone,
+}))
+vi.mock('@/lib/firebase', () => ({ analytics: {}, auth: {}, db: {} }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+
+import ContactPhoneWindow from '../ContactPhoneWindow'
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false }
+  send.mockResolvedValue('ver-1')
+  verify.mockResolvedValue(undefined)
+  updateContact.mockResolvedValue(undefined)
+  refreshUser.mockResolvedValue(undefined)
+})
+afterEach(cleanup)
+
+async function toCodeStep(onVerified = vi.fn()) {
+  render(<ContactPhoneWindow open onClose={vi.fn()} onVerified={onVerified} />)
+  expect(screen.getByRole('heading', { name: '¿Cuál es tu celular?' })).toBeTruthy()
+  expect(screen.getByText(/Tu número nunca aparece en público\./)).toBeTruthy()
+  expect(screen.getByText('Paso 1 de 2')).toBeTruthy()
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '912345678' } })
+  fireEvent.click(screen.getByRole('button', { name: /enviar código/i }))
+  await screen.findByRole('heading', { name: 'Escribe el código' })
+  return onVerified
+}
+
+describe('Tu celular', () => {
+  it('sends the code to +51 and the number typed, with the reCAPTCHA ready', async () => {
+    await toCodeStep()
+    expect(initRecaptcha).toHaveBeenCalled()
+    expect(send).toHaveBeenCalledWith('+51912345678')
+    expect(screen.getByText('Paso 2 de 2')).toBeTruthy()
+    expect(screen.getByText('+51 912 345 678')).toBeTruthy()
+  })
+
+  it('a short number is not sent', () => {
+    render(<ContactPhoneWindow open onClose={vi.fn()} onVerified={vi.fn()} />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '91234' } })
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }))
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('a refused send says why in Spanish and stays on the step', async () => {
+    send.mockRejectedValue(Object.assign(new Error('x'), { code: 'auth/invalid-phone-number' }))
+    render(<ContactPhoneWindow open onClose={vi.fn()} onVerified={vi.fn()} />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '912345678' } })
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/número/i))
+    expect(screen.getByRole('heading', { name: '¿Cuál es tu celular?' })).toBeTruthy()
+  })
+})
+
+describe('the code, one field, checks itself', () => {
+  it('the sixth digit links the phone, saves it as the WhatsApp number, refreshes, then onVerified', async () => {
+    const onVerified = await toCodeStep()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '482913' } })
+      await waitFor(() => expect(verify).toHaveBeenCalledWith('ver-1', '482913'))
+      await waitFor(() => expect(updateContact).toHaveBeenCalledWith('u1', expect.objectContaining({ whatsappPhoneNumber: '+51912345678', countryCode: 'peru' })))
+      await waitFor(() => expect(refreshUser).toHaveBeenCalled())
+      await act(async () => { vi.advanceTimersByTime(500) })
+      await waitFor(() => expect(onVerified).toHaveBeenCalledTimes(1))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a wrong code says so and does not continue', async () => {
+    const onVerified = await toCodeStep()
+    verify.mockRejectedValue(Object.assign(new Error('x'), { code: 'auth/invalid-verification-code' }))
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '111111' } })
+    await screen.findByText('El código no es correcto')
+    expect(onVerified).not.toHaveBeenCalled()
+  })
+
+  it('Atrás goes back to the number', async () => {
+    await toCodeStep()
+    fireEvent.click(screen.getByRole('button', { name: /atrás/i }))
+    expect(screen.getByRole('heading', { name: '¿Cuál es tu celular?' })).toBeTruthy()
+  })
+})
