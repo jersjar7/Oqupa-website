@@ -26,7 +26,7 @@ export default function CuentaEliminadaPage() {
 
       {whatsapp && (
         <div className="mt-6 w-full rounded-2xl border border-border bg-white p-5 text-left">
-          <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Desconecta Oqupa de tu WhatsApp Business</h2>
+          <h2 className="font-serif text-[20px] font-normal leading-tight text-ink">Desconecta Oqupa de tu WhatsApp Business</h2>
           <p className="mt-1 font-sans text-[15px] leading-[21px] text-text-secondary">
             Oqupa ya no envía ni lee mensajes de tu número. Quita el vínculo en tu teléfono:
           </p>

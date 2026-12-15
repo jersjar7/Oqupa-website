@@ -204,7 +204,7 @@ describe('Cerrar sesión', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Sí, cerrar sesión' }))
     await waitFor(() => expect(where()).toBe('/explorar'))
-    expect(h.toast.success).toHaveBeenCalledWith('Cerraste sesión')
+    expect(h.toast.success).toHaveBeenCalledWith('Cerraste sesión', expect.anything())
   })
 })
 
@@ -332,7 +332,7 @@ describe('review round 1', () => {
     fireEvent.click(within(saving).getByRole('button', { name: 'Intentar de nuevo' }))
     await waitFor(() => expect(h.svc.updateUserContactInfo).toHaveBeenCalledTimes(2))
     expect(h.svc.verifyPhoneCode).toHaveBeenCalledTimes(1)
-    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith('Cambiaste tu celular'))
+    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith('Cambiaste tu celular', expect.anything()))
   })
   it('L7: a failed resend is said on the code step', async () => {
     h.svc.sendPhoneVerificationCode.mockResolvedValueOnce('ver-1').mockRejectedValueOnce({ code: 'auth/too-many-requests' })
@@ -402,7 +402,7 @@ describe('review round 2', () => {
     await waitFor(() => expect(h.svc.markPhoneVerified).toHaveBeenCalled())
     await waitFor(() => expect(h.svc.updateUserContactInfo).toHaveBeenCalledWith('u1', expect.objectContaining({ whatsappPhoneNumber: '+51900000102' })))
     expect(h.svc.verifyPhoneCode).toHaveBeenCalledTimes(1)
-    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith('Cambiaste tu celular'))
+    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith('Cambiaste tu celular', expect.anything()))
   })
   it('M1: a failure before the number linked is said as before', async () => {
     h.svc.sendPhoneVerificationCode.mockResolvedValue('ver-1')
@@ -535,5 +535,25 @@ describe('design review round 1', () => {
     fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
     const title = await screen.findByRole('heading', { name: 'Desconecta Oqupa de tu WhatsApp Business' })
     expect(title.className).toMatch(/font-serif/)
+    expect(title.className).toMatch(/text-\[20px\]/)
+  })
+})
+
+describe('design review round 2', () => {
+  it('Cerraste sesión is the concept C9 toast: ink, white text, no rich colours, no ✕', async () => {
+    h.svc.logout.mockImplementation(async () => { h.auth.firebaseUser = null; h.auth.user = null })
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sí, cerrar sesión' }))
+    await waitFor(() => expect(h.toast.success).toHaveBeenCalled())
+    const opts = h.toast.success.mock.calls[0]![1] as { richColors?: boolean; closeButton?: boolean; style?: Record<string, string> }
+    expect(opts).toMatchObject({ richColors: false, closeButton: false })
+    expect(opts.style).toMatchObject({ background: 'var(--color-ink)', color: 'var(--color-white, #fff)' })
+  })
+  it('the delete window gives Deja de verse the wider column', async () => {
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }))
+    const d = await screen.findByRole('dialog', { name: 'Antes de eliminar tu cuenta' })
+    expect(within(d).getByText('Deja de verse').closest('.grid')!.className).toMatch(/sm:grid-cols-\[3fr_2fr\]/)
   })
 })

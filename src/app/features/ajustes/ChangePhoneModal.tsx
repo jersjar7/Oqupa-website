@@ -10,6 +10,7 @@ import { authService } from '@/services/authService'
 import { useAuthStore } from '@/stores/authStore'
 import { getPhoneAuthError } from '@/lib/authErrors'
 import { reportPhoneStepFailure } from '@/services/phoneStepFailures'
+import { accountToast } from './accountToast'
 import { forgetPhoneSave, rememberPhoneSave, type PendingPhoneSave } from './pendingPhoneSave'
 
 export const RECAPTCHA_CONTAINER = 'ajustes-recaptcha'
@@ -157,7 +158,7 @@ export default function ChangePhoneModal({ open, onClose, resume = null }: { ope
     setSaveError(false)
     try {
       await saveProfile(needsMark)
-      toast.success('Cambiaste tu celular')
+      accountToast('Cambiaste tu celular')
       onClose()
     } catch {
       setSaveError(true)
@@ -206,7 +207,7 @@ export default function ChangePhoneModal({ open, onClose, resume = null }: { ope
               autoFocus
               onInput={() => { if (status === 'wrong') setStatus('idle') }}
               onComplete={(c) => void verify(c)}
-              onSuccessShown={() => { toast.success('Cambiaste tu celular'); onClose() }}
+              onSuccessShown={() => { accountToast('Cambiaste tu celular'); onClose() }}
               onResend={() => void send()}
               onChangeNumber={() => { setStep('number'); setStatus('idle'); setCodeError(null) }}
             />

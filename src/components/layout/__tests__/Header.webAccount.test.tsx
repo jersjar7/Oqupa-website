@@ -116,7 +116,7 @@ describe('the avatar menu', () => {
     fireEvent.click(within(openMenu()).getByRole('menuitem', { name: /Cerrar sesión/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Sí, cerrar sesión' }))
     await waitFor(() => expect(where()).toBe('/explorar'))
-    expect(h.toast.success).toHaveBeenCalledWith('Cerraste sesión')
+    expect(h.toast.success).toHaveBeenCalledWith('Cerraste sesión', expect.anything())
   })
   it('switch off (and no inmobiliarias): the old menu, Ajustes nowhere new', () => {
     h.web = false

@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { authService } from '@/services/authService'
 import { useSignOutConfirm } from '@/app/components/SignOutConfirm'
 import { accountExit } from './accountExit'
+import { accountToast } from './accountToast'
 
 /**
  * DISC-11 (W-C9): Cerrar sesión asks first (the app's words), then returns to
@@ -19,7 +20,7 @@ export function useSignOutToMap(after?: () => void) {
       accountExit.done()
       navigate('/explorar')
       after?.()
-      toast.success('Cerraste sesión')
+      accountToast('Cerraste sesión')
     } catch {
       accountExit.failed()
       toast.error('No pudimos cerrar tu sesión. Intenta de nuevo.')
