@@ -100,6 +100,16 @@ function accountPages(ctx: AccountContext | null, webAccount = false) {
   return ctx && hasNegocio(ctx) ? own : [panel, ...own]
 }
 
+/**
+ * The line under her name in the avatar menu: her role when she has one;
+ * with `webAccount` on, otherwise "Celular confirmado" (concept C2).
+ */
+function menuSubtitle(ctx: AccountContext | null, web: boolean, phoneConfirmed: boolean): string | undefined {
+  const role = ctx ? personSubtitle(ctx) : undefined
+  if (role) return role
+  return web && phoneConfirmed ? 'Celular confirmado' : undefined
+}
+
 const DOOR_ICONS = { asesor: IdCard, negocio: Building2 } as const
 
 /**
@@ -166,7 +176,7 @@ function AuthBlock() {
         <AccountMenu
           person={{
             name: userName,
-            subtitle: ctx ? personSubtitle(ctx) : undefined,
+            subtitle: menuSubtitle(ctx, web, Boolean(user?.isPhoneVerified)),
             photoUrl: user?.photoUrl ? profilePhoto(user.photoUrl) : undefined,
           }}
           pages={accountPages(ctx, web).map((p) => ({ id: p.id, label: p.label, icon: p.icon, onSelect: () => navigate(p.to) }))}
@@ -246,7 +256,7 @@ function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
   if (on || web) {
     const out = web ? signOutToMap : signOut
     const doors = web ? doorLinks(on, ctx, Boolean(user?.isVerifiedRealtor)) : []
-    const subtitle = ctx ? personSubtitle(ctx) : undefined
+    const subtitle = menuSubtitle(ctx, web, Boolean(user?.isPhoneVerified))
     return (
       <div className="mt-4 border-t border-border pt-4">
         {/* The same layout as the avatar menu on a computer (design review r1). */}

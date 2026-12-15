@@ -507,3 +507,33 @@ describe('review round 3', () => {
     expect(screen.queryByRole('dialog', { name: 'Falta guardar tu número' })).toBeNull()
   })
 })
+
+describe('design review round 1', () => {
+  it('every Cambiar sits centred in its row (a flex box, not a bare inline link)', () => {
+    renderAt()
+    for (const n of ['Cambiar nombre', 'Cambiar correo', 'Cambiar contraseña', 'Cambiar celular']) {
+      expect(screen.getByRole(n === 'Cambiar celular' ? 'button' : 'link', { name: n }).className).toMatch(/inline-flex/)
+    }
+  })
+  it('the left menu wraps on a phone instead of cutting the last tab', () => {
+    renderAt()
+    expect(screen.getByRole('navigation', { name: 'Ajustes' }).className).toMatch(/flex-wrap/)
+  })
+  it('the delete window is wide enough for its two lists', async () => {
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }))
+    const d = await screen.findByRole('dialog', { name: 'Antes de eliminar tu cuenta' })
+    expect(d.className).toMatch(/max-w-\[560px\]/)
+  })
+  it('the WhatsApp card title is a serif heading', async () => {
+    h.wa.mockResolvedValue({ available: true, state: 'connected', phoneDisplay: null, launch: null })
+    h.svc.deleteAccount.mockImplementation(async () => { h.auth.firebaseUser = null; h.auth.user = null })
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }))
+    const d = await screen.findByRole('dialog', { name: 'Antes de eliminar tu cuenta' })
+    await waitFor(() => expect(h.wa).toHaveBeenCalled())
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    const title = await screen.findByRole('heading', { name: 'Desconecta Oqupa de tu WhatsApp Business' })
+    expect(title.className).toMatch(/font-serif/)
+  })
+})

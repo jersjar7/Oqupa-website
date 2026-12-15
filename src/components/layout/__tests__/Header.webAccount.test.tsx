@@ -134,3 +134,20 @@ describe('review round 1', () => {
     expect(within(screen.getByRole('menu')).queryByText('¿Trabajas en bienes raíces?')).toBeNull()
   })
 })
+
+describe('design review round 1 (concept C2)', () => {
+  it('a person with a confirmed phone reads "Celular confirmado" under her name', () => {
+    h.auth.user = { name: 'Carla Zapata', isVerifiedRealtor: false, isPhoneVerified: true } as typeof h.auth.user
+    renderHeader()
+    fireEvent.click(screen.getByRole('button', { name: 'Menú de Carla Zapata' }))
+    expect(within(screen.getByRole('menu')).getByText('Celular confirmado')).toBeTruthy()
+  })
+  it('switch off: no such line', () => {
+    h.web = false
+    h.inm = true
+    h.auth.user = { name: 'Carla Zapata', isVerifiedRealtor: false, isPhoneVerified: true } as typeof h.auth.user
+    renderHeader()
+    fireEvent.click(screen.getByRole('button', { name: 'Menú de Carla Zapata' }))
+    expect(within(screen.getByRole('menu')).queryByText('Celular confirmado')).toBeNull()
+  })
+})

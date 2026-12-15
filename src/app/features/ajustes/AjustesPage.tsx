@@ -89,7 +89,7 @@ export default function AjustesPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-28 sm:px-6 md:pt-32 lg:px-8">
       <h1 className="font-serif text-[28px] font-normal text-text-primary md:text-[32px]">Ajustes</h1>
       <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
-        <nav aria-label="Ajustes" className="-mx-1 flex gap-1 overflow-x-auto md:mx-0 md:w-[240px] md:flex-none md:flex-col">
+        <nav aria-label="Ajustes" className="-mx-1 flex flex-wrap gap-1 md:mx-0 md:flex-nowrap md:w-[240px] md:flex-none md:flex-col">
           {ACCOUNT_MENU.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -156,7 +156,7 @@ export default function AjustesPage() {
   )
 }
 
-const ACTION = 'min-h-11 shrink-0 px-1 font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover'
+const ACTION = 'inline-flex min-h-11 shrink-0 items-center px-1 font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover'
 
 function Row({ label, value, action }: { label: string; value: string; action: React.ReactNode }) {
   return (

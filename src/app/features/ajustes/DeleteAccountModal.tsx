@@ -83,7 +83,7 @@ export default function DeleteAccountModal({
   }
 
   return (
-    <Modal isOpen={open} onClose={() => { if (!busy) onClose() }} title="Antes de eliminar tu cuenta" placement="sheet">
+    <Modal isOpen={open} onClose={() => { if (!busy) onClose() }} title="Antes de eliminar tu cuenta" placement="sheet" size="lg">
       <div className="grid gap-3 sm:grid-cols-2">
         <Box label="Deja de verse" items={lines.goes} />
         <Box label="Se queda" items={lines.stays} />
