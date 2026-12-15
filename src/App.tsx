@@ -77,6 +77,7 @@ import LeadDetailPage from '@/app/features/leads/pages/LeadDetailPage'
 import InterestedAgentsPage from '@/app/features/leads/pages/InterestedAgentsPage'
 import GuidelinesPage from '@/app/features/realtor/pages/GuidelinesPage'
 import HelpPage from '@/app/features/help/HelpPage'
+import LibroPage from '@/pages/LibroPage'
 import PaymentHistoryPage from '@/app/features/boost/pages/PaymentHistoryPage'
 import AccountGuardadosPage from '@/app/features/guardados/pages/AccountGuardadosPage'
 import ActivityPage from '@/app/features/activity/pages/ActivityPage'
@@ -127,6 +128,8 @@ export default function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/reportar" element={<BugReportPage />} />
+          {/* DISC-10: the Libro de Reclamaciones — open to anyone, no account. */}
+          <Route path="/libro-de-reclamaciones" element={<LibroPage />} />
           <Route path="/property/:id" element={<PropertyPage />} />
           <Route path="/explorar" element={<ExplorePage />} />
           <Route path="/guardados" element={<GuardadosPage />} />

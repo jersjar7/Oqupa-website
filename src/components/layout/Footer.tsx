@@ -3,8 +3,13 @@ import logo from '@/assets/images/Oqupa_FullLogo_white.webp'
 import AppStoreBadges from '@/components/AppStoreBadges'
 import { setReturnUrl } from '@/lib/utils'
 import { openCookieSettings } from '@/lib/cookieSettings'
+import { BookOpen } from 'lucide-react'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { LIBRO_PATH, LIBRO_SWITCH } from '@/app/features/libro/libroModel'
 
 export default function Footer() {
+  // DISC-10: the Libro shows once its switch is on (PROD-6 turns it on in production).
+  const libroOn = useCapabilitySwitch(LIBRO_SWITCH)
   // The bottom padding keeps the last line clear of the cookie banner.
   return (
     <footer id="contacto" className="bg-footer-bg pb-[var(--consent-banner-space,0px)] text-white">
@@ -107,6 +112,17 @@ export default function Footer() {
                     Reportar un problema
                   </Link>
                 </li>
+                {libroOn && (
+                  <li>
+                    <Link
+                      to={LIBRO_PATH}
+                      className="inline-flex items-start gap-2 text-sm text-white/80 transition-colors duration-200 hover:text-white"
+                    >
+                      <BookOpen aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
+                      Libro de Reclamaciones
+                    </Link>
+                  </li>
+                )}
               </ul>
             </div>
           </div>
