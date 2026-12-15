@@ -209,13 +209,13 @@ export default function ProfilePage() {
     setPhoneMode('enter-phone')
   }
 
-  async function handleDeleteAccount() {
+  async function handleDeleteAccount(skipApple = false) {
     setDeleteError(null)
     setDeleteNotice(null)
     setIsDeleting(true)
     // ACC-17e: Apple asks again first, straight from the press (Safari blocks
     // a late window); closing it deletes nothing.
-    const apple = await authService.confirmAppleBeforeDeletion()
+    const apple = await authService.confirmAppleBeforeDeletion(skipApple ? { skipApple: true } : undefined)
     if (!apple.proceed) {
       setDeleteNotice(apple.message)
       setIsDeleting(false)
@@ -552,7 +552,10 @@ export default function ProfilePage() {
         </p>
 
         {deleteNotice && (
-          <p role="status" className="mt-3 text-sm text-text-primary">{deleteNotice}</p>
+          <div className="mt-3">
+            <p role="status" className="text-sm text-text-primary">{deleteNotice}</p>
+            <button type="button" className="mt-1 text-sm text-text-primary underline underline-offset-2 disabled:opacity-50" onClick={() => void handleDeleteAccount(true)} disabled={isDeleting}>Eliminar sin confirmar con Apple</button>
+          </div>
         )}
         {deleteError && (
           <p className="mt-3 text-sm text-error">{deleteError}</p>
@@ -571,7 +574,7 @@ export default function ProfilePage() {
           </Button>
           <Button
             variant="danger"
-            onClick={handleDeleteAccount}
+            onClick={() => void handleDeleteAccount()}
             isLoading={isDeleting}
           >
             Eliminar

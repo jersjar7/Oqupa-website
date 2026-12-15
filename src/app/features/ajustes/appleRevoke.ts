@@ -14,7 +14,8 @@ import { auth } from '@/lib/firebase'
  * configuration: Team ID, Key ID, private key).
  *
  * The person's choices stop the deletion: closing Apple's window, a blocked
- * window, another Apple ID, no connection. Everything else — the revoke
+ * window, another Apple ID, no connection. After such a stop the page offers
+ * «Eliminar sin confirmar con Apple» ({ skipApple: true }). Everything else — the revoke
  * failing, no token coming back, an unexpected error — is logged and the
  * deletion goes on: Apple must never be the reason an account cannot be
  * deleted. The token itself is never logged.
@@ -34,9 +35,17 @@ function codeOf(e: unknown): string {
   return typeof c === 'string' ? c : ''
 }
 
-export async function confirmAppleBeforeDeletion(): Promise<AppleStep> {
+export async function confirmAppleBeforeDeletion({ skipApple = false }: { skipApple?: boolean } = {}): Promise<AppleStep> {
   const user = auth.currentUser
   if (!user || !user.providerData.some((p) => p?.providerId === 'apple.com')) {
+    return { proceed: true, revoked: false }
+  }
+  // Review #2/#3: someone who can no longer use that Apple ID, or whose
+  // browser (an in-app webview) cannot open Apple's window, chooses
+  // «Eliminar sin confirmar con Apple» after a stop. Deleting must stay
+  // possible; only the revoke is skipped.
+  if (skipApple) {
+    console.warn('[ACC-17e] deleting without asking Apple (the person chose to skip); Apple token not revoked')
     return { proceed: true, revoked: false }
   }
   const provider = new OAuthProvider('apple.com')

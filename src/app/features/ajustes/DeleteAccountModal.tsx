@@ -53,13 +53,13 @@ export default function DeleteAccountModal({
 
   const lines = deleteAccountLines(ctx, isTitular)
 
-  async function confirm() {
+  async function confirm(skipApple = false) {
     if (busy) return
     setBusy(true)
     setError(null)
     setNotice(null)
     // First, before any other await (Safari blocks a late window).
-    const apple = await authService.confirmAppleBeforeDeletion()
+    const apple = await authService.confirmAppleBeforeDeletion(skipApple ? { skipApple: true } : undefined)
     if (!apple.proceed) {
       setNotice(apple.message)
       setBusy(false)
@@ -103,7 +103,12 @@ export default function DeleteAccountModal({
       </div>
       {lines.handOver && <p className="mt-4 font-sans text-[15px] leading-[21px] text-ink">{lines.handOver}</p>}
       <p className="mt-4 font-sans text-base font-medium text-ink">No se puede deshacer.</p>
-      {notice && <p role="status" className="mt-3 font-sans text-[15px] leading-[21px] text-ink">{notice}</p>}
+      {notice && (
+        <div className="mt-3">
+          <p role="status" className="font-sans text-[15px] leading-[21px] text-ink">{notice}</p>
+          <button type="button" className="mt-1 font-sans text-[15px] leading-[21px] text-ink underline underline-offset-2 disabled:opacity-50" onClick={() => void confirm(true)} disabled={busy}>Eliminar sin confirmar con Apple</button>
+        </div>
+      )}
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
       <DialogActions>
         <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>No, volver</Button>

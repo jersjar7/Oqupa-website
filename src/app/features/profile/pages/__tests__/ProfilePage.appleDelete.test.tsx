@@ -56,4 +56,11 @@ describe('ProfilePage — Apple before deletion (ACC-17e)', () => {
     expect((await within(d).findByRole('status')).textContent).toBe(CALM)
     expect(svc.deleteAccount).not.toHaveBeenCalled()
   })
+  it('review #2/#3: after Apple stops it, «Eliminar sin confirmar con Apple» deletes without asking Apple', async () => {
+    svc.confirmAppleBeforeDeletion.mockResolvedValueOnce({ proceed: false, message: CALM }).mockResolvedValueOnce({ proceed: true, revoked: false })
+    const d = await pressEliminar()
+    fireEvent.click(await within(d).findByRole('button', { name: 'Eliminar sin confirmar con Apple' }))
+    await waitFor(() => expect(svc.deleteAccount).toHaveBeenCalledOnce())
+    expect(svc.confirmAppleBeforeDeletion).toHaveBeenLastCalledWith({ skipApple: true })
+  })
 })

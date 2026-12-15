@@ -604,6 +604,16 @@ describe('Eliminar la cuenta with Apple', () => {
     // She can press again.
     expect(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }).getAttribute('aria-disabled')).toBeNull()
   })
+  it('review #2/#3: after Apple stops it, «Eliminar sin confirmar con Apple» deletes without asking Apple', async () => {
+    h.svc.confirmAppleBeforeDeletion.mockResolvedValueOnce({ proceed: false, message: 'No se eliminó tu cuenta. Para eliminarla, confirma con Apple que eres tú.' })
+    h.svc.deleteAccount.mockImplementation(async () => { h.auth.firebaseUser = null; h.auth.user = null })
+    const d = await openDelete()
+    expect(within(d).queryByRole('button', { name: 'Eliminar sin confirmar con Apple' })).toBeNull()
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    fireEvent.click(await within(d).findByRole('button', { name: 'Eliminar sin confirmar con Apple' }))
+    await waitFor(() => expect(where()).toBe('/cuenta-eliminada'))
+    expect(h.svc.confirmAppleBeforeDeletion).toHaveBeenLastCalledWith({ skipApple: true })
+  })
   it('the server timing out asks Apple only once', async () => {
     h.svc.deleteAccount.mockRejectedValueOnce({ code: 'functions/deadline-exceeded' }).mockImplementationOnce(async () => { h.auth.firebaseUser = null; h.auth.user = null })
     h.svc.accountGone.mockResolvedValue(false)

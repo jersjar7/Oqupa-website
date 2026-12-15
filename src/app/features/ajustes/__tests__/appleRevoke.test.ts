@@ -126,6 +126,12 @@ describe('confirmAppleBeforeDeletion', () => {
     expect(warn).toHaveBeenCalled()
   })
 
+  it('review #2/#3: asked to skip Apple (after a stop), nothing is asked and the deletion goes on, logged', async () => {
+    await expect(confirmAppleBeforeDeletion({ skipApple: true })).resolves.toEqual({ proceed: true, revoked: false })
+    expect(m.reauth).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalled()
+  })
+
   it('the log never carries the token', async () => {
     m.revoke.mockRejectedValueOnce(new Error('boom'))
     await confirmAppleBeforeDeletion()

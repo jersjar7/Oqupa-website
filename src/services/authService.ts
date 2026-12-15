@@ -712,8 +712,8 @@ export const authService = {
    * ACC-17e: an Apple-signed-in account is asked by Apple again and its Apple
    * token revoked, before deleteAccount. Call it straight from the press.
    */
-  confirmAppleBeforeDeletion() {
-    return confirmAppleBeforeDeletion()
+  confirmAppleBeforeDeletion(opts?: { skipApple?: boolean }) {
+    return confirmAppleBeforeDeletion(opts)
   },
 
   async deleteAccount() {
