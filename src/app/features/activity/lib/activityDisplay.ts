@@ -192,7 +192,7 @@ const FIELD_LABELS: Record<string, string> = {
  * ubicación … está oculta" on listings whose location was not hidden
  * (staging, 2026-12-11).
  */
-const NOT_SHOWN = new Set(['version', 'contactInfo'])
+const NOT_SHOWN = new Set(['version', 'contactInfo', 'reservedAt', 'reservedConfirmedAt'])
 
 /** Fields the server always hides (functions/lib/backstop.js LISTING_CONTACT_FIELDS). */
 const CONTACT_FIELDS = new Set(['whatsappPhoneNumber', 'assignedRealtorPhoneNumber'])
@@ -208,6 +208,8 @@ const TEXT_MAX = 240
 const HIDDEN = '[oculto]'
 
 function valueText(field: string, v: unknown, side: Record<string, unknown>): string {
+  // LST-12: Reservada beside the status (absent = Disponible); its two dates are never a line.
+  if (field === 'availability') return v === 'reserved' ? 'Reservada' : 'Disponible'
   if (v === null || v === undefined || v === '') return 'Vacío'
   if (typeof v === 'boolean') return v ? 'Sí' : 'No'
   if (typeof v === 'number') {

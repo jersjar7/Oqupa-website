@@ -115,11 +115,20 @@ describe('what changed', () => {
       after: { version: 2, status: 'deactivated', operationType: 'alquiler', showExactLocation: false, price: 90000, title: 'Casa' },
     })
     expect(changesOf(e)).toEqual([
-      { field: 'status', label: 'Estado', before: 'Activo', after: 'Desactivado' },
+      { field: 'status', label: 'Estado', before: 'Disponible', after: 'Desactivado' },
       { field: 'operationType', label: 'Operación', before: 'Venta', after: 'Alquiler' },
       { field: 'showExactLocation', label: 'Ubicación exacta visible', before: 'Sí', after: 'No' },
       { field: 'price', label: 'Precio', before: '85,000', after: '90,000' },
       { field: 'title', label: 'Título', before: 'Vacío', after: 'Casa' },
+    ])
+  })
+  it('LST-12: Reservada reads as words; its two dates are never a line', () => {
+    const e = row({
+      before: { version: 3, availability: null, reservedAt: null, reservedConfirmedAt: null },
+      after: { version: 4, availability: 'reserved', reservedAt: { seconds: 1 }, reservedConfirmedAt: { seconds: 1 } },
+    })
+    expect(changesOf(e)).toEqual([
+      { field: 'availability', label: 'Disponibilidad', before: 'Disponible', after: 'Reservada' },
     ])
   })
   it('a field it does not know is "Otro dato", never an English field name', () => {

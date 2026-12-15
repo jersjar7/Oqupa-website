@@ -19,6 +19,7 @@ export function whatsappGreeting(input: {
 
 export function contactFailureMessage(reason: ContactDenialReason, online: boolean): string {
   if (reason === 'listing-not-available') return 'Esta publicación ya no está disponible.'
+  if (reason === 'listing-reserved') return 'Esta publicación está reservada.'
   if (reason === 'listing-has-no-contact') return 'Esta publicación no tiene un número de contacto.'
   if (reason === 'rate-limited') return 'Has visto muchos contactos hoy. Intenta de nuevo mañana.'
   return online ? GENERIC_MESSAGE : OFFLINE_MESSAGE

@@ -74,6 +74,12 @@ export interface Listing {
    * ("Alguien cambió esto…"). Server-written only.
    */
   version?: number
+  /**
+   * Reservada (LST-12, ADR-071): beside the stored status, which stays
+   * 'active'. Absent = available. Server-written only; read it through
+   * lib/listingStatusWord.ts.
+   */
+  availability?: 'available' | 'reserved'
   /** The seller's contact note, kept by the server when it strips `contactInfo` (ADR-015 Phase 5). */
   contactNotes?: string
 }

@@ -139,6 +139,13 @@ describe('contactService', () => {
       })
     })
 
+    it('LST-12: a Reservada (not-found, "está reservada") is its own reason', async () => {
+      callableFnMock.mockRejectedValue({ code: 'functions/not-found', message: 'Esta publicación está reservada.' })
+      await expect(contactService.getListingContact('listing-1')).rejects.toMatchObject({
+        reason: 'listing-reserved',
+      })
+    })
+
     it('throws ContactDenied("needs-email-verification") for permission-denied error', async () => {
       callableFnMock.mockRejectedValue({ code: 'functions/permission-denied' })
       await expect(contactService.getListingContact('listing-1')).rejects.toMatchObject({

@@ -43,6 +43,7 @@ import { WhatsAppGlyph } from '@/app/features/share/WhatsAppGlyph'
 import OfferersPanel from '@/app/features/listings/detail/OfferersPanel'
 import ShareListingWindow from '@/app/features/listings/detail/ShareListingWindow'
 import ListingClosed from '@/app/features/listings/detail/ListingClosed'
+import { isReserved, listingStatusWord, reservedLine } from '@/lib/listingStatusWord'
 import { useExploreListings } from '@/hooks/useExploreListings'
 import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
@@ -558,12 +559,23 @@ export default function PropertyPage() {
               <span className="inline-flex h-7 items-center rounded-full bg-green-soft px-3 font-sans text-sm font-medium uppercase tracking-[0.6px] text-green-d">
                 {listing.operationType === 'alquiler' ? 'Alquiler' : 'Venta'}
               </span>
+              {/* LST-12: Reservada — the stored status is still active. Ink on white, yellow dot (never yellow text). */}
+              {isReserved(listing) && (
+                <span data-testid="reserved-chip" className="inline-flex h-7 items-center gap-1.5 rounded-full bg-white px-3 font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink inset-ring-1 inset-ring-border">
+                  <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
+                  {listingStatusWord(listing, property.propertyType)}
+                </span>
+              )}
               {since && <span className="font-sans text-sm text-ink-secondary">{since}</span>}
               <div className="ml-auto flex items-center gap-2">
                 {view !== 'owner-only' && shareButton()}
                 {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 min-w-11 justify-center bg-white max-sm:px-0 max-sm:[&>span]:sr-only" />}
               </div>
             </div>
+
+            {isReserved(listing) && (
+              <p role="status" className="mt-3 font-sans text-base text-ink">{reservedLine(property.propertyType)}</p>
+            )}
 
             <p className="mt-4 whitespace-nowrap font-serif text-[28px] font-normal leading-tight text-secondary lg:text-[40px]">
               {priceInItsCurrency(listing.price)}
