@@ -221,7 +221,8 @@ export default function ContactPhoneWindow({
         <button
           type="button"
           onClick={backToNumber}
-          className={`-ml-1 mb-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-1 font-sans text-[15px] font-medium text-secondary hover:text-green-d ${FOCUS_RING}`}
+          // On the close button's row, not a row of its own (design review DISC-21 #4).
+          className={`relative -ml-1 -mt-10 mb-2 flex w-fit min-h-10 items-center gap-1.5 rounded-lg px-1 font-sans text-[15px] font-medium text-secondary hover:text-green-d ${FOCUS_RING}`}
         >
           <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" /> Atrás
         </button>
@@ -268,6 +269,7 @@ export default function ContactPhoneWindow({
             <CodeField
               key={codeKey}
               status={status}
+              wide
               autoFocus
               onComplete={(code) => { void check(code) }}
               onInput={() => { if (status === 'wrong') setStatus('idle') }}

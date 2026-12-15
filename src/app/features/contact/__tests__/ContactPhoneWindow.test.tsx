@@ -215,3 +215,11 @@ describe('hostile review round 3', () => {
     }
   })
 })
+
+describe('design review', () => {
+  it('#1 the code box spans the window (concept B9)', async () => {
+    await toCodeStep()
+    const box = screen.getByLabelText('Código de 6 dígitos').parentElement as HTMLElement
+    expect(box.className).not.toMatch(/max-w-\[326px\]/)
+  })
+})

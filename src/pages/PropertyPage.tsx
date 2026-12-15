@@ -13,7 +13,7 @@ import { arrivalVia } from '@/lib/arrival'
 import { useListingsApariciones } from '@/hooks/useListingApariciones'
 import { useAuthStore } from '@/stores/authStore'
 import { setReturnUrl } from '@/lib/utils'
-import { card as cardImage, fullSize } from '@/lib/imageUrl'
+import { card as cardImage, fullSize, thumbnail } from '@/lib/imageUrl'
 import ProgressivePhoto, { phonePhotoUrl } from '@/app/components/shell/ProgressivePhoto'
 import { ListingSkeleton } from '@/app/components/shell/ShellSkeletons'
 import { usePhoneShell, usePhoneShellSwitch } from '@/app/components/shell/phoneShell'
@@ -910,6 +910,7 @@ export default function PropertyPage() {
                 device={isPhone() ? 'phone' : 'computer'}
                 name={contactDetails.name?.trim() || offerer.name}
                 line={contactDetails.role === 'agent' ? 'Asesor' : 'Dueño directo'}
+                personPhotoUrl={offerer.photoKey ? thumbnail(offerer.photoKey) : null}
                 listingTitle={title}
                 listingFacts={facts}
                 photoUrl={photo}

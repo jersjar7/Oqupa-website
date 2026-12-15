@@ -29,6 +29,8 @@ export interface ContactWindowProps {
   /** "US$ 1,200 · 3 hab. · 120 m²" */
   listingFacts: string
   photoUrl: string | null
+  /** The asesor's own photo (concept B10); an owner has none shown. */
+  personPhotoUrl?: string | null
   phone: string
   greeting: string
   /** Told when the person opens WhatsApp from a button. */
@@ -64,10 +66,12 @@ function WhatsAppQr({ text }: { text: string }) {
 }
 
 export default function ContactWindow({
-  open, onClose, device, name, line, listingTitle, listingFacts, photoUrl, phone, greeting, onWhatsApp,
+  open, onClose, device, name, line, listingTitle, listingFacts, photoUrl, personPhotoUrl = null, phone, greeting, onWhatsApp,
 }: ContactWindowProps) {
   const [numberShown, setNumberShown] = useState(false)
   useEffect(() => { if (!open) setNumberShown(false) }, [open])
+  // The window is the confirmation: an earlier toast would sit unreadable under its backdrop (design review #2).
+  useEffect(() => { if (open) toast.dismiss() }, [open])
 
   async function copy() {
     try {
@@ -83,7 +87,14 @@ export default function ContactWindow({
 
   return (
     <Modal isOpen={open} onClose={onClose} title={name} placement="sheet" dataAttributes={{ 'data-window': 'contact' }}>
-      <p className="-mt-1 font-sans text-[15px] leading-5 text-ink-secondary">{line}</p>
+      {personPhotoUrl ? (
+        <div className="-mt-1 flex items-center gap-2.5">
+          <img src={personPhotoUrl} alt="" className="h-9 w-9 flex-none rounded-full object-cover" />
+          <p className="font-sans text-[15px] leading-5 text-ink-secondary">{line}</p>
+        </div>
+      ) : (
+        <p className="-mt-1 font-sans text-[15px] leading-5 text-ink-secondary">{line}</p>
+      )}
 
       <div className="mt-4 flex items-center gap-3 rounded-xl bg-surface-muted p-3">
         {photoUrl ? (

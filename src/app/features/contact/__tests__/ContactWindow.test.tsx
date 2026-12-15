@@ -7,8 +7,8 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 // the phone with the message ready, WhatsApp Web, and the number. Phone:
 // WhatsApp, Llamar, Copiar número.
 
-const { toastSuccess, toastError } = vi.hoisted(() => ({ toastSuccess: vi.fn(), toastError: vi.fn() }))
-vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: toastError } }))
+const { toastSuccess, toastError, toastDismiss } = vi.hoisted(() => ({ toastSuccess: vi.fn(), toastError: vi.fn(), toastDismiss: vi.fn() }))
+vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: toastError, dismiss: toastDismiss } }))
 
 import ContactWindow from '../ContactWindow'
 
@@ -93,5 +93,19 @@ describe('on a phone', () => {
     expect(screen.queryByRole('img', { name: /código QR/i })).toBeNull()
     fireEvent.click(wa)
     expect(base.onWhatsApp).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('design review', () => {
+  it('#2 opening clears earlier toasts, which would sit unreadable under the backdrop', () => {
+    render(<ContactWindow {...base} device="computer" />)
+    expect(toastDismiss).toHaveBeenCalled()
+  })
+  it('#5 an asesor\'s photo beside the line (concept B10); none for an owner', () => {
+    const view = render(<ContactWindow {...base} device="computer" personPhotoUrl="https://img/a.webp" />)
+    expect(view.container.ownerDocument.querySelector('img[src="https://img/a.webp"]')).toBeTruthy()
+    cleanup()
+    const v2 = render(<ContactWindow {...base} device="computer" />)
+    expect(v2.container.ownerDocument.querySelectorAll('img[src^="https://img/"]').length).toBe(0)
   })
 })
