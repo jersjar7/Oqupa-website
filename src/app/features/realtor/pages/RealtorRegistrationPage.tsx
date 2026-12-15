@@ -14,12 +14,16 @@ import { firestoreService } from '@/services/firestoreService'
 import { AnalyticsLogger } from '@/lib/analytics'
 import { Button, Card, Modal, Spinner } from '@/app/components/ui'
 import { Check, CheckCircle, Clock, Search, X, XCircle } from 'lucide-react'
+import SoyAsesorForm from '../components/SoyAsesorForm'
+import { useSoyAsesorState } from '../soyAsesor'
 
 type PageStatus = 'loading' | 'form' | 'already-verified' | 'pending' | 'incomplete-profile'
 
 export default function RealtorRegistrationPage() {
   const navigate = useNavigate()
   const { user, refreshUser } = useAuthStore()
+  // DISC-23: with `soyAsesor` on, the form is "Soy asesor", step 1.
+  const soyAsesor = useSoyAsesorState()
   const [pageStatus, setPageStatus] = useState<PageStatus>('loading')
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [showSuccessModal, setShowSuccessModal] = useState(false)
@@ -126,11 +130,25 @@ export default function RealtorRegistrationPage() {
 
   if (!user) return null
 
-  if (pageStatus === 'loading') {
+  if (pageStatus === 'loading' || (pageStatus === 'form' && soyAsesor === 'loading')) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <Spinner size="lg" />
       </div>
+    )
+  }
+
+  if (pageStatus === 'form' && soyAsesor === true) {
+    return (
+      <SoyAsesorForm
+        applicant={{
+          id: user.id,
+          name: user.name!,
+          email: user.email,
+          phone: user.contactInfo!.whatsappPhoneNumber,
+        }}
+        onAlready={(o) => setPageStatus(o === 'pending' ? 'pending' : 'already-verified')}
+      />
     )
   }
 
