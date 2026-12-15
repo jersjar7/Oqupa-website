@@ -18,6 +18,7 @@ export function OpsMenuChip<T extends string | number>({ label, value, options, 
     <Menu
       label={label}
       align="left"
+      className="w-full sm:w-auto"
       panelClassName="w-[240px]"
       entries={options.map((o) => ({
         id: String(o.value),
@@ -31,7 +32,7 @@ export function OpsMenuChip<T extends string | number>({ label, value, options, 
           type="button"
           {...t}
           aria-label={`${label}: ${current}`}
-          className={`inline-flex h-10 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 font-sans text-[15px] font-medium text-ink hover:bg-surface-muted ${
+          className={`inline-flex h-10 w-full max-w-full cursor-pointer items-center justify-between gap-1.5 sm:w-auto sm:justify-start whitespace-nowrap rounded-full bg-white px-3.5 font-sans text-[15px] font-medium text-ink hover:bg-surface-muted ${
             open ? 'inset-ring-2 inset-ring-secondary' : 'inset-ring-1 inset-ring-border'
           } ${FOCUS_RING}`}
         >

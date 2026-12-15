@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { OpsError } from '../opsApi'
 import { areaLabel, type TeamArea } from '../opsWords'
 import { downloadCsv, registroApi, type RegistroEntry, type RegistroList } from '../registro/registroApi'
-import { aboutWord, decisionWord, nowWord, periodOf, PERIODS, whenWord, type PeriodDays } from '../registro/registroWords'
+import { aboutWord, decisionWord, periodOf, PERIODS, whenWord, type PeriodDays } from '../registro/registroWords'
 import { stateOfError, type AreaState } from '../useOpsQueues'
 import { nameOf, NoAccess, Panel, ServerError, SignInAgain, ToolsOff } from '../components/QueueStates'
 import { OpsMenuChip } from '../components/OpsMenuChip'
@@ -37,7 +37,7 @@ const ALL = '*'
 
 function Registro() {
   const [now] = useState(() => Date.now())
-  useSetPageMeta({ title: 'Registro', subtitle: `Quién decidió qué. Lo escribe solo el servidor; nadie puede editarlo ni borrarlo. Se guarda 2 años · ${nowWord(now)}` })
+  useSetPageMeta({ title: 'Registro', subtitle: 'Quién decidió qué, y sobre qué caso' })
   const toast = useToast()
   const { user } = useAuthStore()
   const [days, setDays] = useState<PeriodDays>(14)
@@ -94,7 +94,7 @@ function Registro() {
 
   return (
     <Page>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-4 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <OpsMenuChip label="Área" value={area} onChange={setArea}
           options={[{ value: ALL, label: 'Todas las áreas' }, ...areas.map((a) => ({ value: a, label: areaName(a) }))]} />
         <OpsMenuChip label="Persona" value={person} onChange={setPerson}
@@ -102,7 +102,7 @@ function Registro() {
         <OpsMenuChip label="Periodo" value={days} onChange={(d) => { setDays(d); setArea(ALL); setPerson(ALL) }}
           options={PERIODS.map((p) => ({ value: p.days, label: p.label }))} />
         {mayExport && (
-          <Button variant="outline" size="sm" className="ml-auto h-10!" isLoading={exporting} onClick={() => void exportCsv()}>
+          <Button variant="outline" size="sm" className="h-10! justify-self-end sm:ml-auto" isLoading={exporting} onClick={() => void exportCsv()}>
             <Download aria-hidden="true" className="h-4 w-4" strokeWidth={2.2} />
             Exportar
           </Button>
@@ -171,14 +171,14 @@ function Registro() {
       </Panel>
 
       <p className="mt-4 max-w-[720px] text-[14px] leading-5 text-ink-secondary">
-        Lo abren y exportan solo quienes tienen Supervisión. Exportar baja el periodo completo. Nunca guarda fotos, documentos ni el texto de los mensajes: solo quién, cuándo y qué.
+        Lo escribe solo el servidor; nadie puede editarlo ni borrarlo. Se guarda 2 años. Lo abren y exportan solo quienes tienen Supervisión; exportar baja el periodo completo. Nunca guarda fotos, documentos ni el texto de los mensajes.
       </p>
       <AuditNote />
     </Page>
   )
 }
 
-const COL = ['w-[130px]', 'w-[22%]', '', 'w-[30%]']
+const COL = ['w-[130px]', 'w-[18%]', '', 'w-[38%]']
 
 function areaName(a: string): string {
   try {
@@ -201,7 +201,7 @@ function Who({ entry }: { entry: RegistroEntry }) {
   const name = nameOf(entry.by)
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <Avatar name={name} size={26} />
+      <Avatar name={name} size={30} />
       <span className="truncate text-[14px] text-ink">{name}</span>
     </span>
   )

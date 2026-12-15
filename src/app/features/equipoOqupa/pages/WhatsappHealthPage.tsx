@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { MessageCircle } from 'lucide-react'
 import { Avatar } from '@/app/components/ui'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { healthApi, type HealthList, type HealthRow } from '../whatsapp/healthApi'
 import { altasWord, connectionWord, lastReplyWord, pausedUntil, usageOf, type ConnTone, type UsageTone } from '../whatsapp/healthWords'
 import { stateOfError, type AreaState } from '../useOpsQueues'
-import { EmptyQueue, Label, NoAccess, Panel, ServerError, SignInAgain, ToolsOff } from '../components/QueueStates'
+import { Label, NoAccess, Panel, ServerError, SignInAgain, ToolsOff } from '../components/QueueStates'
 import { AuditNote, TeamHomeTabs } from '../components/TeamHomeBits'
 
 /**
@@ -18,7 +19,7 @@ import { AuditNote, TeamHomeTabs } from '../components/TeamHomeBits'
  * themselves; this page is for what only the team can fix.
  */
 export default function WhatsappHealthPage() {
-  useSetPageMeta({ title: 'WhatsApp de asesores', subtitle: 'Conexión de cada asesor y mensajes que su Asistente envió este mes' })
+  useSetPageMeta({ title: 'WhatsApp de asesores', subtitle: 'Conexión y mensajes del mes de cada asesor' })
   const [state, setState] = useState<{ status: 'ok'; data: HealthList } | Exclude<AreaState, { status: 'ok' }>>({ status: 'loading' })
   const seq = useRef(0)
 
@@ -68,7 +69,13 @@ export default function WhatsappHealthPage() {
             ))}
           </ul>
         ) : rows.length === 0 ? (
-          <EmptyQueue line="Ningún asesor ha conectado su WhatsApp Business todavía." />
+          <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+            <span className="mb-1 inline-flex h-12 w-12 items-center justify-center rounded-full bg-surface-muted text-ink-secondary">
+              <MessageCircle aria-hidden="true" className="h-6 w-6" strokeWidth={2} />
+            </span>
+            <h2 className="font-sans text-base font-medium text-ink">Sin asesores conectados</h2>
+            <p className="max-w-[420px] text-[14.5px] leading-5 text-ink-secondary">Cuando un asesor conecte su WhatsApp Business, aparece aquí.</p>
+          </div>
         ) : (
           <>
             {/* Computer: one table, as the concept draws it. */}
@@ -97,11 +104,11 @@ export default function WhatsappHealthPage() {
               {rows.map((r) => (
                 <li key={r.uid} className="flex flex-col gap-2.5 px-4 py-4 sm:px-5">
                   <Who row={r} />
-                  <div className="ml-[48px] flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <div className="ml-[48px] flex flex-col items-start gap-1">
                     <Connection row={r} />
-                    <span className="text-[14px] leading-5 text-ink-secondary">
+                    <p className="text-[14px] leading-5 text-ink-secondary">
                       <span className="sr-only">Su última respuesta: </span>{lastReplyWord(r)}
-                    </span>
+                    </p>
                   </div>
                   <div className="ml-[48px]"><Usage row={r} month={data.month} /></div>
                 </li>
@@ -147,7 +154,7 @@ function Page({ children, altas }: { children: React.ReactNode; altas?: { text: 
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0">
+    <div className="flex min-w-0 flex-col justify-between">
       <dt><Label as="span" className="text-[12px]!">{label}</Label></dt>
       <dd className="mt-1 font-serif text-[28px] leading-8 font-normal text-ink [font-variant-numeric:lining-nums_tabular-nums]">{value}</dd>
     </div>
@@ -164,7 +171,7 @@ function Who({ row }: { row: HealthRow }) {
   )
 }
 
-const DOT: Record<ConnTone, string> = { off: 'bg-error', risk: 'bg-accent', ok: 'bg-secondary' }
+const DOT: Record<ConnTone, string> = { off: 'bg-error', risk: 'bg-boost', ok: 'bg-secondary' }
 
 /** ¿Conectado?: a disconnected number is red (the brand alert red), at risk yellow, connected green. */
 function Connection({ row }: { row: HealthRow }) {
@@ -189,7 +196,7 @@ function Usage({ row, month }: { row: HealthRow; month: string }) {
   const u = usageOf(row)
   if (!u) return <span className="text-[14px] text-ink-tertiary">Sin datos este mes</span>
   return (
-    <div className="max-w-[220px]" data-tone={u.tone}>
+    <div className="lg:max-w-[220px]" data-tone={u.tone}>
       <p className="font-sans text-[14px] font-medium text-ink [font-variant-numeric:lining-nums_tabular-nums]">{u.text}</p>
       <div
         role="meter"
@@ -202,6 +209,7 @@ function Usage({ row, month }: { row: HealthRow; month: string }) {
         <div className={`h-full rounded-full ${BAR[u.tone]}`} style={{ width: `${Math.round(u.fill * 100)}%` }} />
       </div>
       {u.tone === 'full' && <p className="mt-1 text-[13px] text-ink-secondary">{pausedUntil(month)}</p>}
+      {u.tone === 'near' && <p className="mt-1 text-[13px] text-ink-secondary">Cerca del tope</p>}
     </div>
   )
 }

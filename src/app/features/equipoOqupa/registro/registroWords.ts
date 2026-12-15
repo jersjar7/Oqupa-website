@@ -81,13 +81,6 @@ export function whenWord(ms: number | null | undefined): string {
   return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}, ${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 }
 
-/** «viernes 18 dic., 11:30» for the subtitle. */
-export function nowWord(ms: number): string {
-  const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
-  const d = new Date(ms - LIMA_MS)
-  return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}, ${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, '0')}`
-}
-
 /** The Lima day `YYYY-MM-DD` of an instant. */
 export const limaDay = (ms: number): string => new Date(ms - LIMA_MS).toISOString().slice(0, 10)
 
