@@ -13,15 +13,18 @@ export interface ListingTileData {
   /** The type word the person sees: Casa, Departamento, Terreno, … */
   typeLabel: string
   bedrooms?: number
+  /** PUB-08: shown when given ("1 baño"). */
+  bathrooms?: number
   areaM2?: number
   address: string
   destacado?: boolean
 }
 
 /** "Casa · 3 hab. · 160 m²". Bedrooms show exactly what was entered, 0 included (ADR-053). */
-export function listingFacts(l: Pick<ListingTileData, 'typeLabel' | 'bedrooms' | 'areaM2'>): string {
+export function listingFacts(l: Pick<ListingTileData, 'typeLabel' | 'bedrooms' | 'areaM2'> & { bathrooms?: number }): string {
   const f = [l.typeLabel]
   if (typeof l.bedrooms === 'number') f.push(`${l.bedrooms} hab.`)
+  if (typeof l.bathrooms === 'number') f.push(l.bathrooms === 1 ? '1 baño' : `${l.bathrooms} baños`)
   if (l.areaM2) f.push(`${l.areaM2.toLocaleString('en-US')} m²`)
   return f.join(' · ')
 }

@@ -61,7 +61,7 @@ const PhotoTile = forwardRef<HTMLButtonElement, PhotoTileProps>(function PhotoTi
       type="button"
       aria-label={`Quitar foto ${n}`}
       onClick={onRemove}
-      className={`absolute right-1.5 top-1.5 z-10 inline-flex size-[34px] cursor-pointer items-center justify-center rounded-full bg-white text-ink shadow-card ${FOCUS_RING}`}
+      className={`absolute right-1.5 top-1.5 z-10 inline-flex size-[34px] cursor-pointer items-center justify-center rounded-full bg-white text-ink shadow-card before:absolute before:-inset-[5px] before:content-[''] ${FOCUS_RING}`}
     >
       <X aria-hidden="true" className="h-[17px] w-[17px]" strokeWidth={2.2} />
     </button>

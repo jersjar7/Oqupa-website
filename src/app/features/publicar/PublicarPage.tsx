@@ -261,7 +261,8 @@ export default function PublicarPage() {
       setPublishError(refused ?? (err instanceof PublishError ? err.message : PUBLISH_ERROR_MESSAGES.other))
       setSessionClosed(err instanceof PublishError && err.failure === 'session')
       setShowErrors(true)
-      setStatus('error')
+      // A refusal is not fixed by trying again: PUBLICAR stays, with the reason.
+      setStatus(refused ? 'idle' : 'error')
     }
   }
 
@@ -315,7 +316,8 @@ export default function PublicarPage() {
       </header>
 
       {/* Top bar — phone */}
-      <header className="sticky top-0 z-30 bg-cream px-4 pb-3 pt-2 lg:hidden">
+      <header className="sticky top-0 z-30 bg-cream pb-3 pt-2 lg:hidden">
+        <div className="mx-auto max-w-[640px] px-4 sm:px-6">
         <div className="relative flex h-12 items-center justify-between">
           <IconButton label="Salir de Publicar" icon={<X className="h-6 w-6" strokeWidth={2} />} onClick={close} disabled={busy} className="-ml-2" />
           <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 font-sans text-[18px] font-medium text-ink">Publicar</span>
@@ -336,7 +338,8 @@ export default function PublicarPage() {
             <span key={i} className={`h-[5px] flex-1 rounded-[3px] ${i < step ? 'bg-secondary' : 'bg-surface-strong'}`} />
           ))}
         </div>
-        <DraftSaveStatus status={draftStatus} className="mt-1.5 min-h-6 text-[14px] [&_span]:text-[14px]" />
+        <DraftSaveStatus status={draftStatus} keepVisible={draftStatus === 'saved'} className="mt-1.5 min-h-6 text-[14px] [&_span]:text-[14px]" />
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-[640px] px-4 pb-36 pt-4 sm:px-6 lg:grid lg:max-w-[1320px] lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14 lg:px-16 lg:pb-32 lg:pt-8">

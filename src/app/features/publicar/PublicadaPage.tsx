@@ -43,6 +43,7 @@ export function publishedFromDocs(listingId: string, listing: Listing, property:
     operationType: property.operationType,
     rentalDurationType: property.rentalDurationType ?? '',
     bedroomCount: property.specs?.bedroomCount ?? null,
+    bathroomCount: property.specs?.bathroomCount ?? null,
     totalAreaInSquareMeters: property.specs?.totalAreaInSquareMeters ?? null,
     calle: loc?.calle ?? '',
     distrito: loc?.distrito ?? '',

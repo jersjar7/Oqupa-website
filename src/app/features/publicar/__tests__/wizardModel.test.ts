@@ -95,6 +95,8 @@ describe('the words', () => {
     expect(c.address).toBe('Ubicación: paso 3')
     const f = previewCard(full())
     expect(f.address).toBe('Av. Grau 425, Piura')
+    expect(f.bathrooms).toBe(1)
+    expect(previewCard(full({ propertyType: 'terreno' })).bathrooms).toBeUndefined()
     expect(previewCard(full({ showExactLocation: false })).address).toBe('Piura')
   })
   it('Publicada agrees with the type and says the help line only when help was asked', () => {

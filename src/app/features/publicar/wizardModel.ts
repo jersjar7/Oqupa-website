@@ -214,6 +214,7 @@ export interface PreviewCard {
   operation?: 'venta' | 'alquiler'
   typeLabel: string
   bedrooms?: number
+  bathrooms?: number
   areaM2?: number
   address: string
 }
@@ -228,6 +229,7 @@ export function previewCard(d: ListingFormData): PreviewCard {
     operation: dealOf(d) ?? undefined,
     typeLabel: type ? TYPE_WORD[type] : 'Detalles: paso 2',
     bedrooms: rooms && typeof d.bedroomCount === 'number' ? d.bedroomCount : undefined,
+    bathrooms: type && fieldsFor(type).baths && typeof d.bathroomCount === 'number' ? d.bathroomCount : undefined,
     areaM2: typeof d.totalAreaInSquareMeters === 'number' && d.totalAreaInSquareMeters > 0 ? d.totalAreaInSquareMeters : undefined,
     address: d.distrito ? (showStreet ? `${d.calle.trim()}, ${d.distrito}` : d.distrito) : 'Ubicación: paso 3',
   }
