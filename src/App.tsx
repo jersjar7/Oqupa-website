@@ -44,7 +44,7 @@ import AuthGuard from '@/app/components/guards/AuthGuard'
 import GuestGuard from '@/app/components/guards/GuestGuard'
 import VerifiedGuard from '@/app/components/guards/VerifiedGuard'
 import WizardBackButton from '@/app/features/listings/components/WizardBackButton'
-import { NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
+import { NegocioAnalytics, NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
 import EditListingPage from '@/app/features/listings/pages/EditListingPage'
 import AgentEditListingPage from '@/app/features/listings/pages/AgentEditListingPage'
@@ -212,7 +212,8 @@ export default function App() {
                     <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                   </div>
                 )}>
-                  <AnalyticsPage />
+                  {/* NEG-24: an inmobiliaria's member gets its Analítica (switched off on production). */}
+                  <NegocioAnalytics />
                 </Suspense>
               )}
             />

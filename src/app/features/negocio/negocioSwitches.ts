@@ -6,6 +6,7 @@
 //   Propiedades  commandGateway + inmobiliarias + accountContext (listing.list)
 //                + companyListings (representation.assign)
 //   Resumen      the same + teamNumbers (the nightly team numbers), admins only
+//   Analítica    the same + teamNumbers (NEG-24): any member; Equipo for admins
 //
 // This decides only what is SHOWN; every read and change is decided again by
 // the server and the rules (`companyListingsRead`, `teamNumbersRead`).
@@ -18,7 +19,7 @@ export const RESUMEN_SWITCH = 'teamNumbers'
 export type NegocioPages =
   | { status: 'loading' }
   | { status: 'off' }
-  | { status: 'on'; inmId: string; inmName: string; role: 'admin' | 'asesor'; resumen: boolean }
+  | { status: 'on'; inmId: string; inmName: string; role: 'admin' | 'asesor'; resumen: boolean; teamNumbers: boolean }
 
 export function useNegocioPages(): NegocioPages {
   const gateway = useCapabilitySwitchState(PROPIEDADES_SWITCHES[0])
@@ -32,5 +33,5 @@ export function useNegocioPages(): NegocioPages {
   if (!(gateway && inm && context && company)) return { status: 'off' }
   if (!settled) return { status: 'loading' }
   if (!ctx || ctx.kind !== 'member') return { status: 'off' }
-  return { status: 'on', inmId: ctx.inmId, inmName: ctx.inmName, role: ctx.role, resumen: team === true && ctx.role === 'admin' }
+  return { status: 'on', inmId: ctx.inmId, inmName: ctx.inmName, role: ctx.role, resumen: team === true && ctx.role === 'admin', teamNumbers: team === true }
 }

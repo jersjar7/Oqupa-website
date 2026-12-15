@@ -12,19 +12,24 @@ export const TABS: Array<{ value: AnalyticsTab; label: string }> = [
 ]
 
 /** NEG-06/07 — Analítica's tabs (board w-an-general's header). ← → move between them. On a phone the row scrolls. */
-export default function AnalyticsTabs({ value, onChange }: { value: AnalyticsTab; onChange: (t: AnalyticsTab) => void }) {
+export default function AnalyticsTabs<T extends string = AnalyticsTab>({ value, onChange, tabs = TABS as unknown as Array<{ value: T; label: string }> }: {
+  value: T
+  onChange: (t: T) => void
+  /** NEG-24: an inmobiliaria's Analítica has its own tabs (General, Equipo). */
+  tabs?: Array<{ value: T; label: string }>
+}) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
     if (!step) return
     e.preventDefault()
-    const n = (i + step + TABS.length) % TABS.length
-    onChange(TABS[n]!.value)
+    const n = (i + step + tabs.length) % tabs.length
+    onChange(tabs[n]!.value)
     refs.current[n]?.focus()
   }
   return (
     <div role="tablist" aria-label="Analítica" className="inline-flex max-w-full overflow-x-auto rounded-full bg-surface-strong p-1 [scrollbar-width:none]">
-      {TABS.map((t, i) => {
+      {tabs.map((t, i) => {
         const on = t.value === value
         return (
           <button
