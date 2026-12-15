@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
-import { ImagePlus } from 'lucide-react'
+import { Camera, ImagePlus } from 'lucide-react'
 import { photoIntakeNotice, sortChosenPhotos } from '@/app/features/listings/components/photos/photoIntake'
 import { FOCUS_RING } from './states'
 
@@ -22,6 +22,13 @@ interface PhotoDropZoneProps {
   /** /components page only: draw a state. */
   demo?: Exclude<ZoneState, 'idle'>
   className?: string
+  /**
+   * PUB-08: the small "Agregar" cell at the end of Publicar's photo grid
+   * (concept w-pub1); fills its cell. Drag-anywhere still works.
+   */
+  compact?: boolean
+  /** The icon in the compact cell (the phone's camera, m-w-pub1). */
+  icon?: 'image' | 'camera'
 }
 
 const hasFiles = (e: { dataTransfer?: DataTransfer | null }) =>
@@ -40,7 +47,7 @@ const DEMO_WRONG = photoDropNotice({ chosen: 2, unusable: 1, room: PHOTO_MAX, ma
  * never opens it in place of the page. Keyboard: the zone is a button
  * (Enter/Space opens the file chooser).
  */
-export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, className = '' }: PhotoDropZoneProps) {
+export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, className = '', compact = false, icon = 'image' }: PhotoDropZoneProps) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<{ text: string; refused: boolean } | null>(null)
@@ -109,7 +116,7 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
       <div
         data-testid="photo-drop-zone"
         data-state="full"
-        className={`flex min-h-20 w-full flex-col items-center justify-center gap-0.5 rounded-[16px] bg-surface-muted px-4 py-3 text-center ${className}`}
+        className={`flex min-h-20 w-full flex-col items-center justify-center gap-0.5 rounded-[16px] bg-surface-muted px-4 py-3 text-center ${compact ? 'h-full' : ''} ${className}`}
       >
         <span className="font-sans text-base font-medium text-ink-tertiary">Máximo {max} fotos</span>
         <span className="text-[15px] leading-5 text-ink-secondary">Quita una para agregar otra.</span>
@@ -128,10 +135,11 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
           ? 'bg-white border-2 border-dashed border-error hover:bg-green-soft hover:border-secondary'
           : 'bg-white border-2 border-dashed border-separator hover:bg-green-soft hover:border-secondary'
   const tone = state === 'wrong' ? 'text-error-strong' : state === 'dragging' ? 'text-green-d' : 'text-secondary'
-  const label = state === 'dragging' ? 'Suelta para agregar' : 'Arrastra fotos o elígelas'
+  const label = state === 'dragging' ? 'Suelta para agregar' : compact ? 'Agregar' : 'Arrastra fotos o elígelas'
+  const Icon = icon === 'camera' ? Camera : ImagePlus
 
   return (
-    <div className={`flex w-full flex-col gap-2 ${className}`}>
+    <div className={`flex w-full flex-col gap-2 ${compact ? 'h-full' : ''} ${className}`}>
       <button
         type="button"
         data-testid="photo-drop-zone"
@@ -146,9 +154,9 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
           setDragging(false)
           void take(e.dataTransfer.files)
         }}
-        className={`flex h-[150px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[16px] px-3.5 text-center transition-[transform,background-color,border-color] duration-150 motion-reduce:transition-none ${look} ${FOCUS_RING}`}
+        className={`flex ${compact ? 'min-h-0 flex-1 rounded-[14px]' : 'h-[150px] rounded-[16px]'} w-full cursor-pointer flex-col items-center justify-center gap-1.5 px-3.5 text-center transition-[transform,background-color,border-color] duration-150 motion-reduce:transition-none ${look} ${FOCUS_RING}`}
       >
-        <ImagePlus aria-hidden="true" className={`h-7 w-7 ${tone}`} strokeWidth={1.9} />
+        <Icon aria-hidden="true" className={`h-7 w-7 ${tone}`} strokeWidth={1.9} />
         <span className={`font-sans text-base font-medium text-balance ${tone}`}>{label}</span>
       </button>
       {/* Read out, and shown under the zone: what happened to the photos not added. */}

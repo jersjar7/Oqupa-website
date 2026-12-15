@@ -149,7 +149,7 @@ interface ListingFormState {
   draftVersion: number
 }
 
-const INITIAL_DATA: ListingFormData = {
+export const INITIAL_DATA: ListingFormData = {
   propertyType: '',
   operationType: '',
   rentalDurationType: '',

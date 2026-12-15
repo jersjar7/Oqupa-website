@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Heart, ImageOff } from 'lucide-react'
+import { Building2, Heart, House, ImageOff } from 'lucide-react'
 import DestacadoBadge from './DestacadoBadge'
 import { FOCUS_RING, type DemoState } from './states'
 
@@ -8,7 +8,8 @@ export interface ListingTileData {
   photoUrl?: string
   /** Already formatted: "US$ 96,000", "S/ 1,800 al mes". */
   price: string
-  operation: 'venta' | 'alquiler'
+  /** Absent while not chosen yet (the Publicar preview). */
+  operation?: 'venta' | 'alquiler'
   /** The type word the person sees: Casa, Departamento, Terreno, … */
   typeLabel: string
   bedrooms?: number
@@ -37,6 +38,19 @@ interface ListingTileProps {
   /** /components page only: hover is drawn on the card, focus on its link. */
   demo?: Extract<DemoState, 'hover' | 'focus'>
   className?: string
+  /**
+   * PUB-08 "Así la verán": the card as buyers will see it, not a link —
+   * a taller photo, the yellow NUEVO badge, who offers it, and the heart
+   * drawn but not a button.
+   */
+  preview?: {
+    badge?: string
+    /** "Dueño directo", or the inmobiliaria's name. */
+    byLine?: string
+    byCompany?: boolean
+    /** Tailwind height class of the photo. */
+    photoClassName?: string
+  }
 }
 
 /**
@@ -50,12 +64,14 @@ interface ListingTileProps {
  * their own look until a page moves to this one.
  */
 export default function ListingTile({
-  listing: l, onToggleSave, saved = false, closedLabel, onHoverChange, demo, className = '',
+  listing: l, onToggleSave, saved = false, closedLabel, onHoverChange, demo, className = '', preview,
 }: ListingTileProps) {
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [l.photoUrl])
   const closed = !!closedLabel
   const noPhoto = !l.photoUrl || broken
+  const Body = preview ? 'div' : 'a'
+  const ByIcon = preview?.byCompany ? Building2 : House
 
   return (
     <div
@@ -63,14 +79,16 @@ export default function ListingTile({
       data-demo={demo === 'hover' ? 'hover' : undefined}
       onMouseEnter={() => onHoverChange?.(true)}
       onMouseLeave={() => onHoverChange?.(false)}
-      className={`group/tile relative w-full rounded-card bg-white shadow-card inset-ring-1 inset-ring-border/70 transition-[transform,box-shadow] duration-150 hover:-translate-y-[3px] hover:shadow-float data-[demo=hover]:-translate-y-[3px] data-[demo=hover]:shadow-float motion-reduce:transition-none ${className}`}
+      className={`group/tile relative w-full rounded-card bg-white shadow-card inset-ring-1 inset-ring-border/70 ${
+        preview ? '' : 'transition-[transform,box-shadow] duration-150 hover:-translate-y-[3px] hover:shadow-float data-[demo=hover]:-translate-y-[3px] data-[demo=hover]:shadow-float motion-reduce:transition-none'
+      } ${className}`}
     >
-      <a
-        href={l.href}
+      <Body
+        {...(preview ? {} : { href: l.href })}
         data-demo={demo === 'focus' ? 'focus' : undefined}
-        className={`block overflow-hidden rounded-card text-ink no-underline ${FOCUS_RING}`}
+        className={`block overflow-hidden rounded-card text-ink no-underline ${preview ? '' : FOCUS_RING}`}
       >
-        <div className="relative h-[118px] overflow-hidden bg-surface-muted">
+        <div className={`relative overflow-hidden bg-surface-muted ${preview?.photoClassName ?? 'h-[118px]'}`}>
           {noPhoto ? (
             <div data-testid="photo-missing" className="flex h-full w-full items-center justify-center">
               <ImageOff aria-hidden="true" className="h-7 w-7 text-ink-tertiary" strokeWidth={1.8} />
@@ -85,6 +103,11 @@ export default function ListingTile({
             />
           )}
           <div className="absolute left-2.5 top-2.5 flex gap-1.5">
+            {preview?.badge && (
+              <span className="inline-flex h-6 items-center rounded-full bg-accent px-[9px] font-sans text-[11.5px] font-bold uppercase leading-none tracking-[0.6px] text-ink">
+                {preview.badge}
+              </span>
+            )}
             {l.destacado && !closed && <DestacadoBadge withStar />}
             {closed && (
               <span className="inline-flex h-6 items-center rounded-full bg-ink px-[9px] font-sans text-[11.5px] font-bold uppercase leading-none tracking-[0.6px] text-white">
@@ -96,14 +119,27 @@ export default function ListingTile({
         <div className="flex flex-col gap-0.5 px-3.5 pb-3 pt-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className={`font-sans text-[18px] font-bold leading-[23px] ${closed ? 'text-ink-secondary' : 'text-ink'}`}>{l.price}</span>
-            <span className="shrink-0 font-sans text-label font-medium uppercase tracking-[0.6px] text-ink-secondary">
-              {l.operation === 'venta' ? 'Venta' : 'Alquiler'}
-            </span>
+            {l.operation && (
+              <span className="shrink-0 font-sans text-label font-medium uppercase tracking-[0.6px] text-ink-secondary">
+                {l.operation === 'venta' ? 'Venta' : 'Alquiler'}
+              </span>
+            )}
           </div>
           <span className="text-[15px] leading-5">{listingFacts(l)}</span>
           <span className="truncate text-[15px] leading-5 text-ink-secondary">{l.address}</span>
+          {preview?.byLine && (
+            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[15px] leading-5 text-ink-secondary">
+              <ByIcon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
+              <span className="truncate">{preview.byLine}</span>
+            </span>
+          )}
         </div>
-      </a>
+      </Body>
+      {preview && (
+        <span aria-hidden="true" className="absolute right-2 top-2 inline-flex size-[38px] items-center justify-center rounded-full bg-white shadow-card">
+          <Heart className="h-[19px] w-[19px] text-ink" strokeWidth={2} />
+        </span>
+      )}
       {onToggleSave && (
         <button
           type="button"

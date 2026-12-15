@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -31,10 +31,17 @@ interface PhotoGridProps {
   onRemoved?: (photo: GridPhoto, index: number) => void
   onRetry?: (id: string) => void
   className?: string
+  /**
+   * `cover` (PUB-08, concept w-pub1 / m-w-pub1): three columns, the cover
+   * two columns wide and two rows tall, the rest small.
+   */
+  layout?: 'even' | 'cover'
+  /** One more cell after the photos (Publicar's "Agregar"). */
+  trailing?: ReactNode
 }
 
-function SortablePhoto({ photo, index, total, onCover, onMove, onRemove, onRetry, focusRef }: {
-  photo: GridPhoto; index: number; total: number
+function SortablePhoto({ photo, index, total, onCover, onMove, onRemove, onRetry, focusRef, aspect }: {
+  photo: GridPhoto; index: number; total: number; aspect?: string
   onCover: () => void; onMove: (d: -1 | 1) => void; onRemove: () => void; onRetry: () => void
   focusRef: (el: HTMLButtonElement | null) => void
 }) {
@@ -52,6 +59,7 @@ function SortablePhoto({ photo, index, total, onCover, onMove, onRemove, onRetry
         status={photo.status}
         progress={photo.progress}
         moving={isDragging}
+        aspect={aspect}
         onMakeCover={onCover}
         onMove={onMove}
         onRemove={onRemove}
@@ -69,7 +77,8 @@ function SortablePhoto({ photo, index, total, onCover, onMove, onRemove, onRetry
  * Deshacer. Keyboard: Enter makes it the cover, ← → move it, and focus stays
  * on the photo that moved.
  */
-export default function PhotoGrid({ photos, onChange, onRemoved, onRetry, className = '' }: PhotoGridProps) {
+export default function PhotoGrid({ photos, onChange, onRemoved, onRetry, className = '', layout = 'even', trailing }: PhotoGridProps) {
+  const cover = layout === 'cover'
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const refocus = useRef<string | null>(null)
@@ -97,9 +106,12 @@ export default function PhotoGrid({ photos, onChange, onRemoved, onRetry, classN
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={A11Y}>
       <SortableContext items={photos.map((p) => p.id)} strategy={rectSortingStrategy}>
-        <ul aria-label="Fotos" className={`grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] ${className}`}>
+        <ul
+          aria-label="Fotos"
+          className={`grid ${cover ? 'grid-cols-3 auto-rows-[96px] gap-2 sm:auto-rows-[124px] sm:gap-2.5' : 'grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]'} ${className}`}
+        >
           {photos.map((p, i) => (
-            <li key={p.id}>
+            <li key={p.id} className={cover && i === 0 ? 'col-span-2 row-span-2' : undefined}>
               <SortablePhoto
                 photo={p}
                 index={i}
@@ -112,9 +124,11 @@ export default function PhotoGrid({ photos, onChange, onRemoved, onRetry, classN
                   onRemoved?.(p, i)
                 }}
                 onRetry={() => onRetry?.(p.id)}
+                aspect={cover ? 'h-full' : undefined}
               />
             </li>
           ))}
+          {trailing != null && <li>{trailing}</li>}
         </ul>
       </SortableContext>
     </DndContext>

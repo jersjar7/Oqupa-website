@@ -14,8 +14,6 @@ import {
   publishListing,
   PublishError,
   PUBLISH_ERROR_MESSAGES,
-  type ListingDoc,
-  type PropertyDoc,
 } from '@/services/publishService'
 import { Input, FillingButton } from '@/app/components/ui'
 import type { FillStatus } from '@/app/components/ui/FillingButton'
@@ -35,7 +33,7 @@ import { coverMicroThumbOnEdit } from '../editMedia'
 import { editAwareResolver, issuesThatCount } from '../editLimits'
 import { storeWayBackFor } from '@/lib/returnPath'
 import { authService } from '@/services/authService'
-import { AGENTS_WHEN_TURNED_ON } from '@/lib/agentHelp'
+import { buildPublishDocs } from '../publishDocs'
 import { invalidateListingQueries } from '@/lib/listingQueries'
 import { isSwitchOn, readCapabilitySwitches } from '@/lib/capabilitySwitches'
 import {
@@ -461,91 +459,12 @@ export default function WizardStep5() {
         onPhotoUploaded: recordUploadedPhoto,
         onProgress: (stage, fraction) => setPublishProgress(publishRealProgress(stage, fraction)),
         isSignedIn: () => auth.currentUser !== null,
-        buildDocs: ({ propertyId, media }) => {
-          const mediaDoc = {
-            propertyPhotoUrls: media.photoKeys,
-            photoKeys: media.photoKeys,
-            photoBlurHashes: media.blurHashes,
-            ...(media.microThumb ? { primaryPhotoMicroThumb: media.microThumb } : {}),
-          }
-          const property: PropertyDoc = {
-            listedByUserId: user.id,
-            propertyType: data.propertyType as Property['propertyType'],
-            operationType: data.operationType as Property['operationType'],
-            ...(data.operationType === 'alquiler' && data.rentalDurationType
-              ? { rentalDurationType: data.rentalDurationType as Property['rentalDurationType'] }
-              : {}),
-            specs: {
-              totalAreaInSquareMeters: data.totalAreaInSquareMeters!,
-              bedroomCount: data.bedroomCount ?? undefined,
-              bathroomCount: data.bathroomCount ?? undefined,
-              availableParkingSpaces: data.availableParkingSpaces,
-              propertyAmenities: data.propertyAmenities,
-              ...(data.propertyType === 'habitacion' ? { hasPrivateBathroom: data.hasPrivateBathroom } : {}),
-            },
-            location: {
-              latitude: data.latitude!,
-              longitude: data.longitude!,
-              calle: data.calle,
-              urbanizacion: data.urbanizacion,
-              distrito: data.distrito,
-              provincia: data.provincia,
-              departamento: data.departamento,
-              countryIsoCode: 'PE',
-            },
-            currentPrice: {
-              amount: formData.amount,
-              currency: formData.currency,
-            },
-            normalizedAddress: `${data.calle}${data.urbanizacion ? ', ' + data.urbanizacion : ''}, ${data.distrito}, ${data.provincia}, ${data.departamento}`,
-            media: mediaDoc,
-            isAvailable: true,
-          }
-          const listing: ListingDoc = {
-            role: data.role as Listing['role'],
-            ownerId: user.id,
-            propertyId,
-            description: data.description,
-            price: { amount: formData.amount, currency: formData.currency },
-            contactInfo: user.contactInfo,
-            status: 'active' as const,
-            publishedAt: now,
-            expiresAt,
-            media: mediaDoc,
-            // D10: agent help is offered after publishing, off until the
-            // owner turns it on in Mis Propiedades.
-            wantsRealtorHelp: false,
-            maxRealtors: AGENTS_WHEN_TURNED_ON,
-            currentClaimsCount: 0,
-            contactClickCount: 0,
-            operationType: data.operationType as Listing['operationType'],
-            isBoosted: false,
-            boostScore: 1,
-            showExactLocation: data.showExactLocation,
-            // Owner identity copied onto the listing (ADR-015 Phase 3.3) so
-            // rendering a listing card needs no read of the owner's user record.
-            // Phase 4 makes those records private; without this the publisher
-            // name, photo and verified badge would vanish from every card.
-            ...(user.name ? { ownerDisplayName: user.name } : {}),
-            ...(user.photoUrl ? { ownerPhotoKey: user.photoUrl } : {}),
-            ownerIsVerified: Boolean(user.isPhoneVerified || user.isIdentityVerified),
-            ownerMemberSinceYear: user.createdAt.getFullYear(),
-            // How this person first found Oqupa, carried from their first visit.
-            //
-            // This is the only durable answer to "did paid advertising produce a
-            // listing?". Meta's own reporting cannot answer it — it credits a
-            // conversion only when it recognises the browser, which ad blockers,
-            // Safari and iOS increasingly prevent. Stamping it on the listing
-            // means the answer lives in our own database and survives whatever
-            // Meta can or cannot see.
-            //
-            // Campaign labels and a timestamp only; no personal data. Absent for
-            // anyone whose browser blocks local storage, which is expected and
-            // must never block a publish.
-            ...(arrivedFrom ? { attribution: arrivedFrom } : {}),
-          }
-          return { property, listing }
-        },
+        // D10: agent help is offered after publishing, off until the owner
+        // turns it on in Mis Propiedades (this wizard; /publicar asks on Paso 4).
+        buildDocs: ({ propertyId, media }) => buildPublishDocs({
+          user, data, price: { amount: formData.amount, currency: formData.currency },
+          propertyId, media, now, expiresAt, arrivedFrom, wantsRealtorHelp: false,
+        }),
       })
 
       let outcome
