@@ -728,12 +728,6 @@ export default function WizardStep5() {
           <p className="text-sm text-secondary">{uploadProgress}</p>
         )}
 
-        {waitingForTick && (
-          <p id="authorisation-hint" className="text-center font-sans text-sm text-ink-secondary">
-            {AUTHORISATION_WORDS.hint}
-          </p>
-        )}
-
         <WizardNav onBack={prevStep} backDisabled={busy}>
           {isEditMode ? (
             <button
@@ -758,6 +752,16 @@ export default function WizardStep5() {
             </FillingButton>
           )}
         </WizardNav>
+        {askAuthorisation && (
+          // Kept in place once ticked (invisible), so the buttons never jump.
+          <p
+            id="authorisation-hint"
+            aria-hidden={waitingForTick ? undefined : 'true'}
+            className={`-mt-1 text-right font-sans text-sm text-ink ${waitingForTick ? '' : 'invisible'}`}
+          >
+            {AUTHORISATION_WORDS.hint}
+          </p>
+        )}
       </div>
     </form>
   )

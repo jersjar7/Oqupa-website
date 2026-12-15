@@ -150,15 +150,23 @@ describe('LST-04 — PUBLICAR waits for the tick', () => {
   it('grey with the hint until ticked; unticking greys it again', () => {
     draft('realtor')
     renderStep()
+    const hint = () => screen.getByText(HINT)
     expect(publish().disabled).toBe(true)
-    expect(screen.getByText(HINT)).toBeTruthy()
+    expect(hint().className).not.toMatch(/\binvisible\b/)
+    expect(hint().className).toMatch(/\btext-ink\b/)
     expect(publish().getAttribute('aria-describedby')).toBe('authorisation-hint')
+    // The main button, not ready yet: a muted fill, not an outline.
+    expect(publish().className).toMatch(/\bbg-ink\/10\b/)
+    expect(publish().className).toMatch(/\bborder-transparent\b/)
     fireEvent.click(tick())
     expect(publish().disabled).toBe(false)
-    expect(screen.queryByText(HINT)).toBeNull()
+    // Kept in place (so the buttons do not jump), hidden from sight and from screen readers.
+    expect(hint().className).toMatch(/\binvisible\b/)
+    expect(hint().getAttribute('aria-hidden')).toBe('true')
+    expect(publish().getAttribute('aria-describedby')).toBeNull()
     fireEvent.click(tick())
     expect(publish().disabled).toBe(true)
-    expect(screen.getByText(HINT)).toBeTruthy()
+    expect(hint().className).not.toMatch(/\binvisible\b/)
   })
 
   it('Enter in the price box does not publish while unticked', async () => {
@@ -171,6 +179,14 @@ describe('LST-04 — PUBLICAR waits for the tick', () => {
 })
 
 describe('LST-04 — the copy', () => {
+  it('Adjuntarla and Quitar are 44 px tap targets', () => {
+    draft('realtor')
+    renderStep()
+    expect(screen.getByRole('button', { name: /Adjuntarla/ }).className).toMatch(/min-h-\[44px\]/)
+    attach(pdf())
+    expect(screen.getByRole('button', { name: /Quitar/ }).className).toMatch(/min-h-\[44px\]/)
+  })
+
   it('a PDF is shown by name with Quitar; unticking keeps it', () => {
     draft('realtor')
     renderStep()

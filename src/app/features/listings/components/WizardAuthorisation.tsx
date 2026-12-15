@@ -56,14 +56,14 @@ export default function WizardAuthorisation({ ticked, onTick, file, onFile, lock
           onChange={chosen}
         />
         {file ? (
-          <div className="mt-3 flex min-w-0 items-center gap-2">
+          <div className="mt-2 flex min-w-0 items-center gap-2">
             <FileText aria-hidden="true" className="h-[18px] w-[18px] flex-none text-secondary" strokeWidth={2} />
-            <span className="min-w-0 truncate font-sans text-[15px] text-ink" title={file.name}>{file.name}</span>
+            <span className="min-w-0 flex-1 truncate font-sans text-[15px] text-ink" title={file.name}>{file.name}</span>
             <button
               type="button"
               disabled={locked}
               onClick={() => onFile(null)}
-              className={`inline-flex flex-none items-center gap-1 rounded-full px-2 py-1 font-sans text-sm font-medium text-secondary hover:text-secondary-hover disabled:pointer-events-none disabled:text-ink-tertiary ${FOCUS_RING}`}
+              className={`ml-2 inline-flex min-h-[44px] flex-none items-center gap-1 rounded-full px-3 font-sans text-sm font-medium text-secondary hover:text-secondary-hover disabled:pointer-events-none disabled:text-ink-tertiary ${FOCUS_RING}`}
             >
               <X aria-hidden="true" className="h-4 w-4" strokeWidth={2.2} />
               {W.remove}
@@ -75,7 +75,7 @@ export default function WizardAuthorisation({ ticked, onTick, file, onFile, lock
             disabled={locked}
             onClick={() => input.current?.click()}
             aria-describedby={problem ? problemId : undefined}
-            className={`mt-3 inline-flex items-center gap-2 rounded-full py-1 font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover disabled:pointer-events-none disabled:text-ink-tertiary ${FOCUS_RING}`}
+            className={`-ml-2 mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-full px-2 font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover disabled:pointer-events-none disabled:text-ink-tertiary ${FOCUS_RING}`}
           >
             <Paperclip aria-hidden="true" className="h-[17px] w-[17px] flex-none" strokeWidth={2} />
             <span>
