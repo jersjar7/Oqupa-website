@@ -6,8 +6,12 @@ import { resolve } from 'node:path'
 /**
  * NEG-05 — oqupa.com/informe/<reportId> is the website's page, always: the app
  * never claims it (iPhone link file and Android intent filter claim
- * /property/* only, LST-13), no function rewrite takes it, and search engines
- * are told not to index it (the link is a private key, spec 04 §4.1).
+ * /property/* only, LST-13), and search engines are told not to index it (the
+ * link is a private key, spec 04 §4.1).
+ * LST-07b (plan, 2026-12-15) gives the report a link preview, so the address now
+ * goes through renderListingMeta: link-preview fetchers get its card, people the
+ * website's index.html. The function keeps NEG-05's two rules for people — no-cache
+ * and noindex — tested in the functions repo (page_previews_wiring_test.js).
  */
 type Rewrite = { source: string; function?: unknown; destination?: string }
 type Header = { source: string; headers: { key: string; value: string }[] }
@@ -34,10 +38,9 @@ function matches(source: string, path: string): boolean {
 const REPORT = '/informe/abcdefghijklmnopqrstuv'
 
 describe('the owner report address', () => {
-  it('is served the app (index.html), not a function', () => {
-    const first = hosting.rewrites.find((r) => matches(r.source, REPORT))
-    expect(first?.destination).toBe('/index.html')
-    expect(first?.function).toBeUndefined()
+  it('goes to the link-preview function, which serves people the app (LST-07b)', () => {
+    const first = hosting.rewrites.find((r) => r.source !== undefined && matches(r.source, REPORT))
+    expect(first?.function).toEqual({ functionId: 'renderListingMeta', region: 'southamerica-east1' })
   })
 
   it('tells search engines not to index or follow it', () => {
@@ -46,9 +49,9 @@ describe('the owner report address', () => {
     expect(robots.map((x) => x.value)).toEqual(['noindex, nofollow'])
   })
 
-  it('keeps the no-cache rule, so an old release never answers it', () => {
+  it('is left out of the static no-cache rule only because the function sets no-cache itself', () => {
     const rules = hosting.headers.filter((h) => matches(h.source, REPORT))
-    expect(rules.some((h) => h.headers.some((x) => x.key === 'Cache-Control' && x.value === 'no-cache'))).toBe(true)
+    expect(rules.some((h) => h.headers.some((x) => x.key === 'Cache-Control'))).toBe(false)
   })
 
   it('is never claimed by the app on iPhone', () => {

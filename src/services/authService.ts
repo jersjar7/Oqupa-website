@@ -727,7 +727,8 @@ export const authService = {
     // The function may run up to 120 s; the default 70 s wait would report a
     // deletion that then finishes (DISC-11 review round 2).
     const deleteUserAccount = httpsCallable<Record<string, unknown>, Record<string, unknown> | null>(functions, 'deleteUserAccount', { timeout: 130_000 })
-    const { data } = await deleteUserAccount(inmobiliariaExit ? { inmobiliariaExit } : {})
+    // An older server answers nothing at all: that is a finished deletion.
+    const data = (await deleteUserAccount(inmobiliariaExit ? { inmobiliariaExit } : {}))?.data
     if (data?.status === 'scheduled' && typeof data.deleteAt === 'number') {
       return { status: 'scheduled', deleteAt: data.deleteAt }
     }
