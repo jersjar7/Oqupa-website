@@ -555,7 +555,9 @@ export default function PropertyPage() {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="flex items-center gap-3">
+              {/* The chips and the date wrap among themselves, so the buttons never drop to a line of their own. */}
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
               <span className="inline-flex h-7 items-center rounded-full bg-green-soft px-3 font-sans text-sm font-medium uppercase tracking-[0.6px] text-green-d">
                 {listing.operationType === 'alquiler' ? 'Alquiler' : 'Venta'}
               </span>
@@ -567,7 +569,8 @@ export default function PropertyPage() {
                 </span>
               )}
               {since && <span className="font-sans text-sm text-ink-secondary">{since}</span>}
-              <div className="ml-auto flex items-center gap-2">
+              </div>
+              <div className="ml-auto flex shrink-0 items-center gap-2">
                 {view !== 'owner-only' && shareButton()}
                 {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 min-w-11 justify-center bg-white max-sm:px-0 max-sm:[&>span]:sr-only" />}
               </div>
