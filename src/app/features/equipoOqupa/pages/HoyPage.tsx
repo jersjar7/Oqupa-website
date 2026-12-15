@@ -7,7 +7,7 @@ import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { useAuthStore } from '@/stores/authStore'
 import { OpsError, opsApi } from '../opsApi'
 import {
-  areaLabel, caseHref, dueLabel, dueToday, isQueueArea, kindLabel, QUEUE_INFO, queueAreasOf, subjectLine,
+  areaLabel, caseHref, dueLabel, dueToday, isQueueArea, kindLabel, QUEUE_INFO, queueAreasOf, rowSubject,
   teamAreasOf, todayLine, type QueueArea,
 } from '../opsWords'
 import { takeResult } from '../takeWords'
@@ -217,7 +217,7 @@ function CaseRow({ row: r, now, taking, onTake }: { row: QueueRow; now: number; 
         <span className="min-w-0">
           <span className="block truncate font-sans text-[15px] font-medium text-ink group-hover:underline">{kindLabel(r.kind)}</span>
           <span className="block truncate text-[13.5px] text-ink-secondary">
-            {subjectLine(r.subject)}
+            {rowSubject(r)}
             {r.diditNotDeleted ? ' · Didit no confirmó el borrado' : r.bounced ? ' · Correo rebotado' : r.waiting ? ' · Esperando un documento' : ''}
           </span>
         </span>
@@ -228,7 +228,7 @@ function CaseRow({ row: r, now, taking, onTake }: { row: QueueRow; now: number; 
           {r.holder ? (
             <HolderMark email={r.holder.email} mine={r.holder.mine} />
           ) : (
-            <Button variant="outline" size="sm" className="h-9! px-3.5! text-xs!" isLoading={taking} onClick={onTake} aria-label={`Tomar: ${kindLabel(r.kind)}, ${subjectLine(r.subject)}`}>
+            <Button variant="outline" size="sm" className="h-9! px-3.5! text-xs!" isLoading={taking} onClick={onTake} aria-label={`Tomar: ${kindLabel(r.kind)}, ${rowSubject(r)}`}>
               Tomar
             </Button>
           )}
