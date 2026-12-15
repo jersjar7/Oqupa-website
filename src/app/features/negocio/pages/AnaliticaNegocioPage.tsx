@@ -95,7 +95,7 @@ function Opportunities() {
   const used = claimsUsed(user)
   return (
     <section className={`${CARD} p-5 sm:p-7`} data-testid="analitica-opportunities">
-      <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Oportunidades</h2>
+      <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Tus oportunidades</h2>
       <p className="mt-4 font-serif text-[40px] leading-none text-secondary tabular-nums" data-num="claims">{fmt(used)}</p>
       <p className="mt-2 text-[15px] text-ink-secondary">
         {used === 1 ? 'Tomada' : 'Tomadas'} por ti en {monthName(claimMonthNow())}
@@ -263,7 +263,7 @@ const CARD_NUMBERS: Array<{ key: 'shown' | 'seen' | 'saved' | 'whatsapp'; label:
 
 function LineCard({ line, avatar, total = false }: { line: EquipoLine; avatar?: string | null; total?: boolean }) {
   return (
-    <li className={`${CARD} p-4 ${total ? 'bg-surface-muted' : ''}`} data-line={line.key}>
+    <li className={`min-w-0 rounded-[20px] border p-4 shadow-light ${total ? 'border-ink-tertiary bg-surface-muted' : 'border-border bg-white'}`} data-line={line.key}>
       <div className="flex items-center gap-3">
         {avatar !== undefined && <Avatar name={line.name} photoUrl={avatar ? thumbnail(avatar) : undefined} size={34} />}
         <span className="min-w-0 flex-1">
@@ -327,7 +327,7 @@ function AsesorView({ inmId, inmName }: { inmId: string; inmName: string }) {
             publishedDay={null}
             isAll={false}
           />
-          <p className="-mt-2 px-1 text-sm text-ink-secondary">Cuentan solo los días en que estuviste a cargo.</p>
+          <p className="-mt-2 px-1 text-sm text-ink-secondary">Estos números cuentan solo los días en que estuviste a cargo.</p>
           <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
             <section className={`${CARD} p-5 sm:p-7`} data-testid="analitica-mine">
               <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Cada propiedad</h2>
