@@ -8,6 +8,7 @@
 // open only those numbers to her) and assigns nothing. Never ranked: newest
 // first, as the server lists them.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ChevronDown, ChevronUp, Ellipsis, ExternalLink, UserRoundCheck, X } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Avatar from '@/app/components/ui/Avatar'
@@ -93,7 +94,9 @@ function Propiedades({ inmId, inmName, role }: { inmId: string; inmName: string;
   const [members, setMembers] = useState<TeamMember[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [status, setStatus] = useState<StatusFilter>('all')
-  const [asesor, setAsesor] = useState<AsesorFilter>('all')
+  // NEG-17: Equipo's «Sus propiedades» opens the page filtered to one person.
+  const [params] = useSearchParams()
+  const [asesor, setAsesor] = useState<AsesorFilter>(() => (admin && /^[A-Za-z0-9]{1,128}$/.test(params.get('asesor') ?? '') ? params.get('asesor')! : 'all'))
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [assigning, setAssigning] = useState<string[] | null>(null)
   const [saving, setSaving] = useState(false)

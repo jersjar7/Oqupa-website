@@ -38,6 +38,8 @@ export interface TeamMember {
   attends: boolean
   titular: boolean
   defaultAssignee: boolean
+  /** When she became a member (ms); null when unknown. */
+  since?: number | null
 }
 
 export interface TeamInvitation {
@@ -156,6 +158,7 @@ export async function readTeam(inmId: string): Promise<Result<{ team: Team }>> {
         attends: bool(m.attends),
         titular: bool(m.titular),
         defaultAssignee: bool(m.defaultAssignee),
+        since: num(m.since),
       })),
       invitations: list(d.invitations).map((i) => ({
         inviteId: text(i.inviteId),
@@ -221,6 +224,48 @@ export async function changeRole(inmId: string, args: { uid: string; role: Role;
 export async function removeMember(inmId: string, args: { uid: string; assignTo: string | null }, key: string): Promise<Result<{ moved: number }>> {
   const out = await call(adminEnvelope(inmId, 'membership.remove', args.assignTo ? args : { uid: args.uid }, key))
   return out.ok ? { ok: true, moved: num(out.data.moved) ?? 0 } : out
+}
+
+/**
+ * SALIR (ACC-13): she leaves on her own, in her company account. Everything
+ * she answered goes to the default asesor; her access ends at once. The
+ * titular (and the only admin while others remain) is refused with the
+ * server's own words.
+ */
+export async function leaveInmobiliaria(inmId: string, key: string): Promise<Result<{ moved: number; assignedTo: string | null }>> {
+  const out = await call(adminEnvelope(inmId, 'membership.leave', {}, key))
+  return out.ok ? { ok: true, moved: num(out.data.moved) ?? 0, assignedTo: text(out.data.assignedTo) || null } : out
+}
+
+export interface ListedMember {
+  name: string
+  role: Role
+  attends: boolean
+  titular: boolean
+  defaultAssignee: boolean
+}
+
+/** The team as any member reads it (ACC-01's membership.list): names and roles only. */
+export async function readTeamList(inmId: string): Promise<Result<{ members: ListedMember[] }>> {
+  const out = await call({
+    command: 'membership.list',
+    accountKey: `inm_${inmId}`,
+    target: { kind: 'inmobiliaria', id: inmId },
+    args: {},
+    idempotencyKey: newIdempotencyKey(),
+  })
+  if (!out.ok) return out
+  const list = Array.isArray(out.data.members) ? (out.data.members as Record<string, unknown>[]) : []
+  return {
+    ok: true,
+    members: list.map((m) => ({
+      name: text(m.name) || 'Sin nombre',
+      role: role(m.role),
+      attends: bool(m.attends),
+      titular: bool(m.titular),
+      defaultAssignee: bool(m.defaultAssignee),
+    })),
+  }
 }
 
 export async function setDefault(inmId: string, uid: string, key: string): Promise<Result<object>> {

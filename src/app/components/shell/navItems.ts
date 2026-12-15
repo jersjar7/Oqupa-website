@@ -10,6 +10,7 @@ import {
   History,
   CalendarCheck,
   Sparkles,
+  Users,
   type LucideIcon,
 } from 'lucide-react'
 import type { Capabilities } from './capabilities'
@@ -49,6 +50,8 @@ const ITEMS = {
   // NEG-20: a member's business pages, at the same addresses as Mi panel and Mis propiedades.
   resumen:            { id: 'resumen',            label: 'Resumen',       to: '/app',                          icon: Home } as NavItem,
   propiedades:        { id: 'propiedades',        label: 'Propiedades',   to: '/app/listings',                 icon: Briefcase } as NavItem,
+  // NEG-17: an inmobiliaria's admin manages her team here.
+  equipoInm:          { id: 'equipoInm',          label: 'Equipo',        to: '/app/inmobiliaria/equipo',      icon: Users } as NavItem,
 }
 
 /**
@@ -91,7 +94,19 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
     })
   }
   // Last, so a member keeps Actividad where Mis propiedades was.
-  return withoutOwnListingsForMember(groups, caps)
+  groups = withoutOwnListingsForMember(groups, caps)
+  // NEG-17: Equipo for an inmobiliaria's admin, after Propiedades (or Actividad), while membershipJoin is on.
+  if (caps.showEquipo && caps.isMember) {
+    let placed = false
+    groups = groups.map((g) => {
+      if (placed) return g
+      const at = ['actividad', 'propiedades', 'dashboard'].map((id) => g.items.findIndex((it) => it.id === id)).find((i) => i !== -1)
+      if (at === undefined) return g
+      placed = true
+      return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.equipoInm, ...g.items.slice(at + 1)] }
+    })
+  }
+  return groups
 }
 
 /**

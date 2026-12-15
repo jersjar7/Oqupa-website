@@ -310,3 +310,23 @@ describe('getNavGroups — Asistente (ASI-04)', () => {
     expect(itemIds(getMobileNavItems({ ...realtorOnly, showAsistente: true }))).not.toContain('asistente')
   })
 })
+
+// NEG-17: Equipo for an inmobiliaria's admin while membershipJoin is on.
+describe('NEG-17 — Equipo', () => {
+  it('a member admin with Equipo on: right after Propiedades', () => {
+    const ids = itemIds(flatItems({ ...realtorOnly, isMember: true, negocioPages: { resumen: true }, showEquipo: true }))
+    expect(ids.indexOf('equipoInm')).toBe(ids.indexOf('propiedades') + 1)
+  })
+  it('after Actividad when it shows', () => {
+    const ids = itemIds(flatItems({ ...realtorOnly, isMember: true, negocioPages: { resumen: true }, showEquipo: true, showActivity: true }))
+    expect(ids.indexOf('equipoInm')).toBe(ids.indexOf('actividad') + 1)
+  })
+  it('not a member, or Equipo off: absent', () => {
+    expect(itemIds(flatItems({ ...realtorOnly, showEquipo: true }))).not.toContain('equipoInm')
+    expect(itemIds(flatItems({ ...realtorOnly, isMember: true }))).not.toContain('equipoInm')
+  })
+  it('goes to the inmobiliaria\'s Equipo, never the internal board', () => {
+    const it0 = flatItems({ ...realtorOnly, isMember: true, showEquipo: true }).find((i) => i.id === 'equipoInm')
+    expect(it0?.to).toBe('/app/inmobiliaria/equipo')
+  })
+})

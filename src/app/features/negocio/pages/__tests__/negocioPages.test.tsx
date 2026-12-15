@@ -92,6 +92,17 @@ describe('Propiedades', () => {
     expect(meta.current?.title).toBe('Propiedades')
   })
 
+  it('NEG-17: opened from Equipo\'s «Sus propiedades», only that person\'s listings', async () => {
+    render(<MemoryRouter initialEntries={['/app/listings?asesor=lucia']}><PropiedadesPage inmId="inmA" inmName="Sol del Norte" role="admin" /></MemoryRouter>)
+    await waitFor(() => expect(bodyRows()).toHaveLength(1))
+    expect(screen.getByRole('button', { name: 'Asesor: Lucía' })).toBeTruthy()
+  })
+
+  it('NEG-17: a malformed ?asesor= is ignored', async () => {
+    render(<MemoryRouter initialEntries={['/app/listings?asesor=../x']}><PropiedadesPage inmId="inmA" inmName="Sol del Norte" role="admin" /></MemoryRouter>)
+    await waitFor(() => expect(bodyRows()).toHaveLength(5))
+  })
+
   it('the status words and filters say Disponible, never Activo', async () => {
     renderProps()
     await waitFor(() => expect(bodyRows()).toHaveLength(5))

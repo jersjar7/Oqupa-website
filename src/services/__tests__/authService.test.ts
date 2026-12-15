@@ -1129,6 +1129,16 @@ describe('logout clears the publishing draft', () => {
   })
 })
 
+// NEG-17 hostile review #7: invitation links an admin kept for COPIAR ENLACE
+// leave with her; the next person on this computer cannot copy them.
+describe('logout forgets kept invitation links', () => {
+  it('every oqupa.inviteLinks.* entry', async () => {
+    localStorage.setItem('oqupa.inviteLinks.ana', JSON.stringify({ i1: { link: 'https://oqupa.com/invitacion/abc', exp: Date.now() + 1e6 } }))
+    await authService.logout()
+    expect(localStorage.getItem('oqupa.inviteLinks.ana')).toBeNull()
+  })
+})
+
 // Second hostile review #4: deleting the account is a deliberate sign-out —
 // no tab may store a way back for it.
 describe('deleteAccount notes a deliberate sign-out', () => {
