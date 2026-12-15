@@ -19,7 +19,7 @@ import { fullSize, profilePhoto } from '@/lib/imageUrl'
 import type { ListingWithProperty } from '@/types/explore'
 import QrCode from '../components/QrCode'
 import { useCompanyPage } from '../hooks/useCompanyPage'
-import { companyPath, initialsName, propertiesWord, siteOrigin, vitrinaQrText, type PublicCompany } from '../lib/publicPages'
+import { companyPath, initialsName, propertiesWord, siteOrigin, vitrinaQrText, type PublicCompany, type VitrinaShow } from '../lib/publicPages'
 import { publicPagesService } from '../services/publicPagesService'
 import { boundsOf } from '../lib/mapBounds'
 
@@ -34,6 +34,11 @@ const MAX_DOTS = 12
 export function vitrinaItems(items: ListingWithProperty[], vitrinaIds: readonly string[]): ListingWithProperty[] {
   const byId = new Map(items.map((i) => [i.listing.id, i]))
   return vitrinaIds.map((id) => byId.get(id)).filter((i): i is ListingWithProperty => !!i)
+}
+
+/** What the settings' «Mostrar» keeps: all of them, or only those for sale / for rent. */
+export function vitrinaShown(items: ListingWithProperty[], show: VitrinaShow): ListingWithProperty[] {
+  return show === 'todas' ? items : items.filter((i) => i.listing.operationType === show)
 }
 
 /** "Casa en El Chipe": the type word and the public place (district), never the street of a hidden address. */
@@ -51,9 +56,18 @@ export default function VitrinaPage() {
   if (page.status === 'not_found') return <NotFoundPage />
   if (page.status === 'error') return <VitrinaRetry onRetry={page.retry} />
   if (page.status === 'redirect') return <Navigate to={page.to} replace />
-  // Without the Negocio extras the address shows the page instead.
-  if (!page.feed.extras) return <Navigate to={companyPath(page.company)} replace />
-  return <Vitrina company={page.company} initial={vitrinaItems(page.items, page.feed.vitrinaIds)} listingCount={page.feed.listingCount} />
+  // Without the Negocio extras, or switched off in «Tu página y QR», the address shows the page instead.
+  if (!page.feed.extras || !page.company.vitrina.on) return <Navigate to={companyPath(page.company)} replace />
+  const { show, seconds } = page.company.vitrina
+  return (
+    <Vitrina
+      company={page.company}
+      initial={vitrinaShown(vitrinaItems(page.items, page.feed.vitrinaIds), show)}
+      listingCount={page.feed.listingCount}
+      show={show}
+      slideMs={seconds * 1000}
+    />
+  )
 }
 
 function VitrinaRetry({ onRetry }: { onRetry: () => void }) {
@@ -85,7 +99,9 @@ function useWakeLock() {
   }, [])
 }
 
-function Vitrina({ company, initial, listingCount }: { company: PublicCompany; initial: ListingWithProperty[]; listingCount: number }) {
+function Vitrina({ company, initial, listingCount, show = 'todas', slideMs = VITRINA_SLIDE_MS }: {
+  company: PublicCompany; initial: ListingWithProperty[]; listingCount: number; show?: VitrinaShow; slideMs?: number
+}) {
   const origin = siteOrigin()
   const [items, setItems] = useState(initial)
   const [count, setCount] = useState(listingCount)
@@ -103,22 +119,22 @@ function Vitrina({ company, initial, listingCount }: { company: PublicCompany; i
       ;(async () => {
         const feed = await publicPagesService.getFeed(company.id)
         if (!feed) return
-        const fresh = vitrinaItems(await publicPagesService.getCompanyListings(company.id, feed.listingIds), feed.vitrinaIds)
+        const fresh = vitrinaShown(vitrinaItems(await publicPagesService.getCompanyListings(company.id, feed.listingIds), feed.vitrinaIds), show)
         setItems(fresh)
         setCount(feed.listingCount)
       })().catch(() => {})
     }, VITRINA_REFRESH_MS)
     return () => window.clearInterval(t)
-  }, [company.id])
+  }, [company.id, show])
 
   const advance = useCallback(() => {
     if (Date.now() - startedAt.current > VITRINA_RELOAD_MS) { window.location.reload(); return }
     setIndex((i) => i + 1)
   }, [])
   useEffect(() => {
-    const t = window.setInterval(advance, VITRINA_SLIDE_MS)
+    const t = window.setInterval(advance, slideMs)
     return () => window.clearInterval(t)
-  }, [advance])
+  }, [advance, slideMs])
 
   const current = items.length > 0 ? items[index % items.length] : null
   const currentId = current?.listing.id ?? null

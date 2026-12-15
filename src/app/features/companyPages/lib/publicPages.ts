@@ -26,6 +26,31 @@ export interface PublicCompany {
   rucVerified: boolean
   /** The year the inmobiliaria joined Oqupa ("En Oqupa desde"). */
   sinceYear: number | null
+  /** Modo vitrina's settings (NEG-22, «Tu página y QR»), the defaults when never set. */
+  vitrina: VitrinaSettings
+}
+
+// --- Modo vitrina's settings (NEG-22) --------------------------------------------
+// Written by inmobiliaria.updateProfile (an admin, server-checked); the same
+// values and defaults as lib/company-page-edit.js on the server.
+export type VitrinaShow = 'todas' | 'venta' | 'alquiler'
+export interface VitrinaSettings {
+  on: boolean
+  show: VitrinaShow
+  seconds: number
+}
+export const VITRINA_SHOW: readonly VitrinaShow[] = ['todas', 'venta', 'alquiler']
+export const VITRINA_SECONDS: readonly number[] = [8, 12, 20, 30]
+export const VITRINA_DEFAULT: VitrinaSettings = { on: true, show: 'todas', seconds: 12 }
+
+/** The stored settings, the defaults for anything missing or broken. */
+export function vitrinaOf(v: unknown): VitrinaSettings {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
+  return {
+    on: typeof o.on === 'boolean' ? o.on : VITRINA_DEFAULT.on,
+    show: VITRINA_SHOW.includes(o.show as VitrinaShow) ? (o.show as VitrinaShow) : VITRINA_DEFAULT.show,
+    seconds: typeof o.seconds === 'number' && VITRINA_SECONDS.includes(o.seconds) ? o.seconds : VITRINA_DEFAULT.seconds,
+  }
 }
 
 export interface CompanyFeed {
@@ -121,6 +146,7 @@ export function parseCompany(id: string, data: unknown): PublicCompany | null {
     whatsapp: whatsappDigits(data.whatsappDisplay),
     rucVerified: isPlain(rv) && rv.state === 'verified',
     sinceYear: yearOf(data.createdAt),
+    vitrina: vitrinaOf(data.vitrina),
   }
 }
 

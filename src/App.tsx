@@ -30,6 +30,8 @@ const CompanyBySlugPage = lazy(() => import('@/app/features/companyPages/pages/C
 const CompanyByIdPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyByIdPage })))
 const AsesorProfilePage = lazy(() => import('@/app/features/companyPages/pages/AsesorProfilePage'))
 const VitrinaPage = lazy(() => import('@/app/features/companyPages/pages/VitrinaPage'))
+// NEG-22: «Tu página y QR» and «Editar página» for an inmobiliaria's admin (switches inmobiliarias / accountContext / companyPages; each page checks).
+const TuPaginaRoutes = lazy(() => import('@/app/features/tuPagina/TuPaginaRoutes'))
 // Design tokens page (UI-01): staging and local development only. MODE is
 // replaced at build time, so the production build has neither the route nor
 // the chunk.
@@ -40,6 +42,10 @@ const TokensPage = import.meta.env.MODE !== 'production'
 // state. Staging and local development only, gated exactly like /tokens.
 const ComponentsPage = import.meta.env.MODE !== 'production'
   ? lazy(() => import('@/pages/ComponentsPage'))
+  : null
+// NEG-22/23: the same rule — the screens and the printed QR from example data, for review and screenshots.
+const TuPaginaPreviewPage = import.meta.env.MODE !== 'production'
+  ? lazy(() => import('@/pages/TuPaginaPreviewPage'))
   : null
 import ErrorBoundary from '@/app/components/ErrorBoundary'
 import AppLayout from '@/app/layouts/AppLayout'
@@ -183,6 +189,9 @@ export default function App() {
         {ComponentsPage && (
           <Route path="/components" element={<Suspense fallback={null}><ComponentsPage /></Suspense>} />
         )}
+        {TuPaginaPreviewPage && (
+          <Route path="/components/tu-pagina" element={<Suspense fallback={null}><TuPaginaPreviewPage /></Suspense>} />
+        )}
 
         {/* PUB-11: "Confirma tu correo en Oqupa" links here. The same link page
             as /app/auth/set-password, fixed to confirming an email. */}
@@ -294,6 +303,8 @@ export default function App() {
             <Route path="inmobiliaria/crear" element={<VerifiedGuard><CreateInmobiliariaPage /></VerifiedGuard>} />
             {/* ACC-05: Equipo — places, invitations, requests, roles (membershipJoin; the server checks admin). */}
             <Route path="inmobiliaria/equipo" element={<VerifiedGuard><EquipoInmobiliariaPage /></VerifiedGuard>} />
+            {/* NEG-22: Tu página y QR, Editar página (NEG-23's Imprimir QR opens from it, behind qrPrint). */}
+            <Route path="pagina/*" element={<VerifiedGuard><Suspense fallback={null}><TuPaginaRoutes /></Suspense></VerifiedGuard>} />
             {/* IA-17: Instagram and Facebook "Próximamente" previews in Canales, behind the channelPreviews switch (off); each page checks it. */}
             <Route path={CHANNEL_PREVIEW_ROUTES.instagram} element={<VerifiedGuard><InstagramPreviewPage /></VerifiedGuard>} />
             <Route path={CHANNEL_PREVIEW_ROUTES.accounts} element={<VerifiedGuard><AccountsPreviewPage /></VerifiedGuard>} />

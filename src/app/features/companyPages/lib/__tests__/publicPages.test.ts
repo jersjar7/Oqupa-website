@@ -19,8 +19,15 @@ describe('parseCompany', () => {
     expect(c).toEqual({
       id: 'inmA', name: 'Sol del Norte', slug: 'sol-del-norte', about: 'Desde 2014.', logoKey: 'inm-logos/inmA/1.webp',
       coverKey: 'inm-covers/inmA/1.webp', districts: ['PE200101', 'PE200104'], whatsapp: '51987654321', rucVerified: true, sinceYear: 2026,
+      // NEG-22: never set → Modo vitrina's defaults.
+      vitrina: { on: true, show: 'todas', seconds: 12 },
     })
     expect(JSON.stringify(c)).not.toMatch(/20601234567|S\.A\.C|ada/)
+  })
+  it('NEG-22: keeps the Modo vitrina settings, defaults for anything broken', () => {
+    expect(parseCompany('inmA', { ...INM, vitrina: { on: false, show: 'alquiler', seconds: 20 } })!.vitrina).toEqual({ on: false, show: 'alquiler', seconds: 20 })
+    expect(parseCompany('inmA', { ...INM, vitrina: { on: 'no', show: 'casas', seconds: 1, extra: 1 } })!.vitrina).toEqual({ on: true, show: 'todas', seconds: 12 })
+    expect(parseCompany('inmA', { ...INM, vitrina: ['x'] })!.vitrina).toEqual({ on: true, show: 'todas', seconds: 12 })
   })
   it('is not a public page when closed, a review agency, or without the review flag', () => {
     expect(parseCompany('inmA', { ...INM, status: 'closed' })).toBeNull()

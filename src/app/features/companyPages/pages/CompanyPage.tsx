@@ -5,7 +5,7 @@
 // página». The page, its list, map, link and QR are free forever; the cover,
 // Su equipo and Modo vitrina are the Negocio extras (spec 03 §6.2), so a
 // lapsed plan only hides those. Behind the `companyPages` switch.
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { BadgeCheck, Map as MapIcon, Share2 } from 'lucide-react'
 import NotFoundPage from '@/pages/NotFoundPage'
@@ -26,6 +26,7 @@ import { useCompanyPage, type CompanyRoute } from '../hooks/useCompanyPage'
 import ShareCompanyDialog from '../components/ShareCompanyDialog'
 import ReportPageButton from '../components/ReportPageButton'
 import { boundsOf } from '../lib/mapBounds'
+import { arrivedFromQr } from '@/app/features/tuPagina/lib/tuPagina'
 import {
   asesorPath, asesoresWord, companyPath, displayAddress, fromCompanyState, operationsWord, placesLine, propertiesWord, siteOrigin,
   initialsName, type AsesorProfile, type CompanyFeed, type PublicCompany,
@@ -98,6 +99,16 @@ function CompanyView({ company, feed, items, team }: { company: PublicCompany; f
   const places = namesOf(company.districts)
   const cover = feed.extras && company.coverKey ? fullSize(company.coverKey) : null
   const logo = company.logoKey ? profilePhoto(company.logoKey) : undefined
+
+  // NEG-22: one visit to the page (and whether it came from the printed QR) for
+  // «Tu página y QR». Loaded only here; never blocks or changes the page.
+  const arrivedQr = arrivedFromQr(`?${params.toString()}`)
+  useEffect(() => {
+    const qr = arrivedQr
+    void import('@/app/features/tuPagina/services/tuPaginaService').then((m) => m.recordPageVisit(company.id, qr)).catch(() => {})
+    // Once per page opening: how she arrived is read when the page first shows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [company.id])
 
   useDocumentMeta({
     title: `${company.name} · Inmobiliaria en Oqupa`,

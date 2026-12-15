@@ -12,6 +12,7 @@ import {
   Sparkles,
   Users,
   BookOpen,
+  QrCode,
   type LucideIcon,
 } from 'lucide-react'
 import type { Capabilities } from './capabilities'
@@ -55,6 +56,8 @@ const ITEMS = {
   propiedades:        { id: 'propiedades',        label: 'Propiedades',   to: '/app/listings',                 icon: Briefcase } as NavItem,
   // NEG-17: an inmobiliaria's admin manages her team here.
   equipoInm:          { id: 'equipoInm',          label: 'Equipo',        to: '/app/inmobiliaria/equipo',      icon: Users } as NavItem,
+  // NEG-22: an inmobiliaria's admin — her page's link and QR, Modo vitrina, Editar página.
+  tuPagina:           { id: 'tuPagina',           label: 'Tu página y QR', to: '/app/pagina',                  icon: QrCode } as NavItem,
 }
 
 /**
@@ -108,6 +111,17 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
       if (at === undefined) return g
       placed = true
       return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.equipoInm, ...g.items.slice(at + 1)] }
+    })
+  }
+  // NEG-22: Tu página y QR for an admin, after Oportunidades (concept F27), else after Equipo or her pages.
+  if (caps.showTuPagina && caps.isMember) {
+    let placed = false
+    groups = groups.map((g) => {
+      if (placed) return g
+      const at = ['oportunidades', 'equipoInm', 'actividad', 'propiedades', 'dashboard'].map((id) => g.items.findIndex((it) => it.id === id)).find((i) => i !== -1)
+      if (at === undefined) return g
+      placed = true
+      return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.tuPagina, ...g.items.slice(at + 1)] }
     })
   }
   return groups
