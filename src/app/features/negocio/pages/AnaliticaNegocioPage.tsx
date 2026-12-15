@@ -11,7 +11,7 @@
 // opportunities appears with LEAD-04 — neither is drawn here yet.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Compass } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Avatar from '@/app/components/ui/Avatar'
@@ -95,13 +95,10 @@ function Opportunities() {
   const used = claimsUsed(user)
   return (
     <section className={`${CARD} p-5 sm:p-7`} data-testid="analitica-opportunities">
-      <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-green-soft text-secondary"><Compass className="h-5 w-5" /></span>
-        <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Oportunidades</h2>
-      </div>
+      <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Oportunidades</h2>
       <p className="mt-4 font-serif text-[40px] leading-none text-secondary tabular-nums" data-num="claims">{fmt(used)}</p>
       <p className="mt-2 text-[15px] text-ink-secondary">
-        {used === 1 ? 'Oportunidad que tomaste' : 'Oportunidades que tomaste'} en {monthName(claimMonthNow())}
+        {used === 1 ? 'Tomada' : 'Tomadas'} por ti en {monthName(claimMonthNow())}
       </p>
       <Link to="/app/leads" className={`mt-4 inline-flex min-h-11 items-center gap-1 rounded-full font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover ${FOCUS_RING}`}>
         Ver oportunidades <ChevronRight aria-hidden="true" className="h-4 w-4" />
@@ -164,10 +161,12 @@ function AdminView({ inmId, inmName }: { inmId: string; inmName: string }) {
 
   return (
     <div className={PAGE}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <AnalyticsTabs<Tab> value={tab} onChange={setTab} tabs={ADMIN_TABS} />
-        {ready && <PeriodButtons value={period} onChange={setPeriod} />}
-      </div>
+      {ready && block && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <AnalyticsTabs<Tab> value={tab} onChange={setTab} tabs={ADMIN_TABS} />
+          <PeriodButtons value={period} onChange={setPeriod} />
+        </div>
+      )}
       <div id="analytics-tabpanel" role="tabpanel" aria-labelledby={`analytics-tab-${tab}`} className="space-y-5">
         {!ready || !block ? <NotYet /> : tab === 'general' ? (
           <>
@@ -209,7 +208,9 @@ function Line({ line, avatar, total = false }: { line: EquipoLine; avatar?: stri
     <tr className={total ? 'bg-surface-muted' : 'border-b border-border last:border-b-0'} data-line={line.key}>
       <th scope="row" className="px-3 py-3 text-left font-normal">
         <span className="flex min-w-[180px] items-center gap-3">
-          {avatar !== undefined && <Avatar name={line.name} photoUrl={avatar ? thumbnail(avatar) : undefined} size={34} />}
+          {avatar !== undefined
+            ? <Avatar name={line.name} photoUrl={avatar ? thumbnail(avatar) : undefined} size={34} />
+            : !total && <span aria-hidden="true" className="w-[34px] shrink-0" />}
           <span data-name="" className={`font-sans ${total ? 'font-bold' : 'font-medium'} ${line.uid === null && !total ? 'text-ink-secondary' : 'text-ink'}`}>
             {total ? `Total · ${line.name}` : line.name}
           </span>
@@ -227,28 +228,63 @@ function Line({ line, avatar, total = false }: { line: EquipoLine; avatar?: stri
 function EquipoTable({ team, period, inmName, members }: { team: TeamAnalytics; period: PeriodKey; inmName: string; members: Team['members'] | null }) {
   const t = useMemo(() => equipoTable(team, period, inmName), [team, period, inmName])
   const photo = (uid: string | null) => (uid ? members?.find((m) => m.uid === uid)?.photoKey ?? null : null)
-  const columns = ['Asesor', 'Prop.', 'Se mostraron', 'Las abrieron', 'Las guardaron', 'WhatsApp'].map((c, i) => (
+  const columns = ['Asesor', 'Disponibles hoy', 'Se mostraron', 'Las abrieron', 'Las guardaron', 'WhatsApp'].map((c, i) => (
     <span key={c} className={i === 0 ? '' : 'block text-right'}>{c}</span>
   ))
+  const lines = [...t.rows, ...(t.others ? [t.others] : [])]
   return (
-    <section className="space-y-2" data-testid="equipo-table">
-      <DataTable label="Equipo" columns={columns}>
-        {t.rows.length === 0 && !t.others && (
-          <tr><td colSpan={6} className="px-3 py-8 text-center text-[15px] text-ink-secondary">Nadie del equipo atiende propiedades todavía.</td></tr>
-        )}
-        {t.rows.map((r) => <Line key={r.key} line={r} avatar={photo(r.uid)} />)}
-        {t.others && <Line line={t.others} avatar={undefined} />}
-        <Line line={t.total} total />
-      </DataTable>
-      <p className="px-1 text-sm text-ink-secondary">
-        {[
-          'Por orden alfabético.',
-          t.addsUp ? `Las filas suman el total de ${inmName}.` : '',
-          t.others ? 'Sin asesor: días en que nadie del equipo estaba a cargo.' : '',
-          'Prop.: disponibles hoy.',
-        ].filter(Boolean).join(' ')}
-      </p>
+    <section className="space-y-2" data-testid="equipo-table" data-adds-up={t.addsUp ? 'yes' : 'no'}>
+      {/* A computer: the table. A phone or a narrow window: one card per person, every number visible. */}
+      <div className="hidden lg:block">
+        <DataTable label="Equipo" columns={columns}>
+          {lines.length === 0 && (
+            <tr><td colSpan={6} className="px-3 py-8 text-center text-[15px] text-ink-secondary">Nadie del equipo atiende propiedades todavía.</td></tr>
+          )}
+          {t.rows.map((r) => <Line key={r.key} line={r} avatar={photo(r.uid)} />)}
+          {t.others && <Line line={t.others} avatar={undefined} />}
+          <Line line={t.total} total />
+        </DataTable>
+      </div>
+      <ul className="space-y-3 lg:hidden" aria-label="Equipo">
+        {lines.map((l) => <LineCard key={l.key} line={l} avatar={l.uid ? photo(l.uid) : undefined} />)}
+        <LineCard line={t.total} total />
+      </ul>
+      {t.others && <p className="px-1 text-sm text-ink-secondary">Sin asesor: días sin nadie del equipo a cargo.</p>}
     </section>
+  )
+}
+
+const CARD_NUMBERS: Array<{ key: 'shown' | 'seen' | 'saved' | 'whatsapp'; label: string }> = [
+  { key: 'shown', label: 'Se mostraron' },
+  { key: 'seen', label: 'Las abrieron' },
+  { key: 'saved', label: 'Las guardaron' },
+  { key: 'whatsapp', label: 'WhatsApp' },
+]
+
+function LineCard({ line, avatar, total = false }: { line: EquipoLine; avatar?: string | null; total?: boolean }) {
+  return (
+    <li className={`${CARD} p-4 ${total ? 'bg-surface-muted' : ''}`} data-line={line.key}>
+      <div className="flex items-center gap-3">
+        {avatar !== undefined && <Avatar name={line.name} photoUrl={avatar ? thumbnail(avatar) : undefined} size={34} />}
+        <span className="min-w-0 flex-1">
+          <span data-name="" className={`block truncate font-sans ${total ? 'font-bold' : 'font-medium'} ${line.uid === null && !total ? 'text-ink-secondary' : 'text-ink'}`}>
+            {total ? `Total · ${line.name}` : line.name}
+          </span>
+          <span className="block text-sm text-ink-secondary" data-num="listings">{line.activeListings === 1 ? '1 disponible hoy' : `${fmt(line.activeListings)} disponibles hoy`}</span>
+        </span>
+      </div>
+      <dl className="mt-3 grid grid-cols-4 gap-2">
+        {CARD_NUMBERS.map((n) => {
+          const v = line.counts[n.key]
+          return (
+            <div key={n.key} className="min-w-0">
+              <dt className="text-[13px] leading-tight text-ink-secondary">{n.label}</dt>
+              <dd className={`mt-1 tabular-nums text-ink ${total ? 'font-bold' : 'font-medium'}`} data-num={n.key}>{v === null ? <span className="text-ink-tertiary">—</span> : fmt(v)}</dd>
+            </div>
+          )
+        })}
+      </dl>
+    </li>
   )
 }
 
@@ -291,12 +327,11 @@ function AsesorView({ inmId, inmName }: { inmId: string; inmName: string }) {
             publishedDay={null}
             isAll={false}
           />
-          <div className="grid gap-5 lg:grid-cols-2">
+          <p className="-mt-2 px-1 text-sm text-ink-secondary">Cuentan solo los días en que estuviste a cargo.</p>
+          <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
             <section className={`${CARD} p-5 sm:p-7`} data-testid="analitica-mine">
               <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Cada propiedad</h2>
-              <p className="mt-2 text-[15px] text-ink-secondary">
-                Los números de cada propiedad a tu cargo están en Propiedades. Aquí cuentan solo los días en que estuviste a cargo.
-              </p>
+              <p className="mt-2 text-[15px] text-ink-secondary">Míralas una por una en Propiedades.</p>
               <Link to="/app/listings" className={`mt-4 inline-flex min-h-11 items-center gap-1 rounded-full font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover ${FOCUS_RING}`}>
                 Ver Propiedades <ChevronRight aria-hidden="true" className="h-4 w-4" />
               </Link>

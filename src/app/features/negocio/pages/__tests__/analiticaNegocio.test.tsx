@@ -81,7 +81,10 @@ describe('Analítica · admin', () => {
     }
     // 0 stays 0
     expect(num(rows[0]!, 'seen')).toBe(0)
-    expect(screen.getByText(/Las filas suman el total de Sol del Norte/)).toBeTruthy()
+    expect(screen.getByTestId('equipo-table').getAttribute('data-adds-up')).toBe('yes')
+    // The phone cards carry the same lines.
+    const cards = within(screen.getByRole('list', { name: 'Equipo' })).getAllByRole('listitem')
+    expect(cards.map((c) => c.querySelector('[data-name]')!.textContent)).toEqual(['Andrea Seminario', 'Diego Ramírez', 'Lucía Paredes', 'Sin asesor', 'Total · Sol del Norte'])
   })
 
   it('never ranks: no rank, share, percentage or "best" on the Equipo tab', async () => {
@@ -104,10 +107,11 @@ describe('Analítica · admin', () => {
     expect(screen.queryByText(/Seguidores/)).toBeNull()
   })
 
-  it('not built yet: says so, no numbers', async () => {
+  it('not built yet: says so, no numbers, no tabs', async () => {
     svc.team.mockResolvedValue('none')
     show('admin')
     expect(await screen.findByText('Tus números aparecen mañana')).toBeTruthy()
+    expect(screen.queryByRole('tab')).toBeNull()
   })
 
   it('a refused or broken read is an error with a retry, never zeros', async () => {
