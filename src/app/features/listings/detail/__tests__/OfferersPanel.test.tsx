@@ -33,7 +33,9 @@ describe('the offerers side panel (DISC-04, one offerer until shared houses)', (
   // LST-04: "Registro MVCS N.º …" under the asesor, only when present (concept w10 m-w-agent).
   it('the MVCS line shows under the asesor when the listing has the number', () => {
     render(<OfferersPanel offerer={{ kind: 'asesor', name: 'Miguel Castro', photoKey: null, handledBy: null, mvcs: '04821' }} since={null} contact={null} />)
+    // "N.º" and the number never split across two lines (non-breaking space).
     const line = screen.getByText('Registro MVCS N.º 04821')
+    expect(line.textContent).toBe('Registro MVCS N.º\u00a004821')
     expect(line.closest('p')?.querySelector('svg')).toBeTruthy()
   })
 

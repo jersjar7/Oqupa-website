@@ -40,7 +40,7 @@ export default function OfferersPanel({ offerer, since, contact }: Props) {
           {offerer.mvcs && (
             <p className="mt-0.5 flex items-center gap-1.5 font-sans text-sm leading-5 text-ink-secondary">
               <BadgeCheck aria-hidden="true" className="h-4 w-4 flex-none text-secondary" strokeWidth={2} />
-              <span className="min-w-0 break-words">Registro MVCS N.º {offerer.mvcs}</span>
+              <span className="min-w-0 break-words">Registro MVCS N.º{'\u00a0'}{offerer.mvcs}</span>
             </p>
           )}
         </div>
