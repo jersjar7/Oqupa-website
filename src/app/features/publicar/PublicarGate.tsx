@@ -19,3 +19,14 @@ export function OldWizardGate({ children }: { children: ReactNode }) {
   if (on === 'loading') return null
   return on ? <Navigate to={`/publicar${search}`} replace /> : <>{children}</>
 }
+
+/**
+ * PUB-04b: which Editar opens at /app/listings/:id/edit — the concept's one
+ * page (on) or the older five-page edit (off, production). Same address, so
+ * every way an owner reaches Editar keeps working.
+ */
+export function EditarGate({ newPage, oldPage }: { newPage: ReactNode; oldPage: ReactNode }) {
+  const on = useCapabilitySwitchState(PUBLICAR_SWITCH)
+  if (on === 'loading') return null
+  return <>{on ? newPage : oldPage}</>
+}

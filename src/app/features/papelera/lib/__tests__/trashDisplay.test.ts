@@ -3,6 +3,7 @@
 // w-ia-act-trash-restore).
 import { describe, it, expect } from 'vitest'
 import {
+  closeSuggestion,
   trashFromDoc, isRestorableNow, trashTitle, restoreQuestion, removedLine, dayMonth, purgeLine, quitarBody,
   restoreLine, restoredToast,
 } from '../trashDisplay'
@@ -130,5 +131,20 @@ describe('quitarBody', () => {
   })
   it('a running boost ends and is not returned (ADR-080/081)', () => {
     expect(quitarBody({ boostLive: true })).toBe('Tu oferta deja de verse en Oqupa. Tu destacado termina y no se devuelve.')
+  })
+})
+
+describe('closeSuggestion (PUB-04b, w-x-delete)', () => {
+  it('a casa for sale: «márcala como vendida»', () => {
+    expect(closeSuggestion({ isRental: false, propertyType: 'casa' })).toEqual({
+      line: 'Si ya se vendió, mejor márcala como vendida.',
+      label: 'Marcar como vendida',
+    })
+  })
+  it('a departamento for rent agrees: «márcalo como alquilado»', () => {
+    expect(closeSuggestion({ isRental: true, propertyType: 'departamento' })).toEqual({
+      line: 'Si ya se alquiló, mejor márcalo como alquilado.',
+      label: 'Marcar como alquilado',
+    })
   })
 })
