@@ -105,10 +105,12 @@ function CompanyView({ company, feed, items, team }: { company: PublicCompany; f
     url: `${origin}${companyPath(company)}`,
   })
 
+  // A phone has room for the short words only (concept m-w-store-ios).
+  const wide = useIsDesktop()
   const tabs = [
-    { value: 'propiedades' as const, label: `Propiedades · ${items.length}` },
-    ...(teamShown ? [{ value: 'equipo' as const, label: `Equipo · ${team!.length}` }] : []),
-    { value: 'sobre' as const, label: 'Sobre la inmobiliaria' },
+    { value: 'propiedades' as const, label: wide ? `Propiedades · ${items.length}` : 'Propiedades' },
+    ...(teamShown ? [{ value: 'equipo' as const, label: wide ? `Equipo · ${team!.length}` : 'Equipo' }] : []),
+    { value: 'sobre' as const, label: wide ? 'Sobre la inmobiliaria' : 'Sobre' },
   ]
 
   return (
@@ -204,7 +206,7 @@ function CompanyListings({ company, items }: { company: PublicCompany; items: Li
   }
 
   const chips = (
-    <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+    <div className="flex flex-wrap gap-2">
       <button type="button" className={chip(op === 'todas')} aria-pressed={op === 'todas'} onClick={() => setOp('todas')}>Todas</button>
       {venta > 0 && <button type="button" className={chip(op === 'venta')} aria-pressed={op === 'venta'} onClick={() => setOp('venta')}>Venta · {venta}</button>}
       {alquiler > 0 && <button type="button" className={chip(op === 'alquiler')} aria-pressed={op === 'alquiler'} onClick={() => setOp('alquiler')}>Alquiler · {alquiler}</button>}
@@ -240,7 +242,7 @@ function CompanyListings({ company, items }: { company: PublicCompany; items: Li
   )
 
   const list = (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className={`grid grid-cols-1 gap-4 ${isDesktop ? 'lg:grid-cols-2' : 'min-[560px]:grid-cols-2'}`}>
       {shown.map((item) => (
         <ExplorarListCard key={item.listing.id} item={item} highlighted={selectedId === item.listing.id} onHover={isDesktop ? setHoveredId : undefined} linkState={linkState} />
       ))}

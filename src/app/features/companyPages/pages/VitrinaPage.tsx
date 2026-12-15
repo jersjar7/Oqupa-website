@@ -149,36 +149,36 @@ function Vitrina({ company, initial, listingCount }: { company: PublicCompany; i
           />
         </Suspense>
       </div>
-      <aside className="flex w-[34%] min-w-[340px] max-w-[520px] flex-col gap-[2.2vh] overflow-hidden bg-background p-[3vh]">
+      <aside className="flex w-[36%] min-w-[340px] max-w-[640px] flex-col gap-[2.2vh] overflow-hidden bg-background p-[3vh]">
         <div className="flex items-center gap-3">
           <Avatar name={initialsName(company.name)} photoUrl={company.logoKey ? profilePhoto(company.logoKey) : undefined} size={52} square />
           <div className="min-w-0">
-            <p className="truncate font-serif text-[clamp(20px,2.2vh,30px)] leading-tight text-ink">{company.name}</p>
-            <p className="font-sans text-[clamp(13px,1.5vh,18px)] text-ink-secondary">{propertiesWord(count)} en Oqupa</p>
+            <p className="truncate font-serif text-[clamp(22px,3vh,40px)] leading-tight text-ink">{company.name}</p>
+            <p className="font-sans text-[clamp(15px,2.4vh,30px)] text-ink-secondary">{propertiesWord(count)} en Oqupa</p>
           </div>
         </div>
         {current && tile ? (
           <>
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-card bg-surface-muted shadow-card">
+            <div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-card bg-surface-muted shadow-card">
               {photoRef && <img key={currentId} src={fullSize(photoRef)} alt="" className="h-full w-full object-cover" />}
-              {tile.destacado && <div className="absolute left-3 top-3"><DestacadoBadge /></div>}
+              {tile.destacado && <div className="absolute left-[1.5vh] top-[1.5vh] origin-top-left scale-[1.6]"><DestacadoBadge /></div>}
             </div>
             <div>
-              <p className="font-serif text-[clamp(30px,4.6vh,56px)] leading-none text-secondary">{tile.price}</p>
-              <p className="mt-[1vh] font-serif text-[clamp(20px,2.6vh,32px)] leading-tight text-ink">{titleOf(current)}</p>
-              <p className="mt-1 font-sans text-[clamp(14px,1.7vh,20px)] text-ink-secondary">{listingFacts(tile)}</p>
+              <p className="font-serif text-[clamp(34px,6vh,80px)] leading-none text-secondary">{tile.price}</p>
+              <p className="mt-[1vh] font-serif text-[clamp(22px,3.6vh,46px)] leading-tight text-ink">{titleOf(current)}</p>
+              <p className="mt-1 font-sans text-[clamp(16px,2.6vh,34px)] text-ink-secondary">{listingFacts(tile)}</p>
             </div>
-            <div className="flex gap-1.5" aria-hidden="true">
+            <div className="flex flex-none gap-1.5" aria-hidden="true">
               {Array.from({ length: dots }, (_, i) => (
-                <span key={i} className={`h-1 flex-1 rounded-full ${i === dotOn ? 'bg-secondary' : 'bg-border'}`} />
+                <span key={i} className={`h-[0.6vh] min-h-1 flex-1 rounded-full ${i === dotOn ? 'bg-secondary' : 'bg-border'}`} />
               ))}
             </div>
             {qr && (
-              <div className="mt-auto flex items-center gap-4 rounded-card bg-white p-[2vh] shadow-card">
-                <QrCode text={qr} label="Código QR de esta propiedad" className="h-[clamp(110px,16vh,200px)] w-[clamp(110px,16vh,200px)]" />
+              <div className="flex flex-none items-center gap-[2vh] rounded-card bg-white p-[2vh] shadow-card">
+                <QrCode text={qr} label="Código QR de esta propiedad" className="h-[clamp(120px,19vh,260px)] w-[clamp(120px,19vh,260px)]" />
                 <div>
-                  <p className="font-sans text-[clamp(15px,2vh,24px)] font-medium text-ink">Llévatela en tu celular</p>
-                  <p className="mt-1 font-sans text-[clamp(13px,1.6vh,19px)] text-ink-secondary">Escanea para verla en tu celular.</p>
+                  <p className="font-sans text-[clamp(18px,3vh,40px)] font-medium text-ink">Llévatela en tu celular</p>
+                  <p className="mt-1 font-sans text-[clamp(15px,2.4vh,30px)] text-ink-secondary">Escanea para verla en tu celular.</p>
                 </div>
               </div>
             )}
