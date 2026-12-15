@@ -6,10 +6,13 @@ import { openCookieSettings } from '@/lib/cookieSettings'
 import { BookOpen } from 'lucide-react'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { LIBRO_PATH, LIBRO_SWITCH } from '@/app/features/libro/libroModel'
+import { HELP_CENTRE_SWITCH, HELP_PATH } from '@/app/features/help/helpModel'
 
 export default function Footer() {
   // DISC-10: the Libro shows once its switch is on (PROD-6 turns it on in production).
   const libroOn = useCapabilitySwitch(LIBRO_SWITCH)
+  // DISC-12: Ayuda, the help centre, behind its switch (off on production).
+  const helpOn = useCapabilitySwitch(HELP_CENTRE_SWITCH)
   // The bottom padding keeps the last line clear of the cookie banner.
   return (
     <footer id="contacto" className="bg-footer-bg pb-[var(--consent-banner-space,0px)] text-white">
@@ -70,6 +73,16 @@ export default function Footer() {
                 Información
               </h3>
               <ul className="space-y-3">
+                {helpOn && (
+                  <li>
+                    <Link
+                      to={HELP_PATH}
+                      className="text-sm text-white/80 transition-colors duration-200 hover:text-white"
+                    >
+                      Ayuda
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <a
                     href="mailto:admin@oqupa.com"
