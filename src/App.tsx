@@ -31,6 +31,7 @@ const AccesosPage = lazy(() => import('@/app/features/equipoOqupa/pages/AccesosP
 const CasoPage = lazy(() => import('@/app/features/equipoOqupa/pages/CasoPage'))
 const RucQueuePage = lazy(() => import('@/app/features/equipoOqupa/pages/RucQueuePage'))
 const RucCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/RucCasePage'))
+const MvcsCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/MvcsCasePage'))
 // DISC-25: an inmobiliaria's page, an asesor's profile and Modo vitrina (switches companyPages / asesorProfiles; each page checks).
 const CompanyBySlugPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyBySlugPage })))
 const CompanyByIdPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyByIdPage })))
@@ -361,6 +362,8 @@ export default function App() {
             {/* PUB-29: the RUC queue (Verificar only) and one RUC case — no client gate: getRucCase checks and logs. */}
             <Route path="equipo-oqupa/verificar-ruc" element={<TeamAreaGuard area="verification"><Suspense fallback={null}><RucQueuePage /></Suspense></TeamAreaGuard>} />
             <Route path="equipo-oqupa/verificar-ruc/:caseId" element={<Suspense fallback={null}><RucCasePage /></Suspense>} />
+            {/* PUB-31: no client gate, as every case page — the server checks Verificar and logs the try */}
+            <Route path="equipo-oqupa/registro-asesores/:caseId" element={<Suspense fallback={null}><MvcsCasePage /></Suspense>} />
             <Route
               path="numbers"
               element={

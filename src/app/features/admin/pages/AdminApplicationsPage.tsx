@@ -9,6 +9,12 @@ import type { RealtorApplicationStatus } from '@/types/enums'
 import { Card, Badge, Button, Spinner, Modal } from '@/app/components/ui'
 import StaggerList, { staggerItemVariants } from '@/app/components/ui/StaggerList'
 import DialogActions from '@/app/components/ui/DialogActions'
+import { canAccess } from '@/app/features/access/people'
+import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { OPS_SWITCH } from '@/app/features/equipoOqupa/opsSwitch'
+import { useSoyAsesorState } from '@/app/features/realtor/soyAsesor'
+import MvcsCheck from '@/app/features/equipoOqupa/mvcs/MvcsCheck'
+import { mvcsCaseIdFor } from '@/app/features/equipoOqupa/mvcs/mvcsWords'
 
 type FilterStatus = RealtorApplicationStatus | 'all'
 
@@ -52,6 +58,11 @@ function formatExperience(years: number): string {
 
 export default function AdminApplicationsPage() {
   const user = useAuthStore((s) => s.user)
+  // PUB-31: the MVCS check, for the Verificar area, with both switches on.
+  // The server checks the area again on every call and logs every look.
+  const opsOn = useCapabilitySwitchState(OPS_SWITCH)
+  const soyAsesorOn = useSoyAsesorState()
+  const checksMvcs = canAccess(user?.email, 'verification') && opsOn === true && soyAsesorOn === true
 
   const [applications, setApplications] = useState<RealtorApplication[]>([])
   const [filter, setFilter] = useState<FilterStatus>('all')
@@ -260,7 +271,7 @@ export default function AdminApplicationsPage() {
                                   : 'Independiente'}
                               </span>
                             )}
-                            {app.mvcsNumber && (
+                            {app.mvcsNumber && !checksMvcs && (
                               <span className="flex items-center gap-2" data-testid="mvcs-number">
                                 <BadgeCheck className="h-4 w-4 flex-shrink-0 text-text-tertiary" />
                                 N.º de registro MVCS {app.mvcsNumber} · por confirmar en Verificar
@@ -274,6 +285,16 @@ export default function AdminApplicationsPage() {
                             )}
                           </div>
                         </div>
+
+                        {/* PUB-31: the number he typed beside what the registry says */}
+                        {app.mvcsNumber && checksMvcs && (
+                          <div className="mt-5 space-y-3" data-testid="mvcs-check">
+                            <h3 className="text-sm font-medium uppercase text-text-secondary">
+                              Registro de asesores (MVCS)
+                            </h3>
+                            <MvcsCheck caseId={mvcsCaseIdFor(app.userId)} variant="inline" />
+                          </div>
+                        )}
 
                         {/* Motivation */}
                         {app.motivation && (

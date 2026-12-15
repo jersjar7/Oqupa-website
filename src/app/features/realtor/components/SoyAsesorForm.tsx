@@ -21,8 +21,9 @@ import { useMembershipJoinOn } from '@/app/features/inmobiliaria/inmobiliariaSwi
 import { newIdempotencyKey, requestToJoin } from '@/app/features/inmobiliaria/services/membershipService'
 import { isValidRuc, onlyDigits } from '@/app/features/inmobiliaria/lib/ruc'
 import DistrictsPicker from './DistrictsPicker'
+import MvcsNumberField from './MvcsNumberField'
 import {
-  EXPERIENCE_OPTIONS, applicationFields, countLabel, districtsSummary, mvcsInput, soyAsesorSchema,
+  EXPERIENCE_OPTIONS, applicationFields, countLabel, districtsSummary, soyAsesorSchema,
   type ExperienceRange, type WorksWith,
 } from '../soyAsesor'
 
@@ -203,19 +204,7 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
         </div>
 
         {/* The MVCS number: what he typed, until the team confirms it */}
-        <TextField
-          label="N.º de registro del Agente Inmobiliario (MVCS)"
-          value={mvcs}
-          onChange={(e) => setMvcs(mvcsInput(e.target.value))}
-          inputMode="text"
-          autoCapitalize="characters"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={12}
-          error={errorOf('mvcsNumber')}
-          hint="Lo confirmamos en el registro del Ministerio de Vivienda y se muestra en tu perfil."
-          fieldClassName="sm:[&>[data-field-box]]:max-w-[260px]"
-        />
+        <MvcsNumberField value={mvcs} onChange={setMvcs} error={errorOf('mvcsNumber')} />
 
         {/* Independent or with an inmobiliaria */}
         <div className="flex flex-col gap-1.5">
