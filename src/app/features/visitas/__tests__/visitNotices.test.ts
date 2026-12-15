@@ -12,7 +12,7 @@ const NOW = new Date('2026-12-12T17:00:00Z')
 const v = (over: Partial<AgendaVisit> = {}): AgendaVisit => ({
   visitId: 'v1', version: 2, accountKey: 'me', listingId: 'l1', leadId: null,
   start: '2026-12-14T15:00:00.000Z', end: '2026-12-14T15:30:00.000Z', local: '2026-12-14 10:00',
-  buyerName: 'Daniel Prueba', bookedVia: 'asesor', bookedAt: null, reminderAt: null, reminderSentAt: null,
+  buyerName: 'Daniel Prueba', bookedVia: 'asesor', bookedAt: null, reminderAt: null, reminderSentAt: null, handover: null,
   listing: { title: 'Casa', photo: null, active: true, district: null, operationType: null, price: null, currency: null, propertyType: null, bedrooms: null, areaM2: null },
   ...over,
 })

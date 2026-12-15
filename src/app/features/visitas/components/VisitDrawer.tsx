@@ -8,7 +8,7 @@
 // CAMBIAR HORA (the app's words) only while the visit is booked and has not
 // started.
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Building2, Clock, House, Sparkles, X } from 'lucide-react'
+import { Bell, Building2, CircleHelp, Clock, House, Sparkles, X } from 'lucide-react'
 import { Button, Spinner } from '@/app/components/ui'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { thumbnail } from '@/lib/imageUrl'
@@ -16,7 +16,7 @@ import { WhatsAppGlyph } from '@/app/features/share/WhatsAppGlyph'
 import { noticeMessage, type AgendaVisit } from '../visitasService'
 import type { VisitNotice } from '../visitNotices'
 import {
-  COPY, bookedBy, bookedWhen, buyer, drawerTitle, durationLine, factsLine, initial, listingTitle, movingBadge,
+  COPY, bookedBy, bookedWhen, buyer, drawerTitle, durationLine, factsLine, handoverLine, initial, listingTitle, movingBadge,
   movingLine, noticeHeading, priceLine, reminderWhen,
 } from '../visitasWords'
 
@@ -35,6 +35,9 @@ interface Props {
   onSendNotice: () => void
   onAnswered: () => void
   onSendReminder: () => void
+  /** LEAD-06: confirms a visit handed over to him. */
+  onConfirm: () => void
+  confirming: boolean
 }
 
 const LABEL = 'font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary'
@@ -80,9 +83,10 @@ function Bubble({ text }: { text: string | null }) {
   )
 }
 
-function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClose, onMove, onCancel, onSendNotice, onAnswered, onSendReminder }: Props & { visit: AgendaVisit }) {
+function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClose, onMove, onCancel, onSendNotice, onAnswered, onSendReminder, onConfirm, confirming }: Props & { visit: AgendaVisit }) {
   const started = Date.parse(visit.start) <= now.getTime()
   const changeable = !cancelled && !started
+  const toConfirm = changeable && visit.handover?.state === 'unconfirmed' ? handoverLine(visit, now) : null
   const kind = cancelled ? 'cancelled' : 'moved'
   const showNotice = !!notice && notice.kind === kind && (kind === 'moved' || notice.notify !== false) && !started
   // A notice not sent yet, or a move waiting for the buyer: the reminder steps aside.
@@ -121,6 +125,10 @@ function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClos
         <div className="mt-3 flex flex-wrap gap-2">
           {cancelled ? (
             <span className="inline-flex items-center rounded-full bg-surface-muted px-3 py-1.5 font-sans text-[12px] font-medium uppercase leading-4 tracking-[0.6px] text-ink">{COPY.cancelled}</span>
+          ) : toConfirm ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-green-soft px-3 py-1.5 font-sans text-[12px] font-medium uppercase leading-4 tracking-[0.6px] text-green-d">
+              <CircleHelp aria-hidden="true" className="size-3.5" strokeWidth={2.2} />{COPY.unconfirmed}
+            </span>
           ) : moving ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow-soft px-3 py-1.5 font-sans text-[12px] font-medium uppercase leading-4 tracking-[0.6px] text-ink">
               <Clock aria-hidden="true" className="size-3.5" strokeWidth={2.2} />{movingBadge(visit)}
@@ -160,6 +168,13 @@ function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClos
             <p className="text-[14px] leading-5 text-ink-secondary">{when ? `${bookedBy(visit)} · ${when}` : bookedBy(visit)}</p>
           </div>
         </div>
+
+        {toConfirm && (
+          <section className="mt-5" aria-label={COPY.unconfirmed}>
+            <p className="text-[15px] leading-[22px] text-ink">{toConfirm}</p>
+            <Button variant="main" className="mt-3 w-full" disabled={confirming} onClick={onConfirm}>{COPY.confirmVisit}</Button>
+          </section>
+        )}
 
         {showNotice && notice.state === 'pending' && (
           <section className="mt-5" aria-label={noticeHeading(visit)}>

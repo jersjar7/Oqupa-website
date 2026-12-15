@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({ desktop: true }))
 const svc = vi.hoisted(() => ({
   listContacts: vi.fn(), offerVisitSlots: vi.fn(), bookVisit: vi.fn(),
   getAgenda: vi.fn(), offerMoveSlots: vi.fn(), moveVisit: vi.fn(), cancelVisit: vi.fn(),
-  noticeMessage: vi.fn(), reminderMessage: vi.fn(),
+  noticeMessage: vi.fn(), reminderMessage: vi.fn(), confirmHandover: vi.fn(),
 }))
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: (name: string) => name === 'leads' }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => {} }))
@@ -33,6 +33,7 @@ vi.mock('../visitasService', async (orig) => ({
   cancelVisit: (...a: unknown[]) => svc.cancelVisit(...a),
   noticeMessage: (...a: unknown[]) => svc.noticeMessage(...a),
   reminderMessage: (...a: unknown[]) => svc.reminderMessage(...a),
+  confirmHandover: (...a: unknown[]) => svc.confirmHandover(...a),
 }))
 
 import VisitasPage from '@/app/features/contactos/pages/VisitasPage'
@@ -51,7 +52,7 @@ const visit = (over: Partial<AgendaVisit> = {}): AgendaVisit => ({
   visitId: 'v-mine', version: 1, accountKey: 'me', listingId: 'l1', leadId: 'lead-1',
   start: '2026-12-13T15:00:00.000Z', end: '2026-12-13T15:30:00.000Z', local: '2026-12-13 10:00',
   buyerName: 'Daniel Prueba', bookedVia: 'asesor', bookedAt: '2026-12-12T07:20:00.000Z',
-  reminderAt: '2026-12-13T13:00:00.000Z', reminderSentAt: null, listing,
+  reminderAt: '2026-12-13T13:00:00.000Z', reminderSentAt: null, handover: null, listing,
   ...over,
 })
 const hers = visit({
@@ -382,3 +383,35 @@ describe('cancelling a visit', () => {
     await waitFor(() => expect(svc.cancelVisit).toHaveBeenLastCalledWith(expect.objectContaining({ requestedBy: 'buyer' })))
   })
 })
+
+describe('a visit handed over to him (LEAD-06)', () => {
+  const inherited = visit({
+    visitId: 'v-inh', version: 3, handover: { state: 'unconfirmed', confirmBy: '2026-12-13T17:00:00.000Z', overdue: false, fromName: 'Jorge Paz' },
+  })
+  it('the chip says sin confirmar, and the legend names it', async () => {
+    svc.getAgenda.mockResolvedValue(agenda({ visits: [inherited] }))
+    renderPage()
+    expect(await screen.findByRole('button', { name: /^10:00, Daniel Prueba.*, sin confirmar$/ })).toBeTruthy()
+    expect(within(screen.getByRole('list', { name: 'Leyenda' })).getByText('Sin confirmar')).toBeTruthy()
+  })
+  it('a visit that already started is not offered for confirming: no sin confirmar chip', async () => {
+    svc.getAgenda.mockResolvedValue(agenda({ visits: [{ ...inherited, start: '2026-12-12T16:30:00.000Z', end: '2026-12-12T17:00:00.000Z', local: '2026-12-12 11:30' }] }))
+    renderPage()
+    expect(await screen.findByRole('button', { name: /^11:30, Daniel Prueba/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /sin confirmar$/ })).toBeNull()
+  })
+  it('the drawer says who had it and until when; CONFIRMAR VISITA confirms at the version read', async () => {
+    svc.getAgenda.mockResolvedValueOnce(agenda({ visits: [inherited] }))
+      .mockResolvedValue(agenda({ visits: [{ ...inherited, version: 4, handover: { state: 'confirmed' } }] }))
+    svc.confirmHandover.mockResolvedValue({ ok: true, version: 4 })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /sin confirmar$/ }))
+    const d = drawer()
+    expect(within(d).getByText('Te pasaron esta visita de Jorge Paz. Tienes hasta mañana, 12:00 para confirmarla.')).toBeTruthy()
+    fireEvent.click(within(d).getByRole('button', { name: 'Confirmar visita' }))
+    await waitFor(() => expect(svc.confirmHandover).toHaveBeenCalledTimes(1))
+    expect(svc.confirmHandover.mock.calls[0]![0]).toMatchObject({ visit: { visitId: 'v-inh', version: 3 } })
+    await waitFor(() => expect(within(drawer()).queryByRole('button', { name: 'Confirmar visita' })).toBeNull())
+  })
+})
+

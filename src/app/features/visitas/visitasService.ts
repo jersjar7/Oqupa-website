@@ -9,6 +9,7 @@
 //   visit.cancel          → at the version read; who asked, inside the last hour.
 //   visit.noticeMessage   → the moved / cancelled notice, built now (a read).
 //   visit.reminderMessage → the reminder, built now (a read; LEAD-03).
+//   visit.confirmHandover → he confirms a visit handed over to him (LEAD-06).
 //
 // Every visit command goes as the visit's own accountKey. Names, texts and
 // phones are never logged here.
@@ -45,6 +46,14 @@ export interface AgendaListing {
 
 export type BookedVia = 'asesor' | 'asistente' | 'admin'
 
+/**
+ * LEAD-06 (04 §3.4): a visit handed over to him (the listing changed hands, or
+ * its asesor left). "Sin confirmar" until he confirms; the 24 hours are shown.
+ */
+export type Handover =
+  | { state: 'unconfirmed'; confirmBy: string | null; overdue: boolean; fromName: string | null }
+  | { state: 'confirmed' }
+
 export interface AgendaVisit {
   visitId: string
   version: number
@@ -62,6 +71,8 @@ export interface AgendaVisit {
   bookedAt: string | null
   reminderAt: string | null
   reminderSentAt: string | null
+  /** null = never handed over. */
+  handover: Handover | null
   listing: AgendaListing
 }
 
@@ -106,6 +117,14 @@ function parseHours(raw: unknown): VisitHours | null {
   return { weekly, slotMinutes: int(r.slotMinutes) ?? 60, bufferMinutes: int(r.bufferMinutes) ?? 0, version: int(r.version) ?? 0 }
 }
 
+function parseHandover(raw: unknown): Handover | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  if (r.state === 'confirmed') return { state: 'confirmed' }
+  if (r.state !== 'unconfirmed') return null
+  return { state: 'unconfirmed', confirmBy: iso(r.confirmBy), overdue: r.overdue === true, fromName: str(r.fromName)?.trim() ?? null }
+}
+
 function parseVisit(raw: unknown): AgendaVisit | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
@@ -132,6 +151,7 @@ function parseVisit(raw: unknown): AgendaVisit | null {
     bookedAt: iso(r.bookedAt),
     reminderAt: iso(r.reminderAt),
     reminderSentAt: iso(r.reminderSentAt),
+    handover: parseHandover(r.handover),
     listing: {
       title: str(l.title),
       photo: str(l.photo),
@@ -219,6 +239,14 @@ export async function cancelVisit({ visit, idempotencyKey, requestedBy }: {
 }): Promise<{ ok: true; version: number } | Failure> {
   const args = requestedBy ? { requestedBy } : {}
   return changed(await send('visit.cancel', visit.accountKey, { kind: 'visit', id: visit.visitId }, args, idempotencyKey, CHANGE_ERROR, visit.version))
+}
+
+/** He confirms a visit handed over to him (LEAD-06), at the version read. */
+export async function confirmHandover({ visit, idempotencyKey }: {
+  visit: AgendaVisit
+  idempotencyKey: string
+}): Promise<{ ok: true; version: number } | Failure> {
+  return changed(await send('visit.confirmHandover', visit.accountKey, { kind: 'visit', id: visit.visitId }, {}, idempotencyKey, CHANGE_ERROR, visit.version))
 }
 
 /** Inside the last hour the server asks who wanted the cancellation (ratings R4). */

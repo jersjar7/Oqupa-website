@@ -91,6 +91,13 @@ function stripUndefined(obj: Record<string, unknown>): Record<string, unknown> {
 }
 
 // Timestamp converter
+/** `representation.uid` as stored: a uid, null ("sin asesor"), or undefined when absent. */
+function representationUidOf(rep: unknown): string | null | undefined {
+  if (!rep || typeof rep !== 'object' || !('uid' in rep)) return undefined
+  const uid = (rep as { uid?: unknown }).uid
+  return typeof uid === 'string' && uid ? uid : null
+}
+
 function toDate(value: unknown): Date {
   if (!value) {
     console.warn('[firestoreService] Missing timestamp field, defaulting to epoch')
@@ -154,6 +161,8 @@ function listingFromDoc(id: string, data: Record<string, unknown>): Listing {
     ownerMemberSinceYear: data['ownerMemberSinceYear'] as number | undefined,
     assignmentStatus: data['assignmentStatus'] as Listing['assignmentStatus'],
     declinedRealtorIds: data['declinedRealtorIds'] as string[] | undefined,
+    inmId: typeof data['inmId'] === 'string' && data['inmId'] ? (data['inmId'] as string) : undefined,
+    representationUid: representationUidOf(data['representation']),
     // Boost fields
     isBoosted: (data['isBoosted'] as boolean) ?? false,
     boostedUntil: data['boostedUntil'] ? toDate(data['boostedUntil']) : undefined,

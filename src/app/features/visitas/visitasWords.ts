@@ -14,6 +14,10 @@ export const COPY = {
   legendAdmin: 'La agendó tu inmobiliaria',
   legendMoving: 'Moviendo, esperando respuesta',
   legendCancelled: 'Cancelada',
+  legendUnconfirmed: 'Sin confirmar',
+  unconfirmed: 'Sin confirmar',
+  confirmVisit: 'Confirmar visita',
+  confirmedToast: 'Visita confirmada',
   legendHours: 'Tus horas de visita',
   noHoursYet: 'Aún no tienes horario de visitas.',
   setHours: 'Configurar horario',
@@ -283,4 +287,17 @@ export function movingLine(v: AgendaVisit, now: Date): string {
 export function waitingChip(v: AgendaVisit): string {
   const first = firstName(v)
   return first ? `Esperando a ${first}` : 'Esperando respuesta'
+}
+
+/**
+ * LEAD-06 (04 §3.4): the drawer's line on a visit handed over to him.
+ * "Te pasaron esta visita de Jorge Paz. Tienes hasta mañana, 10:00 para confirmarla.""
+ */
+export function handoverLine(v: AgendaVisit, now: Date): string | null {
+  const h = v.handover
+  if (!h || h.state !== 'unconfirmed') return null
+  const from = h.fromName ? ` de ${h.fromName}` : ''
+  if (h.overdue || !h.confirmBy) return `Te pasaron esta visita${from}. Confírmala cuanto antes: el comprador espera saber que vas.`
+  const when = reminderWhen(h.confirmBy, now)
+  return `Te pasaron esta visita${from}. Tienes hasta ${when.charAt(0).toLowerCase()}${when.slice(1)} para confirmarla.`
 }
