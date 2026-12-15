@@ -10,10 +10,11 @@
 // team and he is told how joining works today (an invitation).
 import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertCircle, CheckCircle2, ChevronRight, MapPin, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, ChevronRight, MapPin } from 'lucide-react'
 import { Button, ChoiceGroup, SegmentedControl, TextField } from '@/app/components/ui'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { useAuthStore } from '@/stores/authStore'
+import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { firestoreService } from '@/services/firestoreService'
 import { AnalyticsLogger } from '@/lib/analytics'
 import { useMembershipJoinOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
@@ -48,6 +49,8 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
   const navigate = useNavigate()
   const { refreshUser } = useAuthStore()
   const joinOn = useMembershipJoinOn()
+  // The concept's top bar is the dashboard's: «Soy asesor», this step's name under it.
+  useSetPageMeta({ title: 'Soy asesor', subtitle: 'Tu trabajo' })
 
   const [districts, setDistricts] = useState<string[]>([])
   const [experience, setExperience] = useState<ExperienceRange | ''>('')
@@ -123,13 +126,10 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
     }
   }
 
-  const close = () => navigate('/')
-
   if (done) {
     return (
       <div className="mx-auto w-full max-w-[600px] px-4 py-8 sm:px-6">
-        <FlowBar onClose={close} />
-        <div role="status" className="mt-8 rounded-2xl border border-border bg-white p-5 shadow-light">
+        <div role="status" className="rounded-2xl border border-border bg-white p-5 shadow-light">
           <div className="flex items-start gap-3">
             <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-soft text-secondary">
               <CheckCircle2 className="size-5" strokeWidth={2.2} />
@@ -156,9 +156,7 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-[600px] px-4 py-8 sm:px-6">
-      <FlowBar onClose={close} />
-
-      <h1 className="mt-8 font-serif text-[28px] font-normal leading-[34px] text-ink sm:text-[34px] sm:leading-[42px]">
+      <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink sm:text-[34px] sm:leading-[42px]">
         Cuéntanos de tu trabajo
       </h1>
       <p className="mt-1 font-sans text-base leading-6 text-ink-secondary">Tu perfil de asesor en el mapa de Piura.</p>
@@ -276,25 +274,6 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
           setPickerOpen(false)
         }}
       />
-    </div>
-  )
-}
-
-/** «Soy asesor · Tu trabajo» and the way out, as the concept's top bar. */
-function FlowBar({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-      <p className="font-sans text-base font-medium text-ink">
-        Soy asesor <span className="font-normal text-ink-secondary">· Tu trabajo</span>
-      </p>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Cerrar"
-        className={`-mr-2 flex size-11 items-center justify-center rounded-full text-ink hover:bg-surface-muted ${FOCUS_RING}`}
-      >
-        <X aria-hidden="true" className="h-5 w-5" />
-      </button>
     </div>
   )
 }
