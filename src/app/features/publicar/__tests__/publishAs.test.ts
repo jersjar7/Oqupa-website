@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
-vi.mock('@/app/features/inmobiliaria/services/membershipService', () => ({ call: vi.fn() }))
-import { CompanyPublishRefused, cannotPublish, companyCreateArgs, companyRequestKey, gatewaySave, publisherCard, publisherLine, type PublishAs } from '../publishAs'
+vi.mock('@/app/features/inmobiliaria/services/membershipService', () => ({ call: vi.fn(), readTeam: vi.fn() }))
+import {
+  CompanyPublishRefused, asesorOptions, cannotPublish, choosesWhoAttends, companyCreateArgs, companyRequestKey, gatewaySave,
+  publisherCard, publisherLine, readAsesorOptions, startingAttends, type PublishAs,
+} from '../publishAs'
+import type { TeamMember } from '@/app/features/inmobiliaria/services/membershipService'
 import type { PublishSaveContext } from '@/services/publishService'
 
 const person: PublishAs = { kind: 'person' }
@@ -63,5 +67,94 @@ describe('gatewaySave — a member\'s listing goes through the server', () => {
   it('no answer at all is the network failure', async () => {
     const send = vi.fn().mockResolvedValue({ ok: false, thrown: true, code: 'x', message: 'x' })
     await expect(gatewaySave('norte', 'p', send as never)(ctx())).rejects.toMatchObject({ code: 'unavailable' })
+  })
+})
+
+// PUB-19 (ADR-082, ADR-086 #6): nobody chooses a name. Paso 4 says under whose
+// name it goes and who is in charge; only an administradora who does not
+// attend chooses who attends, starting on the team's default asesor.
+const member = (m: Partial<TeamMember> & { uid: string }): TeamMember => ({
+  name: m.uid, photoKey: null, role: 'asesor', attends: true, titular: false, defaultAssignee: false, ...m,
+})
+
+describe('Paso 4 for a member (PUB-19)', () => {
+  it('a seated member: "Se publica a nombre de" the inmobiliaria, herself in charge', () => {
+    const card = publisherCard(seated, 'Carmen Silva')
+    expect(card.title).toBe('Se publica a nombre de Norte Inmobiliaria')
+    expect(card.body).toBe('A cargo: Carmen Silva')
+    expect(choosesWhoAttends(seated)).toBe(false)
+  })
+  it('a seated administradora is in charge herself and chooses nobody', () => {
+    const seatedAdmin: PublishAs = { ...seated, role: 'admin' }
+    expect(choosesWhoAttends(seatedAdmin)).toBe(false)
+    expect(publisherCard(seatedAdmin, 'Elena Ruiz').body).toBe('A cargo: Elena Ruiz')
+  })
+  it('an administradora who does not attend: the asesor she has in charge, who is told', () => {
+    expect(choosesWhoAttends(unseatedAdmin)).toBe(true)
+    const card = publisherCard(unseatedAdmin, 'Elena', { kind: 'asesor', uid: 'ana', name: 'Ana Torres' })
+    expect(card.title).toBe('Se publica a nombre de Norte Inmobiliaria')
+    expect(card.body).toBe('A cargo: Ana Torres. Le avisamos al publicar.')
+  })
+  it('… with nobody in charge, buyers cannot write until someone is', () => {
+    expect(publisherCard(unseatedAdmin, 'Elena', { kind: 'none' }).body)
+      .toBe('A cargo: nadie por ahora. Los compradores no podrán escribir hasta que pongas a alguien a cargo.')
+  })
+  it('… before she has anyone in charge, the card asks her to choose', () => {
+    expect(publisherCard(unseatedAdmin, 'Elena', null).body).toBe('Elige quién atiende a los compradores.')
+  })
+  it('the person publishing alone is unchanged: no chooser anywhere', () => {
+    expect(choosesWhoAttends(person)).toBe(false)
+    expect(publisherCard(person, 'Carmen Silva', { kind: 'none' }).title).toBe('Publicas como Carmen Silva')
+  })
+})
+
+describe('Quién atiende — the choices (PUB-19)', () => {
+  it('only members who attend, the default first', () => {
+    const opts = asesorOptions([
+      member({ uid: 'admin1', role: 'admin', attends: false }),
+      member({ uid: 'b', name: 'Beto' }),
+      member({ uid: 'a', name: 'Ana', defaultAssignee: true }),
+    ])
+    expect(opts).toEqual([
+      { uid: 'a', name: 'Ana', isDefault: true },
+      { uid: 'b', name: 'Beto', isDefault: false },
+    ])
+  })
+  it('starts on the default asesor; with no default nothing is chosen for her', () => {
+    expect(startingAttends([{ uid: 'a', name: 'Ana', isDefault: true }])).toEqual({ kind: 'asesor', uid: 'a', name: 'Ana' })
+    expect(startingAttends([{ uid: 'b', name: 'Beto', isDefault: false }])).toBeNull()
+  })
+  it('with nobody who attends, it starts on "sin asesor"', () => {
+    expect(startingAttends([])).toEqual({ kind: 'none' })
+  })
+  it('reads the team through membership.team; a refusal is null', async () => {
+    const read = vi.fn()
+      .mockResolvedValueOnce({ ok: true, team: { members: [member({ uid: 'a', name: 'Ana', defaultAssignee: true })] } })
+      .mockResolvedValueOnce({ ok: false, thrown: true, code: 'x', message: 'x' })
+    expect(await readAsesorOptions('norte', read as never)).toEqual([{ uid: 'a', name: 'Ana', isDefault: true }])
+    expect(read).toHaveBeenCalledWith('norte')
+    expect(await readAsesorOptions('norte', read as never)).toBeNull()
+  })
+})
+
+describe('gatewaySave carries who attends (PUB-19)', () => {
+  it('the asesor she chose goes as asesorUid', async () => {
+    const send = vi.fn().mockResolvedValue({ ok: true })
+    await gatewaySave('norte', 'p', send as never, { kind: 'asesor', uid: 'ana', name: 'Ana' })(ctx())
+    const args = send.mock.calls[0]![0].args
+    expect(args.asesorUid).toBe('ana')
+    expect(args.withoutAsesor).toBeUndefined()
+  })
+  it('"sin asesor" goes as withoutAsesor, never with a pick', async () => {
+    const send = vi.fn().mockResolvedValue({ ok: true })
+    await gatewaySave('norte', 'p', send as never, { kind: 'none' })(ctx())
+    const args = send.mock.calls[0]![0].args
+    expect(args.withoutAsesor).toBe(true)
+    expect(args.asesorUid).toBeUndefined()
+  })
+  it('a seated member sends no pick: she is in charge herself', async () => {
+    const send = vi.fn().mockResolvedValue({ ok: true })
+    await gatewaySave('norte', 'p', send as never)(ctx())
+    expect(send.mock.calls[0]![0].args).toEqual(companyCreateArgs('property_x', property, listing))
   })
 })

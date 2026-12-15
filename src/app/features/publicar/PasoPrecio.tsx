@@ -3,14 +3,63 @@
 // (ADR-071 #7, PUB-00; on at the start, as drawn), and the name it is
 // published under — nobody chooses it (ADR-082).
 import { AlertCircle, Building2, Handshake, User } from 'lucide-react'
-import { Switch, TextField } from '@/app/components/ui'
+import { Button, ChoiceGroup, Switch, TextField } from '@/app/components/ui'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { parseLocaleNumber } from '@/lib/localeNumber'
 import { formatLocaleNumberText, formatSavedNumber, useGroupedNumberBox } from '@/lib/groupedNumber'
 import type { Currency } from '@/types/enums'
 import { CURRENCY_WORD, priceLabel, type StepErrors } from './wizardModel'
-import { publisherCard, type PublishAs } from './publishAs'
+import { publisherCard, type AsesorOption, type Attends, type PublishAs } from './publishAs'
+
+export interface WhoAttends {
+  state: 'loading' | 'error' | 'ready'
+  options: AsesorOption[]
+  /** While publishing, the pick cannot change. */
+  locked: boolean
+  onPick: (a: Attends) => void
+  onRetry: () => void
+}
+
+/** PUB-19 (ADR-086 #6): "Quién atiende", for an administradora who does not attend. */
+function QuienAtiende({ who, attends }: { who: WhoAttends; attends: Attends | null }) {
+  const NONE = '_none'
+  const choices = [
+    ...who.options.map((o) => ({ value: o.uid, title: o.name, ...(o.isDefault ? { description: 'Predeterminado' } : {}) })),
+    { value: NONE, title: 'Sin asesor', description: 'Nadie atiende por ahora.' },
+  ]
+  const value = attends?.kind === 'asesor' ? attends.uid : attends?.kind === 'none' ? NONE : ''
+  return (
+    <section className="mt-3 rounded-card bg-white p-4 shadow-card sm:p-5">
+      <h2 id="quien-atiende" className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">Quién atiende</h2>
+      {who.state === 'loading' && <p className="mt-2 text-[15px] leading-5 text-ink-secondary">Cargando tu equipo…</p>}
+      {who.state === 'error' && (
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <p role="alert" className="flex items-center gap-1.5 text-[15px] leading-5 text-error-strong">
+            <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-error" />
+            <span>No pudimos cargar tu equipo.</span>
+          </p>
+          <Button variant="outline" size="sm" onClick={who.onRetry}>Reintentar</Button>
+        </div>
+      )}
+      {who.state === 'ready' && (
+        <div aria-disabled={who.locked || undefined} className={`mt-3 ${who.locked ? 'pointer-events-none opacity-60' : ''}`}>
+          <ChoiceGroup
+            label="Quién atiende"
+            wide
+            options={choices}
+            value={value}
+            onChange={(v) => {
+              if (who.locked) return
+              const o = who.options.find((x) => x.uid === v)
+              who.onPick(o ? { kind: 'asesor', uid: o.uid, name: o.name } : { kind: 'none' })
+            }}
+          />
+        </div>
+      )}
+    </section>
+  )
+}
 
 function CurrencyChoice({ value, onChange, narrow = false }: { value: Currency; onChange: (c: Currency) => void; narrow?: boolean }) {
   const options: Currency[] = ['USD', 'PEN']
@@ -37,11 +86,14 @@ function CurrencyChoice({ value, onChange, narrow = false }: { value: Currency; 
   )
 }
 
-export default function PasoPrecio({ errors, showErrors, publishAs, personName, preview, section = false }: {
+export default function PasoPrecio({ errors, showErrors, publishAs, personName, preview, section = false, attends = null, whoAttends }: {
   errors: StepErrors
   showErrors: boolean
   publishAs: PublishAs | null
   personName: string
+  /** PUB-19: who she put in charge (an administradora who does not attend). */
+  attends?: Attends | null
+  whoAttends?: WhoAttends
   /**
    * `section` (PUB-04b): inside Editar's "Precio" card — the price only. Agent
    * help is its own card there, and who it is published as never changes.
@@ -58,7 +110,7 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
   })
   const amountError = showErrors ? errors.amount : undefined
   const company = publishAs?.kind === 'company'
-  const card = publishAs ? publisherCard(publishAs, personName) : null
+  const card = publishAs ? publisherCard(publishAs, personName, attends) : null
 
   return (
     <div>
@@ -110,6 +162,8 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
           </div>
         </div>
       )}
+
+      {whoAttends && !section && <QuienAtiende who={whoAttends} attends={attends} />}
 
       {preview && <div className="mt-6 lg:hidden">{preview}</div>}
 
