@@ -155,6 +155,21 @@ export function purgeLine(e: TrashEntry): string | null {
  * (shared houses, LST-02) and "márcala como vendida" (Eliminar is offered
  * only once a listing is off, sold or rented — ADR-046 #14).
  */
+/**
+ * PUB-04b (concept w-x-delete): an available listing's Eliminar window
+ * suggests closing it instead — the sentence and the button, agreeing with
+ * the type («márcala como vendida» for a casa, «márcalo como vendido» for a
+ * departamento).
+ */
+export function closeSuggestion({ isRental, propertyType }: { isRental: boolean; propertyType?: string | null }): { line: string; label: string } {
+  const m = isMasculineType(propertyType)
+  const word = isRental ? (m ? 'alquilado' : 'alquilada') : (m ? 'vendido' : 'vendida')
+  return {
+    line: `Si ya se ${isRental ? 'alquiló' : 'vendió'}, mejor ${m ? 'márcalo' : 'márcala'} como ${word}.`,
+    label: `Marcar como ${word}`,
+  }
+}
+
 export function quitarBody({ boostLive }: { boostLive: boolean }): string {
   return boostLive
     ? 'Tu oferta deja de verse en Oqupa. Tu destacado termina y no se devuelve.'

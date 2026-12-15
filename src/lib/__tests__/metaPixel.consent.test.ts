@@ -124,3 +124,23 @@ describe('"Rechazar"', () => {
     expect(requestedScripts()).toEqual([])
   })
 })
+
+describe('Elegir cookies (DISC-13)', () => {
+  it('Medición only: the Meta script is never requested', async () => {
+    const { suppression, meta } = await pageLoad()
+    meta.initMetaPixel()
+    suppression.applyAnalyticsAccount(null)
+    suppression.setCookiePurposes({ measurement: true, ads: false })
+    meta.trackMeta('ViewContent')
+    expect(requestedScripts()).toEqual([])
+    expect((window as unknown as AnyWin).fbq).toBeUndefined()
+  })
+
+  it('Anuncios only: the Meta script loads', async () => {
+    const { suppression, meta } = await pageLoad()
+    meta.initMetaPixel()
+    suppression.applyAnalyticsAccount(null)
+    suppression.setCookiePurposes({ measurement: false, ads: true })
+    expect(requestedScripts()).toEqual(['https://connect.facebook.net/en_US/fbevents.js'])
+  })
+})

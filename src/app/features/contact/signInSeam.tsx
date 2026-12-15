@@ -7,16 +7,19 @@
 // keeps the listing as the errand (the account pipeline brings the person
 // back to it, and the contact window opens by itself).
 //
-// To plug DISC-11 in: call `registerContactSignInWindow(TheWindow)` once at
-// start-up. TheWindow receives the same props. When it signs the person in
-// over the page, PropertyPage notices the new session and carries on with the
-// phone step or the contact window; it does not need `returnTo` for that, but
-// must keep it as the errand if it leaves the page (email link, redirect).
-import type { ComponentType } from 'react'
+// DISC-11 is merged: with its switch (`webAccount`) on, the gate IS the one
+// Entrar window (Google, Apple, email) with the gate's words. A sign-in over
+// the page makes PropertyPage carry on with «Tu celular» or the contact
+// window; the email link leaves with the listing as the errand. With
+// `webAccount` off, the default below (the sign-in page) stays.
+// `registerContactSignInWindow` remains for tests and future windows.
+import { useEffect, useRef, type ComponentType } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Modal from '@/app/components/ui/Modal'
 import { Button } from '@/app/components/ui'
 import { setReturnUrl } from '@/lib/utils'
+import { useEntrarStore } from '@/app/features/entrar/entrarStore'
+import { useWebAccount } from '@/app/features/entrar/webAccount'
 
 export interface ContactSignInProps {
   open: boolean
@@ -63,8 +66,42 @@ function DefaultContactSignIn({ open, title, body, returnTo, onClose, onLeaveToS
   )
 }
 
-/** The contact gate's sign-in: DISC-11's window once registered, else the default. */
+/**
+ * DISC-11's Entrar window, opened with the gate's words. Its close is passed
+ * back: dismissed → onClose; left for the email page → onLeaveToSignIn;
+ * signed in → nothing, PropertyPage carries on with the new session.
+ */
+function EntrarContactSignIn({ open, title, body, returnTo, onClose, onLeaveToSignIn }: ContactSignInProps) {
+  const isOpen = useEntrarStore((s) => s.isOpen)
+  // Opens once per opening of the gate (open going true), never again on a re-render.
+  const wasOpen = useRef(false)
+  const opened = useRef(false)
+  const callbacks = useRef({ onClose, onLeaveToSignIn })
+  callbacks.current = { onClose, onLeaveToSignIn }
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      opened.current = true
+      useEntrarStore.getState().openEntrar({ title, body, returnTo })
+    }
+    wasOpen.current = open
+  }, [open, title, body, returnTo])
+  useEffect(() => {
+    const store = useEntrarStore.getState()
+    if (!opened.current || store.isOpen) return
+    opened.current = false
+    if (store.lastClose === 'left') callbacks.current.onLeaveToSignIn?.()
+    else if (store.lastClose !== 'signed-in') callbacks.current.onClose()
+  }, [isOpen])
+  // Leaving the listing with the window still up closes it.
+  useEffect(() => () => {
+    if (opened.current) useEntrarStore.getState().closeEntrar()
+  }, [])
+  return null
+}
+
+/** The contact gate's sign-in: a registered window, else DISC-11's Entrar (webAccount on), else the default. */
 export function ContactSignIn(props: ContactSignInProps) {
-  const Window = registered ?? DefaultContactSignIn
+  const webAccount = useWebAccount()
+  const Window = registered ?? (webAccount ? EntrarContactSignIn : DefaultContactSignIn)
   return <Window {...props} />
 }

@@ -64,6 +64,22 @@ export class DistrictResolver {
     return this.outlines.filter((o) => o.district === district).length
   }
 
+  /** The box around a district's outlines, for moving the map to it (DISC-02's
+   *  search); null when the file has no outline for it. */
+  boundsOf(district: PeruDistrict): { south: number; west: number; north: number; east: number } | null {
+    let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity
+    for (const o of this.outlines) {
+      if (o.district.distrito !== district.distrito || o.district.provincia !== district.provincia) continue
+      for (const [lng, lat] of o.outer) {
+        if (lat < south) south = lat
+        if (lat > north) north = lat
+        if (lng < west) west = lng
+        if (lng > east) east = lng
+      }
+    }
+    return Number.isFinite(south) ? { south, west, north, east } : null
+  }
+
   /** The official district whose outline contains the point, or null. */
   districtAt(lat: number, lng: number): PeruDistrict | null {
     for (const o of this.outlines) {

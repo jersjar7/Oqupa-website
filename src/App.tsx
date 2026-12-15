@@ -10,6 +10,8 @@ import PropertyPage from '@/pages/PropertyPage'
 import ConectarIaPage from '@/app/features/aiConnect/ConectarIaPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import ExplorePage from '@/pages/ExplorePage'
+import AjustesPage from '@/app/features/ajustes/AjustesPage'
+import CuentaEliminadaPage from '@/app/features/ajustes/CuentaEliminadaPage'
 // MetricsPage is lazy-loaded — it pulls in recharts (~120KB gzipped) and is
 // only used by the team-internal /app/numbers dashboard tab. No reason to
 // ship it in the main bundle for every visitor.
@@ -20,6 +22,9 @@ const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/Analytic
 const OwnerReportPage = lazy(() => import('@/app/features/ownerReport/OwnerReportPage'))
 // NEG-05, the sender's half: Informe para el dueño (behind the ownerReports switch; the page checks it).
 const OwnerReportsPage = lazy(() => import('@/app/features/ownerReport/OwnerReportsPage'))
+// PUB-05: the Libro de Reclamaciones' bandeja — the team's Reclamos area only (the server checks and logs every call).
+const LibroBandejaPage = lazy(() => import('@/app/features/reclamos/pages/LibroBandejaPage'))
+const LibroHojaPage = lazy(() => import('@/app/features/reclamos/pages/LibroHojaPage'))
 // Design tokens page (UI-01): staging and local development only. MODE is
 // replaced at build time, so the production build has neither the route nor
 // the chunk.
@@ -46,9 +51,10 @@ import VerifiedGuard from '@/app/components/guards/VerifiedGuard'
 import WizardBackButton from '@/app/features/listings/components/WizardBackButton'
 import { NegocioAnalytics, NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
-import { OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
+import { EditarGate, OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
 const PublicarPage = lazy(() => import('@/app/features/publicar/PublicarPage'))
 const PublicadaPage = lazy(() => import('@/app/features/publicar/PublicadaPage'))
+const EditarPage = lazy(() => import('@/app/features/publicar/EditarPage'))
 import EditListingPage from '@/app/features/listings/pages/EditListingPage'
 import AgentEditListingPage from '@/app/features/listings/pages/AgentEditListingPage'
 import ProfilePage from '@/app/features/profile/pages/ProfilePage'
@@ -72,6 +78,7 @@ import AsesorPage from '@/app/features/asistenteTeam/AsesorPage'
 import UsoPage from '@/app/features/asistenteTeam/UsoPage'
 import CanalesPage from '@/app/features/asistenteTeam/CanalesPage'
 import ContentGuard from '@/app/components/guards/ContentGuard'
+import ReclamosGuard from '@/app/features/reclamos/ReclamosGuard'
 import TeamBoardPage from '@/app/features/team/pages/TeamBoardPage'
 import ContentCalendarPage from '@/app/features/content/pages/ContentCalendarPage'
 import AdminApplicationsPage from '@/app/features/admin/pages/AdminApplicationsPage'
@@ -80,6 +87,7 @@ import LeadDetailPage from '@/app/features/leads/pages/LeadDetailPage'
 import InterestedAgentsPage from '@/app/features/leads/pages/InterestedAgentsPage'
 import GuidelinesPage from '@/app/features/realtor/pages/GuidelinesPage'
 import HelpPage from '@/app/features/help/HelpPage'
+import HelpCentrePage from '@/app/features/help/HelpCentrePage'
 import LibroPage from '@/pages/LibroPage'
 import PaymentHistoryPage from '@/app/features/boost/pages/PaymentHistoryPage'
 import AccountGuardadosPage from '@/app/features/guardados/pages/AccountGuardadosPage'
@@ -133,9 +141,14 @@ export default function App() {
           <Route path="/reportar" element={<BugReportPage />} />
           {/* DISC-10: the Libro de Reclamaciones — open to anyone, no account. */}
           <Route path="/libro-de-reclamaciones" element={<LibroPage />} />
+          {/* DISC-12: Ayuda, the help centre — open to anyone, behind the helpCentre switch (the page checks it). */}
+          <Route path="/ayuda" element={<HelpCentrePage />} />
           <Route path="/property/:id" element={<PropertyPage />} />
           <Route path="/explorar" element={<ExplorePage />} />
           <Route path="/guardados" element={<GuardadosPage />} />
+          {/* DISC-11: Ajustes with its left menu, and Cuenta eliminada (webAccount switch; off, Mi perfil / the map). */}
+          <Route path="/ajustes" element={<AjustesPage />} />
+          <Route path="/cuenta-eliminada" element={<CuentaEliminadaPage />} />
           {/* Legacy public /numbers URL — moved into the gated dashboard tab
               at /app/numbers. Redirect old bookmarks through AuthGuard +
               MetricsGuard so only allowlisted teammates can reach it. */}
@@ -198,7 +211,8 @@ export default function App() {
             <Route path="listings" element={<VerifiedGuard><NegocioListings /></VerifiedGuard>} />
             {/* WizardBackButton: the browser's back button moves one wizard page (ADR-043 step 3). */}
             <Route path="listings/new" element={<VerifiedGuard><OldWizardGate><CreateListingPage /><WizardBackButton /></OldWizardGate></VerifiedGuard>} />
-            <Route path="listings/:id/edit" element={<VerifiedGuard><EditListingPage /><WizardBackButton forEdit /></VerifiedGuard>} />
+            {/* PUB-04b: Editar in the concept's look when publishWizard is on; the older edit otherwise. */}
+            <Route path="listings/:id/edit" element={<VerifiedGuard><EditarGate newPage={<Suspense fallback={null}><EditarPage /></Suspense>} oldPage={<><EditListingPage /><WizardBackButton forEdit /></>} /></VerifiedGuard>} />
             <Route path="listings/:id/agent-edit" element={<VerifiedGuard><AgentEditListingPage /></VerifiedGuard>} />
             <Route path="listings/:id/agents" element={<VerifiedGuard><InterestedAgentsPage /></VerifiedGuard>} />
             {/* PUB-10: one listing's numbers — the same Analítica page, opened on that listing. */}
@@ -298,6 +312,9 @@ export default function App() {
             {/* ASI-11: la asistente's set-up, behind the asistente switch (the page checks it; the server checks her plan). */}
             <Route path="asistente/configurar" element={<VerifiedGuard><AsistenteSetupPage /></VerifiedGuard>} />
             <Route path="contenido" element={<ContentGuard><ContentCalendarPage /></ContentGuard>} />
+            {/* PUB-05: the Libro de Reclamaciones' bandeja and one Hoja, for the Reclamos area. */}
+            <Route path="reclamos" element={<ReclamosGuard><Suspense fallback={null}><LibroBandejaPage /></Suspense></ReclamosGuard>} />
+            <Route path="reclamos/:number" element={<ReclamosGuard><Suspense fallback={null}><LibroHojaPage /></Suspense></ReclamosGuard>} />
             <Route
               path="numbers"
               element={

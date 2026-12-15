@@ -8,9 +8,12 @@ import { currentPosition, myLocationTarget, type CameraTarget, type LatLng } fro
 export default function MyLocationButton({
   onTarget,
   locate = () => currentPosition(),
+  className,
 }: {
   onTarget: (target: CameraTarget) => void
   locate?: () => Promise<LatLng | null>
+  /** DISC-02: the redesigned page places it in its own controls column. */
+  className?: string
 }) {
   const [busy, setBusy] = useState(false)
   return (
@@ -27,9 +30,9 @@ export default function MyLocationButton({
           setBusy(false)
         }
       }}
-      className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-text-primary shadow-medium hover:bg-background-secondary disabled:opacity-60 md:right-[10px] md:top-[84px] md:h-[29px] md:w-[29px] md:rounded-md"
+      className={className ?? 'absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-text-primary shadow-medium hover:bg-background-secondary disabled:opacity-60 md:right-[10px] md:top-[84px] md:h-[29px] md:w-[29px] md:rounded-md'}
     >
-      <LocateFixed className={`h-5 w-5 md:h-4 md:w-4 ${busy ? 'animate-pulse' : ''}`} aria-hidden="true" />
+      <LocateFixed className={`h-5 w-5 ${className ? 'text-secondary' : 'md:h-4 md:w-4'} ${busy ? 'animate-pulse' : ''}`} aria-hidden="true" />
     </button>
   )
 }

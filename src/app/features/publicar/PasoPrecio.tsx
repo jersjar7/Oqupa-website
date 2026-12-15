@@ -12,10 +12,10 @@ import type { Currency } from '@/types/enums'
 import { CURRENCY_WORD, priceLabel, type StepErrors } from './wizardModel'
 import { publisherCard, type PublishAs } from './publishAs'
 
-function CurrencyChoice({ value, onChange }: { value: Currency; onChange: (c: Currency) => void }) {
+function CurrencyChoice({ value, onChange, narrow = false }: { value: Currency; onChange: (c: Currency) => void; narrow?: boolean }) {
   const options: Currency[] = ['USD', 'PEN']
   return (
-    <div role="radiogroup" aria-label="Moneda" className="flex h-[52px] w-[136px] shrink-0 rounded-full bg-surface-muted p-1 sm:w-[180px]">
+    <div role="radiogroup" aria-label="Moneda" className={`flex h-[52px] w-[136px] shrink-0 rounded-full bg-surface-muted p-1 ${narrow ? '' : 'sm:w-[180px]'}`}>
       {options.map((c) => {
         const on = value === c
         return (
@@ -37,11 +37,16 @@ function CurrencyChoice({ value, onChange }: { value: Currency; onChange: (c: Cu
   )
 }
 
-export default function PasoPrecio({ errors, showErrors, publishAs, personName, preview }: {
+export default function PasoPrecio({ errors, showErrors, publishAs, personName, preview, section = false }: {
   errors: StepErrors
   showErrors: boolean
   publishAs: PublishAs | null
   personName: string
+  /**
+   * `section` (PUB-04b): inside Editar's "Precio" card — the price only. Agent
+   * help is its own card there, and who it is published as never changes.
+   */
+  section?: boolean
   /** The phone's "Así la verán" (on the computer it is the column at the right). */
   preview?: React.ReactNode
 }) {
@@ -57,13 +62,13 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
 
   return (
     <div>
-      <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">Precio y ayuda</h1>
+      {!section && <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">Precio y ayuda</h1>}
 
-      <div className="mt-5 flex flex-col gap-2.5">
+      <div className={`${section ? '' : 'mt-5'} flex flex-col gap-2.5`}>
         <span id="precio-label" className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">{priceLabel(data)}</span>
         <div className="flex items-start gap-2.5">
-          <CurrencyChoice value={data.currency} onChange={(c) => updateData({ currency: c })} />
-          <div className="min-w-0 flex-1 sm:max-w-[300px] [&_label]:sr-only [&_input]:text-[20px] [&_input]:font-medium">
+          <CurrencyChoice narrow={section} value={data.currency} onChange={(c) => updateData({ currency: c })} />
+          <div className={`min-w-0 flex-1 ${section ? '' : 'sm:max-w-[300px]'} [&_label]:sr-only [&_input]:text-[20px] [&_input]:font-medium`}>
             <TextField
               label={`${priceLabel(data)} en ${CURRENCY_WORD[data.currency]}`}
               inputMode="decimal"
@@ -81,7 +86,7 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
       </div>
 
       {/* Company listings never ask for help (11 §4). */}
-      {!company && (
+      {!company && !section && (
         <div className="mt-6 flex items-center gap-3 rounded-card bg-white p-4 shadow-card sm:p-5">
           <span aria-hidden="true" className="hidden size-11 shrink-0 items-center justify-center rounded-[12px] bg-green-soft text-green-d min-[400px]:flex">
             <Handshake className="h-[22px] w-[22px]" strokeWidth={1.9} />
@@ -94,7 +99,7 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
         </div>
       )}
 
-      {card && (
+      {card && !section && (
         <div className={`mt-3 items-center gap-3 rounded-card bg-white p-4 shadow-card sm:p-5 ${company ? 'flex' : 'hidden lg:flex'}`}>
           <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-green-soft text-green-d">
             {company ? <Building2 className="h-[22px] w-[22px]" strokeWidth={1.9} /> : <User className="h-[22px] w-[22px]" strokeWidth={1.9} />}

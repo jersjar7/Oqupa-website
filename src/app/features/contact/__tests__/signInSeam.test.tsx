@@ -8,6 +8,11 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 // the listing as the errand. DISC-11 plugs its window in with one call and
 // nothing else changes.
 
+const sw = vi.hoisted(() => ({ webAccount: false }))
+vi.mock('@/app/features/entrar/webAccount', () => ({ useWebAccount: () => sw.webAccount }))
+
+import { act } from '@testing-library/react'
+import { useEntrarStore } from '@/app/features/entrar/entrarStore'
 import { ContactSignIn, registerContactSignInWindow, type ContactSignInProps } from '../signInSeam'
 import { peekReturnUrl } from '@/lib/utils'
 
@@ -19,6 +24,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   registerContactSignInWindow(null)
+  sw.webAccount = false
+  act(() => useEntrarStore.getState().closeEntrar())
 })
 
 function renderGate(props: Partial<ContactSignInProps> = {}) {
@@ -53,6 +60,40 @@ describe('the default window (before DISC-11)', () => {
     fireEvent.click(screen.getByRole('button', { name: /ahora no/i }))
     expect(onClose).toHaveBeenCalled()
     expect(peekReturnUrl()).toBeNull()
+  })
+})
+
+describe('with DISC-11 (webAccount on): the one Entrar window', () => {
+  function renderWith(onLeave = vi.fn()) {
+    sw.webAccount = true
+    const onClose = renderGate({ onLeaveToSignIn: onLeave })
+    return { onClose, onLeave }
+  }
+  it('opens Entrar with the gate words and the listing as the way back', () => {
+    renderWith()
+    const st = useEntrarStore.getState()
+    expect(st.isOpen).toBe(true)
+    expect(st.contact).toEqual({ title: 'Entra para contactar', body: 'Confirma tu celular para escribirle a Lucía.', returnTo: '/property/l1#contactar' })
+    expect(screen.queryByRole('button', { name: /^entrar$/i })).toBeNull()
+  })
+  it('dismissed: the gate closes', () => {
+    const { onClose, onLeave } = renderWith()
+    act(() => useEntrarStore.getState().closeEntrar())
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onLeave).not.toHaveBeenCalled()
+  })
+  it('left for the email page: counted as leaving to sign in', () => {
+    const { onClose, onLeave } = renderWith()
+    act(() => useEntrarStore.getState().closeEntrar('left'))
+    expect(onLeave).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+  it('signed in over the page: neither — the listing carries on, and Entrar is not reopened', () => {
+    const { onClose, onLeave } = renderWith()
+    act(() => useEntrarStore.getState().closeEntrar('signed-in'))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(onLeave).not.toHaveBeenCalled()
+    expect(useEntrarStore.getState().isOpen).toBe(false)
   })
 })
 

@@ -546,9 +546,12 @@ export const firestoreService = {
     } catch {
       signedIn = true // unknown: send no place
     }
-    const place = !signedIn && events.some((e) => e.kind === 'seen') ? await browserPlace() : null
+    const point = !signedIn && events.some((e) => e.kind === 'seen') ? await browserPlace() : null
+    // DISC-02 (newExplorar): the district is worked out here, in the browser,
+    // and only the district — or "outside Piura" — is sent; never the point.
+    const place = point && (await explorarSwitchOn()) ? await placeInBrowser(point) : point
     const callable = httpsCallable<
-      { deviceId: string; platform: 'web'; events: typeof events; place?: { lat: number; lng: number } },
+      { deviceId: string; platform: 'web'; events: typeof events; place?: { lat: number; lng: number } | { district: string } | { outside: true } },
       { counted: { shown: number; seen: number } }
     >(functions, 'recordListingCounts')
     await callable({ deviceId: getOrCreateClientId(), platform: 'web', events, ...(place ? { place } : {}) })
@@ -558,6 +561,16 @@ export const firestoreService = {
   async recordMapSearch(search: { side: 'venta' | 'alquiler'; priceMin: number | null; priceMax: number | null; points: Array<{ lat: number; lng: number }> }): Promise<void> {
     if (search.points.length === 0) return
     const callable = httpsCallable(functions, 'recordListingCounts')
+    if (await explorarSwitchOn()) {
+      // DISC-02: the districts under the screen, found here; the points stay
+      // in the browser (their middle is where the map was moved to — after
+      // Mi ubicación, the person).
+      const { loadDistricts, districtsOfPoints } = await import('@/lib/map/browserDistrict')
+      const districts = districtsOfPoints(await loadDistricts(), search.points)
+      if (districts.length === 0) return
+      await callable({ deviceId: getOrCreateClientId(), platform: 'web', events: [], search: { side: search.side, priceMin: search.priceMin, priceMax: search.priceMax, districts } })
+      return
+    }
     await callable({ deviceId: getOrCreateClientId(), platform: 'web', events: [], search })
   },
 
@@ -1109,5 +1122,28 @@ function realtorClaimFromDoc(id: string, data: Record<string, unknown>): Realtor
     realtorBusinessName: (data['realtorBusinessName'] as string) ?? '',
     ownerContacted: (data['ownerContacted'] as boolean) ?? false,
     assignedByOwner: (data['assignedByOwner'] as boolean) ?? false,
+  }
+}
+
+/** DISC-02's switch, read once a minute (lib/capabilitySwitches). */
+async function explorarSwitchOn(): Promise<boolean> {
+  try {
+    const [{ readCapabilitySwitches, isSwitchOn }, { EXPLORAR_SWITCH }] = await Promise.all([
+      import('@/lib/capabilitySwitches'),
+      import('@/lib/map/explorar'),
+    ])
+    return isSwitchOn(await readCapabilitySwitches(), EXPLORAR_SWITCH)
+  } catch {
+    return false
+  }
+}
+
+/** A point as a district (or outside Piura), worked out in the browser; null when the outlines cannot be read. */
+async function placeInBrowser(p: { lat: number; lng: number }): Promise<{ district: string } | { outside: true } | null> {
+  try {
+    const { loadDistricts, placeOfPoint } = await import('@/lib/map/browserDistrict')
+    return placeOfPoint(await loadDistricts(), p.lat, p.lng)
+  } catch {
+    return null
   }
 }

@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import GuardadosLink from './GuardadosLink'
 import NotificationBell from '@/app/features/notifications/components/NotificationBell'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CreditCard, Heart, Home, LifeBuoy, LogOut, Settings } from 'lucide-react'
+import { Building2, CreditCard, Heart, Home, IdCard, LifeBuoy, LogOut, Settings } from 'lucide-react'
 import AccountMenu from '@/app/components/ui/AccountMenu'
 import Avatar from '@/app/components/ui/Avatar'
 import { hasNegocio, personSubtitle, useAccountContext, type AccountContext } from '@/app/features/account/accountContext'
@@ -14,6 +14,9 @@ import { authService } from '@/services/authService'
 import UserMenu from '@/components/layout/UserMenu'
 import { setReturnUrl } from '@/lib/utils'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
+import { useWebAccount, workDoors } from '@/app/features/entrar/webAccount'
+import { useEntrarStore } from '@/app/features/entrar/entrarStore'
+import { useSignOutToMap } from '@/app/features/ajustes/useSignOutToMap'
 
 interface HeaderProps {
   variant?: 'full' | 'minimal'
@@ -84,11 +87,12 @@ function NegocioLink({ className, onNavigate }: { className: string; onNavigate?
  * person, one account, so nothing here changes account. A person with no
  * Negocio keeps Mi panel (her own listings) first.
  */
-function accountPages(ctx: AccountContext | null) {
+function accountPages(ctx: AccountContext | null, webAccount = false) {
   const own = [
     { id: 'guardados', label: 'Guardados', to: '/app/lists', icon: <Heart className="h-[19px] w-[19px]" /> },
     { id: 'pagos', label: 'Pagos', to: '/app/payments', icon: <CreditCard className="h-[19px] w-[19px]" /> },
-    { id: 'ajustes', label: 'Ajustes', to: '/app/profile', icon: <Settings className="h-[19px] w-[19px]" /> },
+    // DISC-11: Ajustes with its left menu (W-C3) when `webAccount` is on.
+    { id: 'ajustes', label: 'Ajustes', to: webAccount ? '/ajustes' : '/app/profile', icon: <Settings className="h-[19px] w-[19px]" /> },
     // Help, as the app's SOPORTE (ADR-046 #16).
     { id: 'ayuda', label: 'Ayuda', to: '/app/ayuda', icon: <LifeBuoy className="h-[19px] w-[19px]" /> },
   ]
@@ -96,14 +100,60 @@ function accountPages(ctx: AccountContext | null) {
   return ctx && hasNegocio(ctx) ? own : [panel, ...own]
 }
 
+/**
+ * The line under her name in the avatar menu: her role when she has one;
+ * with `webAccount` on, otherwise "Celular confirmado" (concept C2).
+ */
+function menuSubtitle(ctx: AccountContext | null, web: boolean, phoneConfirmed: boolean): string | undefined {
+  const role = ctx ? personSubtitle(ctx) : undefined
+  if (role) return role
+  return web && phoneConfirmed ? 'Celular confirmado' : undefined
+}
+
+const DOOR_ICONS = { asesor: IdCard, negocio: Building2 } as const
+
+/**
+ * DISC-11 (W-C2): "¿Trabajas en bienes raíces?" — Soy asesor, Oqupa Negocio.
+ * With inmobiliarias on, none until her membership is known: a member must
+ * never be offered to create one (review round 1, L6).
+ */
+function doorLinks(inmOn: boolean, ctx: AccountContext | null, isVerifiedRealtor: boolean) {
+  if (inmOn && !ctx) return []
+  return workDoors(ctx, isVerifiedRealtor).map((d) => {
+    const Icon = DOOR_ICONS[d.id]
+    return { ...d, icon: <Icon className="h-[19px] w-[19px]" /> }
+  })
+}
+
+/**
+ * DISC-11 (W-C1): "Entrar" opens the sign-in window over this page. Same
+ * outline pill as "Iniciar sesión", which it replaces when `webAccount` is on.
+ */
+function EntrarButton({ className, onOpen }: { className: string; onOpen?: () => void }) {
+  const openEntrar = useEntrarStore((s) => s.openEntrar)
+  return (
+    <button type="button" onClick={() => { onOpen?.(); openEntrar() }} className={className}>
+      Entrar
+    </button>
+  )
+}
+
 function AuthBlock() {
   const { firebaseUser, user, isInitialized } = useAuthStore()
   const location = useLocation()
   const navigate = useNavigate()
   const { on, ctx } = useAccountContext()
+  const web = useWebAccount()
   const signOut = useSignOutConfirm(() => authService.logout())
+  const signOutToMap = useSignOutToMap()
 
   if (!isInitialized) return null
+
+  if (!firebaseUser && web) {
+    return (
+      <EntrarButton className="inline-flex h-10 items-center whitespace-nowrap rounded-full border-[1.5px] border-secondary px-4 font-sans text-sm font-medium uppercase text-secondary transition-colors hover:border-secondary-hover hover:text-secondary-hover sm:h-12 sm:px-6 sm:text-base" />
+    )
+  }
 
   if (!firebaseUser) {
     return (
@@ -119,19 +169,21 @@ function AuthBlock() {
 
   const userName = user?.name?.trim() || user?.email || '...'
 
-  if (on) {
+  if (on || web) {
+    const out = web ? signOutToMap : signOut
     return (
       <>
         <AccountMenu
           person={{
             name: userName,
-            subtitle: ctx ? personSubtitle(ctx) : undefined,
+            subtitle: menuSubtitle(ctx, web, Boolean(user?.isPhoneVerified)),
             photoUrl: user?.photoUrl ? profilePhoto(user.photoUrl) : undefined,
           }}
-          pages={accountPages(ctx).map((p) => ({ id: p.id, label: p.label, icon: p.icon, onSelect: () => navigate(p.to) }))}
-          onSignOut={signOut.ask}
+          pages={accountPages(ctx, web).map((p) => ({ id: p.id, label: p.label, icon: p.icon, onSelect: () => navigate(p.to) }))}
+          workLinks={web ? doorLinks(on, ctx, Boolean(user?.isVerifiedRealtor)).map((d) => ({ id: d.id, label: d.label, icon: d.icon, onSelect: () => navigate(d.to) })) : []}
+          onSignOut={out.ask}
         />
-        {signOut.dialog}
+        {out.dialog}
       </>
     )
   }
@@ -169,12 +221,23 @@ function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
   const { firebaseUser, user, isInitialized } = useAuthStore()
   const location = useLocation()
   const { on, ctx } = useAccountContext()
+  const web = useWebAccount()
   const signOut = useSignOutConfirm(async () => {
     onNavigate()
     await authService.logout()
   })
+  const signOutToMap = useSignOutToMap(onNavigate)
 
   if (!isInitialized) return null
+
+  if (!firebaseUser && web) {
+    return (
+      <EntrarButton
+        onOpen={onNavigate}
+        className="mt-4 flex h-12 w-full items-center justify-center rounded-full border-[1.5px] border-secondary font-sans text-base font-medium uppercase text-secondary transition-colors hover:border-secondary-hover hover:text-secondary-hover"
+      />
+    )
+  }
 
   if (!firebaseUser) {
     return (
@@ -190,8 +253,10 @@ function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
 
   const userName = user?.name?.trim() || user?.email || '...'
 
-  if (on) {
-    const subtitle = ctx ? personSubtitle(ctx) : undefined
+  if (on || web) {
+    const out = web ? signOutToMap : signOut
+    const doors = web ? doorLinks(on, ctx, Boolean(user?.isVerifiedRealtor)) : []
+    const subtitle = menuSubtitle(ctx, web, Boolean(user?.isPhoneVerified))
     return (
       <div className="mt-4 border-t border-border pt-4">
         {/* The same layout as the avatar menu on a computer (design review r1). */}
@@ -203,7 +268,7 @@ function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
           </div>
         </div>
         <div role="separator" className="mx-1 mb-1 h-px bg-border" />
-        {accountPages(ctx).map((p) => (
+        {accountPages(ctx, web).map((p) => (
           <Link
             key={p.id}
             to={p.to}
@@ -214,14 +279,32 @@ function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
             {p.label}
           </Link>
         ))}
+        {doors.length > 0 && (
+          <>
+            <div role="separator" className="mx-1 my-1 h-px bg-border" />
+            <div className="px-1 pb-1 pt-2 font-sans text-sm font-medium uppercase tracking-wide text-ink-secondary">¿Trabajas en bienes raíces?</div>
+            {doors.map((d) => (
+              <Link
+                key={d.id}
+                to={d.to}
+                onClick={onNavigate}
+                className="flex min-h-11 items-center gap-3 rounded-lg px-1 py-2 font-sans text-base font-medium text-secondary transition-colors hover:text-secondary-hover"
+              >
+                {d.icon}
+                {d.label}
+              </Link>
+            ))}
+            <div role="separator" className="mx-1 my-1 h-px bg-border" />
+          </>
+        )}
         <button
-          onClick={signOut.ask}
+          onClick={out.ask}
           className="flex min-h-11 w-full items-center gap-3 rounded-lg px-1 py-2 font-sans text-base text-ink transition-colors hover:text-secondary"
         >
           <LogOut className="h-[19px] w-[19px]" />
           Cerrar sesión
         </button>
-        {signOut.dialog}
+        {out.dialog}
       </div>
     )
   }
