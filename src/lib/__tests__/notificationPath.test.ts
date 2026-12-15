@@ -24,8 +24,8 @@ describe('the catalogue copy', () => {
     // the same hash, so a catalogue change there fails until it is copied here.
     const raw = readFileSync(resolve(__dirname, '../notification-catalogue.json'))
     expect(createHash('sha256').update(raw).digest('hex')).toBe(
-      // Changed by design (LEAD-07): newLead now opens Visitas → Contactos.
-      'eed596fbe0936f943c1fe73b76a64ece8c09943bf4fecac83ca87b54d3857c06',
+      // Changed by design (WA-04): whatsappDisconnected switched off, whatsappIdle added.
+      '56ccb628a2ba5804c083d50b5e7a82bae0ba897350a5983ee23726ff203a868a',
     )
   })
 
