@@ -28,7 +28,7 @@ import {
 
 const LABEL = 'font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary'
 const JOIN_HINT = 'La inmobiliaria lo confirma con un clic. Entonces tus propiedades pasan a ella contigo a cargo. Si te vas, tu propia casa vuelve a ti; las demás se quedan.'
-const INVITE_HINT = 'Para unirte, pide a quien la administra que te invite desde Oqupa Negocio.'
+const INVITE_HINT = 'Anotamos el RUC para el equipo. Para unirte, la inmobiliaria debe invitarte: pídeselo a quien la administra.'
 
 interface Applicant {
   id: string
@@ -49,8 +49,8 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
   const navigate = useNavigate()
   const { refreshUser } = useAuthStore()
   const joinOn = useMembershipJoinOn()
-  // The concept's top bar is the dashboard's: «Soy asesor», this step's name under it.
-  useSetPageMeta({ title: 'Soy asesor', subtitle: 'Tu trabajo' })
+  // The concept's top bar is the dashboard's: «Soy asesor».
+  useSetPageMeta({ title: 'Soy asesor' })
 
   const [districts, setDistricts] = useState<string[]>([])
   const [experience, setExperience] = useState<ExperienceRange | ''>('')
@@ -229,13 +229,13 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
             value={worksWith}
             onChange={(v) => setWorksWith(v)}
             wide
-            className="sm:flex-row [&>[role=radio]]:min-h-[52px]"
+            className="min-[900px]:flex-row [&>[role=radio]]:min-h-[52px]"
           />
           <FieldError text={errorOf('worksWith')} />
           {worksWith === 'inmobiliaria' && (
             <div className="mt-2">
               <TextField
-                label="RUC de la inmobiliaria"
+                label="RUC de la inmobiliaria (11 números)"
                 value={ruc}
                 onChange={(e) => setRuc(onlyDigits(e.target.value))}
                 inputMode="numeric"
