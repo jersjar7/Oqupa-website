@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, CreditCard, LifeBuoy, User } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
@@ -12,6 +12,8 @@ import { accountExit } from './accountExit'
 import { useIsTitular } from './titular'
 import ChangePhoneModal, { RECAPTCHA_CONTAINER } from './ChangePhoneModal'
 import DeleteAccountModal from './DeleteAccountModal'
+import { pendingPhoneSave, type PendingPhoneSave } from './pendingPhoneSave'
+import { authService } from '@/services/authService'
 
 /** One left menu for every account page (W-C3), only pages that exist. */
 const ACCOUNT_MENU = [
@@ -25,7 +27,9 @@ const ACCOUNT_MENU = [
 export function maskedPhone(e164: string | undefined): string | null {
   const n = e164?.replace(/\s/g, '') ?? ''
   const m = n.match(/^\+(51|1)(\d{3})\d+(\d{3})$/)
-  return m ? `+${m[1]} ${m[2]} *** ${m[3]}` : null
+  if (m) return `+${m[1]} ${m[2]} *** ${m[3]}`
+  // Another country (review round 2): still masked, never "Sin confirmar".
+  return /^\+\d{8,15}$/.test(n) ? `${n.slice(0, -6)} *** ${n.slice(-3)}` : null
 }
 
 /**
@@ -50,6 +54,15 @@ export default function AjustesPage() {
   const signOut = useSignOutToMap()
   const [phoneOpen, setPhoneOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  // A confirmed number whose save was left for later (review round 2).
+  const [resume, setResume] = useState<PendingPhoneSave | null>(null)
+  const uid = firebaseUser?.uid
+  const profileNumber = user?.contactInfo?.whatsappPhoneNumber
+  useEffect(() => {
+    if (on !== true || !uid) return
+    const p = pendingPhoneSave(uid, authService.linkedPhone(), profileNumber)
+    if (p) { setResume(p); setPhoneOpen(true) }
+  }, [on, uid, profileNumber])
 
   if (on === false) return <Navigate to="/app/profile" replace />
   if (on === 'loading' || !isInitialized || isLoading) {
@@ -126,7 +139,7 @@ export default function AjustesPage() {
       </div>
 
       {signOut.dialog}
-      <ChangePhoneModal open={phoneOpen} onClose={() => setPhoneOpen(false)} />
+      <ChangePhoneModal open={phoneOpen} resume={resume} onClose={() => { setPhoneOpen(false); setResume(null) }} />
       <DeleteAccountModal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}

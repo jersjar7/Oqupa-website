@@ -53,12 +53,21 @@ export default function DeleteAccountModal({
     setBusy(true)
     setError(null)
     accountExit.start()
+    const hadWhatsapp = await whatsapp.current
     try {
-      const hadWhatsapp = await whatsapp.current
       await authService.deleteAccount()
       accountExit.done()
       onDeleted(hadWhatsapp)
     } catch (err) {
+      // No answer in time: the server may still have finished. Ask Firebase
+      // whether the account exists before saying it failed (review round 2).
+      const code = (err as { code?: unknown } | null)?.code
+      if ((code === 'functions/deadline-exceeded' || code === 'functions/unavailable') && await authService.accountGone()) {
+        await authService.logout().catch(() => {})
+        accountExit.done()
+        onDeleted(hadWhatsapp)
+        return
+      }
       accountExit.failed()
       setError(getAccountDeleteError(err).message)
       setBusy(false)
@@ -76,7 +85,7 @@ export default function DeleteAccountModal({
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
       <DialogActions>
         <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>No, volver</Button>
-        <Button type="button" variant="destructive" onClick={() => void confirm()} isLoading={busy} disabled={busy || loading}>Eliminar mi cuenta</Button>
+        <Button type="button" variant="destructive" onClick={() => void confirm()} isLoading={busy} disabled={busy || loading} reason={loading && !busy ? 'Revisando tu cuenta…' : undefined}>Eliminar mi cuenta</Button>
       </DialogActions>
     </Modal>
   )

@@ -30,6 +30,9 @@ const h = vi.hoisted(() => ({
     sendPhoneVerificationCode: vi.fn(),
     verifyPhoneCode: vi.fn(),
     updateUserContactInfo: vi.fn(),
+    markPhoneVerified: vi.fn(),
+    linkedPhone: vi.fn(),
+    accountGone: vi.fn(),
   },
   wa: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn() },
@@ -372,5 +375,92 @@ describe('review round 1, M1 (the window itself)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar código' }))
     await waitFor(() => expect(dialog.textContent).toContain('Primero confirma tu correo.'))
     expect(h.svc.sendPhoneVerificationCode).not.toHaveBeenCalled()
+  })
+})
+
+// Hostile review round 2.
+describe('review round 2', () => {
+  beforeEach(() => { try { localStorage.clear() } catch { /* none */ } })
+  async function toCode(digits = '900000102') {
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar celular' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Tu nuevo celular' })
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: digits } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar código' }))
+    const code = await screen.findByRole('dialog', { name: 'Escribe el código' })
+    fireEvent.change(within(code).getByRole('textbox'), { target: { value: '123456' } })
+  }
+  it('M1: the number linked but the "confirmed" mark failed: the save step, which finishes both, no new code', async () => {
+    h.svc.sendPhoneVerificationCode.mockResolvedValue('ver-1')
+    h.svc.verifyPhoneCode.mockRejectedValue({ code: 'unavailable' })
+    h.svc.linkedPhone.mockReturnValue('+51900000102')
+    h.svc.markPhoneVerified.mockResolvedValue(undefined)
+    h.svc.updateUserContactInfo.mockResolvedValue(undefined)
+    await toCode()
+    const saving = await screen.findByRole('dialog', { name: 'Falta guardar tu número' })
+    fireEvent.click(within(saving).getByRole('button', { name: 'Intentar de nuevo' }))
+    await waitFor(() => expect(h.svc.markPhoneVerified).toHaveBeenCalled())
+    await waitFor(() => expect(h.svc.updateUserContactInfo).toHaveBeenCalledWith('u1', expect.objectContaining({ whatsappPhoneNumber: '+51900000102' })))
+    expect(h.svc.verifyPhoneCode).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith('Cambiaste tu celular'))
+  })
+  it('M1: a failure before the number linked is said as before', async () => {
+    h.svc.sendPhoneVerificationCode.mockResolvedValue('ver-1')
+    h.svc.verifyPhoneCode.mockRejectedValue({ code: 'auth/network-request-failed' })
+    h.svc.linkedPhone.mockReturnValue('+51900000101')
+    await toCode()
+    await waitFor(() => expect(h.toast.error).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog', { name: 'Falta guardar tu número' })).toBeNull()
+  })
+  it('M1: a save left for later comes back the next time Ajustes opens, still without a code', async () => {
+    h.svc.sendPhoneVerificationCode.mockResolvedValue('ver-1')
+    h.svc.verifyPhoneCode.mockResolvedValue(undefined)
+    h.svc.updateUserContactInfo.mockRejectedValue({ code: 'unavailable' })
+    await toCode()
+    const saving = await screen.findByRole('dialog', { name: 'Falta guardar tu número' })
+    fireEvent.click(within(saving).getByRole('button', { name: 'Ahora no' }))
+    cleanup()
+    h.svc.linkedPhone.mockReturnValue('+51900000102')
+    h.svc.updateUserContactInfo.mockReset().mockResolvedValue(undefined)
+    h.svc.markPhoneVerified.mockResolvedValue(undefined)
+    renderAt()
+    const again = await screen.findByRole('dialog', { name: 'Falta guardar tu número' })
+    fireEvent.click(within(again).getByRole('button', { name: 'Intentar de nuevo' }))
+    await waitFor(() => expect(h.svc.updateUserContactInfo).toHaveBeenCalledWith('u1', expect.objectContaining({ whatsappPhoneNumber: '+51900000102' })))
+  })
+  it('M2: the deletion call times out but the account is gone: Cuenta eliminada', async () => {
+    h.svc.deleteAccount.mockRejectedValue({ code: 'functions/deadline-exceeded' })
+    h.svc.accountGone.mockResolvedValue(true)
+    h.svc.logout.mockResolvedValue(undefined)
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }))
+    const d = await screen.findByRole('dialog', { name: 'Antes de eliminar tu cuenta' })
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    await waitFor(() => expect(where()).toBe('/cuenta-eliminada'))
+    expect(h.svc.logout).toHaveBeenCalled()
+  })
+  it('M2: times out and the account is still there: the error, as before', async () => {
+    h.svc.deleteAccount.mockRejectedValue({ code: 'functions/deadline-exceeded' })
+    h.svc.accountGone.mockResolvedValue(false)
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }))
+    const d = await screen.findByRole('dialog', { name: 'Antes de eliminar tu cuenta' })
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    expect(await within(d).findByRole('alert')).toBeTruthy()
+    expect(where()).toBe('/ajustes')
+  })
+  it('L4: while waiting, the button says why', async () => {
+    h.ready = false
+    h.ctx = null
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }))
+    const d = await screen.findByRole('dialog', { name: 'Antes de eliminar tu cuenta' })
+    expect(within(d).getByText('Revisando tu cuenta…')).toBeTruthy()
+  })
+  it('L5: a confirmed number from another country is never "Sin confirmar"', () => {
+    h.auth.user = { ...(h.auth.user as Record<string, unknown>), contactInfo: { whatsappPhoneNumber: '+34612345678', countryCode: 'spain' } }
+    renderAt()
+    expect(screen.queryByText('Sin confirmar')).toBeNull()
+    expect(screen.getByText('+34612 *** 678')).toBeTruthy()
   })
 })

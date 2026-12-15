@@ -552,15 +552,45 @@ export const authService = {
     }
 
     // Update Firestore
-    if (auth.currentUser) {
-      await updateDoc(doc(db, 'users', auth.currentUser.uid), {
-        isPhoneVerified: true,
-        // The app creates email accounts inactive until this step and treats
-        // inactive as unable to publish or contact; finishing here must turn
-        // it on too (app hostile review 2026-10-24, finding 1).
-        isActive: true,
-        updatedAt: serverTimestamp(),
-      })
+    await authService.markPhoneVerified()
+  },
+
+  /**
+   * The profile's half of a confirmed phone: its flag, and the account turned
+   * on. Its own step so a failure here, after the number is already linked,
+   * can be finished without a new SMS code (DISC-11 review round 2).
+   */
+  async markPhoneVerified() {
+    if (!auth.currentUser) return
+    await updateDoc(doc(db, 'users', auth.currentUser.uid), {
+      isPhoneVerified: true,
+      // The app creates email accounts inactive until this step and treats
+      // inactive as unable to publish or contact; finishing here must turn
+      // it on too (app hostile review 2026-10-24, finding 1).
+      isActive: true,
+      updatedAt: serverTimestamp(),
+    })
+  },
+
+  /** The number Firebase holds on the signed-in account, if any. */
+  linkedPhone(): string | null {
+    return auth.currentUser?.phoneNumber ?? null
+  },
+
+  /**
+   * Whether the signed-in account no longer exists on the server — asked
+   * when a deletion's answer never arrived (DISC-11 review round 2). Only a
+   * definite answer counts; a network failure is "not gone".
+   */
+  async accountGone(): Promise<boolean> {
+    const user = auth.currentUser
+    if (!user) return false
+    try {
+      await user.reload()
+      return false
+    } catch (err) {
+      const code = (err as { code?: unknown } | null)?.code
+      return code === 'auth/user-not-found' || code === 'auth/user-token-expired' || code === 'auth/user-disabled'
     }
   },
 
@@ -674,7 +704,9 @@ export const authService = {
 
   async deleteAccount() {
     const functions = getFunctions(undefined, 'southamerica-east1')
-    const deleteUserAccount = httpsCallable(functions, 'deleteUserAccount')
+    // The function may run up to 120 s; the default 70 s wait would report a
+    // deletion that then finishes (DISC-11 review round 2).
+    const deleteUserAccount = httpsCallable(functions, 'deleteUserAccount', { timeout: 130_000 })
     await deleteUserAccount({})
     clearPendingEmailChange()
     // A deleted account's publishing draft goes with it, and no tab keeps a

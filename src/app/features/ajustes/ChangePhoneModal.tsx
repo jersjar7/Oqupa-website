@@ -10,6 +10,7 @@ import { authService } from '@/services/authService'
 import { useAuthStore } from '@/stores/authStore'
 import { getPhoneAuthError } from '@/lib/authErrors'
 import { reportPhoneStepFailure } from '@/services/phoneStepFailures'
+import { forgetPhoneSave, rememberPhoneSave, type PendingPhoneSave } from './pendingPhoneSave'
 
 export const RECAPTCHA_CONTAINER = 'ajustes-recaptcha'
 
@@ -28,11 +29,13 @@ const codeOf = (err: unknown) =>
  * save fails is said apart and saved again without a new code (M4); a failed
  * "Enviar otro" is said on the code step (L7).
  */
-export default function ChangePhoneModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function ChangePhoneModal({ open, onClose, resume = null }: { open: boolean; onClose: () => void; resume?: PendingPhoneSave | null }) {
   const { user, firebaseUser, refreshUser } = useAuthStore()
   const [step, setStep] = useState<'number' | 'code' | 'save'>('number')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(false)
+  // The profile's "confirmed" mark is still missing (the number linked, the mark failed).
+  const [needsMark, setNeedsMark] = useState(false)
   const [digits, setDigits] = useState('')
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -43,8 +46,9 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
   // reCAPTCHA lives only while the window is open; every opening starts clean.
   useEffect(() => {
     if (!open) return
-    setStep('number')
-    setDigits('')
+    setStep(resume ? 'save' : 'number')
+    setDigits(resume ? resume.e164.replace(/^\+51 ?/, '') : '')
+    setNeedsMark(resume?.mark ?? false)
     setFieldError(null)
     setVerificationId(null)
     setStatus('idle')
@@ -52,7 +56,7 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
     setSaveError(false)
     authService.initializeRecaptcha(RECAPTCHA_CONTAINER)
     return () => authService.cleanupRecaptcha()
-  }, [open])
+  }, [open, resume])
 
   const e164 = `+51${digits}`
 
@@ -92,15 +96,25 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
   }
 
   // The profile's copy of the number, after Firebase has linked it.
-  async function saveProfile() {
+  async function saveProfile(mark: boolean) {
     if (!user) return
+    if (mark) await authService.markPhoneVerified()
     await authService.updateUserContactInfo(user.id, {
       whatsappPhoneNumber: e164,
       countryCode: 'peru',
       preferredContactTimeSlot: user.contactInfo?.preferredContactTimeSlot ?? 'anytime',
       additionalContactNotes: user.contactInfo?.additionalContactNotes ?? '',
     })
+    forgetPhoneSave(user.id)
     await refreshUser()
+  }
+
+  // The number linked, the profile not yet: said apart, finished without a code.
+  function toSaveStep(mark: boolean) {
+    setNeedsMark(mark)
+    setSaveError(false)
+    setStep('save')
+    if (user) rememberPhoneSave(user.id, { e164, mark })
   }
 
   async function verify(code: string) {
@@ -111,6 +125,11 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
       await authService.verifyPhoneCode(verificationId, code)
     } catch (err) {
       const c = codeOf(err)
+      // Linked on the account, but the profile's mark failed after it: no new code.
+      if (!c.startsWith('auth/') && authService.linkedPhone() === e164) {
+        toSaveStep(true)
+        return
+      }
       void reportPhoneStepFailure({ code: c, step: 'verify' })
       const info = getPhoneAuthError(err, 'verify')
       if (c === 'auth/invalid-verification-code') {
@@ -123,13 +142,12 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
       return
     }
     try {
-      await saveProfile()
+      await saveProfile(false)
       setStatus('right')
     } catch {
       // The number is confirmed on the account; only the profile's copy is
       // missing. Never ask for a new code for it.
-      setSaveError(false)
-      setStep('save')
+      toSaveStep(false)
     }
   }
 
@@ -138,7 +156,7 @@ export default function ChangePhoneModal({ open, onClose }: { open: boolean; onC
     setSaving(true)
     setSaveError(false)
     try {
-      await saveProfile()
+      await saveProfile(needsMark)
       toast.success('Cambiaste tu celular')
       onClose()
     } catch {
