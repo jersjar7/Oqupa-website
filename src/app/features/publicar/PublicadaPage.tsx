@@ -96,10 +96,12 @@ export default function PublicadaPage() {
 
   return (
     <div className="min-h-dvh bg-cream">
-      <header className="flex h-16 items-center border-b border-border bg-white px-4 sm:px-6 lg:h-[72px] lg:px-10">
+      <header className="border-b border-border bg-white">
+        <div className="mx-auto flex h-16 w-full max-w-[640px] items-center px-4 sm:px-6 lg:h-[72px] lg:max-w-[1000px]">
         <Link to="/" aria-label="Oqupa, inicio" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary">
           <img src={logo} alt="Oqupa" className="h-7 w-auto lg:h-8" />
         </Link>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-[640px] flex-col px-4 pb-16 pt-7 sm:px-6 lg:min-h-[calc(100dvh-72px)] lg:max-w-[1000px] lg:flex-row lg:items-center lg:gap-16 lg:py-12">
@@ -124,7 +126,7 @@ export default function PublicadaPage() {
               </div>
               <Link
                 to="/app/listings"
-                className={`order-last mt-5 inline-flex min-h-11 items-center justify-center gap-1.5 self-center font-sans text-base font-medium text-secondary lg:order-none lg:self-start ${FOCUS_RING}`}
+                className={`order-last mt-5 inline-flex min-h-11 items-center justify-center gap-1.5 self-center font-sans text-base font-medium text-secondary sm:self-start lg:order-none ${FOCUS_RING}`}
               >
                 Ir a Mis propiedades<ArrowRight aria-hidden="true" className="hidden h-4 w-4 lg:block" strokeWidth={2.2} />
               </Link>
