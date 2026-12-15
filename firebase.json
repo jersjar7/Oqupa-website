@@ -96,6 +96,14 @@
         }
       },
       {
+        "//": "TEAM-02: the page behind the RUC review's signed upload link (SUBIR DOCUMENTO). GET shows the form, POST stores the file in private Firebase Storage. Platform spec 18.",
+        "source": "/verificar/documento",
+        "function": {
+          "functionId": "rucDocumentUpload",
+          "region": "southamerica-east1"
+        }
+      },
+      {
         "//": "Must sit ABOVE the ** catch-all. Without this rewrite, /sitemap.xml falls through to index.html and returns HTTP 200 carrying the app's markup \u2014 which is exactly what it did until 2026-08-05. Google fetched HTML where XML belongs and discarded it, so the site had no sitemap at all and nothing reported it.",
         "source": "/sitemap.xml",
         "function": {
