@@ -22,6 +22,8 @@ vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitch: () => false,
 }))
 vi.mock('@/hooks/useDocumentMeta', () => ({ useDocumentMeta: () => {} }))
+const visits = vi.hoisted(() => ({ recordPageVisit: vi.fn() }))
+vi.mock('@/app/features/tuPagina/services/tuPaginaService', () => visits)
 vi.mock('@/hooks/useListingCounts', () => ({ useCountShownWhenVisible: () => () => {} }))
 vi.mock('@/components/lists/SaveButton', () => ({ default: () => <button type="button">Guardar</button> }))
 vi.mock('@/components/explore/ExploreMap', () => ({
@@ -199,5 +201,20 @@ describe('addresses', () => {
     renderAt('/sol-del-norte')
     expect(await screen.findByText('Página no encontrada')).toBeTruthy()
     expect(svc.resolveSlug).not.toHaveBeenCalled()
+  })
+})
+
+// NEG-22: each opening of the page is one visit for «Tu página y QR»; one from the printed QR says so.
+describe('visits (NEG-22)', () => {
+  it('an opening from the printed QR counts as a QR visit, once', async () => {
+    renderAt('/sol-del-norte?utm_source=share&utm_medium=qr&utm_content=pagina_qr')
+    await screen.findByRole('heading', { name: 'Sol del Norte' })
+    await waitFor(() => expect(visits.recordPageVisit).toHaveBeenCalledWith('inmA', true))
+    expect(visits.recordPageVisit).toHaveBeenCalledTimes(1)
+  })
+  it('any other opening counts on the page only', async () => {
+    renderAt('/sol-del-norte')
+    await screen.findByRole('heading', { name: 'Sol del Norte' })
+    await waitFor(() => expect(visits.recordPageVisit).toHaveBeenCalledWith('inmA', false))
   })
 })

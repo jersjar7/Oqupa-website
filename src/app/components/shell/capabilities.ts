@@ -62,6 +62,13 @@ export type Capabilities = {
    * the page asks the server (membership.mine, membership.team) again.
    */
   showEquipo?: boolean
+  /**
+   * NEG-22: «Tu página y QR» is shown — an active admin of an inmobiliaria
+   * while the page's switches are on (inmobiliarias, accountContext,
+   * companyPages). Read in DashboardShell. Not a permission: every change is
+   * checked by the server (inmobiliaria.updateProfile).
+   */
+  showTuPagina?: boolean
   // everyone is implicitly a property owner
 }
 

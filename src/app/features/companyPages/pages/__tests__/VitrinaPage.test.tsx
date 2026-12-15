@@ -15,10 +15,11 @@ vi.mock('qrcode', () => ({ toString: (t: string) => Promise.resolve(`<svg data-t
 
 import VitrinaPage, { VITRINA_REFRESH_MS, VITRINA_SLIDE_MS } from '../VitrinaPage'
 
-const COMPANY = { id: 'inmA', name: 'Sol del Norte', slug: 'sol-del-norte', about: '', logoKey: null, coverKey: null, districts: [], whatsapp: null, rucVerified: true, sinceYear: 2026 }
+const COMPANY = { id: 'inmA', name: 'Sol del Norte', slug: 'sol-del-norte', about: '', logoKey: null, coverKey: null, districts: [], whatsapp: null, rucVerified: true, sinceYear: 2026,
+  vitrina: { on: true, show: 'todas', seconds: 12 } }
 const FEED = { public: true, slug: 'sol-del-norte', shortCode: 'abc2def', listingIds: ['l1', 'l2', 'l3'], listingCount: 3, vitrinaIds: ['l1', 'l3'], extras: true }
-const item = (id: string, distrito: string) => ({
-  listing: { id, ownerId: 'ada', inmId: 'inmA', operationType: 'venta', status: 'active', price: { amount: 320000, currency: 'USD' }, showExactLocation: true, isBoosted: false, boostScore: 0 },
+const item = (id: string, distrito: string, op: 'venta' | 'alquiler' = 'venta') => ({
+  listing: { id, ownerId: 'ada', inmId: 'inmA', operationType: op, status: 'active', price: { amount: 320000, currency: 'USD' }, showExactLocation: true, isBoosted: false, boostScore: 0 },
   property: { propertyType: 'casa', specs: { bedroomCount: 5 }, location: { distrito, latitude: -5.2, longitude: -80.6 }, media: { photoKeys: [`property-photos/${id}/1.webp`] } },
 })
 
@@ -91,5 +92,29 @@ describe('VitrinaPage', () => {
     svc.getCompany.mockResolvedValue(null)
     renderAt()
     expect(await screen.findByText('Página no encontrada')).toBeTruthy()
+  })
+
+  // NEG-22: the settings in «Tu página y QR».
+  it('switched off in Tu página y QR: the address shows the page instead', async () => {
+    svc.getCompany.mockResolvedValue({ ...COMPANY, vitrina: { on: false, show: 'todas', seconds: 12 } })
+    renderAt()
+    expect((await screen.findByTestId('where')).dataset.path).toBe('/sol-del-norte')
+  })
+  it('«Mostrar: solo las de alquiler» keeps only those; «Cambiar cada 20 segundos» is the pace', async () => {
+    svc.getCompany.mockResolvedValue({ ...COMPANY, vitrina: { on: true, show: 'alquiler', seconds: 20 } })
+    svc.getCompanyListings.mockResolvedValue([item('l1', 'El Chipe'), item('l2', 'Castilla'), item('l3', 'Los Ejidos', 'alquiler')])
+    renderAt()
+    expect(await screen.findByText('Casa en Los Ejidos')).toBeTruthy()
+    expect(screen.queryByText('Casa en El Chipe')).toBeNull()
+    expect(screen.getByTestId('map').dataset.count).toBe('1')
+  })
+  it('the slide changes at the chosen pace, not before', async () => {
+    svc.getCompany.mockResolvedValue({ ...COMPANY, vitrina: { on: true, show: 'todas', seconds: 20 } })
+    renderAt()
+    await screen.findByText('Casa en El Chipe')
+    await act(async () => { vi.advanceTimersByTime(12_000) })
+    expect(screen.getByText('Casa en El Chipe')).toBeTruthy()
+    await act(async () => { vi.advanceTimersByTime(8_000) })
+    expect(screen.getByText('Casa en Los Ejidos')).toBeTruthy()
   })
 })

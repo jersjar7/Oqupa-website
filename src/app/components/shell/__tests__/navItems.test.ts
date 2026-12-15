@@ -330,3 +330,17 @@ describe('NEG-17 — Equipo', () => {
     expect(it0?.to).toBe('/app/inmobiliaria/equipo')
   })
 })
+
+// NEG-22: Tu página y QR for an inmobiliaria's admin while her page's switches are on.
+describe('NEG-22 — Tu página y QR', () => {
+  it('an admin: right after Oportunidades (concept F27), to /app/pagina', () => {
+    const items = flatItems({ ...realtorOnly, isMember: true, negocioPages: { resumen: true }, showEquipo: true, showTuPagina: true })
+    const ids = itemIds(items)
+    expect(ids.indexOf('tuPagina')).toBe(ids.indexOf('oportunidades') + 1)
+    expect(items.find((i) => i.id === 'tuPagina')).toMatchObject({ label: 'Tu página y QR', to: '/app/pagina' })
+  })
+  it('not a member, or the page off: absent', () => {
+    expect(itemIds(flatItems({ ...realtorOnly, showTuPagina: true }))).not.toContain('tuPagina')
+    expect(itemIds(flatItems({ ...realtorOnly, isMember: true }))).not.toContain('tuPagina')
+  })
+})
