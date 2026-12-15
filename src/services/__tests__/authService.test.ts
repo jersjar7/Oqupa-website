@@ -1165,3 +1165,39 @@ describe('logout that fails', () => {
     expect(useListingFormStore.getState().draftOwnerId).toBe('ana')
   })
 })
+
+// DISC-11, hostile review round 2.
+describe('DISC-11 review round 2', () => {
+  it('deleteAccount waits as long as the server may run, not the default 70 s', async () => {
+    await authService.deleteAccount()
+    expect(httpsCallableMock).toHaveBeenCalledWith(expect.anything(), 'deleteUserAccount', expect.objectContaining({ timeout: 130_000 }))
+  })
+  it('accountGone: Firebase says the account no longer exists', async () => {
+    _currentUser = { ...makeUser('uid-gone'), reload: vi.fn().mockRejectedValue({ code: 'auth/user-not-found' }) }
+    await expect(authService.accountGone()).resolves.toBe(true)
+  })
+  it('accountGone (round 3): only "no such account" counts; an expired session is not a deletion', async () => {
+    _currentUser = { ...makeUser('uid-x'), reload: vi.fn().mockRejectedValue({ code: 'auth/user-token-expired' }) }
+    await expect(authService.accountGone()).resolves.toBe(false)
+    _currentUser = { ...makeUser('uid-x'), reload: vi.fn().mockRejectedValue({ code: 'auth/user-disabled' }) }
+    await expect(authService.accountGone()).resolves.toBe(false)
+  })
+  it('accountGone: still there, or the network is down: not gone', async () => {
+    _currentUser = { ...makeUser('uid-here'), reload: vi.fn().mockResolvedValue(undefined) }
+    await expect(authService.accountGone()).resolves.toBe(false)
+    _currentUser = { ...makeUser('uid-here'), reload: vi.fn().mockRejectedValue({ code: 'auth/network-request-failed' }) }
+    await expect(authService.accountGone()).resolves.toBe(false)
+  })
+  it('linkedPhone: the number Firebase holds on the account', () => {
+    _currentUser = { ...makeUser('uid-ph'), phoneNumber: '+51900000102' } as typeof _currentUser
+    expect(authService.linkedPhone()).toBe('+51900000102')
+    _currentUser = null
+    expect(authService.linkedPhone()).toBeNull()
+  })
+  it('markPhoneVerified: the profile flags, on their own', async () => {
+    _currentUser = makeUser('uid-mk')
+    updateDocMock.mockResolvedValueOnce(undefined)
+    await authService.markPhoneVerified()
+    expect(updateDocMock).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/uid-mk' }), expect.objectContaining({ isPhoneVerified: true, isActive: true }))
+  })
+})

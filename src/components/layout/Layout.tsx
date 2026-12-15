@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useScrollHeader } from '@/hooks/useScrollHeader'
 import Header from '@/components/layout/Header'
@@ -11,9 +11,15 @@ import GetAppStrip from '@/app/components/shell/GetAppStrip'
 import { useSmartAppBanner } from '@/app/components/shell/getApp'
 import { hidesTabBar, usePhoneShellRoot, usePhoneShellSwitch } from '@/app/components/shell/phoneShell'
 
+import { useEntrarStore } from '@/app/features/entrar/entrarStore'
+
+// DISC-11: loaded the first time someone presses "Entrar".
+const EntrarModal = lazy(() => import('@/app/features/entrar/EntrarModal'))
+
 export default function Layout() {
   const location = useLocation()
   const { isScrolled, heroRef } = useScrollHeader()
+  const entrarOpen = useEntrarStore((s) => s.isOpen)
 
   const isLanding = location.pathname === '/'
   const headerVariant = isLanding ? 'full' : 'minimal'
@@ -70,6 +76,9 @@ export default function Layout() {
       ) : <Footer />)}
 
       {withTabs && <PublicTabBar />}
+
+      {/* DISC-11: "Entrar" opens over whatever page this is (webAccount switch). */}
+      {entrarOpen && <Suspense fallback={null}><EntrarModal /></Suspense>}
     </div>
   )
 }
