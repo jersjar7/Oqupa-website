@@ -8,11 +8,14 @@ import { isAccountReady } from '@/lib/accountReady'
 import { useListListings } from '@/hooks/useListListings'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import ListingListCard from '@/components/explore/list/ListingListCard'
+import { ListSkeleton } from '@/app/components/shell/ShellSkeletons'
+import { usePhoneShellSwitch } from '@/app/components/shell/phoneShell'
 
 export default function GuardadosPage() {
   const firebaseUser = useAuthStore((s) => isAccountReady(s.firebaseUser, s.user))
   const ids = useDeviceSavesStore((s) => s.ids)
   const clear = useDeviceSavesStore((s) => s.clear)
+  const shell = usePhoneShellSwitch()
   const { items, isLoading, missingIds, failedIds, retry } = useListListings(firebaseUser ? [] : ids)
   // How many saves were dropped because the listing is gone, said once.
   const [removedCount, setRemovedCount] = useState(0)
@@ -61,9 +64,13 @@ export default function GuardadosPage() {
           </Link>
         </div>
       ) : isLoading ? (
-        <div className="mt-10 flex justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
+        <>
+          {/* VAR-01: at phone width, grey cards where the saved homes will be. */}
+          {shell && <ListSkeleton chips={false} className="mt-6 md:hidden" />}
+          <div className={`mt-10 justify-center ${shell ? 'hidden md:flex' : 'flex'}`}>
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+          </div>
+        </>
       ) : (
         <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
           {items.map((item) => (

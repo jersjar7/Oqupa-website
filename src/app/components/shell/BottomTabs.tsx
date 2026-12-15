@@ -1,4 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
+import { Building2, Heart, Map as MapIcon, Plus, User, type LucideIcon } from 'lucide-react'
+import { setReturnUrl } from '@/lib/utils'
 import type { Capabilities } from './capabilities'
 import { getMobileNavItems } from './navItems'
 import BetaMark from '@/app/components/ui/BetaMark'
@@ -43,6 +45,91 @@ export default function BottomTabs({ caps }: { caps: Capabilities }) {
           </Link>
         )
       })}
+    </nav>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// VAR-01 — the same bar on the public website at phone width (concept m-w-home):
+// the app's own five tabs, so someone who later installs the app finds
+// everything in the same place. Publicar is the raised orange circle; the last
+// tab reads "Tú" signed in or not, as in the app. Behind the phoneShell switch
+// (Layout decides), and never at 768 px and up.
+
+type PublicTab = {
+  id: 'mapa' | 'inmobiliarias' | 'publicar' | 'guardados' | 'tu'
+  label: string
+  icon: LucideIcon
+  to: string
+  /** Paths that light this tab. */
+  match: (path: string) => boolean
+}
+
+/** Where the directory of agencies will live (DISC-31 / VAR-16, concept url oqupa.com/inmobiliarias). */
+export const INMOBILIARIAS_PATH = '/inmobiliarias'
+
+export function publicTabs(signedIn: boolean): PublicTab[] {
+  return [
+    { id: 'mapa', label: 'Mapa', icon: MapIcon, to: '/explorar', match: (p) => p === '/explorar' },
+    { id: 'inmobiliarias', label: 'Inmobiliarias', icon: Building2, to: INMOBILIARIAS_PATH, match: (p) => p.startsWith(INMOBILIARIAS_PATH) },
+    // As the header's PUBLICAR: a visitor signs in first, with the wizard as the way back.
+    { id: 'publicar', label: 'Publicar', icon: Plus, to: signedIn ? '/app/listings/new' : '/app/login', match: () => false },
+    { id: 'guardados', label: 'Guardados', icon: Heart, to: '/guardados', match: (p) => p === '/guardados' },
+    { id: 'tu', label: 'Tú', icon: User, to: signedIn ? '/app' : '/app/login', match: () => false },
+  ]
+}
+
+/** The bar itself; `PublicTabBar` gives it the signed-in state. */
+export function PublicBottomTabs({ signedIn }: { signedIn: boolean }) {
+  const { pathname } = useLocation()
+  const tabs = publicTabs(signedIn)
+  return (
+    <nav
+      aria-label="Navegación móvil"
+      data-consent-avoid
+      data-phone-tabbar=""
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white md:hidden print:hidden"
+      // The tabs sit above the iPhone's home line; the bar's white runs under it.
+      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+    >
+      <ul className="grid h-[62px] grid-cols-5 px-1">
+        {tabs.map((tab) => {
+          const Icon = tab.icon
+          const active = tab.match(pathname)
+          if (tab.id === 'publicar') {
+            return (
+              <li key={tab.id} className="flex justify-center">
+                <Link
+                  to={tab.to}
+                  onClick={() => setReturnUrl('/app/listings/new')}
+                  className="group flex min-w-tap flex-col items-center gap-[3px] pt-1 font-sans text-[11px] font-medium leading-none text-ink outline-none"
+                >
+                  <span className="-mt-4 flex size-[46px] items-center justify-center rounded-full bg-primary text-white shadow-[0_6px_14px_rgba(244,120,67,0.4),0_0_0_4px_#fff] group-focus-visible:ring-2 group-focus-visible:ring-secondary group-focus-visible:ring-offset-4">
+                    <Icon aria-hidden="true" className="h-[26px] w-[26px]" strokeWidth={2.4} />
+                  </span>
+                  {tab.label}
+                </Link>
+              </li>
+            )
+          }
+          return (
+            <li key={tab.id} className="flex justify-center">
+              <Link
+                to={tab.to}
+                aria-current={active ? 'page' : undefined}
+                className={`group flex w-full flex-col items-center gap-[3px] whitespace-nowrap pt-1 font-sans text-[11px] font-medium leading-none outline-none ${
+                  active ? 'text-secondary' : 'text-ink-secondary'
+                }`}
+              >
+                <span className={`flex h-[30px] w-[52px] items-center justify-center rounded-[15px] group-focus-visible:ring-2 group-focus-visible:ring-secondary ${active ? 'bg-green-soft' : ''}`}>
+                  <Icon aria-hidden="true" className="h-[21px] w-[21px]" strokeWidth={active ? 2.1 : 1.75} fill={active && tab.id === 'guardados' ? 'currentColor' : 'none'} />
+                </span>
+                {tab.label}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
     </nav>
   )
 }

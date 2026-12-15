@@ -380,7 +380,8 @@ export default function Header({
               <NegocioLink className="hidden whitespace-nowrap px-2 font-sans text-sm font-medium uppercase text-secondary transition-colors duration-200 hover:text-primary sm:inline" />
               <GuardadosLink />
               <NotificationBell />
-              <PublishCta className="whitespace-nowrap" />
+              {/* VAR-01: on a phone with the tab bar, its raised Publicar replaces this pill (phone-shell-hide, index.css). */}
+              <PublishCta className="phone-shell-hide whitespace-nowrap" />
               <div className="hidden sm:flex">
                 <AuthBlock />
               </div>
