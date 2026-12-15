@@ -41,3 +41,18 @@ describe('function rewrites', () => {
     for (const h of deep) expect(h.source).toMatch(/^\/!\([^)]*\bog\b[^)]*\)\/\*\*$/)
   })
 })
+
+/**
+ * TEAM-02: /verificar/documento is the page behind the RUC review's signed
+ * upload link (platform spec 18). The rucDocumentUpload function serves the
+ * form and takes the POSTed file; if the app's catch-all answered instead,
+ * every "SUBIR DOCUMENTO" email would open a blank app page.
+ */
+describe('the RUC document upload page', () => {
+  it('goes to rucDocumentUpload in southamerica-east1, before the app catch-all', () => {
+    const i = indexOf('/verificar/documento')
+    expect(i).toBeGreaterThanOrEqual(0)
+    expect(hosting.rewrites[i]?.function).toEqual({ functionId: 'rucDocumentUpload', region: 'southamerica-east1' })
+    expect(i).toBeLessThan(firstCatchAll)
+  })
+})
