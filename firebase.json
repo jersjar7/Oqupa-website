@@ -120,6 +120,56 @@
         }
       },
       {
+        "//": "ACC-08 / LST-07b: the short link a printed QR opens (302 to the inmobiliaria's page) and that QR's image. companyPageLink needs --no-invoker-iam-check after its first deploy.",
+        "source": "/i/**",
+        "function": {
+          "functionId": "companyPageLink",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "source": "/qr/**",
+        "function": {
+          "functionId": "companyPageLink",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "//": "LST-07b: an inmobiliaria's page by id, an asesor's profile and an owner report. renderListingMeta gives link-preview fetchers the page's own title and picture, and people the website (same as /property/**). An owner report's preview never counts as an open: only the page's script counts one.",
+        "source": "/inmobiliaria/**",
+        "function": {
+          "functionId": "renderListingMeta",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "source": "/a/**",
+        "function": {
+          "functionId": "renderListingMeta",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "source": "/informe/**",
+        "function": {
+          "functionId": "renderListingMeta",
+          "region": "southamerica-east1"
+        }
+      },
+      {
+        "//": "LST-07b: the website's own one-word routes go straight to the website, never through a function. Must sit ABOVE the page-address rule below. Every one-word route in src/App.tsx must be here (scripts/__tests__/pagePreviewRewrites.test.ts); one left out still works, through one function hop.",
+        "regex": "^/(?:app|ajustes|ayuda|components|confirmar|cuenta-eliminada|explorar|guardados|invitacion|libro-de-reclamaciones|numbers|informe|privacy|property|publicar|reportar|terms|tokens)/?$",
+        "destination": "/index.html"
+      },
+      {
+        "//": "LST-07b: an inmobiliaria's page address, oqupa.com/<slug> (3-40 lowercase letters, digits, single hyphens; lib/slugs.js). Link fetchers get its preview, people the website.",
+        "regex": "^/[a-z0-9]+(?:-[a-z0-9]+)*/?$",
+        "function": {
+          "functionId": "renderListingMeta",
+          "region": "southamerica-east1"
+        }
+      },
+      {
         "//": "SPA fallback for every path EXCEPT /assets/. A missing /assets/ file must be a real 404: if it falls back to index.html it comes back as HTTP 200 HTML under the year-long immutable header below, Cloudflare keeps it, and a visitor running the previous release (an old tab, or a browser that kept the old index.html) gets a blank page. Old hashed files disappear on every deploy, so this risk came with every release. Verified on staging 2026-10-11: the real 404 comes back with Cache-Control: no-cache, so nothing keeps it.",
         "source": "/!(assets)",
         "destination": "/index.html"
@@ -161,7 +211,7 @@
         ]
       },
       {
-        "source": "/!(assets|property|og)/**",
+        "source": "/!(assets|property|og|inmobiliaria|a|informe|i|qr)/**",
         "headers": [
           {
             "key": "Cache-Control",

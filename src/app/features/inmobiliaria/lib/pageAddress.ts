@@ -16,6 +16,7 @@ const RESERVED = new Set([
   'oqupa', 'www', 'admin', 'api', 'login', 'registro', 'cuenta', 'perfil', 'inicio', 'home', 'soporte', 'contacto',
   'privacidad', 'terminos', 'legal', 'inmobiliaria', 'inmobiliarias', 'equipo', 'buscar', 'search', 'asesor', 'asesores',
   'staging', 'test', 'null', 'undefined', 'blog', 'prensa', 'empleos', 'reclamaciones', 'libro-de-reclamaciones',
+  'ajustes', 'cuenta-eliminada', 'invitacion', 'verificar',
 ])
 
 // Never more than 6 digits in all (a phone, a DNI or a RUC, hyphens or not).
