@@ -159,6 +159,24 @@ export interface PublishRequest {
   onProgress?: (stage: 'photos' | 'save', fraction: number) => void
   /** Whether the account is still signed in; asked only when something fails. */
   isSignedIn?: () => boolean
+  /**
+   * Where the two documents go. Default: the website's own transaction
+   * (firestoreService.publishPropertyAndListing). A member of an
+   * inmobiliaria publishes through the command gateway's `listing.create`
+   * instead (LST-01, ADR-082) — same photos, same identity.
+   */
+  save?: (ctx: PublishSaveContext) => Promise<{ alreadyPublished: boolean; sameContent: boolean }>
+}
+
+export interface PublishSaveContext {
+  propertyId: string
+  listingId: string
+  property: PropertyDoc
+  listing: ListingDoc
+  /** The draft's fingerprint (draftHash). */
+  hash: string
+  /** Call once the existing documents have been read. */
+  onRead: () => void
 }
 
 export interface PublishOutcome {
@@ -221,14 +239,12 @@ export async function publishListing(req: PublishRequest): Promise<PublishOutcom
     const { property, listing } = req.buildDocs({ propertyId, listingId, media })
 
     onProgress?.('save', 0)
+    const hash = draftHash(property, listing)
+    const onRead = () => onProgress?.('save', 0.5)
     const { alreadyPublished, sameContent } = await withTimeout(
-      firestoreService.publishPropertyAndListing(
-        { propertyId, listingId },
-        property,
-        listing,
-        () => onProgress?.('save', 0.5),
-        draftHash(property, listing),
-      ),
+      req.save
+        ? req.save({ propertyId, listingId, property, listing, hash, onRead })
+        : firestoreService.publishPropertyAndListing({ propertyId, listingId }, property, listing, onRead, hash),
       PUBLISH_SAVE_TIMEOUT_MS,
       'publish save',
     )

@@ -46,6 +46,9 @@ import VerifiedGuard from '@/app/components/guards/VerifiedGuard'
 import WizardBackButton from '@/app/features/listings/components/WizardBackButton'
 import { NegocioAnalytics, NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
+import { OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
+const PublicarPage = lazy(() => import('@/app/features/publicar/PublicarPage'))
+const PublicadaPage = lazy(() => import('@/app/features/publicar/PublicadaPage'))
 import EditListingPage from '@/app/features/listings/pages/EditListingPage'
 import AgentEditListingPage from '@/app/features/listings/pages/AgentEditListingPage'
 import ProfilePage from '@/app/features/profile/pages/ProfilePage'
@@ -157,6 +160,10 @@ export default function App() {
           <Route path="/invitacion/:token" element={<InvitacionPage />} />
         </Route>
 
+        {/* PUB-08: Publicar, its own page outside the site's menus (switch publishWizard). */}
+        <Route path="/publicar" element={<ErrorBoundary><AuthGuard><VerifiedGuard><PublicarGate><Suspense fallback={null}><PublicarPage /><WizardBackButton /></Suspense></PublicarGate></VerifiedGuard></AuthGuard></ErrorBoundary>} />
+        <Route path="/publicar/listo/:id" element={<ErrorBoundary><AuthGuard><VerifiedGuard><PublicarGate><Suspense fallback={null}><PublicadaPage /></Suspense></PublicarGate></VerifiedGuard></AuthGuard></ErrorBoundary>} />
+
         {/* Publisher app routes */}
         <Route path="/app">
           {/* Public auth pages + verification pipeline — minimal AppLayout chrome. */}
@@ -190,7 +197,7 @@ export default function App() {
             <Route index element={<VerifiedGuard><NegocioHome /></VerifiedGuard>} />
             <Route path="listings" element={<VerifiedGuard><NegocioListings /></VerifiedGuard>} />
             {/* WizardBackButton: the browser's back button moves one wizard page (ADR-043 step 3). */}
-            <Route path="listings/new" element={<VerifiedGuard><CreateListingPage /><WizardBackButton /></VerifiedGuard>} />
+            <Route path="listings/new" element={<VerifiedGuard><OldWizardGate><CreateListingPage /><WizardBackButton /></OldWizardGate></VerifiedGuard>} />
             <Route path="listings/:id/edit" element={<VerifiedGuard><EditListingPage /><WizardBackButton forEdit /></VerifiedGuard>} />
             <Route path="listings/:id/agent-edit" element={<VerifiedGuard><AgentEditListingPage /></VerifiedGuard>} />
             <Route path="listings/:id/agents" element={<VerifiedGuard><InterestedAgentsPage /></VerifiedGuard>} />

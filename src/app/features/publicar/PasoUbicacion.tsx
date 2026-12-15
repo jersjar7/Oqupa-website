@@ -1,0 +1,238 @@
+// Paso 3 · Ubicación (concept w-x-pub3, m-w-pub3, redesigned 2026-12-11):
+// the address, read back in two lines once found; a framed map with the pin
+// fixed in its middle; and "Mostrar la dirección exacta" as a card.
+//
+// The district, provincia and departamento come from the official outlines
+// under the pin (ADR-031), never typed; a pin outside every outline asks the
+// person to pick from the official list. The map opens where the person is
+// when they allow it and are in Piura, but places nothing until they move it
+// or choose an address (ADR-043 D6: no silent pin).
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { AlertCircle, Search } from 'lucide-react'
+import { Switch } from '@/app/components/ui'
+import { FIELD_FOCUS, FOCUS_RING } from '@/app/components/ui/states'
+import { useListingFormStore } from '@/stores/listingFormStore'
+import { PIURA_CENTER } from '@/lib/constants'
+import { searchAddresses, MIN_SEARCH_LENGTH, type AddressResult } from '@/lib/map/addressSearch'
+import { DistrictResolver } from '@/lib/map/districtResolver'
+import { DepartamentoBorder } from '@/lib/map/departamentoBorder'
+import type { PeruDistrict } from '@/lib/map/peruGeography'
+import OfficialDistrictPicker from '@/app/features/listings/components/OfficialDistrictPicker'
+import type { StepErrors } from './wizardModel'
+
+const CenterPinMap = lazy(() => import('./CenterPinMap'))
+const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?? ''
+
+type Found =
+  | { kind: 'idle' }
+  | { kind: 'searching' }
+  | { kind: 'found'; results: AddressResult[] }
+  | { kind: 'none' }
+  | { kind: 'failed' }
+
+function ErrorLine({ text }: { text?: string }) {
+  if (!text) return null
+  return (
+    <p data-wizard-error className="mt-2 flex items-start gap-1.5 font-sans text-[14px] leading-[19px] text-error-strong">
+      <AlertCircle aria-hidden="true" className="mt-px h-4 w-4 shrink-0 text-error" />
+      <span>{text}</span>
+    </p>
+  )
+}
+
+export default function PasoUbicacion({ errors, showErrors }: { errors: StepErrors; showErrors: boolean }) {
+  const data = useListingFormStore((s) => s.data)
+  const updateData = useListingFormStore((s) => s.updateData)
+  const pinned = data.latitude != null && data.longitude != null
+  const [focus, setFocus] = useState<{ lat: number; lng: number; key: number } | null>(null)
+  const [editing, setEditing] = useState(!data.calle)
+  const [text, setText] = useState(data.calle)
+  const [found, setFound] = useState<Found>({ kind: 'idle' })
+  const [chosen, setChosen] = useState<string | null>(data.calle || null)
+  const [findingDistrict, setFindingDistrict] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const shown = (k: string) => (showErrors ? errors[k] : undefined)
+
+  const applyDistrict = useCallback((d: PeruDistrict | null) => {
+    updateData({ distrito: d?.distrito ?? '', provincia: d?.provincia ?? '', departamento: d?.departamento ?? '' })
+  }, [updateData])
+
+  const place = useCallback((lat: number, lng: number) => {
+    updateData({ latitude: lat, longitude: lng })
+    setFindingDistrict(true)
+    DistrictResolver.load()
+      .then((r) => applyDistrict(r.districtForPin(lat, lng)))
+      .catch(() => applyDistrict(null))
+      .finally(() => setFindingDistrict(false))
+  }, [updateData, applyDistrict])
+
+  // D6: with no pin yet, the map opens where the person is (in Piura).
+  useEffect(() => {
+    if (pinned) return
+    const geo = typeof navigator !== 'undefined' ? navigator.geolocation : undefined
+    if (!geo) return
+    let cancelled = false
+    try {
+      geo.getCurrentPosition(
+        (pos) => {
+          const p = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+          DepartamentoBorder.load()
+            .then((b) => b.contains(p.lat, p.lng))
+            .catch(() => false)
+            .then((inside) => {
+              if (!cancelled && inside && useListingFormStore.getState().data.latitude == null) setFocus({ ...p, key: Date.now() })
+            })
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+      )
+    } catch {
+      // Some browsers throw instead of calling back.
+    }
+    return () => { cancelled = true }
+    // Asked once, when the step opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // The address search: places in Piura, near the pin.
+  useEffect(() => {
+    const q = text.trim()
+    if (!editing || q.length < MIN_SEARCH_LENGTH || q === chosen) {
+      setFound({ kind: 'idle' })
+      return
+    }
+    const ctrl = new AbortController()
+    const t = setTimeout(() => {
+      setFound({ kind: 'searching' })
+      const near = pinned ? { lat: data.latitude!, lng: data.longitude! } : PIURA_CENTER
+      searchAddresses(q, { token: TOKEN || 'missing', near, signal: ctrl.signal })
+        .then((results) => { if (!ctrl.signal.aborted) setFound(results.length ? { kind: 'found', results } : { kind: 'none' }) })
+        .catch(() => { if (!ctrl.signal.aborted) setFound({ kind: 'failed' }) })
+    }, 300)
+    return () => { clearTimeout(t); ctrl.abort() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, chosen, editing])
+
+  function choose(r: AddressResult) {
+    setChosen(r.name)
+    setText(r.name)
+    setFound({ kind: 'idle' })
+    // The street found is the address; a place (a park, a district) is not.
+    updateData({ calle: r.isStreet ? r.name : useListingFormStore.getState().data.calle })
+    setFocus({ lat: r.latitude, lng: r.longitude, key: Date.now() })
+    place(r.latitude, r.longitude)
+    if (r.isStreet) setEditing(false)
+  }
+
+  // What the person typed is the address (it may have the number the search
+  // does not know), kept with the pin they placed.
+  function leaveBox() {
+    const t = text.trim()
+    if (t && t !== data.calle) updateData({ calle: t })
+    if (t && pinned) setEditing(false)
+  }
+
+  const area = [data.distrito, data.provincia].filter(Boolean).join(' · ')
+  const readBack = !editing && !!data.calle
+
+  return (
+    <div>
+      <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">¿Dónde está?</h1>
+
+      <div className="relative mt-5">
+        {readBack ? (
+          <button
+            type="button"
+            onClick={() => { setText(data.calle); setChosen(data.calle); setEditing(true); setTimeout(() => input.current?.focus(), 0) }}
+            aria-label={`Dirección: ${data.calle}${area ? `, ${area}` : ''}. Cambiar`}
+            className={`flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-chip bg-white px-4 py-2.5 text-left inset-ring-1 inset-ring-separator hover:inset-ring-ink-tertiary ${FOCUS_RING}`}
+          >
+            <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-sans text-base font-medium text-ink">{data.calle}</span>
+              <span className="truncate text-[15px] leading-5 text-ink-secondary">
+                {findingDistrict ? 'Buscando el distrito…' : area || 'Elige el distrito'}
+              </span>
+            </span>
+          </button>
+        ) : (
+          <div className={`flex h-16 items-center gap-3 rounded-chip bg-white px-4 ${shown('calle') ? 'inset-ring-2 inset-ring-error' : `inset-ring-1 inset-ring-separator hover:inset-ring-ink-tertiary ${FIELD_FOCUS}`}`}>
+            <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
+            <input
+              ref={input}
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              aria-label="Dirección: calle y número"
+              placeholder="Busca la calle y el número"
+              value={text}
+              onChange={(e) => { setChosen(null); setText(e.target.value) }}
+              onBlur={leaveBox}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); leaveBox() } }}
+              className="h-full min-w-0 flex-1 bg-transparent font-sans text-base text-ink outline-none placeholder:text-ink-tertiary"
+            />
+          </div>
+        )}
+        {found.kind === 'found' && (
+          <ul className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 divide-y divide-border overflow-hidden rounded-chip bg-white shadow-float">
+            {found.results.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  // Before the box's blur, so the choice is not lost.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => choose(r)}
+                  className={`flex min-h-12 w-full cursor-pointer flex-col items-start justify-center px-4 py-2 text-left hover:bg-cream-strong ${FOCUS_RING}`}
+                >
+                  <span className="text-base text-ink">{r.name}</span>
+                  {r.place && <span className="text-[14px] text-ink-secondary">{r.place}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {found.kind === 'searching' && <p className="mt-2 text-[14px] text-ink-tertiary">Buscando…</p>}
+        {found.kind === 'none' && <p className="mt-2 text-[14px] text-ink-secondary">No encontramos esa dirección. Mueve el mapa hasta tu propiedad.</p>}
+        {found.kind === 'failed' && <p className="mt-2 text-[14px] text-ink-secondary">No pudimos buscar. Mueve el mapa hasta tu propiedad.</p>}
+        <ErrorLine text={shown('calle')} />
+      </div>
+
+      <div className="mt-3.5">
+        <Suspense fallback={<div className="h-[318px] rounded-card bg-surface-muted lg:h-[452px]" />}>
+          <CenterPinMap
+            latitude={data.latitude}
+            longitude={data.longitude}
+            focus={focus}
+            onChange={place}
+            className="h-[318px] lg:h-[420px]"
+          />
+        </Suspense>
+        <ErrorLine text={shown('latitude')} />
+        {pinned && !findingDistrict && !data.distrito && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-sans text-[14px] text-error-strong">No sabemos en qué distrito está ese punto.</span>
+            <button type="button" onClick={() => setPickerOpen(true)} className={`min-h-11 cursor-pointer font-sans text-base font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>
+              Elegir el distrito
+            </button>
+          </div>
+        )}
+        {pinned && !!data.distrito && !readBack && (
+          <p className="mt-2 text-[15px] leading-5 text-ink-secondary">{findingDistrict ? 'Buscando el distrito…' : area}</p>
+        )}
+      </div>
+      {pickerOpen && (
+        <OfficialDistrictPicker onPick={(d) => { applyDistrict(d); setPickerOpen(false) }} onClose={() => setPickerOpen(false)} />
+      )}
+
+      <div className="mt-3.5 flex items-center gap-3 rounded-card bg-white px-4 py-3.5 shadow-card sm:px-5">
+        <div className="min-w-0 flex-1 cursor-pointer" onClick={() => updateData({ showExactLocation: !data.showExactLocation })}>
+          <p className="font-sans text-base font-medium text-ink">Mostrar la dirección exacta</p>
+          <p className="text-[15px] leading-5 text-ink-secondary">Si no, mostramos solo la zona.</p>
+        </div>
+        <Switch hideLabel label="Mostrar la dirección exacta" checked={data.showExactLocation} onChange={(next) => updateData({ showExactLocation: next })} />
+      </div>
+    </div>
+  )
+}
