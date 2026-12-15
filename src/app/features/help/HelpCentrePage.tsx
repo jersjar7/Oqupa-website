@@ -212,7 +212,7 @@ function HelpCentre() {
   const openContact = () => setContactOpen(true)
 
   const footerCards = (
-    <div className="mt-5 flex flex-col gap-3">
+    <div className={`mt-5 flex flex-col gap-3 ${results ? 'mx-auto max-w-[560px]' : ''}`}>
       <ContactCard onOpen={openContact} supportOn={supportOn} />
       {libroOn && <LibroCard />}
     </div>
@@ -240,7 +240,7 @@ function HelpCentre() {
     )
   } else if (topic) {
     body = (
-      <section aria-labelledby={headingId}>
+      <section aria-labelledby={headingId} className="mx-auto max-w-[720px]">
         <BackLink to={HELP_PATH}>Ayuda</BackLink>
         <h1 id={headingId} className="mt-4 font-serif text-[28px] font-normal leading-tight text-ink sm:text-[36px]">{topic.title}</h1>
         <div className="mt-5"><QuestionList articles={articlesOf(topic.id)} /></div>
