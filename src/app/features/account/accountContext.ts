@@ -143,11 +143,13 @@ function readShared(uid: string): Promise<Membership | null | 'error'> {
 }
 
 /**
- * `on`: the switch. `ctx`: null while off, still reading (`settled` false),
- * or when the read failed — callers then show what they showed before NEG-13. Read again on
- * every page change, keeping the last answer on screen meanwhile.
+ * `on`: the switch. `ctx`: null while off, still reading, or when the read
+ * failed — callers then show what they showed before NEG-13. Read again on
+ * every page change, keeping the last answer on screen meanwhile. `settled`
+ * (NEG-20) and `ready` (DISC-11) are the same fact under the two names each
+ * caller was written with: the first answer for this person has arrived, well or not.
  */
-export function useAccountContext(): { on: boolean; ctx: AccountContext | null; settled: boolean } {
+export function useAccountContext(): { on: boolean; ctx: AccountContext | null; settled: boolean; ready: boolean } {
   const on = useCapabilitySwitch(ACCOUNT_SWITCH)
   const { firebaseUser, user } = useAuthStore()
   const uid = firebaseUser?.uid ?? null
@@ -160,12 +162,10 @@ export function useAccountContext(): { on: boolean; ctx: AccountContext | null; 
     void readShared(uid).then((m) => { if (live) setRead({ uid, m }) })
     return () => { live = false }
   }, [on, uid, pathname])
-  // `settled` (NEG-20): the read for this person has answered, well or not —
-  // a page waiting on it stops waiting (a failed read is `ctx: null`).
-  if (!on) return { on, ctx: null, settled: true }
+  if (!on) return { on, ctx: null, settled: true, ready: true }
   // Signed out: nobody's member.
-  if (!uid) return { on, ctx: { kind: 'person' }, settled: true }
-  if (!read || read.uid !== uid) return { on, ctx: null, settled: false }
-  if (read.m === 'error') return { on, ctx: null, settled: true }
-  return { on, ctx: deriveAccountContext(read.m, realtor), settled: true }
+  if (!uid) return { on, ctx: { kind: 'person' }, settled: true, ready: true }
+  if (!read || read.uid !== uid) return { on, ctx: null, settled: false, ready: false }
+  if (read.m === 'error') return { on, ctx: null, settled: true, ready: true }
+  return { on, ctx: deriveAccountContext(read.m, realtor), settled: true, ready: true }
 }

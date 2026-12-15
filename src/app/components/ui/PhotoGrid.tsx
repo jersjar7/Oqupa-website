@@ -33,9 +33,10 @@ interface PhotoGridProps {
   className?: string
   /**
    * `cover` (PUB-08, concept w-pub1 / m-w-pub1): three columns, the cover
-   * two columns wide and two rows tall, the rest small.
+   * two columns wide and two rows tall, the rest small. `strip` (PUB-04b,
+   * w-x-edit): small photos in rows, for Editar's Fotos card.
    */
-  layout?: 'even' | 'cover'
+  layout?: 'even' | 'cover' | 'strip'
   /** One more cell after the photos (Publicar's "Agregar"). */
   trailing?: ReactNode
 }
@@ -108,7 +109,7 @@ export default function PhotoGrid({ photos, onChange, onRemoved, onRetry, classN
       <SortableContext items={photos.map((p) => p.id)} strategy={rectSortingStrategy}>
         <ul
           aria-label="Fotos"
-          className={`grid ${cover ? 'grid-cols-3 auto-rows-[96px] gap-2 sm:auto-rows-[124px] sm:gap-2.5' : 'grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]'} ${className}`}
+          className={`grid ${cover ? 'grid-cols-3 auto-rows-[96px] gap-2 sm:auto-rows-[124px] sm:gap-2.5' : layout === 'strip' ? 'grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(132px,1fr))] sm:gap-2.5' : 'grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]'} ${className}`}
         >
           {photos.map((p, i) => (
             <li key={p.id} className={cover && i === 0 ? 'col-span-2 row-span-2' : undefined}>
@@ -128,7 +129,7 @@ export default function PhotoGrid({ photos, onChange, onRemoved, onRetry, classN
               />
             </li>
           ))}
-          {trailing != null && <li>{trailing}</li>}
+          {trailing != null && <li className={layout === 'strip' ? 'aspect-[9/7] [&>*]:h-full' : undefined}>{trailing}</li>}
         </ul>
       </SortableContext>
     </DndContext>

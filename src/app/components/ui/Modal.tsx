@@ -19,8 +19,8 @@ interface ModalProps {
   ariaLabel?: string
   /** Extra `data-*` attributes on the <dialog> (e.g. to mark which dialog it is). */
   dataAttributes?: Record<`data-${string}`, string>
-  /** `md` (default) for a short dialog; `wide` (840 px) for a two-column window such as Compartir. */
-  size?: 'md' | 'wide'
+  /** `md` (default) for a short dialog; `lg` (560 px) for two short lists side by side (Eliminar la cuenta); `wide` (840 px) for a two-column window such as Compartir. */
+  size?: 'md' | 'lg' | 'wide'
 }
 
 export default function Modal({
@@ -64,9 +64,9 @@ export default function Modal({
   const sheet = placement === 'sheet'
   const wide = size === 'wide'
   const dialogClass = sheet
-    ? `mx-0 mb-0 mt-auto w-full max-w-none border-none bg-transparent p-0 shadow-none backdrop:bg-black/50 backdrop:backdrop-blur-sm sm:m-auto ${wide ? 'sm:w-[calc(100%-3rem)] sm:max-w-[840px]' : 'sm:max-w-md'}`
+    ? `mx-0 mb-0 mt-auto w-full max-w-none border-none bg-transparent p-0 shadow-none backdrop:bg-black/50 backdrop:backdrop-blur-sm sm:m-auto ${wide ? 'sm:w-[calc(100%-3rem)] sm:max-w-[840px]' : size === 'lg' ? 'sm:max-w-[560px]' : 'sm:max-w-md'}`
     : // A 1 rem gutter each side on a phone: the dialog used to touch the screen edges.
-      `m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-[840px]' : 'max-w-lg'} rounded-2xl border-none bg-transparent p-0 shadow-none backdrop:bg-black/50 backdrop:backdrop-blur-sm`
+      `m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-[840px]' : size === 'lg' ? 'max-w-[560px]' : 'max-w-lg'} rounded-2xl border-none bg-transparent p-0 shadow-none backdrop:bg-black/50 backdrop:backdrop-blur-sm`
   const panelClass = [
     surface === 'cream' ? 'bg-cream' : 'bg-white',
     'shadow-large',

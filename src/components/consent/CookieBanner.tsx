@@ -3,12 +3,17 @@ import { Link, useLocation } from 'react-router-dom'
 import Button from '@/app/components/ui/Button'
 import {
   getCookieConsent,
+  getCookiePurposes,
   onCookieConsentChange,
   setCookieConsent,
   type CookieChoice,
+  type CookieState,
 } from '@/lib/analyticsSuppression'
 import { onOpenCookieSettings } from '@/lib/cookieSettings'
+import { COOKIE_CHOICES_SWITCH } from './cookieChoicesSwitch'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { isPrivatePath } from '@/lib/privatePaths'
+import CookieChoices from './CookieChoices'
 
 /** Gap between the card and whatever it sits above. */
 const GAP = 12
@@ -33,16 +38,28 @@ const AVOID = '[data-consent-avoid], .mapboxgl-ctrl-bottom-left'
  * and the map's Mapbox logo push it up, and `--consent-banner-space` on the page root tells scrolling
  * areas (the dashboard, the footer) how much room to leave so the publish
  * wizard's buttons can always scroll clear of it.
+ *
+ * DISC-13 (switch `cookieChoices`, off on production): the card gains an
+ * ELEGIR link that opens "Elegir cookies" — Medición and Anuncios chosen one
+ * by one — and the footer's "Cookies" link and the privacy page's button open
+ * that window directly. Switch off, the card is exactly the live one.
  */
 export default function CookieBanner() {
-  const [choice, setChoice] = useState<CookieChoice | null>(() => getCookieConsent())
+  const [choice, setChoice] = useState<CookieState | null>(() => getCookieConsent())
   const [open, setOpen] = useState(() => getCookieConsent() === null)
+  const [choosing, setChoosing] = useState(false)
+  const choicesOn = useCapabilitySwitch(COOKIE_CHOICES_SWITCH)
+  const choicesOnRef = useRef(choicesOn)
+  choicesOnRef.current = choicesOn
   const [bottom, setBottom] = useState(BASE)
   const cardRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
 
   useEffect(() => onCookieConsentChange(setChoice), [])
-  useEffect(() => onOpenCookieSettings(() => setOpen(true)), [])
+  useEffect(
+    () => onOpenCookieSettings(() => (choicesOnRef.current ? setChoosing(true) : setOpen(true))),
+    [],
+  )
 
   // Lift above bottom chrome. Polled while open: the map's bar slides when a
   // listing card opens, which no resize event reports.
@@ -88,14 +105,28 @@ export default function CookieBanner() {
 
   // A private page (the owner report) loads no tracker whatever the choice, so
   // there is nothing to ask; on a phone the card covered the report (VAR-07).
-  if (!open || isPrivatePath(location.pathname)) return null
+  if (isPrivatePath(location.pathname)) return null
 
   const choose = (next: CookieChoice) => {
     setCookieConsent(next)
     setOpen(false)
   }
 
+  const chooser = choicesOn ? (
+    <CookieChoices
+      isOpen={choosing}
+      onClose={() => setChoosing(false)}
+      onSaved={() => {
+        setChoosing(false)
+        setOpen(false)
+      }}
+    />
+  ) : null
+
+  if (!open) return chooser
+
   return (
+    <>
     <div
       ref={cardRef}
       role="region"
@@ -124,7 +155,8 @@ export default function CookieBanner() {
       </p>
       {choice !== null && (
         <p className="mt-2 text-sm text-text-primary">
-          Tu elección actual: <span className="font-medium">{choice === 'accepted' ? 'Aceptar' : 'Rechazar'}</span>
+          Tu elección actual:{' '}
+          <span className="font-medium">{choiceWord(choice)}</span>
         </p>
       )}
       <Link
@@ -151,6 +183,24 @@ export default function CookieBanner() {
           RECHAZAR
         </Button>
       </div>
+      {choicesOn && (
+        <button
+          type="button"
+          onClick={() => setChoosing(true)}
+          className="mx-auto mt-1 flex min-h-11 items-center px-3 text-sm font-medium text-secondary underline-offset-2 hover:text-secondary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg"
+        >
+          Elegir
+        </button>
+      )}
     </div>
+    {chooser}
+    </>
   )
+}
+
+/** The current choice in words; a mix from Elegir names the one that is on. */
+function choiceWord(choice: CookieState): string {
+  if (choice === 'accepted') return 'Aceptar'
+  if (choice === 'rejected') return 'Rechazar'
+  return getCookiePurposes()?.measurement ? 'Solo medición' : 'Solo anuncios'
 }

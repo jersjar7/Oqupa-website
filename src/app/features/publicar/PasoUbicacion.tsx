@@ -40,7 +40,8 @@ function ErrorLine({ text }: { text?: string }) {
   )
 }
 
-export default function PasoUbicacion({ errors, showErrors }: { errors: StepErrors; showErrors: boolean }) {
+/** `section` (PUB-04b): inside Editar's "Cambiar la ubicación" window — no page title. */
+export default function PasoUbicacion({ errors, showErrors, section = false }: { errors: StepErrors; showErrors: boolean; section?: boolean }) {
   const data = useListingFormStore((s) => s.data)
   const updateData = useListingFormStore((s) => s.updateData)
   const pinned = data.latitude != null && data.longitude != null
@@ -138,9 +139,9 @@ export default function PasoUbicacion({ errors, showErrors }: { errors: StepErro
 
   return (
     <div>
-      <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">¿Dónde está?</h1>
+      {!section && <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">¿Dónde está?</h1>}
 
-      <div className="relative mt-5">
+      <div className={`relative ${section ? '' : 'mt-5'}`}>
         {readBack ? (
           <button
             type="button"

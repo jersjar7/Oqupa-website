@@ -41,6 +41,8 @@ interface CodeFieldProps {
   initialCode?: string
   showHelpNow?: boolean
   autoFocus?: boolean
+  /** Full width of its window (DISC-21, concept B9) instead of 326 px. */
+  wide?: boolean
 }
 
 /**
@@ -51,7 +53,7 @@ interface CodeFieldProps {
  */
 export default function CodeField({
   status, onComplete, onInput, onSuccessShown, onResend, onChangeNumber,
-  initialCode = '', showHelpNow = false, autoFocus = false,
+  initialCode = '', showHelpNow = false, autoFocus = false, wide = false,
 }: CodeFieldProps) {
   const id = useId()
   const [code, setCode] = useState(initialCode)
@@ -115,7 +117,7 @@ export default function CodeField({
             : 'bg-white inset-ring-1 inset-ring-separator focus:inset-ring-2 focus:inset-ring-secondary'
 
   return (
-    <div className="flex w-full max-w-[326px] flex-col gap-2.5">
+    <div className={`flex w-full ${wide ? '' : 'max-w-[326px] '}flex-col gap-2.5`}>
       <input
         id={id}
         aria-label="Código de 6 dígitos"

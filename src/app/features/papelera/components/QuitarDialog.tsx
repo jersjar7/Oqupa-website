@@ -16,6 +16,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import ConfirmDialog from '@/app/components/ui/ConfirmDialog'
+import Button from '@/app/components/ui/Button'
 import { useToast } from '@/app/components/ui/Toast'
 import { useAuthStore } from '@/stores/authStore'
 import { invalidateListingQueries } from '@/lib/listingQueries'
@@ -35,9 +36,20 @@ interface QuitarDialogProps {
   /** The listing's type: Deshacer's toast agrees with it («desactivado» for a departamento). */
   propertyType?: string | null
   onClose: () => void
+  /**
+   * PUB-04b: an available listing's window suggests closing it instead
+   * (concept w-x-delete) — a sentence and an outline button above Eliminar.
+   */
+  closeOffer?: { line: string; label: string; onChoose: () => void }
+  /**
+   * PUB-04b: the page is about to be left (Editar goes back to Mis
+   * propiedades), so the page's own toast would go with it: this gets the
+   * Papelera id instead and shows "Se quitó" itself.
+   */
+  afterRemoved?: (trashId: string | null) => void
 }
 
-export default function QuitarDialog({ listingId, version, summary, boostLive, propertyType, onClose }: QuitarDialogProps) {
+export default function QuitarDialog({ listingId, version, summary, boostLive, propertyType, onClose, closeOffer, afterRemoved }: QuitarDialogProps) {
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const queryClient = useQueryClient()
   const toast = useToast()
@@ -74,6 +86,10 @@ export default function QuitarDialog({ listingId, version, summary, boostLive, p
     onClose()
     refresh()
     const trashId = r.trashId
+    if (afterRemoved) {
+      afterRemoved(trashId ?? null)
+      return
+    }
     let undone = false
     toast.show({
       kind: 'done',
@@ -93,7 +109,7 @@ export default function QuitarDialog({ listingId, version, summary, boostLive, p
           }
         : undefined,
     })
-  }, [uid, listingId, version, propertyType, onClose, refresh, toast])
+  }, [uid, listingId, version, propertyType, onClose, refresh, toast, afterRemoved])
 
   return (
     <ConfirmDialog
@@ -102,9 +118,15 @@ export default function QuitarDialog({ listingId, version, summary, boostLive, p
       body={(
         <>
           <span className="block font-sans text-[15px] text-ink">{summary}</span>
-          <span className="mt-2 block">{quitarBody({ boostLive })}</span>
+          <span className="mt-2 block">{quitarBody({ boostLive })}{closeOffer ? ` ${closeOffer.line}` : ''}</span>
         </>
       )}
+      extra={closeOffer ? (
+        <Button variant="outline" className="mt-2 w-full" disabled={saving} onClick={closeOffer.onChoose}>
+          {closeOffer.label}
+        </Button>
+      ) : undefined}
+      stacked={!!closeOffer}
       confirmLabel="Eliminar"
       tone="destructive"
       saving={saving}

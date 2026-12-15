@@ -1,0 +1,1093 @@
+{
+  "schemaVersion": 1,
+  "locale": "es-PE",
+  "status": "approved — Jerson approved the wording on 2026-12-10, the five recommendations as written",
+  "checkedAgainst": "2026-12-10: PRODUCT-FACTS.md (updated 2026-12-08), FEATURE-INVENTORY.md, the live website code (Oqupa-website origin/master 51f312d), the staging website seen signed out at 390 and 1280 px, the app's store branch and development code with its tests (store version 1.5.3), the live Firestore rules and Cloud Functions, and the production app-link files on oqupa.com",
+  "topics": [
+    {
+      "id": "buscar",
+      "title": "Buscar propiedades",
+      "order": 1
+    },
+    {
+      "id": "contactar",
+      "title": "Contactar al dueño",
+      "order": 2
+    },
+    {
+      "id": "publicar",
+      "title": "Publicar tu propiedad",
+      "order": 3
+    },
+    {
+      "id": "guardados",
+      "title": "Guardados",
+      "order": 4
+    },
+    {
+      "id": "privacidad",
+      "title": "Privacidad",
+      "order": 5
+    },
+    {
+      "id": "cuenta",
+      "title": "Tu cuenta",
+      "order": 6
+    }
+  ],
+  "articles": [
+    {
+      "id": "buscar-sin-cuenta",
+      "topic": "buscar",
+      "order": 1,
+      "title": "¿Necesito una cuenta para buscar propiedades?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "No. Puedes ver el mapa, abrir cualquier propiedad, ver sus fotos y guardarla sin crear una cuenta."
+        },
+        {
+          "type": "p",
+          "text": "La cuenta solo hace falta para dos cosas: escribirle al dueño y publicar una propiedad. Crearla es gratis."
+        }
+      ],
+      "related": [
+        "contactar-no-veo-numero",
+        "cuenta-crear",
+        "guardados-sin-cuenta"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "buscar-mapa",
+      "topic": "buscar",
+      "order": 2,
+      "title": "¿Cómo busco propiedades en el mapa?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Oqupa muestra propiedades de Piura, Sullana y los alrededores. Primero elige Venta o Alquiler."
+        },
+        {
+          "type": "platforms",
+          "app": "En la app, Venta y Alquiler están arriba en el mapa.",
+          "web": "En oqupa.com, están arriba del mapa en la computadora; en el celular, dentro de Filtros."
+        },
+        {
+          "type": "p",
+          "text": "Cuando acercas el mapa, cada propiedad muestra un dibujo de su tipo, una palabra y su precio. Desde lejos se ven como puntos: toca uno para abrir su tarjeta."
+        },
+        {
+          "type": "p",
+          "text": "Para verlas en lista, toca VER LISTA. Ahí puedes ordenarlas por Recomendados, Nuevos en el mercado, precio o tamaño."
+        },
+        {
+          "type": "p",
+          "text": "El botón Mi ubicación lleva el mapa a donde estás. Si estás fuera de Piura o no diste permiso de ubicación, el mapa vuelve a Piura."
+        }
+      ],
+      "related": [
+        "buscar-filtros",
+        "buscar-ubicacion-aproximada"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "buscar-filtros",
+      "topic": "buscar",
+      "order": 3,
+      "title": "¿Cómo uso los filtros?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Toca Filtros en el mapa. Puedes elegir el tipo de propiedad y un rango de precio, en soles o en dólares."
+        },
+        {
+          "type": "p",
+          "text": "En Alquiler también puedes elegir Largo plazo (por meses) o Corto plazo (por noches)."
+        },
+        {
+          "type": "p",
+          "text": "Para quitar los filtros, toca Limpiar."
+        }
+      ],
+      "related": [
+        "buscar-mapa"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "buscar-ubicacion-aproximada",
+      "topic": "buscar",
+      "order": 4,
+      "title": "¿Por qué algunas propiedades muestran una ubicación aproximada?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Quien publica elige si muestra la dirección exacta o no. Si prefiere no mostrarla, el mapa enseña una zona cercana a la propiedad, nunca la propiedad misma, y el anuncio dice «Ubicación aproximada»."
+        },
+        {
+          "type": "p",
+          "text": "Si quieres saber la dirección exacta, pregúntasela al dueño cuando le escribas."
+        }
+      ],
+      "related": [
+        "contactar-como",
+        "publicar-direccion"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "buscar-compartir",
+      "topic": "buscar",
+      "order": 5,
+      "title": "¿Cómo comparto una propiedad?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Abre la propiedad y toca Compartir."
+        },
+        {
+          "type": "steps",
+          "items": [
+            "Compartir enlace: envía el enlace por WhatsApp o donde quieras. Se ve con una foto de la propiedad.",
+            "Imagen: guarda una imagen lista para publicar. Elige Historia (para estados e historias), Cuadrada (para publicaciones) o las dos."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Quien abre el enlace ve la propiedad en la app de Oqupa si la tiene instalada, o en oqupa.com si no."
+        }
+      ],
+      "related": [],
+      "verificar": []
+    },
+    {
+      "id": "contactar-como",
+      "topic": "contactar",
+      "order": 1,
+      "title": "¿Cómo contacto al dueño de una propiedad?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "steps",
+          "items": [
+            "Abre la propiedad que te interesa.",
+            "Toca ESCRÍBELE POR WHATSAPP.",
+            "Si todavía no tienes cuenta, o te falta verificar tu correo o tu teléfono, Oqupa te guía. Es gratis y solo se hace una vez.",
+            "Se abre WhatsApp para que le escribas directamente al dueño."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Si no usas WhatsApp, junto al botón aparece el número con LLAMAR y COPIAR."
+        },
+        {
+          "type": "p",
+          "text": "Cuando vuelvas a Oqupa, te preguntaremos si pudiste contactar al dueño."
+        },
+        {
+          "type": "p",
+          "text": "Escribir al dueño es gratis. La conversación y cualquier acuerdo son entre tú y el dueño; Oqupa no participa."
+        }
+      ],
+      "related": [
+        "contactar-no-veo-numero",
+        "contactar-anuncios-revisados"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "contactar-no-veo-numero",
+      "topic": "contactar",
+      "order": 2,
+      "title": "¿Por qué no puedo ver el número del dueño?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Para ver el contacto de un anuncio necesitas una cuenta con el correo confirmado y el teléfono verificado por SMS. Así los dueños saben que quien les escribe es una persona real."
+        },
+        {
+          "type": "p",
+          "text": "Si ya tienes cuenta, toca ESCRÍBELE POR WHATSAPP y Oqupa te dirá qué paso te falta."
+        },
+        {
+          "type": "p",
+          "text": "Si ves «Has visto muchos contactos hoy. Intenta de nuevo mañana.», llegaste al límite diario de contactos. Existe para que nadie pueda copiar los números de los dueños en cantidad. Los anuncios que ya abriste hoy siguen disponibles, y mañana puedes ver otros."
+        }
+      ],
+      "related": [
+        "cuenta-crear",
+        "cuenta-sms"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "contactar-anuncios-revisados",
+      "topic": "contactar",
+      "order": 3,
+      "title": "¿Oqupa revisa los anuncios?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Oqupa reúne en un mapa los anuncios que publican dueños y agentes. Cada persona que publica confirmó su correo y su teléfono por SMS. Oqupa no revisa cada anuncio ni sus fotos antes de que aparezcan."
+        },
+        {
+          "type": "p",
+          "text": "Oqupa no es una inmobiliaria ni participa en la venta o el alquiler. Lo que dice cada anuncio lo escribió quien lo publicó."
+        },
+        {
+          "type": "p",
+          "text": "Antes de pagar o firmar algo: visita la propiedad, pide los documentos que la respaldan y no envíes dinero a alguien que no conoces sin haberla visto."
+        },
+        {
+          "type": "p",
+          "text": "Si algo no te parece correcto, repórtalo desde el mismo anuncio."
+        }
+      ],
+      "related": [
+        "contactar-reportar",
+        "contactar-bloquear"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "contactar-reportar",
+      "topic": "contactar",
+      "order": 4,
+      "title": "¿Cómo reporto un anuncio?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "steps",
+          "items": [
+            "Abre el anuncio.",
+            "Toca Reportar anuncio.",
+            "Elige el motivo: Información incorrecta, Fotos inapropiadas, Spam o publicidad, Propiedad no existe, Precio engañoso u Otro."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Tu reporte le llega al equipo de Oqupa, que revisa el anuncio. A quien publicó el anuncio no le avisamos quién lo reportó."
+        },
+        {
+          "type": "p",
+          "text": "No necesitas cuenta para reportar."
+        },
+        {
+          "type": "platforms",
+          "app": "En la app, Reportar anuncio está en el menú ⋯ del anuncio.",
+          "web": "En oqupa.com, Reportar anuncio está debajo de los datos de quien publicó, en la página del anuncio."
+        }
+      ],
+      "related": [
+        "contactar-bloquear",
+        "cuenta-ayuda"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "contactar-bloquear",
+      "topic": "contactar",
+      "order": 5,
+      "title": "¿Cómo bloqueo a un usuario?",
+      "platforms": [
+        "app"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Si no quieres ver más los anuncios de una persona, puedes bloquearla desde la app."
+        },
+        {
+          "type": "steps",
+          "items": [
+            "Abre uno de sus anuncios y toca el menú ⋯.",
+            "Toca Bloquear usuario y confirma con Bloquear."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Sus anuncios dejan de aparecer en ese teléfono: en el mapa, en la lista y en tus Guardados."
+        },
+        {
+          "type": "p",
+          "text": "Para desbloquearla, ve a Mi perfil → Usuarios bloqueados y toca DESBLOQUEAR. Si bloqueaste sin cuenta, podrás desbloquear cuando inicies sesión."
+        },
+        {
+          "type": "platforms",
+          "app": null,
+          "web": "En oqupa.com no existe la opción de bloquear. Puedes reportar el anuncio."
+        }
+      ],
+      "related": [
+        "contactar-reportar"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "publicar-como",
+      "topic": "publicar",
+      "order": 1,
+      "title": "¿Cómo publico mi propiedad?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Necesitas una cuenta con el correo confirmado y el teléfono verificado por SMS. Si te falta algo, Oqupa te lo pide antes de empezar."
+        },
+        {
+          "type": "steps",
+          "items": [
+            "Toca PUBLICAR.",
+            "Responde «¿Vendes o alquilas?»: Venta, Alquiler por mes o Alquiler por noche. Elige el tipo de propiedad. Si no eres el dueño, toca «¿No eres el dueño?».",
+            "Escribe una descripción y completa Medidas y ¿Qué tiene?.",
+            "Busca la dirección, confirma que la ubicación es correcta y elige si quieres mostrar tu dirección exacta.",
+            "Agrega hasta 20 fotos. Toca una para elegirla como portada.",
+            "Escribe el precio en soles o en dólares y toca PUBLICAR."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Cuando termina de guardarse, el botón dice «¡PUBLICADO!» y te muestra tu anuncio. Si algo falla, toca REINTENTAR: tu anuncio no se publica dos veces."
+        },
+        {
+          "type": "platforms",
+          "app": "En la app, PUBLICAR está en el mapa. También puedes entrar desde el menú → Agrega tu propiedad.",
+          "web": "En oqupa.com, PUBLICAR está arriba en todas las páginas."
+        }
+      ],
+      "related": [
+        "publicar-costo",
+        "publicar-direccion",
+        "cuenta-sms"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "publicar-costo",
+      "topic": "publicar",
+      "order": 2,
+      "title": "¿Cuánto cuesta publicar?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Publicar en Oqupa es gratis. Puedes publicar todas las propiedades que quieras."
+        },
+        {
+          "type": "p",
+          "text": "Oqupa no cobra comisión cuando vendes o alquilas."
+        }
+      ],
+      "related": [
+        "publicar-como",
+        "publicar-vence"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "publicar-direccion",
+      "topic": "publicar",
+      "order": 3,
+      "title": "¿Puedo ocultar la dirección exacta de mi propiedad?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Sí. Al publicar, en la ubicación, responde No a «¿Mostrar tu dirección exacta?»."
+        },
+        {
+          "type": "p",
+          "text": "Así, el anuncio muestra solo el distrito y el mapa enseña una ubicación aproximada: una zona cercana a tu propiedad, nunca la propiedad misma."
+        },
+        {
+          "type": "p",
+          "text": "Si respondes Sí, se muestran tu dirección completa y la ubicación exacta en el mapa. Puedes cambiarlo después editando tu anuncio."
+        }
+      ],
+      "related": [
+        "publicar-editar",
+        "buscar-ubicacion-aproximada"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "publicar-editar",
+      "topic": "publicar",
+      "order": 4,
+      "title": "¿Cómo edito mi anuncio?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "steps",
+          "items": [
+            "Ve a Mis propiedades.",
+            "En la tarjeta de tu propiedad toca ⋯ y luego Editar. Si la tarjeta muestra el botón EDITAR, también puedes tocarlo.",
+            "Cambia lo que necesites y toca GUARDAR CAMBIOS."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Puedes cambiar el precio, las fotos, la descripción, la ubicación y los demás datos cuando quieras."
+        },
+        {
+          "type": "platforms",
+          "app": "En la app, Mis propiedades está en el menú.",
+          "web": "En oqupa.com, Mis propiedades está en el menú de tu cuenta."
+        }
+      ],
+      "related": [
+        "publicar-retirar"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "publicar-retirar",
+      "topic": "publicar",
+      "order": 5,
+      "title": "¿Cómo marco mi propiedad como vendida o alquilada, o la retiro?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "En Mis propiedades, toca ⋯ en la tarjeta de tu propiedad y elige:"
+        },
+        {
+          "type": "steps",
+          "items": [
+            "Marcar como vendido o Marcar como alquilado: cuando ya cerraste el trato. Te haremos una pregunta corta sobre si fue gracias a Oqupa; puedes no responderla.",
+            "Desactivar: deja de aparecer en el mapa sin borrarla.",
+            "Eliminar: la borra para siempre. Aparece cuando la propiedad está desactivada, vendida o alquilada."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Una propiedad desactivada, vendida o alquilada puede volver al mapa con VOLVER A PUBLICAR. Sigue publicada hasta que tú la desactives."
+        }
+      ],
+      "related": [
+        "publicar-vence",
+        "publicar-editar"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "publicar-vence",
+      "topic": "publicar",
+      "order": 6,
+      "title": "¿Mi anuncio vence?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "No. Tu anuncio se queda publicado hasta que tú lo quites. No tienes que renovarlo."
+        },
+        {
+          "type": "p",
+          "text": "Cuando vendas o alquiles, márcalo como vendido o alquilado para que la gente no te siga escribiendo."
+        }
+      ],
+      "related": [
+        "publicar-retirar"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "publicar-numeros",
+      "topic": "publicar",
+      "order": 7,
+      "title": "¿Cómo sé cuántas veces vieron mi anuncio?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "En Mis propiedades, cada anuncio muestra dos números:"
+        },
+        {
+          "type": "steps",
+          "items": [
+            "«Se mostró N veces»: cuántas veces apareció tu anuncio en la pantalla de alguien, en la lista o en el mapa.",
+            "«La abrieron N veces» (o «Lo abrieron», según el tipo de propiedad): cuántas veces alguien abrió tu anuncio para verlo."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Son veces, no personas: una misma persona puede contar más de una vez. Las veces que tú abres tu propio anuncio no cuentan."
+        },
+        {
+          "type": "platforms",
+          "app": "En la app, los ves en Mis propiedades.",
+          "web": "En oqupa.com, los ves en Mis propiedades y en Mi panel. Además, Analítica reúne todos los números de tus anuncios en una página."
+        }
+      ],
+      "related": [],
+      "verificar": []
+    },
+    {
+      "id": "publicar-agentes",
+      "topic": "publicar",
+      "order": 8,
+      "title": "¿Qué es la ayuda de agentes?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Si quieres ayuda para vender o alquilar, puedes permitir que agentes inmobiliarios aprobados por el equipo de Oqupa te ofrezcan su ayuda. Hasta 3 agentes pueden contactarte y tú eliges con quién trabajar."
+        },
+        {
+          "type": "steps",
+          "items": [
+            "En Mis propiedades, busca AYUDA DE AGENTES en la tarjeta de tu propiedad.",
+            "Toca SÍ, ACTIVAR.",
+            "Para ver quién se interesó, toca ⋯ y luego Ver agentes interesados."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Oqupa no cobra comisión por este servicio. Lo que acuerdes con el agente es entre ustedes."
+        },
+        {
+          "type": "p",
+          "text": "¿Eres agente? Regístrate como agente: en la app, desde el menú; en oqupa.com, desde Mi perfil. El equipo de Oqupa revisa tu solicitud. Ser aprobado no es una verificación de tu identidad ni de tu licencia."
+        }
+      ],
+      "related": [
+        "contactar-anuncios-revisados"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "guardados-como",
+      "topic": "guardados",
+      "order": 1,
+      "title": "¿Cómo guardo una propiedad?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Toca el corazón en la propiedad. Para quitarla de tus Guardados, vuelve a tocarlo."
+        },
+        {
+          "type": "p",
+          "text": "Para ver todas las que guardaste, entra a Guardados."
+        },
+        {
+          "type": "platforms",
+          "app": "En la app, Guardados está en el menú.",
+          "web": "En oqupa.com, toca el corazón de arriba de la página. Aparece cuando ya guardaste algo, o siempre si iniciaste sesión. En la página de una propiedad también puedes tocar GUARDAR."
+        }
+      ],
+      "related": [
+        "guardados-sin-cuenta",
+        "guardados-app-y-web"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "guardados-sin-cuenta",
+      "topic": "guardados",
+      "order": 2,
+      "title": "¿Puedo guardar propiedades sin tener cuenta?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Sí. Sin cuenta, tus Guardados se quedan en ese teléfono o en ese navegador."
+        },
+        {
+          "type": "p",
+          "text": "Si borras la app, los datos del navegador o cambias de teléfono, puedes perderlos. Por eso, después de guardar algunas propiedades verás «No pierdas tus guardados. Crea una cuenta»."
+        },
+        {
+          "type": "p",
+          "text": "Cuando terminas de crear tu cuenta, tus Guardados pasan a ella y no se pierden."
+        }
+      ],
+      "related": [
+        "cuenta-crear",
+        "guardados-app-y-web"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "guardados-app-y-web",
+      "topic": "guardados",
+      "order": 3,
+      "title": "¿Veo los mismos Guardados en la app y en oqupa.com?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Sí, si iniciaste sesión con la misma cuenta. Tus Guardados son una sola lista en la app y en oqupa.com."
+        },
+        {
+          "type": "p",
+          "text": "Si una propiedad guardada ya no está disponible porque se vendió, se alquiló o la quitaron, la verás marcada como «Esta propiedad ya no está disponible» y puedes quitarla de tu lista."
+        },
+        {
+          "type": "platforms",
+          "app": "En la app, si tienes cuenta y una propiedad que guardaste baja de precio, te avisamos con una notificación.",
+          "web": "En oqupa.com no hay avisos de bajada de precio."
+        }
+      ],
+      "related": [
+        "cuenta-notificaciones"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "privacidad-telefono",
+      "topic": "privacidad",
+      "order": 1,
+      "title": "¿Quién puede ver mi número de teléfono?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Tu número no aparece en el anuncio público."
+        },
+        {
+          "type": "p",
+          "text": "Lo ven las personas con cuenta que confirmaron su correo y verificaron su teléfono, cuando piden el contacto de tu anuncio. Queda registrado quién lo pidió."
+        },
+        {
+          "type": "p",
+          "text": "Si un agente aprobado por Oqupa toma tu anuncio, también puede ver tu número de WhatsApp, y tú ves su nombre y su teléfono."
+        },
+        {
+          "type": "p",
+          "text": "El personal autorizado de Oqupa puede ver tus datos de contacto cuando es necesario para operar el servicio o darte soporte, y el equipo puede escribirte o llamarte sobre el servicio."
+        },
+        {
+          "type": "link",
+          "label": "Política de privacidad",
+          "url": "https://oqupa.com/privacy"
+        }
+      ],
+      "related": [
+        "contactar-no-veo-numero",
+        "privacidad-derechos"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "privacidad-ubicacion",
+      "topic": "privacidad",
+      "order": 2,
+      "title": "¿Para qué usa Oqupa mi ubicación?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Para centrar el mapa donde estás y para elegir la ubicación de una propiedad que publicas. Darla es opcional: sin ella, Oqupa funciona igual."
+        },
+        {
+          "type": "p",
+          "text": "Si ya diste permiso y no has iniciado sesión, también contamos en qué distrito están quienes miran un anuncio. Solo guardamos el distrito, nunca tu ubicación exacta, y al dueño solo le mostramos un distrito si lo miraron 3 personas o más."
+        },
+        {
+          "type": "p",
+          "text": "No seguimos tu ubicación de forma continua ni en segundo plano, y no la compartimos con terceros."
+        },
+        {
+          "type": "p",
+          "text": "Puedes quitar el permiso cuando quieras desde los ajustes de tu teléfono o de tu navegador."
+        },
+        {
+          "type": "link",
+          "label": "Política de privacidad",
+          "url": "https://oqupa.com/privacy"
+        }
+      ],
+      "related": [
+        "privacidad-derechos"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "privacidad-cookies",
+      "topic": "privacidad",
+      "order": 3,
+      "title": "¿Qué cookies usa oqupa.com y cómo cambio mi elección?",
+      "platforms": [
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "La primera vez que entras a oqupa.com te preguntamos por las cookies, con ACEPTAR o RECHAZAR."
+        },
+        {
+          "type": "p",
+          "text": "Las cookies necesarias siempre están activas: mantienen tu sesión, recuerdan tus Guardados y tu elección, y protegen los formularios. Las de medición (Meta y Google Analytics) solo se cargan si eliges ACEPTAR."
+        },
+        {
+          "type": "p",
+          "text": "Para cambiar tu elección, toca «Cookies» al pie de cualquier página, o «Cambiar mi elección» en la Política de privacidad."
+        },
+        {
+          "type": "platforms",
+          "app": "La app no muestra este aviso. Lo que mide la app se explica en la Política de privacidad.",
+          "web": null
+        },
+        {
+          "type": "link",
+          "label": "Política de privacidad",
+          "url": "https://oqupa.com/privacy#cookies"
+        }
+      ],
+      "related": [],
+      "verificar": []
+    },
+    {
+      "id": "privacidad-derechos",
+      "topic": "privacidad",
+      "order": 4,
+      "title": "¿Cómo pido ver, corregir o borrar mis datos?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Escríbenos a admin@oqupa.com. Es gratis. Indica tu nombre completo, qué quieres pedir y un correo para responderte."
+        },
+        {
+          "type": "p",
+          "text": "Si escribes desde el correo de tu cuenta de Oqupa, eso basta para identificarte. Si no, podemos pedirte una copia de tu documento de identidad."
+        },
+        {
+          "type": "p",
+          "text": "Respondemos dentro de los plazos de la Ley de Protección de Datos Personales del Perú. Si no te respondemos a tiempo, puedes presentar una reclamación ante la Autoridad Nacional de Protección de Datos Personales."
+        },
+        {
+          "type": "p",
+          "text": "Tu nombre y tu teléfono puedes corregirlos tú mismo en Mi perfil."
+        },
+        {
+          "type": "link",
+          "label": "Política de privacidad",
+          "url": "https://oqupa.com/privacy"
+        }
+      ],
+      "related": [
+        "cuenta-eliminar",
+        "cuenta-perfil"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "cuenta-crear",
+      "topic": "cuenta",
+      "order": 1,
+      "title": "¿Cómo creo una cuenta?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Crear una cuenta es gratis. Puedes entrar con Google, con Apple o con tu correo y una contraseña."
+        },
+        {
+          "type": "platforms",
+          "app": "En la app, abre el menú y toca CREA TU CUENTA. Continuar con Apple aparece solo en iPhone.",
+          "web": "En oqupa.com, toca INICIAR SESIÓN y luego «¿Primera vez en Oqupa? Crea tu cuenta». Puedes usar CONTINUAR CON GOOGLE o CONTINUAR CON CORREO. Si creaste tu cuenta con Apple, entra desde la app de Oqupa en tu iPhone."
+        },
+        {
+          "type": "p",
+          "text": "Para escribirle a un dueño o publicar, Oqupa te pide además confirmar tu correo y verificar tu teléfono con un código por SMS. Se hace una sola vez."
+        }
+      ],
+      "related": [
+        "cuenta-sms",
+        "cuenta-contrasena"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "cuenta-sms",
+      "topic": "cuenta",
+      "order": 2,
+      "title": "No me llega el código por SMS",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "A veces el código demora un poco, sobre todo en Claro, Entel y Bitel. Espera un momento antes de pedir otro."
+        },
+        {
+          "type": "steps",
+          "items": [
+            "Revisa el número. Si es de Perú, debe ser tu celular: 9 dígitos que empiezan con 9.",
+            "Si estás conectado a wifi, prueba con los datos móviles de tu celular.",
+            "Toca «¿No te llegó el código?» y luego Reenviar código.",
+            "Si usas oqupa.com y Google bloquea los códigos desde tu conexión, prueba desde la app de Oqupa."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Si sigue sin llegar, escríbenos a admin@oqupa.com y te ayudamos."
+        }
+      ],
+      "related": [
+        "cuenta-ayuda"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "cuenta-contrasena",
+      "topic": "cuenta",
+      "order": 3,
+      "title": "Olvidé mi contraseña. ¿Cómo la cambio?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Si no recuerdas tu contraseña:"
+        },
+        {
+          "type": "steps",
+          "items": [
+            "En la pantalla para iniciar sesión, toca «¿Olvidaste tu contraseña?».",
+            "Escribe tu correo.",
+            "Abre el enlace que te llega por correo y elige una contraseña nueva. Si no lo ves, revisa tu carpeta de spam."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Si recuerdas tu contraseña y quieres cambiarla, ve a Mi perfil → Cambiar contraseña."
+        },
+        {
+          "type": "p",
+          "text": "Si entras con Google o Apple, no tienes una contraseña de Oqupa: usa el mismo botón con el que creaste tu cuenta."
+        }
+      ],
+      "related": [
+        "cuenta-crear"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "cuenta-perfil",
+      "topic": "cuenta",
+      "order": 4,
+      "title": "¿Cómo cambio mi nombre, foto o teléfono?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Ve a Mi perfil. Ahí puedes cambiar tu nombre, tu teléfono y el horario en que prefieres que te contacten."
+        },
+        {
+          "type": "p",
+          "text": "Si cambias tu teléfono, tendrás que verificar el número nuevo con un código por SMS."
+        },
+        {
+          "type": "platforms",
+          "app": "En la app también puedes cambiar tu foto de perfil.",
+          "web": "En oqupa.com, toca Cambiar número para cambiar tu teléfono. La foto de perfil se cambia desde la app."
+        },
+        {
+          "type": "p",
+          "text": "El correo de tu cuenta no se puede cambiar."
+        }
+      ],
+      "related": [
+        "cuenta-sms"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "cuenta-eliminar",
+      "topic": "cuenta",
+      "order": 5,
+      "title": "¿Cómo elimino mi cuenta?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "steps",
+          "items": [
+            "Ve a Mi perfil.",
+            "Toca Eliminar cuenta.",
+            "Confirma."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Se eliminan tu perfil, tus anuncios publicados (se retiran de Oqupa), tus Guardados e historial de visitas, y tus dispositivos y notificaciones. No se puede deshacer."
+        },
+        {
+          "type": "p",
+          "text": "Guardamos una constancia de la eliminación con tu nombre, correo, teléfono y una copia de tu perfil. Se borra automáticamente 2 años después."
+        },
+        {
+          "type": "p",
+          "text": "También puedes pedirlo escribiendo a admin@oqupa.com con el asunto «Eliminar mi cuenta»."
+        },
+        {
+          "type": "link",
+          "label": "Política de privacidad",
+          "url": "https://oqupa.com/privacy"
+        }
+      ],
+      "related": [
+        "privacidad-derechos"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "cuenta-notificaciones",
+      "topic": "cuenta",
+      "order": 6,
+      "title": "¿Cómo activo o desactivo las notificaciones?",
+      "platforms": [
+        "app"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Las notificaciones de Oqupa llegan solo a la app. Te avisan, por ejemplo, cuando alguien guarda tu propiedad, cuando un agente se interesa en ella o cuando una propiedad que guardaste baja de precio."
+        },
+        {
+          "type": "p",
+          "text": "Para activarlas o desactivarlas, usa los ajustes de notificaciones de tu teléfono. Si están apagadas, en Notificaciones verás «Las notificaciones están apagadas.» con el botón ACTIVAR, que te lleva a esos ajustes."
+        },
+        {
+          "type": "p",
+          "text": "Todas tus notificaciones quedan en Notificaciones, en el menú de la app."
+        },
+        {
+          "type": "platforms",
+          "app": null,
+          "web": "oqupa.com no envía notificaciones al teléfono."
+        }
+      ],
+      "related": [
+        "guardados-app-y-web"
+      ],
+      "verificar": []
+    },
+    {
+      "id": "cuenta-ayuda",
+      "topic": "cuenta",
+      "order": 7,
+      "title": "¿Cómo contacto al equipo de Oqupa?",
+      "platforms": [
+        "app",
+        "web"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Puedes escribirnos por cualquiera de estos medios:"
+        },
+        {
+          "type": "steps",
+          "items": [
+            "WhatsApp: +51 936 287 377",
+            "Correo: admin@oqupa.com",
+            "Reportar un problema: oqupa.com/reportar, si algo no funciona en la app o en la página."
+          ]
+        },
+        {
+          "type": "platforms",
+          "app": "En la app, están en el menú, en la sección AYUDA.",
+          "web": "En oqupa.com, están en Ayuda, en el menú de tu cuenta, y en Mi perfil. Sin cuenta, al pie de cada página encuentras el correo y Reportar un problema."
+        }
+      ],
+      "related": [
+        "contactar-reportar"
+      ],
+      "verificar": []
+    }
+  ]
+}

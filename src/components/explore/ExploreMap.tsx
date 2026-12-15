@@ -32,6 +32,8 @@ import MyLocationButton from './MyLocationButton'
 import HoverPreviewCard from './HoverPreviewCard'
 import type { ListingWithProperty } from '@/types/explore'
 import { isBoostLive } from '@/lib/boostState'
+import { lightPresetFor, styleFor, type MapLayersChoice } from '@/lib/map/explorar'
+import type { LatLng } from '@/lib/map/myLocation'
 
 export const MAPBOX_STYLE = 'mapbox://styles/mapbox/standard'
 const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?? ''
@@ -56,6 +58,23 @@ export interface ExploreMapProps {
    *  VER LISTA button cover (px), so a chosen listing hidden there is brought
    *  into view. 0 when nothing covers it. */
   coveredBottom?: number
+  /** DISC-02 Capas del mapa: Mapa or Satélite, Día or Noche. Absent = the classic map. */
+  layers?: MapLayersChoice
+  /** DISC-02: where Mi ubicación gets the position — our card first, then the browser's prompt. */
+  locate?: () => Promise<LatLng | null>
+  /** DISC-02: Mi ubicación's place on the redesigned page. */
+  locateButtonClassName?: string
+  /** DISC-02: px kept free at the bottom of the map for the Mapbox logo and ⓘ,
+   *  which the computer's listing card never covers. */
+  cardBottomReserve?: number
+  /** DISC-02: lets the page move the camera (the search). */
+  cameraRef?: React.MutableRefObject<MapCamera | null>
+}
+
+/** What the page may ask of the camera. */
+export interface MapCamera {
+  fitBounds: (b: Bounds) => void
+  flyTo: (lat: number, lng: number, zoom: number) => void
 }
 
 /** The computer's floating card is w-[370px]. */
@@ -76,7 +95,7 @@ export default function ExploreMap(props: ExploreMapProps) {
 
 function MapboxExploreMap({
   items, selectedId, hoveredId, onSelect, onHover, onBoundsChanged, initialCenter, showPreviewCard, isVenta, onOpenSpot,
-  emphasizedId = null, coveredBottom = 0,
+  emphasizedId = null, coveredBottom = 0, layers, locate, locateButtonClassName, cardBottomReserve = 0, cameraRef,
 }: ExploreMapProps) {
   const navigate = useNavigate()
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -84,6 +103,11 @@ function MapboxExploreMap({
   const liveRef = useRef<Map<string, LiveMarker>>(new Map())
   const [mapReady, setMapReady] = useState(false)
   const [previewEl, setPreviewEl] = useState<HTMLElement | null>(null)
+  // Bumped each time a new map style has loaded (Capas del mapa), so the layers
+  // we add are added again — a style change drops them.
+  const [styleEpoch, setStyleEpoch] = useState(0)
+  const layersRef = useRef(layers)
+  layersRef.current = layers
   // The far-out dot whose pin is raised on a leader line (ADR-033). The
   // selected listing is raised whatever this says (ADR-048).
   const [raisedId, setRaisedId] = useState<string | null>(null)
@@ -112,7 +136,7 @@ function MapboxExploreMap({
 
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: MAPBOX_STYLE,
+      style: layers ? styleFor(layers.base) : MAPBOX_STYLE,
       center: [start.center.lng, start.center.lat],
       zoom: start.zoom,
       attributionControl: true,
@@ -123,6 +147,7 @@ function MapboxExploreMap({
       map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right')
     }
     mapRef.current = map
+    let firstLoadDone = false
 
     const reportBounds = () => {
       const b = map.getBounds()
@@ -152,14 +177,34 @@ function MapboxExploreMap({
           /* a key this style version lacks */
         }
       }
+      const chosen = layersRef.current
+      if (chosen) {
+        try {
+          map.setConfigProperty('basemap', 'lightPreset', lightPresetFor(chosen.light))
+        } catch {
+          /* a style without light presets */
+        }
+        // After a change of style (not the first load): our layers again.
+        if (firstLoadDone) {
+          addDepartamentoBorder(map)
+          setStyleEpoch((n) => n + 1)
+        }
+      }
     })
     map.on('load', () => {
+      firstLoadDone = true
       map.resize()
       addDepartamentoBorder(map)
       setMapReady(true)
       reportBounds()
     })
     map.on('moveend', reportBounds)
+    if (cameraRef) {
+      cameraRef.current = {
+        fitBounds: (b) => map.fitBounds([[b.west, b.south], [b.east, b.north]], { padding: 40, maxZoom: 15, essential: true }),
+        flyTo: (lat, lng, zoom) => map.flyTo({ center: [lng, lat], zoom, essential: true }),
+      }
+    }
     map.on('click', () => {
       // A raised pin drops back into its dot (ADR-033).
       setRaisedId(null)
@@ -168,6 +213,7 @@ function MapboxExploreMap({
 
     return () => {
       refit.disconnect()
+      if (cameraRef) cameraRef.current = null
       for (const live of liveRef.current.values()) live.marker.remove()
       liveRef.current.clear()
       map.remove()
@@ -182,6 +228,24 @@ function MapboxExploreMap({
     if (raisedId && selectedId !== raisedId) setRaisedId(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId])
+
+  // --- Capas del mapa: a new style for Satélite, the light preset for Noche ----
+  const styleRef = useRef(layers ? styleFor(layers.base) : MAPBOX_STYLE)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady || !layers) return
+    const want = styleFor(layers.base)
+    if (styleRef.current !== want) {
+      styleRef.current = want
+      map.setStyle(want) // style.load applies the light and our layers
+      return
+    }
+    try {
+      map.setConfigProperty('basemap', 'lightPreset', lightPresetFor(layers.light))
+    } catch {
+      /* not ready yet: style.load applies it */
+    }
+  }, [mapReady, layers?.base, layers?.light]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- markers: redrawn on every camera move and when the data changes --------
   useEffect(() => {
@@ -299,8 +363,12 @@ function MapboxExploreMap({
   useEffect(() => {
     const map = mapRef.current
     if (!map || !mapReady) return
-    setPrivacyCircle(map, selectedItem && selectedItem.listing.showExactLocation === false ? selectedItem : null)
-  }, [mapReady, selectedItem])
+    try {
+      setPrivacyCircle(map, selectedItem && selectedItem.listing.showExactLocation === false ? selectedItem : null)
+    } catch {
+      /* a style still loading: the next style.load draws it */
+    }
+  }, [mapReady, selectedItem, styleEpoch])
 
   useEffect(() => {
     const map = mapRef.current
@@ -320,7 +388,8 @@ function MapboxExploreMap({
       const point = map.project([lng, lat])
       const { left, top } = previewCardPosition({
         point,
-        map: { width: box.width, height: box.height },
+        // DISC-02: the card stays clear of the Mapbox logo and ⓘ at the bottom.
+        map: { width: box.width, height: box.height - cardBottomReserve },
         card: { width: PREVIEW_CARD_WIDTH, height: el.offsetHeight || PREVIEW_CARD_HEIGHT },
         lift,
       })
@@ -337,7 +406,7 @@ function MapboxExploreMap({
       marker.remove()
       setPreviewEl(null)
     }
-  }, [mapReady, showPreviewCard, selectedItem, lift])
+  }, [mapReady, showPreviewCard, selectedItem, lift, cardBottomReserve])
 
   // Phone: a listing just chosen can sit under the card at the bottom (or the
   // VER LISTA button above it). Bring it into view — only when it is hidden,
@@ -365,6 +434,8 @@ function MapboxExploreMap({
       {/* My Location, top right in the controls column (ADR-040, ADR-046 #4). */}
       <MyLocationButton
         onTarget={(t) => mapRef.current?.flyTo({ center: [t.lng, t.lat], zoom: t.zoom, essential: true })}
+        {...(locate ? { locate } : {})}
+        className={locateButtonClassName}
       />
       {previewEl && selectedItem &&
         createPortal(

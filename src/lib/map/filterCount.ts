@@ -4,7 +4,11 @@
 import type { MapFilters } from '@/types/explore'
 
 export function activeFilterCount(f: MapFilters): number {
-  return f.propertyTypes.length + (f.priceMin != null ? 1 : 0) + (f.priceMax != null ? 1 : 0) + (f.rentalDurationType ? 1 : 0)
+  return (
+    f.propertyTypes.length + (f.priceMin != null ? 1 : 0) + (f.priceMax != null ? 1 : 0) + (f.rentalDurationType ? 1 : 0) +
+    // DISC-02's two extra filters (absent on the classic map).
+    (f.bedroomsMin != null ? 1 : 0) + (f.publishedBy ? 1 : 0)
+  )
 }
 
 /** The button that closes the filters, with how many listings they leave
@@ -16,7 +20,11 @@ export function filtersDoneLabel(count: number, isVenta: boolean): string {
 
 /** "Limpiar": every filter off; Venta/Alquiler and the price currency stay. */
 export function clearedFilters(f: MapFilters): MapFilters {
-  return { ...f, rentalDurationType: null, propertyTypes: [], priceMin: null, priceMax: null }
+  return {
+    ...f, rentalDurationType: null, propertyTypes: [], priceMin: null, priceMax: null,
+    ...('bedroomsMin' in f ? { bedroomsMin: null } : {}),
+    ...('publishedBy' in f ? { publishedBy: null } : {}),
+  }
 }
 
 /** Both bounds typed and the minimum above the maximum: the price filter is

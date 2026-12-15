@@ -4,7 +4,10 @@ import type { ListingFormData } from '@/stores/listingFormStore'
 import {
   STEP_COUNT, STEP_NAMES, PHOTOS_MESSAGE, dealFields, dealOf, fieldsFor, firstIncompleteStep, hasDraft,
   previewCard, priceLabel, priceText, publishedSentence, stepErrors, typeFields,
+  editTitle, editErrors, editSectionOf,
 } from '../wizardModel'
+import { useListingFormStore } from '@/stores/listingFormStore'
+import { issuesThatCount } from '@/app/features/listings/editLimits'
 
 const photo = () => new File(['x'], 'a.jpg', { type: 'image/jpeg' })
 const full = (over: Partial<ListingFormData> = {}): ListingFormData => ({
@@ -107,5 +110,38 @@ describe('the words', () => {
     expect(hasDraft({ ...INITIAL_DATA }, 1)).toBe(false)
     expect(hasDraft({ ...INITIAL_DATA }, 2)).toBe(true)
     expect(hasDraft(full(), 1)).toBe(true)
+  })
+})
+
+describe('Editar (PUB-04b)', () => {
+  it('the title names the type and the district', () => {
+    expect(editTitle('casa', 'Castilla')).toBe('Editar tu casa en Castilla')
+    expect(editTitle('habitacion', '')).toBe('Editar tu cuarto')
+    expect(editTitle('', 'Piura')).toBe('Editar tu propiedad en Piura')
+  })
+
+  it('a complete listing has nothing to fix', () => {
+    expect(editErrors(full(), issuesThatCount)).toEqual({})
+  })
+
+  it('checks Detalles, Ubicación and Precio together, each error in its card', () => {
+    const e = editErrors(full({ totalAreaInSquareMeters: null, distrito: '', amount: null }), issuesThatCount)
+    expect(Object.keys(e).sort()).toEqual(['amount', 'distrito', 'totalAreaInSquareMeters'])
+    expect(editSectionOf('amount')).toBe('precio')
+    expect(editSectionOf('distrito')).toBe('ubicacion')
+    expect(editSectionOf('totalAreaInSquareMeters')).toBe('detalles')
+  })
+
+  it('an older listing past a newer limit stays editable while that field is left as loaded', () => {
+    const s = useListingFormStore.getState()
+    s.reset()
+    s.startEdit('L1', 'P1')
+    s.updateData(full({ totalAreaInSquareMeters: 2_000_000 }))
+    s.markEditBaseline()
+    expect(editErrors(useListingFormStore.getState().data, issuesThatCount)).toEqual({})
+    // Changed by the owner: the limit applies again.
+    s.updateData({ totalAreaInSquareMeters: 3_000_000 })
+    expect(editErrors(useListingFormStore.getState().data, issuesThatCount).totalAreaInSquareMeters).toBeTruthy()
+    s.reset()
   })
 })

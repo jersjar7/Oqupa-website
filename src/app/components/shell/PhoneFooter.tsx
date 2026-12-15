@@ -6,6 +6,7 @@ import { setReturnUrl } from '@/lib/utils'
 import { openCookieSettings } from '@/lib/cookieSettings'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { HELP_CENTRE_SWITCH, HELP_PATH } from '@/app/features/help/helpModel'
 
 /**
  * The Libro de Reclamaciones page (DISC-10 builds it; its spec names this
@@ -26,6 +27,8 @@ const LINK = `inline-flex min-h-tap items-center font-sans text-sm leading-5 tex
  */
 export default function PhoneFooter() {
   const libroOn = useCapabilitySwitch(LIBRO_SWITCH_NAME)
+  // DISC-12: Ayuda, the help centre, behind its switch (off on production).
+  const helpOn = useCapabilitySwitch(HELP_CENTRE_SWITCH)
   return (
     <footer
       data-testid="phone-footer"
@@ -36,6 +39,11 @@ export default function PhoneFooter() {
       </Link>
 
       <ul className="mt-2 grid grid-cols-2 gap-x-4">
+        {helpOn && (
+          <li>
+            <Link to={HELP_PATH} className={LINK}>Ayuda</Link>
+          </li>
+        )}
         <li>
           <Link to="/app/listings/new" onClick={() => setReturnUrl('/app/listings/new')} className={LINK}>
             Publicar
