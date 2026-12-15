@@ -229,6 +229,8 @@ function MapboxExploreMap({
           .setLngLat([m.lng, m.lat])
           .addTo(map)
         // Boosted markers sit above everything else; the selected one above them.
+        // New pins: "N aquí" sits over single pins so the listings under it stay reachable.
+        if (m.kind === 'group' && latest.current.newPins) el.style.zIndex = '1'
         if (m.kind !== 'group' && isBoostLive(m.item.listing)) el.style.zIndex = '2'
         if (m.kind === 'raised' || m.kind === 'anchor') el.style.zIndex = '4'
         if (m.kind === 'pin' && (m.item.listing.id === latest.current.selectedId || m.item.listing.id === latest.current.emphasizedId)) el.style.zIndex = '3'

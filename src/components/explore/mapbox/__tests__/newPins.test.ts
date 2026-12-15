@@ -189,5 +189,8 @@ describe('the switch', () => {
     expect(src).toMatch(/markerFactories\(latest\.current\.newPins\)/)
     expect(src).toMatch(/keyOf\(m, [^)]*latest\.current\.newPins\)/)
     expect(src).toMatch(/\[mapReady, index, selectedId, isVenta, raisedId, emphasizedId, newPins\]/)
+    // Design review round 1: the same-address pin sits over single pins
+    // (and under Destacado, the selected pin and the raised one).
+    expect(src).toMatch(/if \(m\.kind === 'group' && latest\.current\.newPins\) el\.style\.zIndex = '1'/)
   })
 })
