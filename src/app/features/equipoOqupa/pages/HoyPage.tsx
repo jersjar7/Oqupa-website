@@ -13,7 +13,7 @@ import {
 import { takeResult } from '../takeWords'
 import { mergedRows, useOpsQueues, type AreaState, type QueueRow } from '../useOpsQueues'
 import {
-  DuePill, EmptyQueue, HolderMark, NoAccess, Panel, ServerError, ToolsOff,
+  DuePill, EmptyQueue, HolderMark, NoAccess, Panel, ServerError, SignInAgain, ToolsOff,
 } from '../components/QueueStates'
 import { AuditNote, KindIcon, TeamHomeTabs } from '../components/TeamHomeBits'
 
@@ -94,6 +94,9 @@ function Hoy() {
   }
   if (list.length > 0 && list.every((s) => s.status === 'off')) {
     return <Page><Panel><ToolsOff /></Panel></Page>
+  }
+  if (list.some((s) => s.status === 'signin')) {
+    return <Page><Panel><SignInAgain /></Panel></Page>
   }
   if (list.length > 0 && list.every((s) => s.status === 'denied')) {
     return <Page><Panel><NoAccess /></Panel></Page>
@@ -237,7 +240,8 @@ function CaseRow({ row: r, now, taking, onTake }: { row: QueueRow; now: number; 
 
 function QueueLine({ area, state, active }: { area: QueueArea; state: AreaState | undefined; active: boolean }) {
   const info = QUEUE_INFO[area]
-  const count = state?.status === 'ok' ? String(state.rows.length) : state?.status === 'loading' ? '—' : state?.status === 'error' ? '!' : '—'
+  const count = state?.status === 'ok' ? String(state.rows.length) : state?.status === 'error' ? '!' : '—'
+  const denied = state?.status === 'denied'
   const to = area === 'reclamos' ? '/app/reclamos' : active ? '/app/equipo-oqupa' : `/app/equipo-oqupa?cola=${area}`
   return (
     <li>
@@ -248,7 +252,7 @@ function QueueLine({ area, state, active }: { area: QueueArea; state: AreaState 
       >
         <span className="min-w-0 flex-1">
           <span className="block font-sans text-[15px] font-medium text-ink">{info.title}</span>
-          <span className="block text-[13px] text-ink-secondary">{info.promise}</span>
+          <span className="block text-[13px] text-ink-secondary">{denied ? 'Sin acceso: el servidor no lo confirmó' : info.promise}</span>
         </span>
         <span className={`font-serif text-xl ${state?.status === 'error' ? 'text-error-strong' : 'text-ink'}`} aria-label={state?.status === 'error' ? 'No cargó' : undefined}>{count}</span>
         <ChevronRight aria-hidden="true" className="h-4 w-4 text-ink-tertiary" />

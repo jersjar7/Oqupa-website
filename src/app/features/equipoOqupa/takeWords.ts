@@ -10,7 +10,7 @@ const nameOf = (email: string | null | undefined) => (email ? personFor(email)?.
 export function takeResult(out: TakeOutcome): { kind: 'done' | 'error'; message: string; first?: string } {
   switch (out.status) {
     case 'taken':
-      return { kind: 'done', message: out.from ? `Tomaste el caso de ${nameOf(out.from)}. Se le avisa.` : 'Tomaste el caso.' }
+      return { kind: 'done', message: out.from ? `Tomaste el caso de ${nameOf(out.from)}.` : 'Tomaste el caso.' }
     case 'already-yours':
       return { kind: 'done', message: 'Ya tienes este caso.' }
     case 'held':

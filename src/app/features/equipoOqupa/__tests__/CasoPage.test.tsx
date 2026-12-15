@@ -4,7 +4,7 @@
 // person holds no area. Plus held, take-over, two at once and release.
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { list, row } from './fixtures'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), take: vi.fn(), release: vi.fn() }))
@@ -37,7 +37,7 @@ describe('a case by its address', () => {
     api.list.mockRejectedValue(new OpsError('permission-denied', 'No tienes acceso a esta área.'))
     open('libro.hoja_000000004-2026')
     expect(await screen.findByText('No tienes acceso a esta página')).toBeDefined()
-    expect(api.list).toHaveBeenCalledWith('reclamos')
+    expect(api.list).toHaveBeenCalledWith('reclamos', 'libro.hoja_000000004-2026')
     expect(screen.queryByText(/000000004-2026/)).toBeNull()
     expect(screen.queryByRole('button', { name: /Tomar/ })).toBeNull()
   })
@@ -46,7 +46,7 @@ describe('a case by its address', () => {
     api.list.mockRejectedValue(new OpsError('invalid-argument', 'Pedido no válido.'))
     open('sales_x')
     expect(await screen.findByText('No tienes acceso a esta página')).toBeDefined()
-    expect(api.list).toHaveBeenCalledWith('unknown')
+    expect(api.list).toHaveBeenCalledWith('unknown', 'sales_x')
   })
 
   it('a closed or missing case says so', async () => {
@@ -74,7 +74,7 @@ describe('a case by its address', () => {
     expect(screen.queryByRole('button', { name: 'Tomar' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Tomarlo' }))
     expect(api.take).toHaveBeenCalledWith('report_h', { takeOver: true, version: 4 })
-    expect(await screen.findByText('Tomaste el caso de Renzo Aguilar. Se le avisa.')).toBeDefined()
+    expect(await screen.findByText('Tomaste el caso de Renzo Aguilar.')).toBeDefined()
   })
 
   it('two taking over at once: the second sees who was first, nothing done twice', async () => {
@@ -104,6 +104,35 @@ describe('a case by its address', () => {
     open('libro.hoja_000000004-2026')
     const link = await screen.findByRole('link', { name: 'Abrir para decidir' })
     expect(link.getAttribute('href')).toBe('/app/reclamos/000000004-2026')
+  })
+
+  it('an answer for an earlier address never shows under a new one', async () => {
+    let resolveA: (v: unknown) => void = () => {}
+    api.list.mockImplementationOnce(() => new Promise((res) => { resolveA = res }))
+    api.list.mockResolvedValueOnce(list('moderation', [row({ caseId: 'report_B', subject: { type: 'listing', id: 'B' } })]))
+    function GoToB() {
+      const navigate = useNavigate()
+      return <button type="button" onClick={() => navigate('/app/equipo-oqupa/caso/report_B')}>ir a B</button>
+    }
+    render(
+      <MemoryRouter initialEntries={['/app/equipo-oqupa/caso/report_A']}>
+        <GoToB />
+        <Routes><Route path="/app/equipo-oqupa/caso/:caseId" element={<CasoPage />} /></Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'ir a B' }))
+    expect(await screen.findByText('Publicación B')).toBeDefined()
+    resolveA(list('moderation', [row({ caseId: 'report_A', subject: { type: 'listing', id: 'A' } })]))
+    await new Promise((r) => setTimeout(r, 0))
+    expect(screen.queryByText('Publicación A')).toBeNull()
+    expect(screen.getByText('Publicación B')).toBeDefined()
+  })
+
+  it('an expired sign-in asks to sign in again, not to retry', async () => {
+    api.list.mockRejectedValue(new OpsError('unauthenticated', 'Inicia sesión otra vez.'))
+    open('report_x')
+    expect(await screen.findByText('Inicia sesión otra vez')).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
   })
 
   it('Didit not deleting (red) and a bounced e-mail (yellow, with the name) show on the case', async () => {

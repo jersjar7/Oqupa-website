@@ -92,7 +92,8 @@ async function call<T>(name: string, data: Record<string, unknown>): Promise<T> 
 }
 
 export const opsApi = {
-  list: (area: string) => call<OpsList>('listOpsQueue', { area }),
+  /** An area's open cases; with `caseId`, that one case only (the server logs which case was tried). */
+  list: (area: string, caseId?: string) => call<OpsList>('listOpsQueue', caseId === undefined ? { area } : { area, caseId }),
   take: (caseId: string, opts: { takeOver?: boolean; version?: number } = {}) =>
     call<TakeOutcome>('takeOpsCase', { caseId, ...opts }),
   release: (caseId: string) => call<ReleaseOutcome>('releaseOpsCase', { caseId }),

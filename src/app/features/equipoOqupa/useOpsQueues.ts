@@ -8,6 +8,7 @@ export type AreaState =
   | { status: 'denied' }
   | { status: 'off' }
   | { status: 'error' }
+  | { status: 'signin' }
 
 export type QueueRow = OpsRow & { area: QueueArea }
 
@@ -16,6 +17,7 @@ export function stateOfError(err: unknown): AreaState {
   const code = err instanceof OpsError ? err.code : 'internal'
   if (isDenied(code)) return { status: 'denied' }
   if (code === 'failed-precondition') return { status: 'off' }
+  if (code === 'unauthenticated') return { status: 'signin' }
   return { status: 'error' }
 }
 
@@ -28,13 +30,17 @@ export function useOpsQueues(areas: readonly QueueArea[]) {
   const key = areas.join(',')
   const [states, setStates] = useState<Record<string, AreaState>>(() =>
     Object.fromEntries(areas.map((a) => [a, { status: 'loading' } as AreaState])))
-  const seq = useRef(0)
+  // One sequence per area: only the newest answer for an area is kept, so a
+  // reload after TOMAR never cancels another area's first load, and two
+  // reloads of one area cannot land out of order.
+  const seq = useRef<Record<string, number>>({})
 
   const load = useCallback(async (only?: QueueArea) => {
-    const run = ++seq.current
     const list = only ? [only] : (key ? (key.split(',') as QueueArea[]) : [])
-    setStates((s) => ({ ...s, ...Object.fromEntries(list.map((a) => [a, { status: 'loading' } as AreaState])) }))
+    // An area already shown keeps its rows while it refreshes.
+    setStates((s) => ({ ...s, ...Object.fromEntries(list.filter((a) => s[a]?.status !== 'ok').map((a) => [a, { status: 'loading' } as AreaState])) }))
     await Promise.all(list.map(async (area) => {
+      const run = (seq.current[area] = (seq.current[area] ?? 0) + 1)
       let next: AreaState
       try {
         const out = await opsApi.list(area)
@@ -42,8 +48,7 @@ export function useOpsQueues(areas: readonly QueueArea[]) {
       } catch (err) {
         next = stateOfError(err)
       }
-      // A newer full reload wins over an older one.
-      if (!only && run !== seq.current) return
+      if (run !== seq.current[area]) return
       setStates((s) => ({ ...s, [area]: next }))
     }))
   }, [key])

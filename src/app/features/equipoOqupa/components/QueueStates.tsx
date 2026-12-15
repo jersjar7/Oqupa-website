@@ -75,6 +75,18 @@ export function ToolsOff() {
   )
 }
 
+/** The sign-in expired: the server cannot tell who is asking. */
+export function SignInAgain() {
+  return (
+    <StateCard
+      tone="muted"
+      icon={<Lock className="h-6 w-6" strokeWidth={2} />}
+      title="Inicia sesión otra vez"
+      line="Tu sesión terminó. Los plazos siguen corriendo; no se pierde nada."
+    />
+  )
+}
+
 /** Error del servidor, with REINTENTAR. The deadlines keep running on the server. */
 export function ServerError({ onRetry, retrying = false }: { onRetry: () => void; retrying?: boolean }) {
   return (
@@ -133,7 +145,7 @@ export function HeldByOther({ email, onTakeOver, taking = false }: { email: stri
     <div className="flex flex-col gap-3 rounded-[14px] bg-surface-muted px-4 py-3 sm:flex-row sm:items-center">
       <span className="flex min-w-0 flex-1 items-center gap-2.5 text-[14.5px] leading-5 text-ink">
         <UserRound aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-ink-secondary" strokeWidth={2.2} />
-        <span><strong className="font-medium">{nameOf(email)} tiene este caso.</strong> Solo lectura hasta que lo tomes; al tomarlo, se le avisa.</span>
+        <span><strong className="font-medium">{nameOf(email)} tiene este caso.</strong> Solo lectura hasta que lo tomes.</span>
       </span>
       <Button variant="outline" size="sm" className="shrink-0 self-start sm:self-auto" isLoading={taking} onClick={onTakeOver}>Tomarlo</Button>
     </div>

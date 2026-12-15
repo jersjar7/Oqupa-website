@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BackLink, Button } from '@/app/components/ui'
 import { ToastProvider, useToast } from '@/app/components/ui/Toast'
@@ -8,7 +8,7 @@ import { areaLabel, areaOfCaseId, decisionHref, dueLabel, kindLabel, subjectLine
 import { takeResult } from '../takeWords'
 import { stateOfError, type AreaState } from '../useOpsQueues'
 import {
-  DiditNotDeleted, DuePill, EmailBounced, EmptyQueue, HeldByOther, NoAccess, Panel, ServerError, SomeoneWasFirst, ToolsOff,
+  DiditNotDeleted, DuePill, EmailBounced, EmptyQueue, HeldByOther, NoAccess, Panel, ServerError, SignInAgain, SomeoneWasFirst, ToolsOff,
 } from '../components/QueueStates'
 import { AuditNote, KindIcon } from '../components/TeamHomeBits'
 
@@ -42,20 +42,32 @@ function Caso() {
   const [busy, setBusy] = useState(false)
   const [first, setFirst] = useState<string | null>(null)
 
+  // The address shown now: an answer for an earlier address is dropped.
+  const current = useRef(caseId)
+  current.current = caseId
+
   const load = useCallback(async () => {
-    setState({ status: 'loading' })
+    setState((s) => (s.status === 'ok' ? s : { status: 'loading' }))
     try {
-      // An unknown kind still goes to the server, which refuses and logs it.
-      const out = await opsApi.list(area ?? 'unknown')
+      // Names the case, so the server logs which one was tried. An address of
+      // no known kind still goes to the server, which refuses and logs it.
+      const out = await opsApi.list(area ?? 'unknown', caseId)
+      if (current.current !== caseId) return
       setRow((out.cases ?? []).find((c) => c.caseId === caseId) ?? null)
       setState({ status: 'ok', rows: out.cases ?? [], truncated: out.truncated === true })
     } catch (err) {
+      if (current.current !== caseId) return
       setRow(null)
       setState(stateOfError(err))
     }
   }, [area, caseId])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    setFirst(null)
+    setRow(null)
+    setState({ status: 'loading' })
+    void load()
+  }, [load])
 
   const act = async (fn: () => Promise<void>) => {
     setBusy(true)
@@ -94,6 +106,8 @@ function Caso() {
           <Panel aria-busy="true"><div className="h-40 animate-pulse rounded-[10px] bg-surface-muted" /></Panel>
         ) : state.status === 'denied' ? (
           <Panel><NoAccess /></Panel>
+        ) : state.status === 'signin' ? (
+          <Panel><SignInAgain /></Panel>
         ) : state.status === 'off' ? (
           <Panel><ToolsOff /></Panel>
         ) : state.status === 'error' ? (
@@ -114,7 +128,9 @@ function CaseCard({ row: r, areaName, busy, first, onTake, onTakeOver, onRelease
   row: OpsRow; areaName: string; busy: boolean; first: string | null
   onTake: () => void; onTakeOver: () => void; onRelease: () => void
 }) {
-  const due = dueLabel(r.dueAt, Date.now())
+  const now = Date.now()
+  const due = dueLabel(r.dueAt, now)
+  const overdue = typeof r.dueAt === 'number' && r.dueAt < now
   const href = decisionHref(r)
   const days = r.businessDaysLeft
   return (
@@ -135,7 +151,7 @@ function CaseCard({ row: r, areaName, busy, first, onTake, onTakeOver, onRelease
         <div>
           <dt className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">Días hábiles</dt>
           <dd className="mt-1.5 text-[15px] text-ink">
-            {typeof days !== 'number' ? '—' : days < 0 ? `Vencido hace ${-days}` : days === 0 ? 'Vence hoy' : days === 1 ? 'Queda 1' : `Quedan ${days}`}
+            {overdue ? (typeof days === 'number' && days < 0 ? `Vencido hace ${-days}` : 'Vencido') : typeof days !== 'number' ? '—' : days <= 0 ? 'Vence hoy' : days === 1 ? 'Queda 1' : `Quedan ${days}`}
           </dd>
         </div>
         <div>

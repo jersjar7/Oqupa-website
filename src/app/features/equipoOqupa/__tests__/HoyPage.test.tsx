@@ -100,6 +100,31 @@ describe('Hoy', () => {
     expect(api.list).toHaveBeenLastCalledWith('moderation')
   })
 
+  it('a TOMAR reload never cancels another queue still loading, and keeps the rows on screen', async () => {
+    const m = row({ caseId: 'report_first', subject: { type: 'listing', id: 'first' } })
+    let resolvePrivacy: (v: unknown) => void = () => {}
+    api.list.mockImplementation(async (area: string) => area === 'moderation'
+      ? list(area, [m])
+      : new Promise((res) => { resolvePrivacy = res }))
+    api.take.mockResolvedValue({ status: 'taken', caseId: 'report_first', version: 2 })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Tomar: Reporte, Publicación first/ }))
+    expect(await screen.findByText('Tomaste el caso.')).toBeDefined()
+    // The first load of Pedidos de datos lands after the reload of Reportes: it is kept.
+    resolvePrivacy(list('privacy', [row({ caseId: 'data.access_late', kind: 'data.access', subject: { type: 'user', id: 'late' } })]))
+    expect(await screen.findByText('Persona late')).toBeDefined()
+    expect(screen.getByText('Publicación first')).toBeDefined()
+  })
+
+  it('one queue refused while the others load: that queue says so', async () => {
+    api.list.mockImplementation(async (area: string) => {
+      if (area === 'privacy') throw new OpsError('permission-denied', 'x')
+      return list(area, [])
+    })
+    renderPage()
+    expect(await screen.findByText('Sin acceso: el servidor no lo confirmó')).toBeDefined()
+  })
+
   it('empty: «Nada por revisar»', async () => {
     api.list.mockImplementation(async (area: string) => list(area, []))
     renderPage()
