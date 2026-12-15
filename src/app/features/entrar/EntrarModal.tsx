@@ -77,7 +77,7 @@ export default function EntrarModal() {
     const back = fromContact?.returnTo ?? here
     if (landingAfterEntrar(firebaseUser, user, { phoneOverPage: Boolean(fromContact) }) === 'verify') {
       // Leaving for the steps: the page behind must not carry on meanwhile (DISC-21 r2 #2).
-      closeEntrar('left')
+      closeEntrar('steps')
       setReturnUrl(back)
       navigate('/app/verify')
     } else {
@@ -163,10 +163,8 @@ export default function EntrarModal() {
         <img src={logo} alt="Oqupa" className="mb-3 h-7 w-auto" />
         <h2 className="font-serif text-[28px] font-normal leading-tight text-text-primary">{contact?.title ?? 'Entra a Oqupa'}</h2>
         {contact ? (
-          <>
-            <p className="mt-1.5 font-sans text-base text-text-secondary">{contact.body}</p>
-            <p className="mt-1 font-sans text-[15px] text-text-secondary">Tu número nunca aparece en público.</p>
-          </>
+          // Concept B7: the gate's one line, nothing more.
+          <p className="mt-1.5 font-sans text-base text-text-secondary">{contact.body}</p>
         ) : (
           <p className="mt-1.5 font-sans text-base text-text-secondary">
             Para guardar, seguir, contactar y publicar. Mirar el mapa no necesita cuenta.

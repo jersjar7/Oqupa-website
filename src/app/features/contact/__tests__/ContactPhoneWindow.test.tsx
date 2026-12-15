@@ -7,6 +7,8 @@ import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-libra
 // the phone is LINKED to the account (never a new sign-in), the profile is
 // refreshed, and only then is the contact asked for again.
 
+const linked = vi.hoisted(() => ({ phone: null as string | null }))
+const markVerified = vi.hoisted(() => vi.fn())
 const { send, verify, initRecaptcha, cleanupRecaptcha, updateContact, refreshUser, milestone } = vi.hoisted(() => ({
   send: vi.fn(),
   verify: vi.fn(),
@@ -24,6 +26,8 @@ vi.mock('@/services/authService', () => ({
     initializeRecaptcha: initRecaptcha,
     cleanupRecaptcha,
     updateUserContactInfo: updateContact,
+    markPhoneVerified: markVerified,
+    linkedPhone: () => linked.phone,
   },
 }))
 const who = vi.hoisted(() => ({ user: null as null | { contactInfo?: Record<string, string> } }))
@@ -49,7 +53,7 @@ beforeEach(() => {
   updateContact.mockResolvedValue(undefined)
   refreshUser.mockResolvedValue(undefined)
 })
-afterEach(() => { cleanup(); who.user = null })
+afterEach(() => { cleanup(); who.user = null; linked.phone = null })
 
 async function toCodeStep(onVerified = vi.fn()) {
   render(<ContactPhoneWindow open onClose={vi.fn()} onVerified={onVerified} />)
@@ -164,5 +168,50 @@ describe('hostile review round 2', () => {
     await waitFor(() => expect(updateContact).toHaveBeenCalledWith('u1', {
       whatsappPhoneNumber: '+51912345678', countryCode: 'peru', preferredContactTimeSlot: 'evening', additionalContactNotes: 'Solo tardes',
     }))
+  })
+})
+
+describe('hostile review round 3', () => {
+  it('#2 linked, but the profile mark failed: Reintentar marks and saves without a code', async () => {
+    const onVerified = await toCodeStep()
+    verify.mockImplementationOnce(async () => { linked.phone = '+51912345678'; throw Object.assign(new Error('x'), { code: 'unavailable' }) })
+    markVerified.mockResolvedValue(undefined)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '482913' } })
+      fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+      await waitFor(() => expect(markVerified).toHaveBeenCalledTimes(1))
+      await waitFor(() => expect(updateContact).toHaveBeenCalledWith('u1', expect.objectContaining({ whatsappPhoneNumber: '+51912345678' })))
+      expect(verify).toHaveBeenCalledTimes(1)
+      await act(async () => { vi.advanceTimersByTime(500) })
+      await waitFor(() => expect(onVerified).toHaveBeenCalledTimes(1))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('#1 a pending save does not carry over to another number: the new code is checked', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+    await toCodeStep()
+    linked.phone = '+51912345678'
+    updateContact.mockRejectedValueOnce(new Error('offline'))
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '482913' } })
+    await screen.findByRole('button', { name: 'Reintentar' })
+    fireEvent.click(screen.getByRole('button', { name: /atrás/i }))
+    await waitFor(() => expect(screen.getByRole('heading', { name: '¿Cuál es tu celular?' })).toBeTruthy())
+    // After the wait, another number and a wrong code.
+      for (let i = 0; i < 31; i++) await act(async () => { vi.advanceTimersByTime(1000) })
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: '987654321' } })
+      fireEvent.click(screen.getByRole('button', { name: /enviar código/i }))
+      await screen.findByRole('heading', { name: 'Escribe el código' })
+      verify.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'auth/invalid-verification-code' }))
+      updateContact.mockClear()
+      fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '000000' } })
+      await waitFor(() => expect(verify).toHaveBeenCalledTimes(2))
+      expect(updateContact).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

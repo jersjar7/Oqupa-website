@@ -13,8 +13,9 @@ export interface EntrarContact {
   returnTo: string
 }
 
-/** How the window last closed: dismissed, left for the email sign-in page, or signed in. */
-export type EntrarClose = 'dismissed' | 'left' | 'signed-in'
+/** How the window last closed: dismissed, left for the email sign-in page, signed in and
+ *  staying, or signed in and sent through the account steps. */
+export type EntrarClose = 'dismissed' | 'left' | 'signed-in' | 'steps'
 
 /** DISC-11: whether the Entrar window is open over the current page. */
 export const useEntrarStore = create<{

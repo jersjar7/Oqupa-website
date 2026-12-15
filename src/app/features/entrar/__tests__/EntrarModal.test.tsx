@@ -274,7 +274,7 @@ describe('DISC-21: opened by the contact gate', () => {
     await waitFor(() => expect(where()).toBe('/app/verify'))
     expect(h.returnUrl).toHaveBeenCalledWith('/property/l1#contactar')
     // Leaving for the steps: the listing behind must not carry on (r2 #2).
-    expect(useEntrarStore.getState().lastClose).toBe('left')
+    expect(useEntrarStore.getState().lastClose).toBe('steps')
   })
   it('email: the sign-in page with the listing as the errand', () => {
     renderContact()

@@ -96,7 +96,8 @@ function EntrarContactSignIn({ open, title, body, returnTo, onClose, onLeaveToSi
     if (!opened.current || store.isOpen) return
     opened.current = false
     if (store.lastClose === 'left') callbacks.current.onLeaveToSignIn?.()
-    else if (store.lastClose === 'signed-in') callbacks.current.onSignedIn?.()
+    // Signed in (staying, or off to the steps): not a dismissal, not "create account".
+    else if (store.lastClose === 'signed-in' || store.lastClose === 'steps') callbacks.current.onSignedIn?.()
     else callbacks.current.onClose()
   }, [isOpen])
   // Leaving the listing with the window still up closes it.

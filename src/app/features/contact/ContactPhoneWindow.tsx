@@ -56,7 +56,8 @@ export default function ContactPhoneWindow({
   const [verifyError, setVerifyError] = useState<{ message: string; hint?: string } | null>(null)
   // The number linked but the profile not saved: finished without a code
   // (the code is spent), as Ajustes' Cambiar celular (hostile review DISC-21 r2 #5).
-  const [savePending, setSavePending] = useState(false)
+  // `mark`: the profile's "confirmed" mark failed too, after the link (r3 #2).
+  const [savePending, setSavePending] = useState<{ mark: boolean } | null>(null)
   // Closed while "Listo" shows: the contact is not asked for (hostile review DISC-21 #5).
   const openRef = useRef(open)
   openRef.current = open
@@ -70,7 +71,7 @@ export default function ContactPhoneWindow({
     setVerifyError(null)
     setStatus('idle')
     setVerificationId(null)
-    setSavePending(false)
+    setSavePending(null)
   }, [open])
 
   // The invisible reCAPTCHA Firebase needs to send an SMS, on the phone step.
@@ -130,11 +131,13 @@ export default function ContactPhoneWindow({
 
   // The profile's copy of the number. The person's contact time and note are
   // kept: an existing seller confirming again must not lose them (r2 #5).
-  async function saveProfile() {
+  async function saveProfile(mark = false) {
     if (firebaseUser) {
+      if (mark) await authService.markPhoneVerified()
       const prev = user?.contactInfo
       await authService.updateUserContactInfo(firebaseUser.uid, {
-        whatsappPhoneNumber: fullNumber,
+        // What the account holds, never what is typed now (r3 #1).
+        whatsappPhoneNumber: authService.linkedPhone() ?? fullNumber,
         countryCode: 'peru',
         preferredContactTimeSlot: prev?.preferredContactTimeSlot ?? 'anytime',
         ...(prev?.additionalContactNotes ? { additionalContactNotes: prev.additionalContactNotes } : {}),
@@ -148,8 +151,8 @@ export default function ContactPhoneWindow({
     setStatus('checking')
     setVerifyError(null)
     try {
-      await saveProfile()
-      setSavePending(false)
+      await saveProfile(savePending?.mark ?? false)
+      setSavePending(null)
       setStatus('right')
     } catch {
       setStatus('idle')
@@ -166,13 +169,20 @@ export default function ContactPhoneWindow({
       await authService.verifyPhoneCode(verificationId, code)
       logContactGateStep(CONTACT_GATE_STEPS.phoneVerified)
     } catch (err) {
+      // Linked on the account, but the profile's mark failed after it: no new code (as Ajustes).
+      if (!errorCode(err).startsWith('auth/') && authService.linkedPhone() === fullNumber) {
+        setSavePending({ mark: true })
+        setStatus('idle')
+        setVerifyError({ message: 'Tu celular quedó confirmado, pero no pudimos guardarlo.', hint: 'Revisa tu conexión y toca Reintentar.' })
+        return
+      }
       return verifyFailed(err)
     }
     try {
       await saveProfile()
       setStatus('right') // → CodeField shows "Listo", then onSuccessShown
     } catch {
-      setSavePending(true)
+      setSavePending({ mark: false })
       setStatus('idle')
       setVerifyError({ message: 'Tu celular quedó confirmado, pero no pudimos guardarlo.', hint: 'Revisa tu conexión y toca Reintentar.' })
     }
@@ -191,6 +201,8 @@ export default function ContactPhoneWindow({
   }
 
   function backToNumber() {
+    // A pending save never carries over to another number (r3 #1).
+    setSavePending(null)
     setStep('phone')
     setStatus('idle')
     setVerifyError(null)
