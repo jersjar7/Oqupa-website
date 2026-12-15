@@ -34,8 +34,7 @@ export default function CasoPage() {
 function Caso() {
   const { caseId = '' } = useParams()
   const area = areaOfCaseId(caseId)
-  const kind = caseId.slice(0, Math.max(0, caseId.indexOf('_')))
-  useSetPageMeta({ title: area ? kindLabel(kind) : 'Caso' })
+  useSetPageMeta({ title: 'Caso' })
   const toast = useToast()
   const [state, setState] = useState<AreaState>({ status: 'loading' })
   const [row, setRow] = useState<OpsRow | null>(null)
@@ -163,7 +162,7 @@ function CaseCard({ row: r, areaName, busy, first, onTake, onTakeOver, onRelease
       <div className="mt-5 flex flex-col gap-3">
         {r.diditNotDeleted && <DiditNotDeleted />}
         {r.bounced && <EmailBounced name={r.bounced.name} />}
-        {first && <SomeoneWasFirst email={first} />}
+        {first && r.holder?.email === first && <SomeoneWasFirst email={first} />}
 
         {r.holder?.mine ? (
           <div className="flex flex-col gap-3 rounded-[14px] bg-green-soft px-4 py-3 sm:flex-row sm:items-center">

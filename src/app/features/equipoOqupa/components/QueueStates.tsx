@@ -105,7 +105,7 @@ function Notice({ tone, icon, children, action }: { tone: 'red' | 'yellow'; icon
     <div
       role="status"
       className={`flex flex-col gap-3 rounded-[14px] px-4 py-3 text-[14.5px] leading-5 sm:flex-row sm:items-center ${
-        tone === 'red' ? 'bg-red-soft text-error-strong' : 'bg-yellow-soft text-ink'
+        tone === 'red' ? 'bg-red-soft text-ink' : 'bg-yellow-soft text-ink'
       }`}
     >
       <span className="flex min-w-0 flex-1 gap-2.5">
@@ -120,8 +120,8 @@ function Notice({ tone, icon, children, action }: { tone: 'red' | 'yellow'; icon
 /** Didit no borró: red, on the case; the server retries and e-mails admin@ after an hour. */
 export function DiditNotDeleted() {
   return (
-    <Notice tone="red" icon={<AlertTriangle aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} />}>
-      <strong className="font-medium">Didit no confirmó el borrado.</strong> Lo reintentamos cada 15 minutos. El caso sigue abierto.
+    <Notice tone="red" icon={<AlertTriangle aria-hidden="true" className="h-[18px] w-[18px] text-error-strong" strokeWidth={2.2} />}>
+      <strong className="font-medium text-error-strong">Didit no confirmó el borrado.</strong> Lo reintentamos cada 15 minutos. El caso sigue abierto.
     </Notice>
   )
 }

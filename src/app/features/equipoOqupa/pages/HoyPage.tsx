@@ -121,7 +121,7 @@ function Hoy() {
         </dl>
       </Panel>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Panel aria-labelledby="hoy-first">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2 id="hoy-first" className="font-serif text-[22px] font-normal text-ink">
@@ -202,7 +202,7 @@ function Stat({ label, value, line, urgent = false }: { label: string; value: st
   return (
     <div className="min-w-0 px-3 py-4 sm:px-6 sm:py-5">
       <dt className="font-sans text-[12px] font-medium uppercase leading-4 tracking-[0.6px] text-ink-secondary sm:text-sm">{label}</dt>
-      <dd className={`mt-1 font-serif text-[28px] font-normal leading-9 ${urgent ? 'text-error-strong' : 'text-ink'}`}>{value}</dd>
+      <dd className={`mt-1 font-serif text-[28px] font-normal leading-9 [font-variant-numeric:lining-nums_tabular-nums] ${urgent ? 'text-error-strong' : 'text-ink'}`}>{value}</dd>
       {line && <dd className="font-serif text-xs font-light italic text-ink-tertiary">{line}</dd>}
     </div>
   )
@@ -211,8 +211,8 @@ function Stat({ label, value, line, urgent = false }: { label: string; value: st
 function CaseRow({ row: r, now, taking, onTake }: { row: QueueRow; now: number; taking: boolean; onTake: () => void }) {
   const due = dueLabel(r.dueAt, now)
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-      <Link to={caseHref(r.caseId)} className="group flex min-w-0 flex-[1_1_220px] items-center gap-3 rounded-[10px] outline-offset-4">
+    <li className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
+      <Link to={caseHref(r.caseId)} className="group flex min-w-0 items-center gap-3 rounded-[10px] outline-offset-4">
         <KindIcon kind={r.kind} />
         <span className="min-w-0">
           <span className="block truncate font-sans text-[15px] font-medium text-ink group-hover:underline">{kindLabel(r.kind)}</span>
@@ -222,9 +222,9 @@ function CaseRow({ row: r, now, taking, onTake }: { row: QueueRow; now: number; 
           </span>
         </span>
       </Link>
-      <span className="ml-12 flex items-center gap-2.5 sm:ml-0">
+      <span className="ml-12 flex items-center gap-2.5 sm:ml-0 sm:justify-end">
         <DuePill tone={due.tone}>{due.text}</DuePill>
-        <span className="inline-flex w-[84px] justify-end">
+        <span className="inline-flex sm:w-[84px] sm:justify-end">
           {r.holder ? (
             <HolderMark email={r.holder.email} mine={r.holder.mine} />
           ) : (
@@ -254,7 +254,7 @@ function QueueLine({ area, state, active }: { area: QueueArea; state: AreaState 
           <span className="block font-sans text-[15px] font-medium text-ink">{info.title}</span>
           <span className="block text-[13px] text-ink-secondary">{denied ? 'Sin acceso: el servidor no lo confirmó' : info.promise}</span>
         </span>
-        <span className={`font-serif text-xl ${state?.status === 'error' ? 'text-error-strong' : 'text-ink'}`} aria-label={state?.status === 'error' ? 'No cargó' : undefined}>{count}</span>
+        <span className={`font-serif text-xl [font-variant-numeric:lining-nums_tabular-nums] ${state?.status === 'error' ? 'text-error-strong' : 'text-ink'}`} aria-label={state?.status === 'error' ? 'No cargó' : undefined}>{count}</span>
         <ChevronRight aria-hidden="true" className="h-4 w-4 text-ink-tertiary" />
       </Link>
     </li>
