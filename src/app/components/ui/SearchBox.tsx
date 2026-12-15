@@ -27,6 +27,10 @@ interface SearchBoxProps {
   initialQuery?: string
   defaultOpen?: boolean
   inline?: boolean
+  /** The box's hint; DISC-02's Explorar finds places only until DISC-31. */
+  placeholder?: string
+  /** 'floating': white with a shadow, over the map (DISC-02's phone). */
+  surface?: 'muted' | 'floating'
 }
 
 const fold = (s: string) => Array.from(s, (c) => c.normalize('NFD')[0]!.toLowerCase()).join('')
@@ -57,7 +61,7 @@ const KIND_ICON = { zone: MapPin, agency: Building2, agent: User } as const
  */
 export default function SearchBox({
   recents, search, onOpen, onOpenAll, offline = false, className = '',
-  initialQuery = '', defaultOpen = false, inline = false,
+  initialQuery = '', defaultOpen = false, inline = false, placeholder = 'Zona, inmobiliaria o asesor', surface = 'muted',
 }: SearchBoxProps) {
   const id = useId()
   const listId = `${id}-list`
@@ -173,7 +177,7 @@ export default function SearchBox({
     >
       <div
         className={`flex h-[46px] items-center gap-2.5 rounded-full px-4 transition-colors ${
-          shown ? 'bg-white inset-ring-2 inset-ring-secondary' : 'bg-surface-muted'
+          shown ? 'bg-white inset-ring-2 inset-ring-secondary' : surface === 'floating' ? 'bg-white shadow-float' : 'bg-surface-muted'
         }`}
       >
         <Search aria-hidden="true" className="h-[19px] w-[19px] shrink-0 text-secondary" strokeWidth={2} />
@@ -185,7 +189,7 @@ export default function SearchBox({
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={shown && active >= 0 && rows[active] ? `${id}-opt-${active}` : undefined}
-          placeholder="Zona, inmobiliaria o asesor"
+          placeholder={placeholder}
           value={query}
           ref={inputRef}
           onFocus={() => setOpen(true)}

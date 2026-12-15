@@ -27,6 +27,9 @@ import { getExploreEmptyMessage, exploreLoadErrorMessage } from '@/lib/exploreEm
 import { X, MapPin } from 'lucide-react'
 import type { MapFilters } from '@/types/explore'
 import type { ListingWithProperty } from '@/types/explore'
+import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { EXPLORAR_SWITCH } from '@/lib/map/explorar'
+import ExplorarPage from '@/pages/ExplorarPage'
 
 function PropertyCardSkeleton() {
   return (
@@ -41,7 +44,18 @@ function PropertyCardSkeleton() {
   )
 }
 
+/**
+ * /explorar. DISC-02's redesign while the server's `newExplorar` switch is on;
+ * otherwise the classic map below, unchanged. Nothing is drawn until the
+ * switch has been read, so the map is never built twice.
+ */
 export default function ExplorePage() {
+  const redesign = useCapabilitySwitchState(EXPLORAR_SWITCH)
+  if (redesign === 'loading') return <div className="fixed inset-0 top-16 bg-cream sm:top-[72px]" />
+  return redesign ? <ExplorarPage /> : <ClassicExplorePage />
+}
+
+function ClassicExplorePage() {
   const location = useLocation()
   const navigate = useNavigate()
   const isDesktop = useIsDesktop()

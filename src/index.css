@@ -256,3 +256,13 @@ body {
   /* Take the rest out of the flow too, or it prints as blank pages. */
   body:has(.hoja-print) :is(header, footer, .hoja-screen) { display: none; }
 }
+
+/* DISC-02 Explorar: the Mapbox logo and ⓘ always stay in view — above the
+   listing's card and the phone's sheets (--explorar-cover, set by the page),
+   and above the pins and the computer's card (z 10). */
+.explorar-map .mapboxgl-ctrl-bottom-left,
+.explorar-map .mapboxgl-ctrl-bottom-right {
+  bottom: var(--explorar-cover, 0px);
+  z-index: 11;
+  transition: bottom 250ms ease-out;
+}
