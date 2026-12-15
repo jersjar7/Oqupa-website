@@ -44,3 +44,22 @@ describe('PrivacyPage — cookies', () => {
     expect(container.textContent).not.toMatch(/tiktok/i)
   })
 })
+
+describe('PrivacyPage — cookies with Elegir cookies on (DISC-13)', () => {
+  it('names the three kinds, Meta as anuncios, and how Elegir works', async () => {
+    vi.resetModules()
+    vi.doMock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (n: string) => n === 'cookieChoices' }))
+    const { default: Page } = await import('../PrivacyPage')
+    const { container } = render(<MemoryRouter><Page /></MemoryRouter>)
+    const text = (container.textContent ?? '').replace(/\s+/g, ' ')
+    expect(text).toMatch(/de tres tipos/)
+    expect(text).toMatch(/Necesarias — siempre activas/)
+    expect(text).toMatch(/De medición — solo con tu permiso: Google Analytics/)
+    expect(text).toMatch(/De anuncios — solo con tu permiso: el píxel de Meta/)
+    expect(text).toMatch(/en «Elegir» activas solo la que quieras/)
+    expect(text).toMatch(/píxel de Meta solo se carga si aceptas las cookies de anuncios/)
+    expect(text).toMatch(/se envían a Estados Unidos/)
+    expect(text).not.toMatch(/tiktok/i)
+    vi.doUnmock('@/lib/capabilitySwitches')
+  })
+})
