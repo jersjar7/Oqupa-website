@@ -20,6 +20,9 @@ const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/Analytic
 const OwnerReportPage = lazy(() => import('@/app/features/ownerReport/OwnerReportPage'))
 // NEG-05, the sender's half: Informe para el dueño (behind the ownerReports switch; the page checks it).
 const OwnerReportsPage = lazy(() => import('@/app/features/ownerReport/OwnerReportsPage'))
+// PUB-05: the Libro de Reclamaciones' bandeja — the team's Reclamos area only (the server checks and logs every call).
+const LibroBandejaPage = lazy(() => import('@/app/features/reclamos/pages/LibroBandejaPage'))
+const LibroHojaPage = lazy(() => import('@/app/features/reclamos/pages/LibroHojaPage'))
 // Design tokens page (UI-01): staging and local development only. MODE is
 // replaced at build time, so the production build has neither the route nor
 // the chunk.
@@ -72,6 +75,7 @@ import AsesorPage from '@/app/features/asistenteTeam/AsesorPage'
 import UsoPage from '@/app/features/asistenteTeam/UsoPage'
 import CanalesPage from '@/app/features/asistenteTeam/CanalesPage'
 import ContentGuard from '@/app/components/guards/ContentGuard'
+import ReclamosGuard from '@/app/features/reclamos/ReclamosGuard'
 import TeamBoardPage from '@/app/features/team/pages/TeamBoardPage'
 import ContentCalendarPage from '@/app/features/content/pages/ContentCalendarPage'
 import AdminApplicationsPage from '@/app/features/admin/pages/AdminApplicationsPage'
@@ -298,6 +302,9 @@ export default function App() {
             {/* ASI-11: la asistente's set-up, behind the asistente switch (the page checks it; the server checks her plan). */}
             <Route path="asistente/configurar" element={<VerifiedGuard><AsistenteSetupPage /></VerifiedGuard>} />
             <Route path="contenido" element={<ContentGuard><ContentCalendarPage /></ContentGuard>} />
+            {/* PUB-05: the Libro de Reclamaciones' bandeja and one Hoja, for the Reclamos area. */}
+            <Route path="reclamos" element={<ReclamosGuard><Suspense fallback={null}><LibroBandejaPage /></Suspense></ReclamosGuard>} />
+            <Route path="reclamos/:number" element={<ReclamosGuard><Suspense fallback={null}><LibroHojaPage /></Suspense></ReclamosGuard>} />
             <Route
               path="numbers"
               element={

@@ -11,6 +11,7 @@ import {
   CalendarCheck,
   Sparkles,
   Users,
+  BookOpen,
   type LucideIcon,
 } from 'lucide-react'
 import type { Capabilities } from './capabilities'
@@ -46,6 +47,8 @@ const ITEMS = {
   aplicaciones:       { id: 'aplicaciones',       label: 'Aplicaciones',  to: '/app/admin/applications',       icon: ClipboardList } as NavItem,
   numeros:            { id: 'numeros',            label: 'Números',       to: '/app/numbers',                  icon: BarChart3 } as NavItem,
   equipo:             { id: 'equipo',             label: 'Ing. de Software', to: '/app/equipo',                icon: KanbanSquare } as NavItem,
+  // PUB-05: the Libro de Reclamaciones' bandeja, for the Reclamos area.
+  reclamos:           { id: 'reclamos',           label: 'Reclamos',      to: '/app/reclamos',                 icon: BookOpen } as NavItem,
   contenido:          { id: 'contenido',          label: 'Contenido',     to: '/app/contenido',                icon: CalendarDays } as NavItem,
   // NEG-20: a member's business pages, at the same addresses as Mi panel and Mis propiedades.
   resumen:            { id: 'resumen',            label: 'Resumen',       to: '/app',                          icon: Home } as NavItem,
@@ -63,6 +66,7 @@ function internalItems(caps: Capabilities): NavItem[] {
   if (caps.isTeamMember) items.push(ITEMS.equipo)
   if (caps.isMarketingMember) items.push(ITEMS.contenido)
   if (caps.isMetricsViewer) items.push(ITEMS.numeros)
+  if (caps.showReclamos) items.push(ITEMS.reclamos)
   return items
 }
 
