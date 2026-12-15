@@ -14,6 +14,8 @@ export interface Offerer {
   photoKey: string | null
   /** PUB-15/16: an accepted asesor answers buyers. His identity is not public yet. */
   handledBy: string | null
+  /** LST-04: "Registro MVCS N.º {mvcs}" — only when the server wrote the number. */
+  mvcs?: string
 }
 
 /**
@@ -22,15 +24,17 @@ export interface Offerer {
  * (getListingContact), which reaches the accepted asesor; this only says so.
  */
 export function offererOf(
-  listing: Pick<Listing, 'role' | 'ownerDisplayName' | 'ownerPhotoKey' | 'assignedRealtorId' | 'assignmentStatus'>,
+  listing: Pick<Listing, 'role' | 'ownerDisplayName' | 'ownerPhotoKey' | 'assignedRealtorId' | 'assignmentStatus' | 'asesorMvcs'>,
 ): Offerer {
   const handledBy =
     listing.assignmentStatus === 'accepted' && listing.assignedRealtorId ? 'Lo atiende un asesor' : null
+  const mvcsText = listing.asesorMvcs?.trim()
+  const mvcs = mvcsText ? { mvcs: mvcsText } : {}
   if (listing.role === 'realtor') {
     const name = listing.ownerDisplayName?.trim()
-    return { kind: 'asesor', name: name || 'Asesor', photoKey: listing.ownerPhotoKey || null, handledBy }
+    return { kind: 'asesor', name: name || 'Asesor', photoKey: listing.ownerPhotoKey || null, handledBy, ...mvcs }
   }
-  return { kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy }
+  return { kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy, ...mvcs }
 }
 
 const DAY = 86_400_000

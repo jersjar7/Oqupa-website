@@ -140,7 +140,8 @@ export interface PublishMedia {
 }
 
 export type PropertyDoc = Omit<Property, 'id' | 'updatedAt'>
-export type ListingDoc = Omit<Listing, 'id' | 'createdAt' | 'updatedAt' | 'viewCount'>
+// asesorMvcs is server-only (LST-04): a new listing never carries it.
+export type ListingDoc = Omit<Listing, 'id' | 'createdAt' | 'updatedAt' | 'viewCount' | 'asesorMvcs'>
 
 export interface PublishRequest {
   publishId: string
