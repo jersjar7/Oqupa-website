@@ -146,11 +146,13 @@ const same = (a: Counts, b: Counts) =>
  * «Sin asesor» line, and the inmobiliaria's total — which is the server's own
  * total, so the page can say (and a test can check) that the lines add up.
  */
-export function equipoTable(team: TeamAnalytics, period: PeriodKey, inmName: string): EquipoTable {
+export function equipoTable(team: TeamAnalytics, period: PeriodKey, inmName: string, names: Record<string, string> = {}): EquipoTable {
   const at = (p: Periods): Counts => p[period]?.totals ?? ZERO
-  const rows = team.asesores.map((a) => ({
-    key: a.uid, uid: a.uid, name: a.name ?? 'Sin nombre', activeListings: a.activeListings, counts: at(a.periods),
-  }))
+  // A row the nightly wrote without a name takes the team's (membership.team); the order stays by name.
+  const rows = team.asesores
+    .map((a) => ({ uid: a.uid, name: a.name ?? (names[a.uid]?.trim() || null), a }))
+    .sort(byName)
+    .map(({ uid, name, a }) => ({ key: uid, uid, name: name ?? 'Sin nombre', activeListings: a.activeListings, counts: at(a.periods) }))
   const oc = at(team.others.periods)
   const othersHold = team.others.activeListings > 0 || oc.shown + oc.seen + oc.saved + (oc.whatsapp ?? 0) > 0
   const others = othersHold

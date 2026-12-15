@@ -72,6 +72,16 @@ describe('equipoTable', () => {
   })
 })
 
+describe('equipoTable names', () => {
+  it('a row without a name takes the team\'s name and keeps the name order', () => {
+    const d = doc()
+    d.asesores.push({ uid: 'q', name: null as unknown as string, activeListings: 0, periods: periods(0, 0, 0, 0) })
+    const t = equipoTable(teamAnalyticsFrom('inmA', d)!, '30', 'X', { q: 'Carla Zapata' })
+    expect(t.rows.map((r) => r.name)).toEqual(['andrea Seminario', 'Carla Zapata', 'Diego Ramírez', 'Lucía Paredes'])
+    expect(equipoTable(teamAnalyticsFrom('inmA', d)!, '30', 'X').rows[0]!.name).toBe('Sin nombre')
+  })
+})
+
 describe('memberAnalyticsFrom', () => {
   it('reads her own row; malformed is null', () => {
     const r = memberAnalyticsFrom({ inmId: 'inmA', uid: 'z', name: 'Lucía', activeListings: 3, periods: periods(600, 50, 5, 4) })

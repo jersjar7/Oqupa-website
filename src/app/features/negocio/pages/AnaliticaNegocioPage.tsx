@@ -226,7 +226,7 @@ function Line({ line, avatar, total = false }: { line: EquipoLine; avatar?: stri
 }
 
 function EquipoTable({ team, period, inmName, members }: { team: TeamAnalytics; period: PeriodKey; inmName: string; members: Team['members'] | null }) {
-  const t = useMemo(() => equipoTable(team, period, inmName), [team, period, inmName])
+  const t = useMemo(() => equipoTable(team, period, inmName, Object.fromEntries((members ?? []).map((m) => [m.uid, m.name]))), [team, period, inmName, members])
   const photo = (uid: string | null) => (uid ? members?.find((m) => m.uid === uid)?.photoKey ?? null : null)
   const columns = ['Asesor', 'Disponibles hoy', 'Se mostraron', 'Las abrieron', 'Las guardaron', 'WhatsApp'].map((c, i) => (
     <span key={c} className={i === 0 ? '' : 'block text-right'}>{c}</span>
@@ -306,7 +306,7 @@ function AsesorView({ inmId, inmName }: { inmId: string; inmName: string }) {
   useSetPageMeta({
     title: 'Analítica',
     subtitle: ready
-      ? `Tus ${propiedades(ready.activeListings)} en ${inmName}${block ? ` · ${shortDay(block.from)} – ${shortDay(block.to)}` : ''}`
+      ? `${ready.activeListings === 1 ? 'Tu propiedad' : `Tus ${propiedades(ready.activeListings)}`} en ${inmName}${block ? ` · ${shortDay(block.from)} – ${shortDay(block.to)}` : ''}`
       : inmName,
   })
 
