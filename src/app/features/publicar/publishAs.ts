@@ -12,7 +12,7 @@
 // team's default asesor in charge, or nobody (ADR-086 #6). An asesor without
 // a seat cannot publish (09 §3.1). The server checks all of this again; this
 // only decides which path to take and what Paso 4 says.
-import { call } from '@/app/features/inmobiliaria/services/membershipService'
+import { call, readTeam, type TeamMember } from '@/app/features/inmobiliaria/services/membershipService'
 import type { ListingDoc, PropertyDoc, PublishSaveContext } from '@/services/publishService'
 
 export type PublishAs =
@@ -51,8 +51,43 @@ export async function readPublishAs(uid: string): Promise<PublishAs> {
 /** An asesor without a seat: she cannot publish (09 §3.1). */
 export const cannotPublish = (pa: PublishAs): boolean => pa.kind === 'company' && pa.role !== 'admin' && !pa.seated
 
-/** The words of Paso 4's "Publicas como" card (concept w-pub4, ADR-082). */
-export function publisherCard(pa: PublishAs, personName: string): { title: string; body: string } {
+/**
+ * PUB-19 (ADR-086 #6): only an administradora who does not attend chooses who
+ * attends the buyers. A seated member is in charge herself.
+ */
+export const choosesWhoAttends = (pa: PublishAs): boolean => pa.kind === 'company' && pa.role === 'admin' && !pa.seated
+
+export interface AsesorOption { uid: string; name: string; isDefault: boolean }
+/** Who is in charge of the listing she publishes: an asesor, or nobody yet. */
+export type Attends = { kind: 'asesor'; uid: string; name: string } | { kind: 'none' }
+
+/** The members who attend buyers, the team's default first. */
+export function asesorOptions(members: TeamMember[]): AsesorOption[] {
+  const opts = members
+    .filter((m) => m.attends && m.uid)
+    .map((m) => ({ uid: m.uid, name: m.name, isDefault: m.defaultAssignee }))
+  return [...opts.filter((o) => o.isDefault), ...opts.filter((o) => !o.isDefault)]
+}
+
+/** Starts on the default asesor; nobody who attends → "sin asesor"; no default → nothing chosen. */
+export function startingAttends(opts: AsesorOption[]): Attends | null {
+  if (opts.length === 0) return { kind: 'none' }
+  const d = opts.find((o) => o.isDefault)
+  return d ? { kind: 'asesor', uid: d.uid, name: d.name } : null
+}
+
+/** The team through `membership.team` (admins only); null when it cannot be read. */
+export async function readAsesorOptions(inmId: string, read: typeof readTeam = readTeam): Promise<AsesorOption[] | null> {
+  try {
+    const out = await read(inmId)
+    return out.ok ? asesorOptions(out.team.members) : null
+  } catch {
+    return null
+  }
+}
+
+/** The words of Paso 4's publisher card (concept D5/D6, ADR-082: nobody chooses the name). */
+export function publisherCard(pa: PublishAs, personName: string, attends: Attends | null = null): { title: string; body: string } {
   if (pa.kind === 'person') {
     const name = personName.trim()
     return {
@@ -60,22 +95,19 @@ export function publisherCard(pa: PublishAs, personName: string): { title: strin
       body: 'Aparecerá como “Dueño directo”. Tu nombre y tu número no se muestran en público.',
     }
   }
+  const title = `Se publica a nombre de ${pa.inmName}`
   if (cannotPublish(pa)) {
-    return {
-      title: `Publicas como ${pa.inmName}`,
-      body: 'Aún no tienes un lugar para atender compradores. Pídelo a un administrador de tu inmobiliaria.',
+    return { title, body: 'Aún no tienes un lugar para atender compradores. Pídelo a un administrador de tu inmobiliaria.' }
+  }
+  if (choosesWhoAttends(pa)) {
+    if (!attends) return { title, body: 'Elige quién atiende a los compradores.' }
+    if (attends.kind === 'none') {
+      return { title, body: 'A cargo: nadie por ahora. Los compradores no podrán escribir hasta que pongas a alguien a cargo.' }
     }
+    return { title, body: `A cargo: ${attends.name}. Le avisamos al publicar.` }
   }
-  if (!pa.seated) {
-    return {
-      title: `Publicas como ${pa.inmName}`,
-      body: 'Atiende a los compradores el asesor que tu equipo tiene por defecto.',
-    }
-  }
-  return {
-    title: `Publicas como ${pa.inmName}`,
-    body: `Se publica como ${pa.inmName}, contigo a cargo, y se queda con ${pa.inmName} si te vas.`,
-  }
+  const name = personName.trim()
+  return { title, body: name ? `A cargo: ${name}` : 'A cargo: tú' }
 }
 
 /** The line under the preview card: who buyers see. */
@@ -140,13 +172,17 @@ export class CompanyPublishRefused extends Error {
  * different draft (`idempotency_mismatch`) is published already, from its
  * earlier version — the same signal as the website's own transaction.
  */
-export function gatewaySave(inmId: string, publishId: string, send: typeof call = call) {
+export function gatewaySave(inmId: string, publishId: string, send: typeof call = call, attends: Attends | null = null) {
   return async (ctx: PublishSaveContext): Promise<{ alreadyPublished: boolean; sameContent: boolean }> => {
     const out = await send({
       command: 'listing.create',
       accountKey: `inm_${inmId}`,
       target: { kind: 'listing', id: ctx.listingId },
-      args: companyCreateArgs(ctx.propertyId, ctx.property, ctx.listing),
+      args: {
+        ...companyCreateArgs(ctx.propertyId, ctx.property, ctx.listing),
+        // PUB-19: who the administradora put in charge; the server checks she may.
+        ...(attends?.kind === 'asesor' ? { asesorUid: attends.uid } : attends?.kind === 'none' ? { withoutAsesor: true } : {}),
+      },
       idempotencyKey: companyRequestKey(publishId),
     })
     ctx.onRead()

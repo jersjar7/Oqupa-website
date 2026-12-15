@@ -39,7 +39,10 @@ import PasoDetalles from './PasoDetalles'
 import PasoUbicacion from './PasoUbicacion'
 import PasoPrecio from './PasoPrecio'
 import { STEP_COUNT, STEP_NAMES, firstIncompleteStep, hasDraft, previewCard, stepErrors, type StepErrors } from './wizardModel'
-import { CompanyPublishRefused, cannotPublish, gatewaySave, publisherLine, readPublishAs, type PublishAs } from './publishAs'
+import {
+  CompanyPublishRefused, cannotPublish, choosesWhoAttends, gatewaySave, publisherLine, readAsesorOptions, readPublishAs, startingAttends,
+  type AsesorOption, type Attends, type PublishAs,
+} from './publishAs'
 import type { PublishedState } from './PublicadaPage'
 
 /** The draft line saves 1 s after the last change (board b-w-progress). */
@@ -64,6 +67,8 @@ function useDraftStatus(): DraftStatus {
   }, [data, step])
   return status
 }
+
+const CHOOSE_WHO_ATTENDS = 'Elige quién atiende a los compradores.'
 
 export default function PublicarPage() {
   const navigate = useNavigate()
@@ -101,6 +106,32 @@ export default function PublicarPage() {
     void readPublishAs(user.id).then((pa) => { if (live) setPublishAs(pa) })
     return () => { live = false }
   }, [user])
+
+  // PUB-19 (ADR-086 #6): an administradora who does not attend chooses
+  // "Quién atiende", starting on the team's default asesor.
+  const [team, setTeam] = useState<{ state: 'loading' | 'error' | 'ready'; options: AsesorOption[] }>({ state: 'loading', options: [] })
+  const [attends, setAttends] = useState<Attends | null>(null)
+  const teamReadRef = useRef(0)
+  const chooses = publishAs ? choosesWhoAttends(publishAs) : false
+  const inmId = publishAs?.kind === 'company' ? publishAs.inmId : null
+  function loadTeam() {
+    if (!inmId) return
+    const n = ++teamReadRef.current
+    setTeam({ state: 'loading', options: [] })
+    void readAsesorOptions(inmId).then((opts) => {
+      if (n !== teamReadRef.current) return
+      if (!opts) { setTeam({ state: 'error', options: [] }); return }
+      setTeam({ state: 'ready', options: opts })
+      setAttends(startingAttends(opts))
+    })
+  }
+  useEffect(() => {
+    if (chooses) loadTeam()
+    // A late answer for an earlier read is dropped.
+    const reads = teamReadRef
+    return () => { reads.current++ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chooses, inmId])
 
   const [showErrors, setShowErrors] = useState(false)
   const [publishError, setPublishError] = useState<string | null>(null)
@@ -181,6 +212,12 @@ export default function PublicarPage() {
     }
     const pa = publishAs ?? (await readPublishAs(user.id))
     if (cannotPublish(pa)) return
+    const picked = choosesWhoAttends(pa) ? attends : null
+    if (choosesWhoAttends(pa) && (team.state !== 'ready' || !picked)) {
+      if (team.state !== 'error') setPublishError(CHOOSE_WHO_ATTENDS)
+      setShowErrors(true)
+      return
+    }
     publishingRef.current = true
     setPublishError(null)
     setSessionClosed(false)
@@ -209,7 +246,7 @@ export default function PublicarPage() {
           propertyId, media, now, expiresAt, arrivedFrom,
           wantsRealtorHelp: wantsHelp,
         }),
-        ...(company ? { save: gatewaySave(company.inmId, id) } : {}),
+        ...(company ? { save: gatewaySave(company.inmId, id, undefined, picked) } : {}),
       })
       let outcome
       try {
@@ -353,6 +390,14 @@ export default function PublicarPage() {
               showErrors={showErrors || !!publishError}
               publishAs={publishAs}
               personName={user?.name ?? ''}
+              attends={attends}
+              whoAttends={chooses ? {
+                state: team.state,
+                options: team.options,
+                locked: busy,
+                onPick: (a) => { setAttends(a); setPublishError(null) },
+                onRetry: loadTeam,
+              } : undefined}
               preview={preview}
             />
           )}
