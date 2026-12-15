@@ -43,6 +43,10 @@ const TYPE_BY_EXTENSION: Record<string, string> = {
   heif: 'image/heif',
 }
 
+// Labels some browsers and systems give a PDF or a JPEG (or no label at all):
+// the extension decides, and the upload is sent with the standard type.
+const READ_BY_EXTENSION = ['application/octet-stream', 'application/x-pdf', 'image/jpg']
+
 const NOT_OWNER: readonly string[] = ['realtor', 'relative']
 
 /** True when the Precio step shows the box and PUBLICAR waits for the tick. */
@@ -57,11 +61,12 @@ export function needsAuthorisation({ switchOn, isEditMode, role }: {
 /**
  * The content type to upload with, or null when the file is not a PDF or a
  * photo. A browser that gives no type (HEIC on many computers) is read by
- * the extension; a declared type that is not allowed is refused.
+ * the extension, as are the non-standard labels application/x-pdf and
+ * image/jpg; any other declared type that is not allowed is refused.
  */
 export function authorisationContentType(file: Pick<File, 'name' | 'type'>): string | null {
   if (file.type && TYPES.includes(file.type)) return file.type
-  if (file.type && file.type !== 'application/octet-stream') return null
+  if (file.type && !READ_BY_EXTENSION.includes(file.type)) return null
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
   return TYPE_BY_EXTENSION[ext] ?? null
 }

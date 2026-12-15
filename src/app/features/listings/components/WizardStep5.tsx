@@ -483,8 +483,14 @@ export default function WizardStep5() {
       }
     }
     // After the listing is written. Never fails the publish (it is live).
-    const declare = (listingId: string) =>
-      declaring ? declareAuthorisationAfterPublish({ listingId, ...(authorisationKey ? { fileKey: authorisationKey } : {}) }) : null
+    const declare = async (listingId: string) => {
+      if (!declaring) return
+      const outcome = await declareAuthorisationAfterPublish({
+        uid: user.id, listingId, ...(authorisationKey ? { fileKey: authorisationKey } : {}),
+      })
+      // The server could not read the copy: the next PUBLICAR uploads it fresh.
+      if (outcome === 'bad-file') uploadedAuthorisation.current = null
+    }
     // The identity, claimed for this account (a draft another account left
     // in this browser gets a fresh one), stored with the draft before
     // anything is sent.
@@ -728,6 +734,17 @@ export default function WizardStep5() {
           <p className="text-sm text-secondary">{uploadProgress}</p>
         )}
 
+        {askAuthorisation && (
+          // Kept in place once ticked (invisible), so the buttons never jump.
+          <p
+            id="authorisation-hint"
+            aria-hidden={waitingForTick ? undefined : 'true'}
+            className={`text-center font-sans text-sm text-ink ${waitingForTick ? '' : 'invisible'}`}
+          >
+            {AUTHORISATION_WORDS.hint}
+          </p>
+        )}
+
         <WizardNav onBack={prevStep} backDisabled={busy}>
           {isEditMode ? (
             <button
@@ -752,16 +769,6 @@ export default function WizardStep5() {
             </FillingButton>
           )}
         </WizardNav>
-        {askAuthorisation && (
-          // Kept in place once ticked (invisible), so the buttons never jump.
-          <p
-            id="authorisation-hint"
-            aria-hidden={waitingForTick ? undefined : 'true'}
-            className={`-mt-1 text-right font-sans text-sm text-ink ${waitingForTick ? '' : 'invisible'}`}
-          >
-            {AUTHORISATION_WORDS.hint}
-          </p>
-        )}
       </div>
     </form>
   )

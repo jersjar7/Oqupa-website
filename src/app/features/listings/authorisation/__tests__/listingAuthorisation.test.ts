@@ -65,6 +65,11 @@ describe('LST-04 — the owner\'s written authorisation (website, personal publi
       expect(authorisationContentType(file('carta.pdf', 'application/octet-stream'))).toBe('application/pdf')
       expect(authorisationContentType(file('carta.jpeg', ''))).toBe('image/jpeg')
       expect(authorisationContentType(file('carta.exe', ''))).toBeNull()
+      // Non-standard labels some systems give: read by the extension.
+      expect(authorisationContentType(file('carta.pdf', 'application/x-pdf'))).toBe('application/pdf')
+      expect(authorisationContentType(file('foto.jpg', 'image/jpg'))).toBe('image/jpeg')
+      expect(authorisationFileProblem(file('foto.jpg', 'image/jpg'))).toBeNull()
+      expect(authorisationContentType(file('x.svg', 'application/x-pdf'))).toBeNull()
       // A declared type wins over a misleading extension.
       expect(authorisationContentType(file('carta.pdf', 'text/html'))).toBeNull()
     })

@@ -15,8 +15,8 @@ const h = vi.hoisted(() => ({
   order: [] as string[],
   uploadError: null as unknown,
   uploads: [] as Array<{ uid: string; file: File }>,
-  declares: [] as Array<{ listingId: string; fileKey?: string }>,
-  declareResult: true,
+  declares: [] as Array<{ uid: string; listingId: string; fileKey?: string }>,
+  declareResult: 'declared' as 'declared' | 'failed' | 'bad-file' | 'refused',
   publishes: 0,
 }))
 
@@ -35,12 +35,13 @@ vi.mock('../../authorisation/authorisationService', () => ({
     h.uploads.push({ uid, file })
     return `listingAuthorisations/personal/${uid}/1-${file.name}`
   },
-  declareAuthorisationAfterPublish: async (req: { listingId: string; fileKey?: string }) => {
+  declareAuthorisationAfterPublish: async (req: { uid: string; listingId: string; fileKey?: string }) => {
     h.order.push('declare')
     h.declares.push(req)
     return h.declareResult
   },
 }))
+vi.mock('../../authorisation/useRetryPendingDeclarations', () => ({ useRetryPendingDeclarations: () => {} }))
 vi.mock('@/services/publishService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/publishService')>()),
   publishListing: async () => {
@@ -93,7 +94,7 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  Object.assign(h, { switchOn: true, uploadError: null, declareResult: true, publishes: 0 })
+  Object.assign(h, { switchOn: true, uploadError: null, declareResult: 'declared', publishes: 0 })
   h.order.length = 0
   h.uploads.length = 0
   h.declares.length = 0
@@ -152,6 +153,9 @@ describe('LST-04 — PUBLICAR waits for the tick', () => {
     renderStep()
     const hint = () => screen.getByText(HINT)
     expect(publish().disabled).toBe(true)
+    // Above the buttons, centred (as the app shows it).
+    expect(hint().compareDocumentPosition(publish()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(hint().className).toMatch(/\btext-center\b/)
     expect(hint().className).not.toMatch(/\binvisible\b/)
     expect(hint().className).toMatch(/\btext-ink\b/)
     expect(publish().getAttribute('aria-describedby')).toBe('authorisation-hint')
@@ -222,7 +226,7 @@ describe('LST-04 — publishing', () => {
     fireEvent.click(publish())
     await waitFor(() => expect(h.declares).toHaveLength(1))
     expect(h.order).toEqual(['publish', 'declare'])
-    expect(h.declares[0]).toEqual({ listingId: 'L1' })
+    expect(h.declares[0]).toEqual({ uid: 'u1', listingId: 'L1' })
   })
 
   it('with a copy: upload first, then publish, then declare {listingId, fileKey}', async () => {
@@ -235,7 +239,7 @@ describe('LST-04 — publishing', () => {
     await waitFor(() => expect(h.declares).toHaveLength(1))
     expect(h.order).toEqual(['upload', 'publish', 'declare'])
     expect(h.uploads).toEqual([{ uid: 'u1', file }])
-    expect(h.declares[0]).toEqual({ listingId: 'L1', fileKey: 'listingAuthorisations/personal/u1/1-carta.pdf' })
+    expect(h.declares[0]).toEqual({ uid: 'u1', listingId: 'L1', fileKey: 'listingAuthorisations/personal/u1/1-carta.pdf' })
   })
 
   it('a failed upload publishes nothing and says so in Spanish', async () => {
@@ -257,7 +261,7 @@ describe('LST-04 — publishing', () => {
   })
 
   it('a declaration that failed twice never turns the publish into a failure', async () => {
-    h.declareResult = false
+    h.declareResult = 'failed'
     draft('realtor')
     renderStep()
     fireEvent.click(tick())
