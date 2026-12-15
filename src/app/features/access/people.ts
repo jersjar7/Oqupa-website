@@ -8,8 +8,9 @@
  *       account (excluded from analytics, ADR-050), even with `access: []`.
  *       Also update TEAM_EMAILS in oqupa/functions/lib/team-roster.js and
  *       oqupa/lib/utils/team_emails.dart — CI fails until all three agree.
- *       Granting or removing 'contacts' also means updating CONTACTS_EMAILS
- *       in team-roster.js (the server checks that copy; CI compares them).
+ *       Granting or removing 'contacts' or a team tools area (identity …
+ *       sales) also means updating CONTACTS_EMAILS / AREA_EMAILS in
+ *       team-roster.js (the server checks that copy; CI compares them).
  *    2. Run:  npm run access:sync      (writes the list into firestore.rules,
  *                                       and the dev list into storage.rules)
  *    3. Commit people.ts and the rules files together.
@@ -51,6 +52,44 @@ export type AccessArea =
    * CI fails if the two differ.
    */
   | 'contacts'
+  // ── The team tools (TEAM-01, Oqupa-Platform docs/platform-spec/17) ──────────
+  // Each one is granted on its own: the team, Números, the dev board or another
+  // area grants none of them. The server checks its own copy before returning
+  // any data (oqupa/functions/lib/team-roster.js AREA_EMAILS); Oqupa-Platform CI
+  // (scripts/check-team-emails.mjs) fails if any area differs from this file.
+  /** Identidad: human review of a failed ID check (photos viewed at Didit only). The smallest group. */
+  | 'identity'
+  /** Verificar: RUC and MVCS checks, setting a verified phone. Sees Didit's result only, never photos. */
+  | 'verification'
+  /** Reclamos: the Libro de Reclamaciones and the refunds that answer a complaint (refundFromHoja). */
+  | 'reclamos'
+  /** Moderar: listing reports and owner takedowns. */
+  | 'moderation'
+  /** Privacidad: personal-data requests (access, correction, deletion). */
+  | 'privacy'
+  /** WhatsApp: WhatsApp de asesores · salud. */
+  | 'whatsapp'
+  /** Supervisión: Accesos, the Registro and its export, the team queues' access log. */
+  | 'supervision'
+  /** Ventas: the Para contactar list of agencies that never paid (ADR-074). Not the same list as 'contacts'. */
+  | 'sales'
+
+/** The team tools' areas, in the order Accesos shows them. */
+export const TEAM_AREAS = [
+  'identity', 'verification', 'reclamos', 'moderation', 'privacy', 'whatsapp', 'supervision', 'sales',
+] as const satisfies readonly AccessArea[]
+
+/** What each team area is called on screen. */
+export const TEAM_AREA_LABELS: Record<(typeof TEAM_AREAS)[number], string> = {
+  identity: 'Identidad',
+  verification: 'Verificar',
+  reclamos: 'Reclamos',
+  moderation: 'Moderar',
+  privacy: 'Privacidad',
+  whatsapp: 'WhatsApp',
+  supervision: 'Supervisión',
+  sales: 'Ventas',
+}
 
 export interface Person {
   /** Display name. Used as the column header on the dev board. */
@@ -67,12 +106,16 @@ export interface Person {
  */
 export const PEOPLE: Person[] = [
   // Founders / admin
-  { name: 'Jerson',  email: 'admin@oqupa.com',                   access: ['admin', 'metrics', 'dev', 'marketing', 'contacts'] },
+  // The team tools' areas (TEAM-01, 2026-12-14): every one to Jerson; Ventas
+  // also to Branko, for whom ADR-074 built the sales list. Identidad stays one
+  // person. Granting more people: here, team-roster.js, npm run access:sync.
+  { name: 'Jerson',  email: 'admin@oqupa.com',                   access: ['admin', 'metrics', 'dev', 'marketing', 'contacts',
+    'identity', 'verification', 'reclamos', 'moderation', 'privacy', 'whatsapp', 'supervision', 'sales'] },
   // Jerson's personal Google account. On the team, so it never counts in
   // analytics (ADR-050) — but it opens no internal page; admin@ does that.
   { name: 'Jerson (personal)', email: 'jersondevs@gmail.com',     access: [] },
   { name: 'App Store review', email: 'jersondevs+appstore@gmail.com', access: [] },
-  { name: 'Branko',  email: 'bbarba@oqupa.com',                  access: ['admin', 'metrics', 'contacts'] },
+  { name: 'Branko',  email: 'bbarba@oqupa.com',                  access: ['admin', 'metrics', 'contacts', 'sales'] },
 
   // Software engineering — the dev board renders one column per person, in
   // this order.
