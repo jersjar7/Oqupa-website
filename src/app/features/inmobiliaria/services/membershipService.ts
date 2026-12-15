@@ -78,13 +78,14 @@ export interface Refusal {
   extra: Record<string, unknown>
 }
 
-type Result<T> = ({ ok: true } & T) | Refusal
+export type Result<T> = ({ ok: true } & T) | Refusal
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '')
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const bool = (v: unknown): boolean => v === true
 
-async function call(envelope: Record<string, unknown>): Promise<Result<{ data: Record<string, unknown> }>> {
+/** One gateway command; every answer (refusals included) as a Result. Also NEG-20's Propiedades. */
+export async function call(envelope: Record<string, unknown>): Promise<Result<{ data: Record<string, unknown> }>> {
   const fn = httpsCallable<unknown, Record<string, unknown> | null>(getFunctions(undefined, REGION), 'runCommand')
   let data: Record<string, unknown> | null | undefined
   try {

@@ -44,8 +44,7 @@ import AuthGuard from '@/app/components/guards/AuthGuard'
 import GuestGuard from '@/app/components/guards/GuestGuard'
 import VerifiedGuard from '@/app/components/guards/VerifiedGuard'
 import WizardBackButton from '@/app/features/listings/components/WizardBackButton'
-import DashboardPage from '@/app/features/dashboard/pages/DashboardPage'
-import ListingsPage from '@/app/features/listings/pages/ListingsPage'
+import { NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
 import EditListingPage from '@/app/features/listings/pages/EditListingPage'
 import AgentEditListingPage from '@/app/features/listings/pages/AgentEditListingPage'
@@ -184,8 +183,9 @@ export default function App() {
               </AuthGuard>
             </ErrorBoundary>
           }>
-            <Route index element={<VerifiedGuard><DashboardPage /></VerifiedGuard>} />
-            <Route path="listings" element={<VerifiedGuard><ListingsPage /></VerifiedGuard>} />
+            {/* NEG-20: an inmobiliaria's member gets Resumen and Propiedades here (switched off on production). */}
+            <Route index element={<VerifiedGuard><NegocioHome /></VerifiedGuard>} />
+            <Route path="listings" element={<VerifiedGuard><NegocioListings /></VerifiedGuard>} />
             {/* WizardBackButton: the browser's back button moves one wizard page (ADR-043 step 3). */}
             <Route path="listings/new" element={<VerifiedGuard><CreateListingPage /><WizardBackButton /></VerifiedGuard>} />
             <Route path="listings/:id/edit" element={<VerifiedGuard><EditListingPage /><WizardBackButton forEdit /></VerifiedGuard>} />

@@ -15,6 +15,7 @@ import { LEADS_SWITCH } from '@/app/features/contactos/leadsSwitch'
 import { ASISTENTE_SWITCH } from '@/app/features/asistenteReportes/reportesWords'
 import { profilePhoto } from '@/lib/imageUrl'
 import { accountHeader, useAccountContext } from '@/app/features/account/accountContext'
+import { useNegocioPages } from '@/app/features/negocio/negocioSwitches'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -65,11 +66,14 @@ function DashboardShellInner() {
   const asistenteOn = useCapabilitySwitch(ASISTENTE_SWITCH)
   // NEG-13 (ADR-086): who her Negocio is comes from membership; no switcher.
   const { ctx: account } = useAccountContext()
+  // NEG-20: her business pages (Resumen, Propiedades), when their switches are on.
+  const negocio = useNegocioPages()
   const base = effectiveCapabilities(rawCaps, viewAs)
   const effective = {
     ...base, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor,
     // View-as previews another kind of person: then she is not a member either.
     isMember: account?.kind === 'member' && viewAs === 'self',
+    negocioPages: negocio.status === 'on' && viewAs === 'self' ? { resumen: negocio.resumen } : null,
   }
 
   const meta = usePageMeta()

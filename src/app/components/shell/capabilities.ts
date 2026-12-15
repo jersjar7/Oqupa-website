@@ -37,6 +37,13 @@ export type Capabilities = {
    * DashboardShell (the `inmobiliarias` switch). Not a permission.
    */
   isMember?: boolean
+  /**
+   * NEG-20: the member's business pages are on — Propiedades (her
+   * inmobiliaria's listings) takes Mis propiedades' place, and for an admin
+   * with team numbers on, Resumen takes Mi panel's. Read in DashboardShell
+   * (useNegocioPages: server switches, all off on production). Not a permission.
+   */
+  negocioPages?: { resumen: boolean } | null
   // everyone is implicitly a property owner
 }
 
