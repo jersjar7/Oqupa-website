@@ -8,6 +8,11 @@ import { loadStatus } from '@/app/features/whatsapp/whatsappService'
 import type { AccountContext } from '@/app/features/account/accountContext'
 import { deleteAccountLines } from '@/app/features/entrar/webAccount'
 import { accountExit } from './accountExit'
+import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { useAuthStore } from '@/stores/authStore'
+import { readTeam, type TeamMember } from '@/app/features/inmobiliaria/services/membershipService'
+import HeirStep from './HeirStep'
+import { closeWords, heirChoices, heirWords, scheduledWords } from './heirWords'
 
 /**
  * DISC-11 (W-I9) — "Antes de eliminar tu cuenta": the phone's two lists
@@ -15,7 +20,8 @@ import { accountExit } from './accountExit'
  * inmobiliaria's titular, "No se puede deshacer." and the two choices.
  * The server (deleteUserAccount) does the deleting; nothing happens here
  * until it answers. Whether a WhatsApp Business is connected is read when
- * the window opens, so Cuenta eliminada can show the four Desconectar taps
+ * the window
+          // (DialogActions gives its children min-w-max; this one may shrink.)opens, so Cuenta eliminada can show the four Desconectar taps
  * (ACC-17b) — the account, and with it that answer, is gone afterwards; a
  * press before the answer arrives waits for it (review round 1, L8).
  * Eliminar waits until it is known whether she is an inmobiliaria's titular
@@ -23,6 +29,11 @@ import { accountExit } from './accountExit'
  * ACC-17e: an Apple-signed-in account is asked by Apple again first, straight
  * from the press, and its Apple token is revoked; closing Apple's window
  * stops here with a calm line, nothing deleted.
+ * ACC-12 (switch `titularExit`): the titular picks who receives her
+ * inmobiliaria (concept I9); the last member closes it with her account. A
+ * hand-over that waits (an heir who is not an administrador) deletes nothing
+ * yet: the window
+          // (DialogActions gives its children min-w-max; this one may shrink.)says until when, and she stays signed in.
  */
 export default function DeleteAccountModal({
   open, onClose, ctx, isTitular, loading = false, onDeleted,
@@ -53,6 +64,35 @@ export default function DeleteAccountModal({
 
   const lines = deleteAccountLines(ctx, isTitular)
 
+  // ACC-12: the heir step, only for the titular, only with the switch on.
+  const exitOn = useCapabilitySwitchState('titularExit')
+  const myUid = useAuthStore().firebaseUser?.uid ?? ''
+  const inmId = ctx && ctx !== 'unknown' && ctx.kind === 'member' ? ctx.inmId : null
+  const inmName = ctx && ctx !== 'unknown' && ctx.kind === 'member' ? ctx.inmName : ''
+  const heirOn = exitOn === true && isTitular === true && !!inmId
+  const [team, setTeam] = useState<TeamMember[] | 'loading' | 'failed'>('loading')
+  const [heirUid, setHeirUid] = useState<string | null>(null)
+  const [scheduled, setScheduled] = useState<string | null>(null)
+  useEffect(() => {
+    if (!open || !heirOn || !inmId) return
+    let live = true
+    setTeam('loading')
+    setHeirUid(null)
+    setScheduled(null)
+    void readTeam(inmId).then((r) => {
+      if (!live) return
+      setTeam(r.ok ? r.team.members : 'failed')
+    }).catch(() => { if (live) setTeam('failed') })
+    return () => { live = false }
+  }, [open, heirOn, inmId])
+  const members = Array.isArray(team) ? team : []
+  const choices = heirOn ? heirChoices(members, myUid) : []
+  const solo = heirOn && Array.isArray(team) && choices.length === 0
+  const heir = choices.find((m) => m.uid === heirUid) ?? null
+  const words = solo ? closeWords(inmName) : heir ? heirWords({ inmName, members, myUid, heir, nowMs: Date.now() }) : null
+  const heirLoading = (heirOn && team === 'loading') || exitOn === 'loading'
+  const needsPick = heirOn && !solo && !heir
+
   async function confirm(skipApple = false) {
     if (busy) return
     setBusy(true)
@@ -71,9 +111,17 @@ export default function DeleteAccountModal({
       const code = (e as { code?: unknown } | null)?.code
       return code === 'functions/deadline-exceeded' || code === 'functions/unavailable'
     }
+    const exit = heirOn ? (solo ? { close: true as const } : heir ? { heirUid: heir.uid } : undefined) : undefined
     try {
       try {
-        await authService.deleteAccount()
+        const done = await authService.deleteAccount(exit)
+        if (done && done.status === 'scheduled') {
+          // Nothing deleted yet: she stays signed in and reads until when.
+          accountExit.failed()
+          setScheduled(scheduledWords(heir?.name ?? '', done.deleteAt))
+          setBusy(false)
+          return
+        }
       } catch (first) {
         // No answer in time: the server may have finished (round 2), or
         // stopped half-way with the profile already gone, which would leave
@@ -83,7 +131,7 @@ export default function DeleteAccountModal({
         if (await authService.accountGone()) {
           await authService.logout().catch(() => {})
         } else {
-          await authService.deleteAccount()
+          await authService.deleteAccount(exit)
         }
       }
       accountExit.done()
@@ -97,11 +145,27 @@ export default function DeleteAccountModal({
 
   return (
     <Modal isOpen={open} onClose={() => { if (!busy) onClose() }} title="Antes de eliminar tu cuenta" placement="sheet" size="lg">
+      {scheduled ? (
+        <>
+          <p role="status" className="font-sans text-[15px] leading-[21px] text-ink">{scheduled}</p>
+          <DialogActions>
+            <Button type="button" variant="main" onClick={onClose}>Entendido</Button>
+          </DialogActions>
+        </>
+      ) : (
+      <>
       <div className="grid gap-3 sm:grid-cols-[3fr_2fr]">
         <Box label="Deja de verse" items={lines.goes} />
-        <Box label="Se queda" items={lines.stays} />
+        <Box label="Se queda" items={heirOn && !solo ? [`Lo publicado como ${inmName} sigue con ${inmName}`, ...lines.stays] : lines.stays} />
       </div>
-      {lines.handOver && <p className="mt-4 font-sans text-[15px] leading-[21px] text-ink">{lines.handOver}</p>}
+      {!heirOn && lines.handOver && <p className="mt-4 font-sans text-[15px] leading-[21px] text-ink">{lines.handOver}</p>}
+      {heirOn && team === 'failed' && (
+        <p role="alert" className="mt-4 text-sm text-error-strong">No pudimos leer tu equipo. Cierra esta ventana e intenta de nuevo.</p>
+      )}
+      {heirOn && Array.isArray(team) && !solo && (
+        <HeirStep inmName={inmName} choices={choices} heirUid={heirUid} onPick={setHeirUid} disabled={busy} />
+      )}
+      {words && <p className="mt-3 font-sans text-sm leading-5 text-ink">{words.explain}</p>}
       <p className="mt-4 font-sans text-base font-medium text-ink">No se puede deshacer.</p>
       {notice && (
         <div className="mt-3">
@@ -112,8 +176,23 @@ export default function DeleteAccountModal({
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
       <DialogActions>
         <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>No, volver</Button>
-        <Button type="button" variant="destructive" onClick={() => void confirm()} isLoading={busy} disabled={busy || loading} reason={loading && !busy ? 'Revisando tu cuenta…' : undefined}>Eliminar mi cuenta</Button>
+        <Button
+          type="button"
+          variant="destructive"
+          onClick={() => void confirm()}
+          // The hand-over label names a person and can be longer than a phone's
+          // width: it wraps onto two lines instead of running off the window
+          // (DialogActions gives its children min-w-max; this one may shrink.)
+          className={words ? 'h-auto! min-h-[52px] min-w-0! basis-full! whitespace-normal! py-3 text-center leading-5' : undefined}
+          isLoading={busy}
+          disabled={busy || loading || heirLoading || needsPick || (heirOn && team === 'failed')}
+          reason={(loading || heirLoading) && !busy ? 'Revisando tu cuenta…' : needsPick && !busy ? 'Elige quién la recibe' : undefined}
+        >
+          {words ? words.button : 'Eliminar mi cuenta'}
+        </Button>
       </DialogActions>
+      </>
+      )}
     </Modal>
   )
 }

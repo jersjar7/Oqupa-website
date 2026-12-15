@@ -107,6 +107,7 @@ import AnalyticsLabelsInitializer from '@/components/analytics/AnalyticsLabelsIn
 import SaveNudge from '@/components/lists/SaveNudge'
 import ContactFollowUpHost from '@/components/followUp/ContactFollowUpHost'
 import GuardadosPage from '@/pages/GuardadosPage'
+import TitularHandoverPage from '@/app/features/titular/TitularHandoverPage'
 import CookieBanner from '@/components/consent/CookieBanner'
 
 export default function App() {
@@ -209,6 +210,8 @@ export default function App() {
             {/* NEG-20: an inmobiliaria's member gets Resumen and Propiedades here (switched off on production). */}
             <Route index element={<VerifiedGuard><NegocioHome /></VerifiedGuard>} />
             <Route path="listings" element={<VerifiedGuard><NegocioListings /></VerifiedGuard>} />
+            {/* ACC-12: the heir a titular named accepts here (switch titularExit; the server refuses otherwise). */}
+            <Route path="titular" element={<VerifiedGuard><TitularHandoverPage /></VerifiedGuard>} />
             {/* WizardBackButton: the browser's back button moves one wizard page (ADR-043 step 3). */}
             <Route path="listings/new" element={<VerifiedGuard><OldWizardGate><CreateListingPage /><WizardBackButton /></OldWizardGate></VerifiedGuard>} />
             {/* PUB-04b: Editar in the concept's look when publishWizard is on; the older edit otherwise. */}
