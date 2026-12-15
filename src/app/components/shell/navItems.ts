@@ -13,6 +13,7 @@ import {
   Users,
   BookOpen,
   QrCode,
+  Sun,
   type LucideIcon,
 } from 'lucide-react'
 import type { Capabilities } from './capabilities'
@@ -50,6 +51,8 @@ const ITEMS = {
   equipo:             { id: 'equipo',             label: 'Ing. de Software', to: '/app/equipo',                icon: KanbanSquare } as NavItem,
   // PUB-05: the Libro de Reclamaciones' bandeja, for the Reclamos area.
   reclamos:           { id: 'reclamos',           label: 'Reclamos',      to: '/app/reclamos',                 icon: BookOpen } as NavItem,
+  // PUB-28: the team home (Hoy), for anyone holding a team tools area, while opsQueues is on.
+  equipoOqupa:        { id: 'equipoOqupa',        label: 'Equipo Oqupa',  to: '/app/equipo-oqupa',             icon: Sun, section: '/app/equipo-oqupa' } as NavItem,
   contenido:          { id: 'contenido',          label: 'Contenido',     to: '/app/contenido',                icon: CalendarDays } as NavItem,
   // NEG-20: a member's business pages, at the same addresses as Mi panel and Mis propiedades.
   resumen:            { id: 'resumen',            label: 'Resumen',       to: '/app',                          icon: Home } as NavItem,
@@ -70,6 +73,7 @@ function internalItems(caps: Capabilities): NavItem[] {
   if (caps.isMarketingMember) items.push(ITEMS.contenido)
   if (caps.isMetricsViewer) items.push(ITEMS.numeros)
   if (caps.showReclamos) items.push(ITEMS.reclamos)
+  if (caps.showEquipoOqupa) items.push(ITEMS.equipoOqupa)
   return items
 }
 

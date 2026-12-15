@@ -14,7 +14,7 @@ export default function BottomTabs({ caps }: { caps: Capabilities }) {
   const location = useLocation()
   const items = getMobileNavItems(caps)
   const isActive = (to: string) =>
-    to === '/app' ? location.pathname === '/app' : location.pathname.startsWith(to)
+    to === '/app' ? location.pathname === '/app' : location.pathname === to || location.pathname.startsWith(`${to}/`)
 
   return (
     <nav

@@ -25,6 +25,10 @@ const OwnerReportsPage = lazy(() => import('@/app/features/ownerReport/OwnerRepo
 // PUB-05: the Libro de Reclamaciones' bandeja — the team's Reclamos area only (the server checks and logs every call).
 const LibroBandejaPage = lazy(() => import('@/app/features/reclamos/pages/LibroBandejaPage'))
 const LibroHojaPage = lazy(() => import('@/app/features/reclamos/pages/LibroHojaPage'))
+// PUB-28: the team home — Hoy, Accesos and one case (the server checks and logs every call).
+const HoyPage = lazy(() => import('@/app/features/equipoOqupa/pages/HoyPage'))
+const AccesosPage = lazy(() => import('@/app/features/equipoOqupa/pages/AccesosPage'))
+const CasoPage = lazy(() => import('@/app/features/equipoOqupa/pages/CasoPage'))
 // DISC-25: an inmobiliaria's page, an asesor's profile and Modo vitrina (switches companyPages / asesorProfiles; each page checks).
 const CompanyBySlugPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyBySlugPage })))
 const CompanyByIdPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyByIdPage })))
@@ -90,6 +94,7 @@ import UsoPage from '@/app/features/asistenteTeam/UsoPage'
 import CanalesPage from '@/app/features/asistenteTeam/CanalesPage'
 import ContentGuard from '@/app/components/guards/ContentGuard'
 import ReclamosGuard from '@/app/features/reclamos/ReclamosGuard'
+import TeamAreaGuard from '@/app/features/equipoOqupa/TeamAreaGuard'
 import TeamBoardPage from '@/app/features/team/pages/TeamBoardPage'
 import ContentCalendarPage from '@/app/features/content/pages/ContentCalendarPage'
 import AdminApplicationsPage from '@/app/features/admin/pages/AdminApplicationsPage'
@@ -347,6 +352,10 @@ export default function App() {
             {/* PUB-05: the Libro de Reclamaciones' bandeja and one Hoja, for the Reclamos area. */}
             <Route path="reclamos" element={<ReclamosGuard><Suspense fallback={null}><LibroBandejaPage /></Suspense></ReclamosGuard>} />
             <Route path="reclamos/:number" element={<ReclamosGuard><Suspense fallback={null}><LibroHojaPage /></Suspense></ReclamosGuard>} />
+            {/* PUB-28: the team home. The case page has no client gate: the server refuses and logs another area's case. */}
+            <Route path="equipo-oqupa" element={<TeamAreaGuard><Suspense fallback={null}><HoyPage /></Suspense></TeamAreaGuard>} />
+            <Route path="equipo-oqupa/accesos" element={<TeamAreaGuard area="supervision"><Suspense fallback={null}><AccesosPage /></Suspense></TeamAreaGuard>} />
+            <Route path="equipo-oqupa/caso/:caseId" element={<Suspense fallback={null}><CasoPage /></Suspense>} />
             <Route
               path="numbers"
               element={

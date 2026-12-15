@@ -27,7 +27,7 @@ export default function Sidebar({ caps, userName, roleLabel, onLogout, header }:
 
   // Active-path match: exact for /app, prefix for nested (e.g. /app/listings/123)
   const isActive = (to: string) =>
-    to === '/app' ? location.pathname === '/app' : location.pathname.startsWith(to)
+    to === '/app' ? location.pathname === '/app' : location.pathname === to || location.pathname.startsWith(`${to}/`)
 
   const initials = userName.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
 
