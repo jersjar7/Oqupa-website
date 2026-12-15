@@ -367,6 +367,13 @@ export function getAccountDeleteError(error: unknown): AuthErrorInfo {
     case 'functions/deadline-exceeded':
     case 'auth/network-request-failed':
       return { message: CONNECTION, isRetryable: true }
+    case 'functions/failed-precondition': {
+      // ACC-12: the server's own sentence ("Primero entrega o cierra tu
+      // inmobiliaria en oqupa.com", or the heir who left), as it is.
+      const said = error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message ?? '').trim() : ''
+      if (said) return { message: said, isRetryable: false }
+      return { message: withCode('Error al eliminar la cuenta. Intenta de nuevo.', code), isRetryable: true }
+    }
     case 'functions/internal':
       return {
         message: 'No pudimos eliminar tu cuenta y no se borró nada. Intenta de nuevo en un momento.',

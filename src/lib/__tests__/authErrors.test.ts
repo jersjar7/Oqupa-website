@@ -449,6 +449,11 @@ describe('deleting an account', () => {
   it('unknown shows its code', () => {
     expect(getAccountDeleteError({ code: 'functions/aborted' }).message).toContain('(functions/aborted)')
   })
+  it('ACC-12: the server refusal is shown exactly as the server wrote it', () => {
+    const info = getAccountDeleteError({ code: 'functions/failed-precondition', message: 'Primero entrega o cierra tu inmobiliaria en oqupa.com' })
+    expect(info.message).toBe('Primero entrega o cierra tu inmobiliaria en oqupa.com')
+    expect(info.isRetryable).toBe(false)
+  })
 })
 
 describe('audit 2026-11-02 — the password sentences name the real rule', () => {

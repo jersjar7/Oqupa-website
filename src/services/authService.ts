@@ -716,18 +716,28 @@ export const authService = {
     return confirmAppleBeforeDeletion(opts)
   },
 
-  async deleteAccount() {
+  /**
+   * ACC-12: `inmobiliariaExit` is the titular's choice ({heirUid} or
+   * {close: true}). A hand-over to someone who is not an administrador waits
+   * up to 7 days: then nothing is deleted yet, she stays signed in, and the
+   * answer is `{status: 'scheduled', deleteAt}`.
+   */
+  async deleteAccount(inmobiliariaExit?: { heirUid: string } | { close: true }): Promise<{ status: 'deleted' } | { status: 'scheduled'; deleteAt: number }> {
     const functions = getFunctions(undefined, 'southamerica-east1')
     // The function may run up to 120 s; the default 70 s wait would report a
     // deletion that then finishes (DISC-11 review round 2).
-    const deleteUserAccount = httpsCallable(functions, 'deleteUserAccount', { timeout: 130_000 })
-    await deleteUserAccount({})
+    const deleteUserAccount = httpsCallable<Record<string, unknown>, Record<string, unknown> | null>(functions, 'deleteUserAccount', { timeout: 130_000 })
+    const { data } = await deleteUserAccount(inmobiliariaExit ? { inmobiliariaExit } : {})
+    if (data?.status === 'scheduled' && typeof data.deleteAt === 'number') {
+      return { status: 'scheduled', deleteAt: data.deleteAt }
+    }
     clearPendingEmailChange()
     // A deleted account's publishing draft goes with it, and no tab keeps a
     // way back for it (second hostile review #4).
     useListingFormStore.getState().discardDraft()
     noteDeliberateSignOut()
     await signOut(auth)
+    return { status: 'deleted' }
   },
 
   cleanupRecaptcha() {
