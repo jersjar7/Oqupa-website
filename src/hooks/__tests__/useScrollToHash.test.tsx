@@ -35,6 +35,28 @@ describe('useScrollToHash', () => {
     expect(spy).toHaveBeenCalledTimes(2)
   })
 
+  // Chrome on staging, 2026-12-15: the jump ran while the web fonts were still
+  // loading; the text then grew taller and the page stopped 1,400 px short of
+  // Cookies. The jump waits for the fonts.
+  it('waits for the web fonts before jumping', async () => {
+    vi.useFakeTimers()
+    const spy = vi.fn()
+    Element.prototype.scrollIntoView = spy
+    let fontsLoaded!: () => void
+    const ready = new Promise<void>((r) => { fontsLoaded = r })
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } })
+    try {
+      render(<MemoryRouter initialEntries={['/#caracteristicas']}><Page /></MemoryRouter>)
+      act(() => { vi.advanceTimersByTime(100) })
+      await act(async () => { await Promise.resolve() })
+      expect(spy).not.toHaveBeenCalled()
+      await act(async () => { fontsLoaded(); await ready })
+      expect(spy).toHaveBeenCalledWith({ block: 'start' })
+    } finally {
+      delete (document as { fonts?: unknown }).fonts
+    }
+  })
+
   it('no hash: does nothing', () => {
     vi.useFakeTimers()
     const spy = vi.fn()
