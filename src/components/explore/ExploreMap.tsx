@@ -7,6 +7,10 @@
 //
 // What to draw is decided by MapMarkerIndex (pure, tested); this component only
 // owns the Mapbox map, its DOM markers and the camera.
+//
+// UI-03c (decision #6): while the server's `newMapPins` switch is on, the
+// markers are the new pins (newPins.ts) — Venta green, Alquiler outline,
+// Destacado gold — built by the same index, with the same taps.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -17,7 +21,9 @@ import { MapMarkerIndex, type MapMarker } from '@/lib/map/mapMarkers'
 import { showsDots } from '@/lib/map/zoomPolicy'
 import type { Bounds } from '@/lib/map/mapPoint'
 import { panToReveal, previewCardPosition, PREVIEW_CARD_HEIGHT, MAP_CARD_Z } from '@/lib/map/mapView'
-import { createPinElement, createBoostedPinElement, createGroupElement, createDotElement, createRaisedPinElement, createRaisedAnchorElement, RAISED_LEADER_PX, RAISED_ANCHOR_PX } from './mapbox/pinElements'
+import { createRaisedAnchorElement, RAISED_LEADER_PX, RAISED_ANCHOR_PX } from './mapbox/pinElements'
+import { markerFactories } from './mapbox/newPins'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { addDepartamentoBorder, setPrivacyCircle } from './mapbox/mapLayers'
 import { loadMapboxCamera, saveMapboxCamera, MAPBOX_DEFAULT_ZOOM, MAPBOX_FOCUS_ZOOM } from './mapbox/mapCamera'
 import CompactListingCard from './CompactListingCard'
@@ -81,10 +87,12 @@ function MapboxExploreMap({
   // The far-out dot whose pin is raised on a leader line (ADR-033). The
   // selected listing is raised whatever this says (ADR-048).
   const [raisedId, setRaisedId] = useState<string | null>(null)
+  // UI-03c: the new pins, only while the server switch is literally on.
+  const newPins = useCapabilitySwitch('newMapPins')
 
   // Latest callbacks/values for listeners registered once.
-  const latest = useRef({ onSelect, onHover, onBoundsChanged, selectedId, isVenta, showPreviewCard, onOpenSpot, raisedId, emphasizedId })
-  latest.current = { onSelect, onHover, onBoundsChanged, selectedId, isVenta, showPreviewCard, onOpenSpot, raisedId, emphasizedId }
+  const latest = useRef({ onSelect, onHover, onBoundsChanged, selectedId, isVenta, showPreviewCard, onOpenSpot, raisedId, emphasizedId, newPins })
+  latest.current = { onSelect, onHover, onBoundsChanged, selectedId, isVenta, showPreviewCard, onOpenSpot, raisedId, emphasizedId, newPins }
 
   const index = useMemo(() => new MapMarkerIndex(items), [items])
   const indexRef = useRef(index)
@@ -206,13 +214,13 @@ function MapboxExploreMap({
       if (frame) cancelAnimationFrame(frame)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapReady, index, selectedId, isVenta, raisedId, emphasizedId])
+  }, [mapReady, index, selectedId, isVenta, raisedId, emphasizedId, newPins])
 
   function reconcile(map: mapboxgl.Map, wanted: MapMarker[]) {
     const live = liveRef.current
     const keep = new Set<string>()
     for (const m of wanted) {
-      const key = keyOf(m, latest.current.selectedId, latest.current.isVenta, latest.current.emphasizedId)
+      const key = keyOf(m, latest.current.selectedId, latest.current.isVenta, latest.current.emphasizedId, latest.current.newPins)
       keep.add(key)
       let entry = live.get(key)
       if (!entry) {
@@ -239,12 +247,15 @@ function MapboxExploreMap({
   }
 
   function elementFor(m: MapMarker): HTMLElement {
+    const make = markerFactories(latest.current.newPins)
     if (m.kind === 'pin') {
       const id = m.item.listing.id
-      const selected = id === latest.current.selectedId || id === latest.current.emphasizedId
-      const el = isBoostLive(m.item.listing)
-        ? createBoostedPinElement(m.item, { selected })
-        : createPinElement(m.item, { selected })
+      // New pins: a listing pointed at in the list takes the hover look
+      // (board b-w-pins); today's pins take the selected look.
+      const emphasized = id === latest.current.emphasizedId && id !== latest.current.selectedId
+      const selected = id === latest.current.selectedId || (!latest.current.newPins && emphasized)
+      const state = { selected, demo: latest.current.newPins && emphasized ? ('hover' as const) : undefined }
+      const el = isBoostLive(m.item.listing) ? make.boosted(m.item, state) : make.pin(m.item, state)
       el.dataset.markerId = id
       el.addEventListener('click', (e) => {
         e.stopPropagation()
@@ -259,7 +270,7 @@ function MapboxExploreMap({
       // opens that listing's card at the same time — one tap, not two (Jerson,
       // 2026-10-30; same as the app). The raised pin shows which dot it was.
       const id = m.item.listing.id
-      return createDotElement(m.item, () => {
+      return make.dot(m.item, () => {
         setRaisedId(id)
         latest.current.onSelect(id)
       })
@@ -268,12 +279,12 @@ function MapboxExploreMap({
       const id = m.item.listing.id
       const open = () => latest.current.onSelect(id)
       return m.kind === 'raised'
-        ? createRaisedPinElement(m.item, open, { selected: id === latest.current.selectedId })
+        ? make.raised(m.item, open, { selected: id === latest.current.selectedId })
         : createRaisedAnchorElement(m.item, open)
     }
     // A shared pin: listings at the identical point, which no zoom can split
     // (ADR-032). A click lists exactly those.
-    return createGroupElement(m.count, latest.current.isVenta, () => {
+    return make.group(m.count, latest.current.isVenta, () => {
       latest.current.onOpenSpot?.(m.items)
     })
   }
@@ -382,8 +393,9 @@ function MapboxExploreMap({
   )
 }
 
-function keyOf(m: MapMarker, selectedId: string | null, isVenta: boolean, emphasizedId: string | null = null): string {
-  const mode = isVenta ? 'v' : 'a'
+function keyOf(m: MapMarker, selectedId: string | null, isVenta: boolean, emphasizedId: string | null = null, newPins = false): string {
+  // The style is part of every key, so turning the switch redraws every marker.
+  const mode = `${isVenta ? 'v' : 'a'}${newPins ? 'n' : ''}`
   if (m.kind === 'pin') {
     const l = m.item.listing
     return `pin:${l.id}:${l.id === selectedId || l.id === emphasizedId ? 's' : ''}:${l.price.amount}:${l.price.currency}:${isBoostLive(l) ? 'b' : ''}:${mode}`

@@ -17,6 +17,7 @@ import type { SearchResult } from '@/app/components/ui/SearchBox'
 import type { FillStatus } from '@/app/components/ui/FillingButton'
 import { Board, Cell, Grid, Group, noop } from './componentsDemo/layout'
 import { LibraryTwoBoards, LIBRARY_TWO_SECTIONS } from './componentsDemo/LibraryTwo'
+import { MapPinsBoard, MAP_PINS_SECTION } from './componentsDemo/MapPins'
 
 /**
  * /components — every component of the concept library, part I (build-plan
@@ -805,7 +806,7 @@ const BOARDS = [
   ['botones', 'Botones'], ['barra', 'Barra superior'], ['campos', 'Campos'], ['codigo', 'Código'],
   ['buscar', 'Buscar'], ['chips', 'Chips'], ['controles', 'Controles'], ['tabla', 'Tabla'],
   ['lateral', 'Menú lateral'], ['ventanas', 'Ventanas'], ['graficos', 'Gráficos'], ['progreso', 'Progreso'],
-  ['vacios', 'Vacíos y carga'], ...LIBRARY_TWO_SECTIONS,
+  ['vacios', 'Vacíos y carga'], ...LIBRARY_TWO_SECTIONS, MAP_PINS_SECTION,
 ] as const
 
 export default function ComponentsPage() {
@@ -837,6 +838,7 @@ export default function ComponentsPage() {
         <ProgressBoard />
         <EmptyLoadingBoard />
         <LibraryTwoBoards />
+        <MapPinsBoard />
       </main>
     </ToastProvider>
   )
