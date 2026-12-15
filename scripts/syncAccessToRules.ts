@@ -28,6 +28,16 @@ const GENERATED: Array<{ marker: string; area: AccessArea; fn: string }> = [
   { marker: 'ACCESS:dev',       area: 'dev',       fn: 'isTeamMember' },
   { marker: 'ACCESS:marketing', area: 'marketing', fn: 'isMarketingMember' },
   { marker: 'ACCESS:contacts',  area: 'contacts',  fn: 'isContactsViewer' },
+  // The team tools' areas (TEAM-01, platform spec 17). The server checks its
+  // own copy (team-roster.js AREA_EMAILS); these let the rules say the same.
+  { marker: 'ACCESS:identity',     area: 'identity',     fn: 'isIdentityArea' },
+  { marker: 'ACCESS:verification', area: 'verification', fn: 'isVerificationArea' },
+  { marker: 'ACCESS:reclamos',     area: 'reclamos',     fn: 'isReclamosArea' },
+  { marker: 'ACCESS:moderation',   area: 'moderation',   fn: 'isModerationArea' },
+  { marker: 'ACCESS:privacy',      area: 'privacy',      fn: 'isPrivacyArea' },
+  { marker: 'ACCESS:whatsapp',     area: 'whatsapp',     fn: 'isWhatsappArea' },
+  { marker: 'ACCESS:supervision',  area: 'supervision',  fn: 'isSupervisionArea' },
+  { marker: 'ACCESS:sales',        area: 'sales',        fn: 'isSalesArea' },
 ]
 
 function block(fn: string, area: AccessArea, indent: string): string {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Users } from 'lucide-react'
-import { peopleWith, type AccessArea } from '@/app/features/access/people'
+import { peopleWith, TEAM_AREA_LABELS, type AccessArea } from '@/app/features/access/people'
 
 type Props = { area: AccessArea }
 
@@ -11,6 +11,8 @@ const AREA_LABEL: Record<AccessArea, string> = {
   dev: 'Ing. de Software',
   marketing: 'Contenido',
   contacts: 'la lista de Usuarios en Números',
+  // The team tools (TEAM-01): the area's own name, as Accesos shows it.
+  ...TEAM_AREA_LABELS,
 }
 
 /**
