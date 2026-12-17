@@ -308,6 +308,16 @@ describe('step 3 · w-verifyemail', () => {
     expect(order).toEqual(['name', 'confirmed'])
   })
 
+  it('another account signed in from another tab is not confirmed or renamed (hostile r2 #1)', async () => {
+    const { onConfirmed } = await toStep3()
+    h.auth.firebaseUser = { uid: 'x9', email: 'otra@example.com', emailVerified: true }
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    await waitFor(() => expect(h.auth.refreshFirebaseUser).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 30))
+    expect(onConfirmed).not.toHaveBeenCalled()
+    expect(h.svc.updateUserName).not.toHaveBeenCalled()
+  })
+
   it('a name that fails to save does not hold her back', async () => {
     h.svc.updateUserName.mockRejectedValue(fail('unavailable'))
     const { onConfirmed } = await toStep3()
@@ -412,6 +422,15 @@ describe('w-verifyemail-change — «Cámbialo»', () => {
     click('Reenviar correo')
     await waitFor(() => expect(h.svc.requestEmailChange).toHaveBeenCalledTimes(2))
     expect(h.svc.sendEmailVerificationToCurrentUser).not.toHaveBeenCalled()
+  })
+
+  it('while Cambia tu correo is open, the old address confirmed by its old link does not move on (hostile r2 #2)', async () => {
+    const { onConfirmed } = await toChange()
+    h.auth.firebaseUser = { uid: 'u1', email: EMAIL, emailVerified: true }
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    await waitFor(() => expect(h.auth.refreshFirebaseUser).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 30))
+    expect(onConfirmed).not.toHaveBeenCalled()
   })
 
   it('with a change pending, the old address confirmed by its old link does not move on (hostile r1 #2)', async () => {

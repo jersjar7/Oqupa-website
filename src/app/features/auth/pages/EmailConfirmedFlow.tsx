@@ -99,8 +99,8 @@ export default function EmailConfirmedFlow({ oobCode }: { oobCode: string | null
               <p className="text-pretty font-sans text-base text-ink-secondary">{C.okBody(mine ? firstNameOf(user?.name) : null)}</p>
             </div>
             <Button type="button" variant="main" className="mt-6 w-full" onClick={() => navigate(MAP)}>{C.toMap}</Button>
-            <p className="mt-4 text-pretty text-center font-sans text-sm text-ink-secondary">{C.okApp}</p>
-            <p className="mt-1.5 text-pretty text-center font-sans text-sm text-ink-secondary">{C.okPhone}</p>
+            <p className="mt-4 text-balance text-center font-sans text-sm text-ink-secondary">{C.okApp}</p>
+            <p className="mt-1.5 text-balance text-center font-sans text-sm text-ink-secondary">{C.okPhone}</p>
           </div>
         ) : (
           <div>

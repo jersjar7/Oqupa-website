@@ -169,6 +169,12 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
   nameRef.current = fullNameFrom(parts)
   const changedToRef = useRef<string | null>(null)
   changedToRef.current = changedTo
+  // Hostile review r2: only the account this window created (or was opened
+  // for) is ever confirmed or renamed — auth is shared across tabs. And while
+  // «Cambia tu correo» is open, the old address does not count either.
+  const createdUidRef = useRef<string | null>(startOn === 'verify' ? firebaseUser?.uid ?? null : null)
+  const viewRef = useRef(view)
+  viewRef.current = view
   const waiting = created && (view === 'verify' || view === 'change')
   useEffect(() => {
     if (!waiting) return
@@ -177,7 +183,11 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
       if (confirmedRef.current) return
       try {
         const fresh = await refreshFirebaseUser()
-        if (cancelled || confirmedRef.current || !fresh?.emailVerified) return
+        if (cancelled || confirmedRef.current || !fresh) return
+        // Bound on the first look when creation did not say (a failed profile save).
+        if (!createdUidRef.current) createdUidRef.current = fresh.uid
+        if (fresh.uid !== createdUidRef.current || !fresh.emailVerified) return
+        if (viewRef.current === 'change') return
         const pending = changedToRef.current
         if (pending && (fresh.email ?? '').toLowerCase() !== pending.toLowerCase()) return
         confirmedRef.current = true
@@ -248,16 +258,11 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
     setPartErrors(errs)
     setTermsError(accepted ? null : C.termsMissing)
     setCreateError(null)
-    if (Object.keys(errs).length > 0 || !accepted) {
-      // The first field in error takes the focus (design review r1 #2).
-      const first = (['first', 'others', 'paternal', 'maternal'] as const).find((k) => errs[k])
-      if (first) document.getElementById(`signup-${first}`)?.focus()
-      return
-    }
+    if (Object.keys(errs).length > 0 || !accepted) return
     const address = email.trim()
     setCreating(true)
     try {
-      await createEmailAccount(address, password, { termsAccepted: true })
+      createdUidRef.current = await createEmailAccount(address, password, { termsAccepted: true })
       setCreated(true)
       setSentTo(address)
       setView('verify')
@@ -360,6 +365,7 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
       }
       if (outcome === 'sent') {
         rememberPendingEmailChange(next)
+        changedToRef.current = next
         setChangedTo(next)
         setResendError(null)
         setView('verify')
