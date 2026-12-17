@@ -49,7 +49,9 @@ afterEach(cleanup)
 
 async function chooseAndCrop() {
   fireEvent.change(screen.getByTestId('photo-upload-input'), { target: { files: [file()] } })
-  await screen.findByText('Usar esta foto')
+  // The crop opens after the file is read; under full-suite load that can take
+  // more than findBy's default second (flaked 2026-12-17).
+  await screen.findByText('Usar esta foto', {}, { timeout: 5000 })
 }
 
 describe('ProfilePhotoEditor', () => {
