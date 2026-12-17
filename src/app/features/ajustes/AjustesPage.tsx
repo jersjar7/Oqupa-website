@@ -15,7 +15,6 @@ import DeleteAccountModal from './DeleteAccountModal'
 import { pendingPhoneSave, type PendingPhoneSave } from './pendingPhoneSave'
 import { authService } from '@/services/authService'
 
-
 /** "+51900000101" → "+51 900 *** 101": never the whole number on screen. */
 export function maskedPhone(e164: string | undefined): string | null {
   const n = e164?.replace(/\s/g, '') ?? ''

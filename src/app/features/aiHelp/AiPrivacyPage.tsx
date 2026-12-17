@@ -81,7 +81,7 @@ export default function AiPrivacyPage() {
               {AI_PRIVACY_CARDS.map((c) => {
                 const Icon = ICONS[c.icon]
                 return (
-                  <div key={c.title} className="flex items-start gap-3.5 rounded-2xl border border-border bg-white px-4 py-4 shadow-light sm:px-[18px]">
+                  <div key={c.title} className="flex items-start gap-3 rounded-2xl border border-border bg-white px-4 py-4 shadow-light sm:gap-3.5 sm:px-5">
                     <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-green-soft text-secondary">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
@@ -94,7 +94,7 @@ export default function AiPrivacyPage() {
               })}
             </div>
 
-            <div className="min-w-0 flex-1 rounded-2xl border border-border bg-white px-5 pb-2 pt-1.5 shadow-light">
+            <div className="min-w-0 flex-1 rounded-2xl border border-border bg-white px-4 pb-2 sm:px-5 pt-1.5 shadow-light">
               <h3 className="pt-3 font-serif text-[18px] font-normal leading-[24px] text-ink">{COPY.faqTitle}</h3>
               <dl className="mt-1">
                 {AI_PRIVACY_FAQ.map(({ q, a }) => (

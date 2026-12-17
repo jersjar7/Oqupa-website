@@ -81,5 +81,6 @@ export const AI_PRIVACY_FAQ: { q: string; a: string }[] = [
   { q: '¿Puede pagar algo?', a: 'No. Tu IA no puede comprar ni pagar nada en Oqupa.' },
   // Text 3 §3 (the drawing's «Casi siempre» is not in the legal text).
   { q: '¿Puedo deshacer lo que hizo?', a: 'Cada cambio que haga o prepare tu IA queda en Actividad, y los que se pueden deshacer tienen Deshacer.' },
-  { q: '¿Cuesta algo?', a: 'En Oqupa, no. Tu IA puede tener su propio plan.' },
+  // The drawn empty state's own line (w-ia-empty): «Conectar tu IA es gratis.» — not «En Oqupa, no», which reads as all of Oqupa.
+  { q: '¿Cuesta algo?', a: 'Conectar tu IA es gratis. Tu IA puede tener su propio plan.' },
 ]
