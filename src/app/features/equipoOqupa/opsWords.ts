@@ -109,6 +109,8 @@ export function decisionHref(row: { kind: string; caseId?: string; subject?: { i
   if (row.kind === 'ruc.check' && row.caseId) return `/app/equipo-oqupa/verificar-ruc/${encodeURIComponent(row.caseId)}`
   // PUB-31: an asesor's MVCS number is checked on its own page.
   if (row.kind === 'mvcs.check' && row.caseId) return `/app/equipo-oqupa/registro-asesores/${encodeURIComponent(row.caseId)}`
+  // PUB-36: a personal-data request is decided on its own page.
+  if (row.kind.startsWith('data.') && row.caseId) return `/app/equipo-oqupa/datos/${encodeURIComponent(row.caseId)}`
   return null
 }
 

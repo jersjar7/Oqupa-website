@@ -34,6 +34,8 @@ const RucCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/RucCaseP
 // PUB-32: WhatsApp de asesores · salud (WhatsApp area) and the Registro (Supervisión).
 const WhatsappHealthPage = lazy(() => import('@/app/features/equipoOqupa/pages/WhatsappHealthPage'))
 const RegistroPage = lazy(() => import('@/app/features/equipoOqupa/pages/RegistroPage'))
+const DatosQueuePage = lazy(() => import('@/app/features/equipoOqupa/pages/DatosQueuePage'))
+const DatosCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/DatosCasePage'))
 const MvcsCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/MvcsCasePage'))
 // DISC-25: an inmobiliaria's page, an asesor's profile and Modo vitrina (switches companyPages / asesorProfiles; each page checks).
 const CompanyBySlugPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyBySlugPage })))
@@ -370,6 +372,9 @@ export default function App() {
             <Route path="equipo-oqupa/registro" element={<TeamAreaGuard area="supervision"><Suspense fallback={null}><RegistroPage /></Suspense></TeamAreaGuard>} />
             {/* PUB-31: no client gate, as every case page — the server checks Verificar and logs the try */}
             <Route path="equipo-oqupa/registro-asesores/:caseId" element={<Suspense fallback={null}><MvcsCasePage /></Suspense>} />
+            {/* PUB-36: personal-data requests (Privacidad). The case page has no client gate: the server checks the area and logs. */}
+            <Route path="equipo-oqupa/datos" element={<TeamAreaGuard area="privacy"><Suspense fallback={null}><DatosQueuePage /></Suspense></TeamAreaGuard>} />
+            <Route path="equipo-oqupa/datos/:caseId" element={<Suspense fallback={null}><DatosCasePage /></Suspense>} />
             <Route
               path="numbers"
               element={
