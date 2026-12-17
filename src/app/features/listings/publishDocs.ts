@@ -94,7 +94,8 @@ export function buildPublishDocs({
     // Phase 4 makes those records private; without this the publisher
     // name, photo and verified badge would vanish from every card.
     ...(user.name ? { ownerDisplayName: user.name } : {}),
-    ...(user.photoUrl ? { ownerPhotoKey: user.photoUrl } : {}),
+    // The photo key first, then the old photoUrl: the rule owner-identity.js keeps on every listing (PRO-12 review).
+    ...((user.photoKey || user.photoUrl) ? { ownerPhotoKey: user.photoKey || user.photoUrl } : {}),
     ownerIsVerified: Boolean(user.isPhoneVerified || user.isIdentityVerified),
     ownerMemberSinceYear: user.createdAt.getFullYear(),
     // How this person first found Oqupa, carried from their first visit.

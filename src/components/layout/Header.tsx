@@ -10,6 +10,7 @@ import { profilePhoto } from '@/lib/imageUrl'
 import { useSignOutConfirm } from '@/app/components/SignOutConfirm'
 import { useMobileMenu } from '@/hooks/useMobileMenu'
 import { useAuthStore } from '@/stores/authStore'
+import { useOwnPhotoRef } from '@/app/features/profilePhoto/profilePhotoSwitch'
 import { authService } from '@/services/authService'
 import UserMenu from '@/components/layout/UserMenu'
 import { setReturnUrl } from '@/lib/utils'
@@ -147,6 +148,8 @@ function EntrarButton({ className, onOpen }: { className: string; onOpen?: () =>
 
 function AuthBlock() {
   const { firebaseUser, user, isInitialized } = useAuthStore()
+  // PRO-12: with profilePhoto on, the photo saved by the app or Nombre y foto (photoKey) first.
+  const ownPhoto = useOwnPhotoRef(user)
   const location = useLocation()
   const navigate = useNavigate()
   const { on, ctx } = useAccountContext()
@@ -184,7 +187,7 @@ function AuthBlock() {
           person={{
             name: userName,
             subtitle: menuSubtitle(ctx, web, Boolean(user?.isPhoneVerified)),
-            photoUrl: user?.photoUrl ? profilePhoto(user.photoUrl) : undefined,
+            photoUrl: ownPhoto ? profilePhoto(ownPhoto) : undefined,
           }}
           pages={accountPages(ctx, web).map((p) => ({ id: p.id, label: p.label, icon: p.icon, onSelect: () => navigate(p.to) }))}
           workLinks={web ? doorLinks(on, ctx, Boolean(user?.isVerifiedRealtor)).map((d) => ({ id: d.id, label: d.label, icon: d.icon, onSelect: () => navigate(d.to) })) : []}
@@ -226,6 +229,8 @@ function AuthBlock() {
 
 function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
   const { firebaseUser, user, isInitialized } = useAuthStore()
+  // PRO-12: with profilePhoto on, the photo saved by the app or Nombre y foto (photoKey) first.
+  const ownPhoto = useOwnPhotoRef(user)
   const location = useLocation()
   const { on, ctx } = useAccountContext()
   const web = useWebAccount()
@@ -268,7 +273,7 @@ function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
       <div className="mt-4 border-t border-border pt-4">
         {/* The same layout as the avatar menu on a computer (design review r1). */}
         <div className="mb-2 flex items-center gap-3 px-1">
-          <Avatar name={userName} photoUrl={user?.photoUrl ? profilePhoto(user.photoUrl) : undefined} size={38} />
+          <Avatar name={userName} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} size={38} />
           <div className="min-w-0">
             <div className="truncate font-sans text-base font-medium text-ink">{userName}</div>
             {subtitle && <div className="line-clamp-2 text-[15px] leading-5 text-ink">{subtitle}</div>}

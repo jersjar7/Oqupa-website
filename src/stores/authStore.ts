@@ -67,6 +67,7 @@ function firestoreDocToUser(
       ? parseTimestamp(data['identityVerifiedAt'])
       : undefined,
     photoUrl: data['photoUrl'] as string | undefined,
+    photoKey: typeof data['photoKey'] === 'string' && data['photoKey'] ? (data['photoKey'] as string) : undefined,
     authProvider: data['authProvider'] as string | undefined,
     isVerifiedRealtor: (data['isVerifiedRealtor'] as boolean) ?? false,
     realtorApplicationStatus: data['realtorApplicationStatus'] as

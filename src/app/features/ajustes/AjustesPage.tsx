@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { Spinner } from '@/app/components/ui'
 import Avatar from '@/app/components/ui/Avatar'
@@ -7,7 +7,8 @@ import { profilePhoto } from '@/lib/imageUrl'
 import { useAccountContext } from '@/app/features/account/accountContext'
 import { useWebAccountState } from '@/app/features/entrar/webAccount'
 import { useSignOutToMap } from './useSignOutToMap'
-import { ACCOUNT_MENU } from './accountMenu'
+import AjustesShell from './AjustesShell'
+import { NOMBRE_Y_FOTO, useOwnPhotoRef, useProfilePhotoSwitch } from '@/app/features/profilePhoto/profilePhotoSwitch'
 import { accountExit } from './accountExit'
 import { useIsTitular } from './titular'
 import ChangePhoneModal, { RECAPTCHA_CONTAINER } from './ChangePhoneModal'
@@ -47,6 +48,8 @@ export default function AjustesPage() {
   const deleteCtx = inmOn && ready && ctx === null ? 'unknown' as const : ctx
   const deleteFactsLoading = !ready || isTitular === 'loading'
   const signOut = useSignOutToMap()
+  const photoOn = useProfilePhotoSwitch()
+  const ownPhoto = useOwnPhotoRef(user)
   const [phoneOpen, setPhoneOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   // ONB-02 (switch webEmailSignIn): Cambiar correo and Cambiar contraseña in
@@ -86,33 +89,14 @@ export default function AjustesPage() {
   const name = user.name?.trim() || user.email
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-28 sm:px-6 md:pt-32 lg:px-8">
-      <h1 className="font-serif text-[28px] font-normal text-text-primary md:text-[32px]">Ajustes</h1>
-      <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
-        <nav aria-label="Ajustes" className="-mx-1 flex flex-wrap gap-0.5 md:mx-0 md:gap-1 md:flex-nowrap md:w-[240px] md:flex-none md:flex-col">
-          {ACCOUNT_MENU.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end
-              className={({ isActive }) =>
-                `flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-2.5 font-sans md:gap-3 md:px-3.5 text-[15px] font-medium transition-colors ${
-                  isActive ? 'bg-green-soft text-green-d' : 'text-ink-secondary hover:bg-cream-strong hover:text-ink'
-                }`
-              }
-            >
-              <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <section className="min-w-0 flex-1 md:max-w-[720px]">
+    <>
+      <AjustesShell>
           <div className="flex items-center gap-4">
-            <Avatar name={name} photoUrl={user.photoUrl ? profilePhoto(user.photoUrl) : undefined} size={64} />
+            <Avatar name={name} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} size={64} />
             <div className="min-w-0">
               <div className="truncate font-serif text-[22px] font-normal text-ink">{name}</div>
-              <Link to="/app/profile" className="font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover">Cambiar foto</Link>
+              {/* PRO-12: with profilePhoto on, the photo is changed on Nombre y foto (C67–C73). */}
+              <Link to={photoOn ? NOMBRE_Y_FOTO : '/app/profile'} className="font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover">Cambiar foto</Link>
             </div>
           </div>
 
@@ -153,8 +137,7 @@ export default function AjustesPage() {
               Eliminar cuenta
             </button>
           </div>
-        </section>
-      </div>
+      </AjustesShell>
 
       {signOut.dialog}
       {editorsHere && hasPassword && (
@@ -174,7 +157,7 @@ export default function AjustesPage() {
       />
       {/* The invisible reCAPTCHA for the SMS, outside every window. */}
       <div id={RECAPTCHA_CONTAINER} />
-    </div>
+    </>
   )
 }
 

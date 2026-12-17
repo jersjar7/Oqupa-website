@@ -25,6 +25,8 @@ export interface User {
   isIdentityVerified: boolean
   identityVerifiedAt?: Date
   photoUrl?: string
+  /** The profile photo's R2 key (user-photos/{uid}/…), what the app and PRO-12 save; read before photoUrl. */
+  photoKey?: string
   authProvider?: string // 'password' | 'google.com' | 'apple.com'
 
   // Realtor fields
@@ -56,6 +58,7 @@ export interface UserFirestoreDoc {
   isIdentityVerified: boolean
   identityVerifiedAt?: unknown // Firestore Timestamp
   photoUrl?: string
+  photoKey?: string
   authProvider?: string
   isVerifiedRealtor: boolean
   realtorApplicationStatus?: string
