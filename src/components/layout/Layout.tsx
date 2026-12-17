@@ -13,6 +13,9 @@ import { hidesTabBar, usePhoneShellRoot, usePhoneShellSwitch } from '@/app/compo
 
 import { useEntrarStore } from '@/app/features/entrar/entrarStore'
 import { usePublishResumeStore } from '@/app/features/publicar/publishDoor'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
+import OfflineBar from '@/app/features/firstVisit/OfflineBar'
 
 // DISC-11: loaded the first time someone presses "Entrar".
 const EntrarModal = lazy(() => import('@/app/features/entrar/EntrarModal'))
@@ -40,6 +43,9 @@ export default function Layout() {
   const { lost, retry } = useLostConnection()
   const [attempt, setAttempt] = useState(0)
   const offline = shell && lost
+  // GAP-01 (w-offline): on a computer the page stays, with the dark bar on top.
+  const firstVisitOn = useCapabilitySwitch(FIRST_VISIT_SWITCH)
+  const retryPage = () => { if (retry()) setAttempt((n) => n + 1) }
 
   // Scroll to top on route change
   useEffect(() => {
@@ -58,7 +64,7 @@ export default function Layout() {
       <main className="flex-1 max-md:pt-[var(--getapp-strip,0px)]">
         {offline && (
           <div className="md:hidden">
-            <OfflineScreen onRetry={() => { if (retry()) setAttempt((n) => n + 1) }} />
+            <OfflineScreen onRetry={retryPage} />
           </div>
         )}
         {/* Offline on a phone: the page gives way to "Sin conexión"; REINTENTAR draws it again. */}
@@ -80,6 +86,12 @@ export default function Layout() {
       ) : <Footer />)}
 
       {withTabs && <PublicTabBar />}
+
+      {firstVisitOn && lost && (
+        <div className="pointer-events-none fixed inset-x-0 top-[88px] z-40 hidden justify-center px-6 md:flex">
+          <OfflineBar className="pointer-events-auto w-full max-w-[960px]" onRetry={retryPage} />
+        </div>
+      )}
 
       {/* DISC-11: "Entrar" opens over whatever page this is (webAccount switch). */}
       {entrarOpen && <Suspense fallback={null}><EntrarModal /></Suspense>}

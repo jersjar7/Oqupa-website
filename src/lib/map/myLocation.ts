@@ -36,3 +36,26 @@ export function currentPosition(
     }
   })
 }
+
+/**
+ * GAP-01 (concept w-locdenied): as currentPosition, but a refusal in the
+ * browser's own prompt answers 'denied', so Explorar can say where to change
+ * it. No fix, a timeout or no geolocation at all is just no location (null).
+ */
+export function currentPositionOrDenied(
+  geo: Geolocation | undefined = typeof navigator === 'undefined' ? undefined : navigator.geolocation,
+  timeoutMs = 10000,
+): Promise<LatLng | null | 'denied'> {
+  if (!geo) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    try {
+      geo.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+        (e) => resolve(e?.code === 1 ? 'denied' : null),
+        { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 },
+      )
+    } catch {
+      resolve(null)
+    }
+  })
+}

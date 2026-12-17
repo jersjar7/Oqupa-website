@@ -70,6 +70,9 @@ import { OFFLINE_MESSAGE } from '@/lib/friendlyErrors'
 import { isBoostLive } from '@/lib/boostState'
 import { boostDaysLeft } from '@/app/features/boost/lib/boostDaysLeft'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
+import PhotoGridView from '@/app/features/firstVisit/PhotoGridView'
+import ListingGone from '@/app/features/firstVisit/ListingGone'
 import { CONTACT_FLOW_SWITCH, contactStepForDenial, gateWords } from '@/app/features/contact/contactFlow'
 import { ContactSignIn } from '@/app/features/contact/signInSeam'
 import { landingAfterEntrar } from '@/app/features/entrar/webAccount'
@@ -91,13 +94,15 @@ function isPhone(): boolean {
 
 /** Phone: one photo at a time, swiped, with "1 / 12". Computer: one large
  *  photo and four small ones, with "Ver las N fotos" (concept board w-listing). */
-function ListingPhotos({ images, refs, phoneShell = false, onOpen, boosted }: {
+function ListingPhotos({ images, refs, phoneShell = false, onOpen, onAll, boosted }: {
   images: string[]
   /** The photos' R2 keys, for the phone-sized copies (VAR-01). */
   refs?: string[]
   /** VAR-01: phone-sized photos, blurred until they arrive, with the slow-network line. */
   phoneShell?: boolean
   onOpen: (index: number) => void
+  /** GAP-01: «Ver las N fotos» opens the grid; without it, the first photo large. */
+  onAll?: () => void
   boosted: boolean
 }) {
   const phone = useGallery(images.length)
@@ -179,7 +184,7 @@ function ListingPhotos({ images, refs, phoneShell = false, onOpen, boosted }: {
         {images.length > 1 && (
           <button
             type="button"
-            onClick={() => onOpen(0)}
+            onClick={() => (onAll ? onAll() : onOpen(0))}
             className={`absolute bottom-3 right-3 inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 font-sans text-base font-medium text-ink shadow-float hover:bg-cream-strong ${FOCUS_RING}`}
           >
             <LayoutGrid aria-hidden="true" className="h-4 w-4" /> Ver las {images.length} fotos
@@ -232,6 +237,8 @@ export default function PropertyPage() {
   // Full-screen photos (DISC-04, w-x-gallery), opened from the page's photos.
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [galleryStart, setGalleryStart] = useState(0)
+  // GAP-01 (w-x-photogrid): «Ver las N fotos» opens every photo as a grid first.
+  const [gridOpen, setGridOpen] = useState(false)
   // Arrived straight from publishing (ADR-043): offer to share, once.
   const { justPublished, dismiss: dismissPublished } = useJustPublished()
   // MUST stay up here with the other hooks. This lived further down, next to
@@ -252,6 +259,8 @@ export default function PropertyPage() {
   // DISC-21: the contact flow over the listing (switch `webContactFlow`, off
   // on production). Off: the gate and hand-off below, unchanged.
   const contactFlowOn = useCapabilitySwitch(CONTACT_FLOW_SWITCH)
+  // GAP-01: the photo grid and the «ya no está en Oqupa» page (off: as before).
+  const firstVisitOn = useCapabilitySwitch(FIRST_VISIT_SWITCH)
   // The sign-in window, with who was signed in when it opened: only a NEW
   // session carries on by itself (a server that says "sign in" to someone
   // already signed in must not loop).
@@ -454,6 +463,7 @@ export default function PropertyPage() {
   }
 
   if (!listing || !property) {
+    if (firstVisitOn) return <ListingGone />
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
         <h1 className="font-serif text-[28px] font-normal text-text-primary">
@@ -750,7 +760,7 @@ export default function PropertyPage() {
 
         {offerClosed && sharedRows && <OfferClosedLine others={sharedRows.length} />}
 
-        <ListingPhotos images={images} refs={photoRefs} phoneShell={phoneShell} onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }} boosted={isBoostLive(listing)} />
+        <ListingPhotos images={images} refs={photoRefs} phoneShell={phoneShell} onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }} onAll={firstVisitOn ? () => setGridOpen(true) : undefined} boosted={isBoostLive(listing)} />
 
         <div className="mt-5 grid grid-cols-1 gap-6 lg:mt-6 lg:grid-cols-[1fr_400px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-6">
           {/* Left column, top — the home at a glance */}
@@ -955,6 +965,21 @@ export default function PropertyPage() {
 
         </div>
       </div>
+
+      {/* GAP-01: every photo as a grid (w-x-photogrid); a click opens the one-by-one view over it. */}
+      {gridOpen && (
+        <PhotoGridView
+          images={images}
+          title={title}
+          paused={galleryOpen}
+          onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }}
+          onClose={() => setGridOpen(false)}
+          actions={<>
+            {view !== 'owner-only' && shareButton()}
+            {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 min-w-11 justify-center bg-white max-sm:px-0 max-sm:[&>span]:sr-only" />}
+          </>}
+        />
+      )}
 
       {/* Full-screen photos (w-x-gallery) */}
       {galleryOpen && (

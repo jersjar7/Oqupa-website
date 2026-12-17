@@ -39,6 +39,9 @@ import { ToastProvider, useToast } from '@/app/components/ui/Toast'
 import { thumbnail } from '@/lib/imageUrl'
 import { readTeam, type TeamMember } from '@/app/features/inmobiliaria/services/membershipService'
 import { fmt } from '@/app/features/analytics/words'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
+import { pausedWhileOffline, reportOfflineFailure } from '@/app/features/firstVisit/offlineNotice'
 import AssignDialog, { type Asesor } from '../components/AssignDialog'
 import { placeLine, priceLine } from '../lib/rowWords'
 import { LOST_NOTE, partialWords, rowNote } from '../lib/bulkWords'
@@ -107,6 +110,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
   const admin = role === 'admin'
   useSetPageMeta({ title: PAGE_TITLE, subtitle: `${inmName} · últimos 30 días` })
   const toast = useToast()
+  const offlineBarOn = useCapabilitySwitch(FIRST_VISIT_SWITCH)
   const keys = useKeys()
 
   const [rows, setRows] = useState<Row[] | null>(null)
@@ -382,7 +386,10 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
     setPausing(false)
     const { applied, refusedMessage } = summary(out)
     if (out.lost && !out.items.some((r) => r.applied)) {
-      toast.show({ kind: 'error', message: 'No pudimos completar esto. Vuelve a intentarlo.' })
+      // GAP-01 (w-offline): with no connection, the computer's offline bar says it; they stay ticked.
+      if (!(offlineBarOn && reportOfflineFailure(pausedWhileOffline(ids.length)))) {
+        toast.show({ kind: 'error', message: 'No pudimos completar esto. Vuelve a intentarlo.' })
+      }
     } else {
       const { someApplied, refused } = settle(out, ids)
       // The ticked ones that were not available were left as they are: unticked with the done ones.

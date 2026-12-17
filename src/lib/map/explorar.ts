@@ -159,13 +159,15 @@ export const LOCATION_DENIED_MESSAGE = 'Tu navegador no comparte tu ubicación. 
  * browser's prompt only ever follows a yes on our card. Already allowed: no
  * card (the browser will not ask). Refused in the browser: no card and no
  * prompt — a line on where to change it. null = show the Piura view.
+ * GAP-01: a position of 'denied' (the browser's own prompt said no, see
+ * currentPositionOrDenied) gets the same line.
  */
 export async function locateWithAsk({
   permission, ask, position, onDenied,
 }: {
   permission: () => Promise<PermissionState | 'unknown'>
   ask: () => Promise<boolean>
-  position: () => Promise<{ lat: number; lng: number } | null>
+  position: () => Promise<{ lat: number; lng: number } | null | 'denied'>
   onDenied: () => void
 }): Promise<{ lat: number; lng: number } | null> {
   let state: PermissionState | 'unknown' = 'unknown'
@@ -179,7 +181,12 @@ export async function locateWithAsk({
     return null
   }
   if (state !== 'granted' && !(await ask())) return null
-  return position()
+  const at = await position()
+  if (at === 'denied') {
+    onDenied()
+    return null
+  }
+  return at
 }
 
 /** The browser's word on location, without asking. */

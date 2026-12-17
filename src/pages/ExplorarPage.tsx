@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Check, ChevronDown, List, Map as MapIcon, SlidersHorizontal } from 'lucide-react'
+import { Check, ChevronDown, List, Map as MapIcon, MapPinOff, SlidersHorizontal } from 'lucide-react'
 import { useExploreListings } from '@/hooks/useExploreListings'
 import { filterListings, useMapFilters } from '@/hooks/useMapFilters'
 import { useMapSearchReport } from '@/hooks/useMapSearchReport'
@@ -42,7 +42,9 @@ import { activeFilterCount } from '@/lib/map/filterCount'
 import { MAP_FILTERS_Z } from '@/lib/map/mapView'
 import { emptyListOtherOperation, emptyListTitle, listingsInsideBounds, sortListingsForList, type ListSort } from '@/lib/map/listLogic'
 import { penPerUsdForThisVisit, penPerUsdRightNow } from '@/lib/map/exchangeRates'
-import { currentPosition, type LatLng } from '@/lib/map/myLocation'
+import { currentPosition, currentPositionOrDenied, type LatLng } from '@/lib/map/myLocation'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import { DistrictResolver } from '@/lib/map/districtResolver'
 import {
   EXPLORAR_SORTS, LOCATION_DENIED_MESSAGE, bedroomsChipLabel, geolocationPermission, locateWithAsk, loadLayers, phoneButtonBottom, priceChipLabel, propertiesCount,
@@ -187,6 +189,9 @@ export default function ExplorarPage() {
     askAnswer.current?.(yes)
     askAnswer.current = null
   }, [])
+  // GAP-01 (w-locdenied): a no in the browser's own prompt gets the same
+  // line on the padlock, with the drawn icon; the map stays on Piura.
+  const firstVisitOn = useCapabilitySwitch(FIRST_VISIT_SWITCH)
   const locate = useCallback(
     (): Promise<LatLng | null> =>
       locateWithAsk({
@@ -195,10 +200,12 @@ export default function ExplorarPage() {
           askAnswer.current = resolve
           setAskOpen(true)
         }),
-        position: () => currentPosition(),
-        onDenied: () => toast(LOCATION_DENIED_MESSAGE),
+        position: () => (firstVisitOn ? currentPositionOrDenied() : currentPosition()),
+        onDenied: () => (firstVisitOn
+          ? toast(LOCATION_DENIED_MESSAGE, { id: 'location-denied', icon: <MapPinOff aria-hidden="true" className="h-5 w-5" strokeWidth={2} /> })
+          : toast(LOCATION_DENIED_MESSAGE)),
       }),
-    [],
+    [firstVisitOn],
   )
   useEffect(() => () => askAnswer.current?.(false), [])
 
