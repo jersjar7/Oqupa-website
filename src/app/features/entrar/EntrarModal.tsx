@@ -34,15 +34,22 @@ const PROVIDER_SHAPE =
  * Email opens the sign-in page with this page as the way back.
  */
 export default function EntrarModal() {
-  const { isOpen, closeEntrar, contact } = useEntrarStore()
+  const { isOpen, closeEntrar, contact: opener } = useEntrarStore()
+  // GAP-03 (D16): PUBLICAR opens the same window with its own words.
+  const publishing = opener?.purpose === 'publish'
+  const contact = publishing ? null : opener
   const location = useLocation()
   const navigate = useNavigate()
   const { firebaseUser, user, isLoading } = useAuthStore()
   // DISC-21: from the contact gate, the way back is the listing with the intent.
-  const here = contact?.returnTo ?? location.pathname + location.search
+  const here = opener?.returnTo ?? location.pathname + location.search
   // Kept past the close: the landing decision runs after the window closes.
   const contactRef = useRef(contact)
-  if (isOpen) contactRef.current = contact
+  const publishRef = useRef(publishing ? opener : null)
+  if (isOpen) {
+    contactRef.current = contact
+    publishRef.current = publishing ? opener : null
+  }
 
   const [busy, setBusy] = useState<Provider | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -74,7 +81,8 @@ export default function EntrarModal() {
     if (!signedIn || isLoading || firebaseUser?.uid !== signedIn) return
     setSignedIn(null)
     const fromContact = contactRef.current
-    const back = fromContact?.returnTo ?? here
+    const fromPublish = publishRef.current
+    const back = fromContact?.returnTo ?? fromPublish?.returnTo ?? here
     if (landingAfterEntrar(firebaseUser, user, { phoneOverPage: Boolean(fromContact) }) === 'verify') {
       // Leaving for the steps: the page behind must not carry on meanwhile (DISC-21 r2 #2).
       closeEntrar('steps')
@@ -82,6 +90,8 @@ export default function EntrarModal() {
       navigate('/app/verify')
     } else {
       closeEntrar('signed-in')
+      // D16: «Al entrar va directo al paso 1».
+      if (fromPublish) navigate(fromPublish.returnTo)
     }
   }, [signedIn, isLoading, firebaseUser, user, here, navigate, closeEntrar])
 
@@ -90,7 +100,8 @@ export default function EntrarModal() {
     setError(null)
     setBusy(provider)
     // From the contact gate the errand starts now; nothing is stored unless the person leaves.
-    const errand = contact ? { at: Date.now() } : pendingContactErrand()
+    // Publishing (D16) is no contact errand: nothing counted in the contact funnel.
+    const errand = contact ? { at: Date.now() } : publishing ? null : pendingContactErrand()
     accountCreation.begin()
     let holding = false
     try {
@@ -155,16 +166,16 @@ export default function EntrarModal() {
       <Modal
         isOpen={isOpen}
         onClose={() => { if (!busy && !finishing && !declining) closeEntrar() }}
-        ariaLabel={contact?.title ?? 'Entra a Oqupa'}
+        ariaLabel={opener?.title ?? 'Entra a Oqupa'}
         placement="sheet"
         dataAttributes={{ 'data-sheet': 'entrar' }}
       >
         {/* Concept C1: the multicolour logo heads the window. */}
         <img src={logo} alt="Oqupa" className="mb-3 h-7 w-auto" />
-        <h2 className="font-serif text-[28px] font-normal leading-tight text-text-primary">{contact?.title ?? 'Entra a Oqupa'}</h2>
-        {contact ? (
-          // Concept B7: the gate's one line, nothing more.
-          <p className="mt-1.5 font-sans text-base text-text-secondary">{contact.body}</p>
+        <h2 className="font-serif text-[28px] font-normal leading-tight text-text-primary">{opener?.title ?? 'Entra a Oqupa'}</h2>
+        {opener ? (
+          // Concept B7 / D16: the gate's one line, nothing more.
+          <p className="mt-1.5 font-sans text-base text-text-secondary">{opener.body}</p>
         ) : (
           <p className="mt-1.5 font-sans text-base text-text-secondary">
             Para guardar, seguir, contactar y publicar. Mirar el mapa no necesita cuenta.
@@ -199,7 +210,8 @@ export default function EntrarModal() {
           </button>
         </div>
         {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
-        <TermsLine />
+        {/* D16 draws the publishing gate with no terms line. */}
+        {!publishing && <TermsLine />}
       </Modal>
       <NewAccountTermsSheet
         open={termsFor !== null}

@@ -3,6 +3,7 @@ import { useAnimateOnScroll } from '@/hooks/useAnimateOnScroll'
 import { setReturnUrl } from '@/lib/utils'
 import heroCover from '@/assets/images/hero-cover.webp'
 import heroCoverMobile from '@/assets/images/hero-cover-mobile.webp'
+import { usePublishDoor } from '@/app/features/publicar/publishDoor'
 
 interface HeroSectionProps {
   heroRef: React.RefObject<HTMLElement | null>
@@ -14,7 +15,9 @@ export default function HeroSection({ heroRef }: HeroSectionProps) {
   // Anonymous visitors hitting "Publicar" land at /app/login (AuthGuard
   // redirect). We stash the intended destination so they bounce to the
   // listing wizard right after registering / signing in.
-  const stashPublishReturn = () => setReturnUrl('/app/listings/new')
+  // GAP-03: the publishing gate for a visitor, «Tienes un borrador» for a draft.
+  const door = usePublishDoor()
+  const stashPublishReturn = (e: { preventDefault: () => void }) => { if (!door(e)) setReturnUrl('/app/listings/new') }
 
   return (
     <section ref={heroRef} className="relative overflow-hidden">

@@ -35,8 +35,9 @@ vi.mock('@/lib/termsAcceptance', () => ({ isTermsRequired: (e: unknown) => e ins
 vi.mock('@/lib/accountCreation', () => ({ accountCreation: { begin: h.begin, end: h.end } }))
 vi.mock('@/lib/utils', async (orig) => ({ ...(await orig<typeof import('@/lib/utils')>()), setReturnUrl: h.returnUrl }))
 vi.mock('@/app/features/auth/lib/createEmailAccount', () => ({ refreshStoredProfile: vi.fn(async () => {}) }))
+const funnel = vi.hoisted(() => ({ log: vi.fn(), pending: null as { at: number } | null }))
 vi.mock('@/app/features/listings/contactFunnel', () => ({
-  CONTACT_GATE_STEPS: { signedIn: 'signed_in' }, logContactMilestone: vi.fn(), pendingContactErrand: () => null,
+  CONTACT_GATE_STEPS: { signedIn: 'signed_in' }, logContactMilestone: funnel.log, pendingContactErrand: () => funnel.pending,
 }))
 
 const { default: EntrarModal } = await import('../EntrarModal')
@@ -287,5 +288,65 @@ describe('DISC-21: opened by the contact gate', () => {
     act(() => useEntrarStore.getState().closeEntrar())
     renderAt()
     expect(screen.getByRole('heading', { name: 'Entra a Oqupa' })).toBeTruthy()
+  })
+})
+
+describe('GAP-03: opened by PUBLICAR (w-pubgate)', () => {
+  const publish = { title: 'Entra para publicar', body: 'Publicar es gratis. Solo confirma tu celular.', returnTo: '/publicar', purpose: 'publish' as const }
+  function renderPublish() {
+    act(() => useEntrarStore.getState().openEntrar(publish))
+    return render(
+      <MemoryRouter initialEntries={['/explorar']}>
+        <Routes><Route path="*" element={<><EntrarModal /><Where /></>} /></Routes>
+      </MemoryRouter>,
+    )
+  }
+  it('the same window with the publishing words, and no terms line', () => {
+    renderPublish()
+    expect(screen.getByRole('heading', { name: 'Entra para publicar' })).toBeTruthy()
+    expect(screen.getByText('Publicar es gratis. Solo confirma tu celular.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Continuar con Google/ })).toBeTruthy()
+    expect(screen.queryByTestId('terms-line')).toBeNull()
+  })
+  it('a finished account goes straight to Publicar', async () => {
+    signsInAs(h.svc.signInWithGoogle, { emailVerified: true, name: 'Carla', phone: true })
+    funnel.log.mockClear()
+    funnel.pending = { at: 1 }
+    renderPublish()
+    fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }))
+    await waitFor(() => expect(where()).toBe('/publicar'))
+    funnel.pending = null
+    expect(useEntrarStore.getState().isOpen).toBe(false)
+    // Not a contact errand: a pending one is never counted for publishing.
+    expect(funnel.log).toHaveBeenCalledWith('signed_in', null)
+  })
+  it('a new Google account still stops at the one terms box (clickwrap)', async () => {
+    h.svc.signInWithGoogle.mockRejectedValue(new TermsRequiredError('google', 'carla@x.com'))
+    h.svc.abandonNewSocialAccount.mockResolvedValue(undefined)
+    renderPublish()
+    fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }))
+    expect(await screen.findByText('carla@x.com')).toBeTruthy()
+    expect(h.svc.finishNewSocialAccount).not.toHaveBeenCalled()
+  })
+  it('opened by PUBLICAR, then from the header: the usual words and the terms line', () => {
+    renderPublish()
+    cleanup()
+    act(() => useEntrarStore.getState().closeEntrar())
+    renderAt()
+    expect(screen.getByRole('heading', { name: 'Entra a Oqupa' })).toBeTruthy()
+    expect(screen.getByTestId('terms-line')).toBeTruthy()
+  })
+  it('no confirmed phone: the steps first, then Publicar (the phone is never skipped)', async () => {
+    signsInAs(h.svc.signInWithGoogle, { emailVerified: true, name: 'Carla', phone: false })
+    renderPublish()
+    fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }))
+    await waitFor(() => expect(where()).toBe('/app/verify'))
+    expect(h.returnUrl).toHaveBeenCalledWith('/publicar')
+  })
+  it('email: the sign-in page with Publicar as the way back', () => {
+    renderPublish()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+    expect(h.returnUrl).toHaveBeenCalledWith('/publicar')
+    expect(where()).toBe('/app/login?correo=1')
   })
 })

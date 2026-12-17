@@ -30,3 +30,4 @@ export function EditarGate({ newPage, oldPage }: { newPage: ReactNode; oldPage: 
   if (on === 'loading') return null
   return <>{on ? newPage : oldPage}</>
 }
+

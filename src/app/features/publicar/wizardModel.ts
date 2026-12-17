@@ -244,6 +244,16 @@ export function publishedSentence(type: PropertyType | '', wantsHelp: boolean): 
 }
 
 /** Anything typed or chosen: the X asks before leaving (m-w-pub1). */
+/**
+ * GAP-03 (D19, w-pub-failed): the red line by REINTENTAR when publishing
+ * failed at Paso 4. No connection, or one too poor, is the drawn line; any
+ * other cause keeps its own words. Either way the draft is kept.
+ */
+export function publishFailedLine(failure: string | null, message: string): string {
+  if (failure === 'offline' || failure === 'slow') return 'No se pudo publicar. Revisa tu internet. Tu borrador está guardado.'
+  return `${message} Tu borrador está guardado.`
+}
+
 export function hasDraft(d: ListingFormData, step: number): boolean {
   return step > 1 || d.photos.length > 0 || !!d.propertyType || !!d.description.trim() || d.latitude != null || d.amount != null
 }

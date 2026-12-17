@@ -27,6 +27,11 @@ vi.mock('../sharedHouse/houseService', () => ({
   readHouseView: h.view,
   draftPhotoHashes: h.hashes,
 }))
+// GAP-03: these test the wizard itself, once «Tienes un borrador» was answered.
+vi.mock('../publishDoor', async (orig) => ({
+  ...(await orig<typeof import('../publishDoor')>()),
+  draftAnswered: () => true,
+}))
 vi.mock('../publishAs', async (orig) => ({
   ...(await orig<typeof import('../publishAs')>()),
   readPublishAs: vi.fn(async () => h.publishAs),

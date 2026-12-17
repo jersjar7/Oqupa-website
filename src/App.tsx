@@ -79,6 +79,7 @@ import { NegocioAnalytics, NegocioGroup, NegocioGroups, NegocioHome, NegocioList
 import NegocioMenuPage from '@/app/features/negocio/pages/NegocioMenuPage'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
 import { EditarGate, OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
+import { PublicarSignedOutDoor } from '@/app/features/publicar/PublicarSignedOutDoor'
 const PublicarPage = lazy(() => import('@/app/features/publicar/PublicarPage'))
 const PublicadaPage = lazy(() => import('@/app/features/publicar/PublicadaPage'))
 const EditarPage = lazy(() => import('@/app/features/publicar/EditarPage'))
@@ -221,7 +222,8 @@ export default function App() {
         </Route>
 
         {/* PUB-08: Publicar, its own page outside the site's menus (switch publishWizard). */}
-        <Route path="/publicar" element={<ErrorBoundary><AuthGuard><VerifiedGuard><PublicarGate><Suspense fallback={null}><PublicarPage /><WizardBackButton /></Suspense></PublicarGate></VerifiedGuard></AuthGuard></ErrorBoundary>} />
+        {/* GAP-03: signed out, the map with «Entra para publicar» over it (publishWizard + webAccount). */}
+        <Route path="/publicar" element={<ErrorBoundary><PublicarSignedOutDoor><AuthGuard><VerifiedGuard><PublicarGate><Suspense fallback={null}><PublicarPage /><WizardBackButton /></Suspense></PublicarGate></VerifiedGuard></AuthGuard></PublicarSignedOutDoor></ErrorBoundary>} />
         <Route path="/publicar/listo/:id" element={<ErrorBoundary><AuthGuard><VerifiedGuard><PublicarGate><Suspense fallback={null}><PublicadaPage /></Suspense></PublicarGate></VerifiedGuard></AuthGuard></ErrorBoundary>} />
 
         {/* Publisher app routes */}

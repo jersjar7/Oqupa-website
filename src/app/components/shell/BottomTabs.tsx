@@ -4,6 +4,7 @@ import { setReturnUrl } from '@/lib/utils'
 import type { Capabilities } from './capabilities'
 import { getMobileNavItems } from './navItems'
 import BetaMark from '@/app/components/ui/BetaMark'
+import { usePublishDoor } from '@/app/features/publicar/publishDoor'
 
 /**
  * Mobile-only bottom tab bar. Shows a curated top-5 (getMobileNavItems
@@ -83,6 +84,8 @@ export function publicTabs(signedIn: boolean): PublicTab[] {
 export function PublicBottomTabs({ signedIn }: { signedIn: boolean }) {
   const { pathname } = useLocation()
   const tabs = publicTabs(signedIn)
+  // GAP-03: the publishing gate for a visitor, «Tienes un borrador» for a draft.
+  const door = usePublishDoor()
   return (
     <nav
       aria-label="Navegación móvil"
@@ -101,7 +104,7 @@ export function PublicBottomTabs({ signedIn }: { signedIn: boolean }) {
               <li key={tab.id} className="flex justify-center">
                 <Link
                   to={tab.to}
-                  onClick={() => setReturnUrl('/app/listings/new')}
+                  onClick={(e) => { if (!door(e, signedIn)) setReturnUrl('/app/listings/new') }}
                   className="group flex min-w-tap flex-col items-center gap-[3px] pt-1 font-sans text-[11px] font-medium leading-none text-ink outline-none"
                 >
                   <span className="-mt-4 flex size-[46px] items-center justify-center rounded-full bg-primary text-white shadow-[0_6px_14px_rgba(244,120,67,0.4),0_0_0_4px_#fff] group-focus-visible:ring-2 group-focus-visible:ring-secondary group-focus-visible:ring-offset-4">

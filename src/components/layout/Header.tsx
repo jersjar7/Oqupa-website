@@ -15,6 +15,7 @@ import UserMenu from '@/components/layout/UserMenu'
 import { setReturnUrl } from '@/lib/utils'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 import { useWebAccount, workDoors } from '@/app/features/entrar/webAccount'
+import { usePublishDoor } from '@/app/features/publicar/publishDoor'
 import { useEntrarStore } from '@/app/features/entrar/entrarStore'
 import { useSignOutToMap } from '@/app/features/ajustes/useSignOutToMap'
 
@@ -54,10 +55,16 @@ function PublishCta({ className = '', onNavigate }: { className?: string; onNavi
   // Visitors go to the ONE entry screen (Google first); the wizard is the
   // stashed return address.
   const to = firebaseUser ? '/app/listings/new' : '/app/login'
+  // GAP-03: the publishing gate for a visitor, «Tienes un borrador» for a draft.
+  const door = usePublishDoor()
   return (
     <Link
       to={to}
-      onClick={() => {
+      onClick={(e) => {
+        if (door(e, Boolean(firebaseUser))) {
+          onNavigate?.()
+          return
+        }
         // Always stash the wizard as the return address: a signed-in person
         // with an unverified phone is bounced to /app/verify by VerifiedGuard
         // and must land in the wizard afterwards, never on the dashboard.

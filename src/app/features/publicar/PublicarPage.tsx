@@ -20,7 +20,7 @@
 // on production; off, the wizard is exactly what it was.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Check, X } from 'lucide-react'
+import { AlertCircle, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
@@ -43,7 +43,9 @@ import PasoFotos, { useCoverUrl } from './PasoFotos'
 import PasoDetalles from './PasoDetalles'
 import PasoUbicacion from './PasoUbicacion'
 import PasoPrecio from './PasoPrecio'
-import { STEP_COUNT, STEP_NAMES, TYPE_WORD, dealOf, firstIncompleteStep, hasDraft, previewCard, priceText, stepErrors, type StepErrors } from './wizardModel'
+import { STEP_COUNT, STEP_NAMES, TYPE_WORD, dealOf, firstIncompleteStep, hasDraft, previewCard, priceText, publishFailedLine, stepErrors, type StepErrors } from './wizardModel'
+import { clearDraftAnswered, draftAnswered, draftSummary, markDraftAnswered } from './publishDoor'
+import { DraftResumeDialog } from './DraftResumeDialog'
 import {
   CompanyPublishRefused, asksWhoseHouse, cannotPublish, choosesWhoAttends, companyInChargeLine, gatewaySave, publisherLine, readAsesorOptions,
   readPublishAs, startingAttends,
@@ -99,6 +101,9 @@ export default function PublicarPage() {
     return s.isEditMode ? 'edit' : s.publishedListingId ? 'published' : null
   })
   const [fresh, setFresh] = useState(!staleAtOpen)
+  // GAP-03 (D17): a half-made draft is not reopened without asking — unless
+  // PUBLICAR already asked, or the person answered here, for this draft.
+  const [asking, setAsking] = useState(false)
   useLayoutEffect(() => {
     if (staleAtOpen === 'edit') leaveEdit()
     else if (staleAtOpen === 'published') reset()
@@ -108,6 +113,8 @@ export default function PublicarPage() {
     // ADR-071 #7: "¿Quieres ayuda de asesores?" starts on, as drawn — on a
     // draft not begun yet, so a choice already made is never undone.
     if (!hasDraft(s.data, s.step) && !s.data.wantsRealtorHelp) s.updateData({ wantsRealtorHelp: true })
+    const draft = draftSummary(useListingFormStore.getState())
+    if (draft && !draftAnswered(draft.publishId)) setAsking(true)
     setFresh(true)
   }, [staleAtOpen, reset, leaveEdit])
 
@@ -168,6 +175,8 @@ export default function PublicarPage() {
   const [showErrors, setShowErrors] = useState(false)
   const [publishError, setPublishError] = useState<string | null>(null)
   const [sessionClosed, setSessionClosed] = useState(false)
+  // GAP-03 (D19): publishing failed and can be tried again — said by the button.
+  const [failedLine, setFailedLine] = useState<string | null>(null)
   const [status, setStatus] = useState<FillStatus>('idle')
   const [progress, setProgress] = useState(0)
   const [leaving, setLeaving] = useState(false)
@@ -193,10 +202,14 @@ export default function PublicarPage() {
   }, [step])
 
   const busy = status === 'filling' || status === 'done'
+  // While publishing — or while «Tienes un borrador» is asked — the browser's
+  // back never moves the draft's step underneath.
   useEffect(() => {
-    useListingFormStore.getState().setNavigationLocked(busy)
+    useListingFormStore.getState().setNavigationLocked(busy || asking)
     return () => useListingFormStore.getState().setNavigationLocked(false)
-  }, [busy])
+  }, [busy, asking])
+  // A failure line is about the attempt it followed: a change to the draft clears it.
+  useEffect(() => { setFailedLine(null) }, [step, data])
   useEffect(() => {
     if (status !== 'filling') return
     const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
@@ -325,6 +338,7 @@ export default function PublicarPage() {
     if (declaring && ownership === 'client' && !ticked) return
     publishingRef.current = true
     setPublishError(null)
+    setFailedLine(null)
     setSessionClosed(false)
     setProgress(0)
     setStatus('filling')
@@ -434,7 +448,8 @@ export default function PublicarPage() {
       console.error('Publish error:', err)
       publishingRef.current = false
       const refused = err instanceof PublishError && err.reason instanceof CompanyPublishRefused ? err.reason.message : null
-      setPublishError(refused ?? (err instanceof PublishError ? err.message : PUBLISH_ERROR_MESSAGES.other))
+      if (refused) setPublishError(refused)
+      else setFailedLine(publishFailedLine(err instanceof PublishError ? err.failure : null, err instanceof PublishError ? err.message : PUBLISH_ERROR_MESSAGES.other))
       setSessionClosed(err instanceof PublishError && err.failure === 'session')
       setShowErrors(true)
       // A refusal is not fixed by trying again: PUBLICAR stays, with the reason.
@@ -448,6 +463,16 @@ export default function PublicarPage() {
     if (!done) return
     navigate(`/publicar/listo/${done.listingId}`, { replace: true, state: done })
     reset()
+  }
+
+  function answerDraft(startOver: boolean) {
+    if (startOver) {
+      reset()
+      // A new draft starts with help on, as drawn (ADR-071 #7).
+      useListingFormStore.getState().updateData({ wantsRealtorHelp: true })
+    }
+    markDraftAnswered(useListingFormStore.getState().publishId)
+    setAsking(false)
   }
 
   function close() {
@@ -585,6 +610,14 @@ export default function PublicarPage() {
             <CasaYaEnOqupaFooter onOther={otherHouse} onBack={backToUbicacion} onSame={sameHouse} />
           </div>
         ) : (
+        <>
+        {step === STEP_COUNT && failedLine && (
+          // D19 on a phone: the line sits on the bar, right above REINTENTAR.
+          <p role="alert" className="mx-auto flex max-w-[640px] items-start gap-1.5 px-4 pt-3 font-sans text-[15px] leading-5 text-error-strong sm:px-6 lg:hidden">
+            <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{failedLine}</span>
+          </p>
+        )}
         <div className="mx-auto flex h-[76px] max-w-[640px] items-center gap-3 px-4 sm:px-6 lg:h-[84px] lg:max-w-none lg:px-16">
           {step > 1 && (
             <>
@@ -594,7 +627,12 @@ export default function PublicarPage() {
               <span className="flex-1 lg:hidden" />
             </>
           )}
-          {step === STEP_COUNT && waitingForTick ? (
+          {step === STEP_COUNT && failedLine ? (
+            <span role="alert" className="hidden flex-1 items-center gap-2 font-sans text-[15px] leading-5 text-error-strong lg:flex">
+              <AlertCircle aria-hidden="true" className="h-[19px] w-[19px] shrink-0" strokeWidth={2} />
+              <span data-testid="publish-failed">{failedLine}</span>
+            </span>
+          ) : step === STEP_COUNT && waitingForTick ? (
             <span id="authorisation-hint" className="hidden flex-1 font-sans text-[15px] leading-5 text-ink lg:block">{AUTHORISATION_WORDS.hint}</span>
           ) : (
             <span className="hidden flex-1 lg:block" />
@@ -624,6 +662,7 @@ export default function PublicarPage() {
             </FillingButton>
           )}
         </div>
+        </>
         )}
       </footer>
 
@@ -634,9 +673,24 @@ export default function PublicarPage() {
         confirmLabel="Salir"
         cancelLabel="Seguir publicando"
         tone="main"
-        onConfirm={() => { setLeaving(false); persistDraft(); navigate('/app/listings') }}
+        even
+        onConfirm={() => { setLeaving(false); persistDraft(); clearDraftAnswered(); navigate('/app/listings') }}
         onCancel={() => setLeaving(false)}
       />
+
+      {asking && (() => {
+        const draft = draftSummary({ ...useListingFormStore.getState(), step, data })
+        return draft && (
+          <DraftResumeDialog
+            open
+            summary={draft}
+            coverUrl={coverUrl}
+            onResume={() => answerDraft(false)}
+            onStartOver={() => answerDraft(true)}
+            onClose={() => answerDraft(false)}
+          />
+        )
+      })()}
     </div>
   )
 }

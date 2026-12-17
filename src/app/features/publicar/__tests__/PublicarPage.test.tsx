@@ -4,6 +4,11 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
+// GAP-03: these test the wizard itself, once «Tienes un borrador» was answered.
+vi.mock('../publishDoor', async (orig) => ({
+  ...(await orig<typeof import('../publishDoor')>()),
+  draftAnswered: () => true,
+}))
 vi.mock('../publishAs', async (orig) => ({
   ...(await orig<typeof import('../publishAs')>()),
   readPublishAs: vi.fn().mockResolvedValue({ kind: 'person' }),

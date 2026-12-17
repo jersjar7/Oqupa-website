@@ -12,14 +12,18 @@ import { useSmartAppBanner } from '@/app/components/shell/getApp'
 import { hidesTabBar, usePhoneShellRoot, usePhoneShellSwitch } from '@/app/components/shell/phoneShell'
 
 import { useEntrarStore } from '@/app/features/entrar/entrarStore'
+import { usePublishResumeStore } from '@/app/features/publicar/publishDoor'
 
 // DISC-11: loaded the first time someone presses "Entrar".
 const EntrarModal = lazy(() => import('@/app/features/entrar/EntrarModal'))
+// GAP-03: «Tienes un borrador», loaded the first time PUBLICAR asks it.
+const PublishResumeHost = lazy(() => import('@/app/features/publicar/DraftResumeDialog').then((m) => ({ default: m.PublishResumeHost })))
 
 export default function Layout() {
   const location = useLocation()
   const { isScrolled, heroRef } = useScrollHeader()
   const entrarOpen = useEntrarStore((s) => s.isOpen)
+  const resumeOpen = usePublishResumeStore((s) => s.open)
 
   const isLanding = location.pathname === '/'
   const headerVariant = isLanding ? 'full' : 'minimal'
@@ -79,6 +83,8 @@ export default function Layout() {
 
       {/* DISC-11: "Entrar" opens over whatever page this is (webAccount switch). */}
       {entrarOpen && <Suspense fallback={null}><EntrarModal /></Suspense>}
+      {/* GAP-03 (D17): PUBLICAR with a draft asks first, over this page (publishWizard switch). */}
+      {resumeOpen && <Suspense fallback={null}><PublishResumeHost /></Suspense>}
     </div>
   )
 }
