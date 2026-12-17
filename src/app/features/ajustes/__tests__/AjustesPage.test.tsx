@@ -53,6 +53,13 @@ vi.mock('@/app/features/account/accountContext', async (orig) => ({
   useAccountContext: () => ({ on: true, ctx: h.ctx, ready: h.ready }),
 }))
 vi.mock('../titular', () => ({ useIsTitular: () => h.titular }))
+// The delete button waits for the titularExit switch to settle. Without this mock the test
+// read the real switch document: it settled on the Mac (Firebase configured) and stayed
+// 'loading' on the CI runner, so the button never enabled (2026-12-17).
+vi.mock('@/lib/capabilitySwitches', async (orig) => ({
+  ...(await orig<typeof import('@/lib/capabilitySwitches')>()),
+  useCapabilitySwitchState: () => false,
+}))
 
 const { default: AjustesPage } = await import('../AjustesPage')
 const { default: CuentaEliminadaPage } = await import('../CuentaEliminadaPage')
