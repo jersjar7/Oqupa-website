@@ -19,6 +19,8 @@ import TermsLine from '../components/TermsLine'
 import NewAccountTermsSheet from '../components/NewAccountTermsSheet'
 import { accountCreation } from '@/lib/accountCreation'
 import { isTermsRequired } from '@/lib/termsAcceptance'
+import { useEmailSignIn } from '@/app/features/entrar/emailSignIn'
+import EmailSignInPanel from '@/app/features/entrar/EmailSignInPanel'
 
 // One door for everyone (docs/new-user-navigation-path.md, step 6): Google is
 // the obvious action; "Continuar con correo" reveals email + password on the
@@ -32,6 +34,45 @@ import { isTermsRequired } from '@/lib/termsAcceptance'
 const MISMATCH = 'Ese correo y esa contraseña no coinciden.'
 
 export default function PasswordLoginPage() {
+  const location = useLocation()
+  // ONB-02 (switch webEmailSignIn): the email door of this page is the drawn
+  // «Entra con tu correo» (w-email, m-w-email at phone width).
+  const on = useEmailSignIn()
+  const drawnEmail = on && new URLSearchParams(location.search).get('correo') === '1'
+  if (drawnEmail) return <DrawnEmailStep />
+  return <LegacyPasswordLoginPage />
+}
+
+/**
+ * ONB-02 — the email step as a page. A sign-in here is handed on by the
+ * GuestGuard on this route, exactly as before: an unfinished account goes
+ * through its steps, a finished one back to where it came from.
+ */
+function DrawnEmailStep() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [arrival] = useState(() => readEmailChangeArrival(location.search))
+  useEffect(() => {
+    if (arrival.changed) clearPendingEmailChange()
+  }, [arrival.changed])
+  return (
+    <div className="flex flex-1 justify-center px-4 py-8 sm:items-center sm:py-12">
+      <div className="w-full max-w-[460px] sm:rounded-2xl sm:bg-white sm:p-8 sm:shadow-large">
+        <EmailSignInPanel
+          ownBack
+          headingLevel="h1"
+          initialEmail={arrival.email}
+          notice={arrival.changed ? EMAIL_CHANGE_COPY.changedSignIn : null}
+          onBack={() => navigate('/app/login')}
+          onSignedIn={() => logContactMilestone(CONTACT_GATE_STEPS.signedIn, pendingContactErrand())}
+          onCreateAccount={(email) => navigate('/app/register', email ? { state: { email } } : undefined)}
+        />
+      </div>
+    </div>
+  )
+}
+
+function LegacyPasswordLoginPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const [showEmail, setShowEmail] = useState(

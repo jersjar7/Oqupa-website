@@ -14,6 +14,9 @@ import ChangePhoneModal, { RECAPTCHA_CONTAINER } from './ChangePhoneModal'
 import DeleteAccountModal from './DeleteAccountModal'
 import { pendingPhoneSave, type PendingPhoneSave } from './pendingPhoneSave'
 import { authService } from '@/services/authService'
+import { useEmailSignIn } from '@/app/features/entrar/emailSignIn'
+import ChangeEmailModal from './ChangeEmailModal'
+import ChangePasswordModal from './ChangePasswordModal'
 
 /** "+51900000101" → "+51 900 *** 101": never the whole number on screen. */
 export function maskedPhone(e164: string | undefined): string | null {
@@ -46,6 +49,11 @@ export default function AjustesPage() {
   const signOut = useSignOutToMap()
   const [phoneOpen, setPhoneOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  // ONB-02 (switch webEmailSignIn): Cambiar correo and Cambiar contraseña in
+  // their own windows over Ajustes (w-x-emailchange, w-x-password).
+  const editorsHere = useEmailSignIn()
+  const [emailOpen, setEmailOpen] = useState(false)
+  const [passwordOpen, setPasswordOpen] = useState(false)
   // A confirmed number whose save was left for later (review round 2).
   const [resume, setResume] = useState<PendingPhoneSave | null>(null)
   const uid = firebaseUser?.uid
@@ -115,9 +123,25 @@ export default function AjustesPage() {
               value={phone ?? 'Sin confirmar'}
               action={<button type="button" aria-label="Cambiar celular" onClick={() => setPhoneOpen(true)} className={ACTION}>{phone ? 'Cambiar' : 'Confirmar'}</button>}
             />
-            <Row label="Correo" value={user.email} action={<Link to="/app/profile" aria-label="Cambiar correo" className={ACTION}>Cambiar</Link>} />
-            {hasPassword && (
-              <Row label="Contraseña" value="••••••••" action={<Link to="/app/profile" aria-label="Cambiar contraseña" className={ACTION}>Cambiar</Link>} />
+            {editorsHere ? (
+              <>
+                {/* A Google or Apple account's email comes from that provider: nothing to change here. */}
+                <Row
+                  label="Correo"
+                  value={user.email}
+                  action={hasPassword ? <button type="button" aria-label="Cambiar correo" onClick={() => setEmailOpen(true)} className={ACTION}>Cambiar</button> : null}
+                />
+                {hasPassword && (
+                  <Row label="Contraseña" value="••••••••" action={<button type="button" aria-label="Cambiar contraseña" onClick={() => setPasswordOpen(true)} className={ACTION}>Cambiar</button>} />
+                )}
+              </>
+            ) : (
+              <>
+                <Row label="Correo" value={user.email} action={<Link to="/app/profile" aria-label="Cambiar correo" className={ACTION}>Cambiar</Link>} />
+                {hasPassword && (
+                  <Row label="Contraseña" value="••••••••" action={<Link to="/app/profile" aria-label="Cambiar contraseña" className={ACTION}>Cambiar</Link>} />
+                )}
+              </>
             )}
           </dl>
 
@@ -133,6 +157,12 @@ export default function AjustesPage() {
       </div>
 
       {signOut.dialog}
+      {editorsHere && hasPassword && (
+        <>
+          <ChangeEmailModal open={emailOpen} onClose={() => setEmailOpen(false)} currentEmail={firebaseUser.email ?? user.email} />
+          <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} email={firebaseUser.email ?? user.email} />
+        </>
+      )}
       <ChangePhoneModal open={phoneOpen} resume={resume} onClose={() => { setPhoneOpen(false); setResume(null) }} />
       <DeleteAccountModal
         open={deleteOpen}
@@ -150,7 +180,7 @@ export default function AjustesPage() {
 
 const ACTION = 'inline-flex min-h-11 shrink-0 items-center px-1 font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover'
 
-function Row({ label, value, action }: { label: string; value: string; action: React.ReactNode }) {
+function Row({ label, value, action }: { label: string; value: string; action: React.ReactNode | null }) {
   return (
     <div className="flex min-h-[64px] items-center gap-3 py-2.5">
       <div className="min-w-0 flex-1">

@@ -408,11 +408,18 @@ export const authService = {
     const user = credential.user
     // Use dot-path to stamp only passwordSetAt without clobbering server-side
     // stamps (announcedAt, reminderSentAt, finalNoticeSentAt).
-    await updateDoc(doc(db, 'users', user.uid), {
-      authProvider: 'password',
-      'migrationState.passwordSetAt': serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    })
+    // ONB-02 hostile review #2: the password is changed and she is signed in
+    // by now; a profile that cannot take the stamp (never saved at sign-up)
+    // must not turn that into a failure — her steps save the profile.
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        authProvider: 'password',
+        'migrationState.passwordSetAt': serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    } catch {
+      // Stamp only; nothing reads it to let her in.
+    }
     AnalyticsLogger.loginCompleted('passwordMigration')
     return user
   },

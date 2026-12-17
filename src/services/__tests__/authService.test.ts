@@ -482,6 +482,17 @@ describe('authService', () => {
       await authService.confirmSetPassword('oob-code', 'newPass123', 'email@test.com')
       expect(analyticsLoginMock).toHaveBeenCalledWith('passwordMigration')
     })
+
+    // ONB-02 hostile review #2: the password is already changed and she is
+    // signed in when the profile stamp is written. An account whose profile
+    // was never saved must not be told it failed (and then find the link used).
+    it('returns the signed-in user even when the profile stamp cannot be written', async () => {
+      const user = makeUser('uid-6')
+      confirmPasswordResetMock.mockResolvedValue(undefined)
+      signInMock.mockResolvedValue(makeCredential(user))
+      updateDocMock.mockRejectedValueOnce(Object.assign(new Error('not-found'), { code: 'not-found' }))
+      await expect(authService.confirmSetPassword('oob-code', 'newPass123', 'email@test.com')).resolves.toBe(user)
+    })
   })
 
   // ── updateUserName ───────────────────────────────────────────────────────

@@ -25,7 +25,11 @@ export default function RegisterPage() {
   // Google first, email one tap away — the same screen as sign-in and the
   // app's (email sign-up fix, step 1). Someone who already typed their email
   // on the sign-in screen gets the form open.
-  const [showEmail, setShowEmail] = useState(() => Boolean(new URLSearchParams(location.search).get('email')))
+  // ONB-02: «Crear mi cuenta con este correo» hands the address over in the
+  // page state, out of the address bar (which analytics read).
+  const handedEmail = (location.state as { email?: unknown } | null)?.email
+  const startEmail = new URLSearchParams(location.search).get('email') ?? (typeof handedEmail === 'string' ? handedEmail : '')
+  const [showEmail, setShowEmail] = useState(() => Boolean(startEmail))
 
   const {
     register,
@@ -35,7 +39,7 @@ export default function RegisterPage() {
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     // The entry screen hands over the email the person already typed.
-    defaultValues: { email: new URLSearchParams(location.search).get('email') ?? '' },
+    defaultValues: { email: startEmail },
   })
 
   const passwordValue = watch('password', '')

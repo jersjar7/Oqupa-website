@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -8,6 +8,10 @@ import { Button, Input } from '@/app/components/ui'
 import PasswordRequirements from '@/app/components/ui/PasswordRequirements'
 import { EMAIL_CHANGE_COPY, loginUrlAfterEmailChange } from '@/lib/emailChange'
 import { getEmailChangeLinkError } from '@/lib/authErrors'
+import { useEmailSignIn } from '@/app/features/entrar/emailSignIn'
+// Loaded only when the switch is on: it reads the auth store, which the
+// link page's other kinds never need.
+const NewPasswordFlow = lazy(() => import('./NewPasswordFlow'))
 
 type ActionMode = 'resetPassword' | 'verifyEmail' | 'verifyAndChangeEmail' | 'recoverEmail' | 'unknown'
 
@@ -37,6 +41,22 @@ type VerificationState =
  * so we read the mode at runtime and dispatch.
  */
 export default function SetPasswordPage({ mode: fixedMode }: { mode?: ActionMode } = {}) {
+  const [searchParams] = useSearchParams()
+  const mode = fixedMode ?? searchParams.get('mode') ?? 'resetPassword'
+  // ONB-02 (switch webEmailSignIn): the password link's page as batch A draws
+  // it. Every other kind of link stays on the page below.
+  const drawn = useEmailSignIn()
+  if (drawn && mode !== 'verifyEmail' && mode !== 'verifyAndChangeEmail' && mode !== 'recoverEmail') {
+    return (
+      <Suspense fallback={<div className="flex flex-1 items-center justify-center px-4 py-12"><p className="text-base text-text-secondary">Verificando enlace...</p></div>}>
+        <NewPasswordFlow oobCode={searchParams.get('oobCode')} />
+      </Suspense>
+    )
+  }
+  return <LegacySetPasswordPage mode={fixedMode} />
+}
+
+function LegacySetPasswordPage({ mode: fixedMode }: { mode?: ActionMode } = {}) {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const oobCode = searchParams.get('oobCode')
