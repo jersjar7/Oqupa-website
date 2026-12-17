@@ -66,8 +66,9 @@ export type Capabilities = {
    * inmobiliaria's listings) takes Mis propiedades' place, and for an admin
    * with team numbers on, Resumen takes Mi panel's. Read in DashboardShell
    * (useNegocioPages: server switches, all off on production). Not a permission.
+   * `lapsed` (batch 4, H4): an admin's Negocio plan ended — locks in the menu.
    */
-  negocioPages?: { resumen: boolean; groups?: boolean } | null
+  negocioPages?: { resumen: boolean; groups?: boolean; lapsed?: boolean } | null
   /**
    * NEG-17: Equipo is shown — an active admin of an inmobiliaria while the
    * membershipJoin switches are on. Read in DashboardShell. Not a permission:

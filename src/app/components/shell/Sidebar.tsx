@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronRight, LifeBuoy, LogOut } from 'lucide-react'
+import { ChevronRight, LifeBuoy, Lock, LogOut } from 'lucide-react'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 import type { Capabilities } from './capabilities'
 import { getNavGroups } from './navItems'
@@ -65,7 +65,7 @@ export default function Sidebar({ caps, userName, roleLabel, onLogout, header }:
                     key={item.id}
                     to={item.to}
                     aria-current={active ? 'page' : undefined}
-                    aria-label={item.beta ? `${item.label} (beta)` : undefined}
+                    aria-label={item.locked ? `${item.label} (en pausa)` : item.beta ? `${item.label} (beta)` : undefined}
                     className={[
                       'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40',
@@ -76,7 +76,9 @@ export default function Sidebar({ caps, userName, roleLabel, onLogout, header }:
                   >
                     <Icon className={`h-4 w-4 ${active ? 'text-secondary' : 'text-text-secondary'}`} />
                     <span className="flex flex-1 min-w-0 items-baseline"><span className="truncate">{item.label}</span>{item.beta && <BetaMark />}</span>
-                    {active && <ChevronRight className="h-3 w-3 text-secondary" />}
+                    {item.locked
+                      ? <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
+                      : active && <ChevronRight className="h-3 w-3 text-secondary" />}
                   </Link>
                 )
               })}

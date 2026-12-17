@@ -139,13 +139,13 @@ describe('Propiedades — groups and bulk actions (LST-05)', () => {
     }])
   })
 
-  it('a listing that changed meanwhile: the server\'s words in a toast that stays', async () => {
-    svc.bulk.mockResolvedValueOnce({ items: [{ id: 'L2', applied: true, eventId: 'e', message: null }, { id: 'L3', applied: false, eventId: null, message: 'Alguien cambió esto mientras lo editabas. Vuelve a abrirlo.' }], lost: false, refusal: null })
+  it('a listing that changed meanwhile: the count, and it stays ticked (batch 4, F38 — more in propiedadesAlign)', async () => {
+    svc.bulk.mockResolvedValueOnce({ items: [{ id: 'L2', applied: true, code: null, eventId: 'e', message: null }, { id: 'L3', applied: false, code: 'stale', eventId: null, message: 'Alguien cambió esto mientras lo editabas. Vuelve a abrirlo.' }], lost: false, refusal: null })
     renderProps()
     await waitFor(() => expect(bodyRows()).toHaveLength(7))
     tick([1, 2])
     fireEvent.click(within(screen.getByTestId('props-bulk')).getByRole('button', { name: /Pausar/ }))
-    await waitFor(() => expect(screen.getByText('Alguien cambió esto mientras lo editabas. Vuelve a abrirlo.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Propiedad pausada. 1 cambió y sigue marcada.')).toBeTruthy())
   })
 
   it('«Nuevo grupo» from Mover: a name, the ticked ones already ticked, search by zone; created then moved', async () => {
@@ -181,9 +181,9 @@ describe('Propiedades — groups and bulk actions (LST-05)', () => {
     expect(within(dialog).getByRole('button', { name: 'Mover' }).getAttribute('aria-disabled')).toBe('true')
   })
 
+  // A lapsed plan has no tick boxes at all since batch 4 (H4): propiedadesAlign.test.tsx.
   it.each([
     ['the switch off', { groups: false }, 'negocio'],
-    ['a lapsed plan', { groups: true }, 'paused'],
   ] as const)('%s: no Grupo column, no Mover or Pausar; Asignar as before (one command per listing)', async (_n, props, plan) => {
     svc.team.mockResolvedValue({ ok: true, team: team(plan) })
     svc.assign.mockResolvedValue({ ok: true })

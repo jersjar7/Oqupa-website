@@ -46,4 +46,13 @@ describe('MiInmobiliaria', () => {
     expect(screen.getByRole('link', { name: /crear mi inmobiliaria/i })).toBeTruthy()
     expect(svc.mine).not.toHaveBeenCalled()
   })
+  it('her business pages on (batch 4, L78): on a phone the row opens her inmobiliaria\'s list, admin or asesor', async () => {
+    for (const admin of [true, false]) {
+      svc.mine.mockResolvedValue({ ok: true, mine: { member: { inmId: 'inmA', name: 'Sol del Norte', admin, attends: true, titular: false }, request: null } })
+      const { unmount } = render(<MemoryRouter><MiInmobiliaria negocioMenu /></MemoryRouter>)
+      const links = await screen.findAllByRole('link', { name: /trabajas en sol del norte/i })
+      expect(links.map((l) => l.getAttribute('href'))).toContain('/app/negocio')
+      unmount()
+    }
+  })
 })

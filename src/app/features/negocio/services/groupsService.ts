@@ -5,6 +5,7 @@
 //
 //   group.list    names and how many listings each holds (no client reads `groups`)
 //   group.create  a new group, by name
+//   group.rename  a group's new name (NEG-37, concept w-x-renamegroup)
 //   listing.bulk  one request, at most BULK_MAX listings, one batch:
 //                 setGroup · assign · pause · undo (Deshacer of a batch)
 //
@@ -48,9 +49,23 @@ export async function createGroup(inmId: string, name: string, idempotencyKey: s
   return { ok: true, groupId }
 }
 
+/** A group's new name. The server says when the name is taken or unchanged. */
+export async function renameGroup(inmId: string, groupId: string, name: string, idempotencyKey: string): Promise<Result<{ eventId: string }>> {
+  const out = await call({ command: 'group.rename', accountKey: `inm_${inmId}`, target: { kind: 'group', id: groupId }, args: { name }, idempotencyKey })
+  if (!out.ok) return out
+  return { ok: true, eventId: text(out.data.eventId) }
+}
+
+/** The comparison key, as the server's: two names never differ only by case, accents or spaces. */
+export function nameKey(name: string): string {
+  return name.replace(/\s+/g, ' ').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
 export interface ItemResult {
   id: string
   applied: boolean
+  /** Why it did not apply, as the server coded it ('stale': it changed meanwhile). */
+  code: string | null
   /** The change's Actividad row — what Deshacer undoes. */
   eventId: string | null
   message: string | null
@@ -84,6 +99,7 @@ function itemsFrom(raw: unknown): ItemResult[] {
     return {
       id: text(r.id),
       applied: r.status === 'applied',
+      code: refusal ? text(refusal.code) || null : null,
       eventId: text(r.eventId) || null,
       message: refusal ? text(refusal.message) || null : null,
     }
@@ -121,7 +137,7 @@ export async function runBulk(inmId: string, ids: string[], what: BulkAction, ke
     // judged them one by one) say why; a request refused whole says it once.
     const per = itemsFrom(out.extra.results)
     if (per.length > 0) items.push(...per)
-    else items.push(...part.map((id) => ({ id, applied: false, eventId: null, message: out.message })))
+    else items.push(...part.map((id) => ({ id, applied: false, code: out.code, eventId: null, message: out.message })))
     refusal ??= out
   }
   const anyApplied = items.some((r) => r.applied)

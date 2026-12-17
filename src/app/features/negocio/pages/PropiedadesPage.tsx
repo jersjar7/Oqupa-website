@@ -13,9 +13,18 @@
 // «Nuevo grupo» w-x-newgroup), «Asignar asesor» and «Pausar» — each ONE
 // request to the server (listing.bulk), each listing its own change in
 // Actividad, the toast's Deshacer undoing the whole batch.
+//
+// Batch 4 (2026-12-17), as the concept draws it now:
+//   F38 w-props-partial  an action that went through for some says how many,
+//                        DESHACER undoes those, and only the rest stay ticked,
+//                        each with its reason on its row
+//   H4  w-props-lapsed   the Negocio plan ended (plan 'paused'): a banner says
+//                        why, and nothing can be ticked
+//   F39 w-props-addto    «Agregar propiedades» from a group (?agregar=<id>):
+//                        a strip names the group, one action moves into it
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronUp, Ellipsis, ExternalLink, FolderInput, Pause, UserRoundCheck, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ChevronDown, ChevronUp, CirclePause, Ellipsis, ExternalLink, FolderInput, Info, Pause, UserRoundCheck, X } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Avatar from '@/app/components/ui/Avatar'
 import Checkbox from '@/app/components/ui/Checkbox'
@@ -32,10 +41,11 @@ import { readTeam, type TeamMember } from '@/app/features/inmobiliaria/services/
 import { fmt } from '@/app/features/analytics/words'
 import AssignDialog, { type Asesor } from '../components/AssignDialog'
 import { placeLine, priceLine } from '../lib/rowWords'
+import { LOST_NOTE, partialWords, rowNote } from '../lib/bulkWords'
 import MoveToGroupDialog from '../components/MoveToGroupDialog'
 import NewGroupDialog, { type Pickable } from '../components/NewGroupDialog'
 import {
-  createGroup, listGroups, runBulk, summary, type BulkAction, type BulkOutcome, type Group,
+  createGroup, listGroups, runBulk, summary, type BulkAction, type BulkOutcome, type Group, type ItemResult,
 } from '../services/groupsService'
 import {
   chipStatus, firstName, matchesStatus, statusCounts, type StatusFilter,
@@ -55,6 +65,11 @@ const FILTERS: Array<{ id: StatusFilter; label: string }> = [
   { id: 'sold', label: 'Vendidos' },
   { id: 'rented', label: 'Alquilados' },
 ]
+
+export const LAPSED_TITLE = 'Tu plan Oqupa Negocio terminó'
+export const LAPSED_LINE = 'Los grupos y las acciones con varias propiedades a la vez están en pausa. Tus grupos se guardan como están y vuelven al renovar. Cada propiedad sigue con sus números.'
+const ADD_LINE = 'Marca las propiedades que quieres sumar. Aquí ves las que no están en ningún grupo.'
+const ID_RE = /^[A-Za-z0-9_-]{1,128}$/
 
 /** 'all', 'none' (Sin asesor) or a member's uid. */
 type AsesorFilter = string
@@ -108,6 +123,9 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
   // LST-05: groups and the one-request actions, an admin on Negocio only.
   const [plan, setPlan] = useState<string | null>(null)
   const groupsOn = admin && groupsSwitch && plan === 'negocio'
+  // H4: an admin whose Negocio ended — why, and no ticking (the server refuses bulk on her plan).
+  const lapsed = admin && groupsSwitch && plan === 'paused'
+  const canTick = admin && !lapsed
   const [groupList, setGroupList] = useState<Group[]>([])
   // NEG-37: a group's «Agregar propiedades» opens the page on «Sin grupo» (?grupo=none).
   const [groupFilter, setGroupFilter] = useState<GroupFilter>(() => (/^[A-Za-z0-9_-]{1,128}$/.test(params.get('grupo') ?? '') ? params.get('grupo')! : 'all'))
@@ -115,6 +133,10 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
   const [creating, setCreating] = useState<string[] | null>(null)
   const [groupError, setGroupError] = useState<string | null>(null)
   const [pausing, setPausing] = useState(false)
+  // F38: the listings that stayed ticked after an action, each with its reason.
+  const [notes, setNotes] = useState<Map<string, string>>(new Map())
+  // F39: «Agregar propiedades» from a group carries the group here.
+  const addToId = ID_RE.test(params.get('agregar') ?? '') ? params.get('agregar') : null
 
   const load = useCallback(async () => {
     setLoadError(null)
@@ -140,6 +162,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
   }, [inmId])
   useEffect(() => { if (groupsOn) void loadGroups() }, [groupsOn, loadGroups])
   const groupById = useMemo(() => new Map(groupList.map((g) => [g.id, g])), [groupList])
+  const addTo = groupsOn && groupFilter === 'none' && addToId ? groupById.get(addToId) ?? null : null
 
   const byUid = useMemo(() => new Map(members.map((m) => [m.uid, m])), [members])
   const counts = useMemo(() => statusCounts((rows ?? []).map((r) => r.status)), [rows])
@@ -174,12 +197,22 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
 
   const allTicked = shown.length > 0 && shown.every((r) => selected.has(r.id))
   const someTicked = shown.some((r) => selected.has(r.id))
-  const toggle = (id: string, on: boolean) => setSelected((s) => {
-    const n = new Set(s)
-    if (on) n.add(id)
-    else n.delete(id)
+  const toggle = (id: string, on: boolean) => {
+    setSelected((s) => {
+      const n = new Set(s)
+      if (on) n.add(id)
+      else n.delete(id)
+      return n
+    })
+    if (!on) dropNote(id)
+  }
+  const dropNote = (id: string) => setNotes((m) => {
+    if (!m.has(id)) return m
+    const n = new Map(m)
+    n.delete(id)
     return n
   })
+  const clearSelection = () => { setSelected(new Set()); setNotes(new Map()) }
 
   const openOnOqupa = (id: string) => window.open(`/property/${id}`, '_blank', 'noopener')
 
@@ -192,6 +225,22 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
   }
 
   const appliedIds = (out: BulkOutcome) => out.items.filter((r) => r.applied && r.eventId).map((r) => r.eventId!)
+
+  /**
+   * F38: after an answered action, only the listings it did not change stay
+   * ticked, each with its reason. True when at least one went through (then
+   * the caller says how many, with Deshacer for those).
+   */
+  function settle(out: BulkOutcome, target: string[]): { someApplied: boolean; refused: ItemResult[] } {
+    const answered = new Map(out.items.map((r) => [r.id, r]))
+    // A part of a long batch went unanswered: those stay ticked, to send again.
+    const unanswered = (id: string): ItemResult => ({ id, applied: false, code: 'lost', eventId: null, message: LOST_NOTE })
+    const refused = target.map((id) => answered.get(id) ?? (out.lost ? unanswered(id) : undefined)).filter((r): r is ItemResult => !!r && !r.applied)
+    const someApplied = out.items.some((r) => r.applied)
+    setNotes(new Map(refused.map((r) => [r.id, rowNote(r)])))
+    if (someApplied) setSelected(new Set(refused.map((r) => r.id)))
+    return { someApplied, refused }
+  }
 
   /** Deshacer of a whole batch: one request with its changes. */
   function undoOffer(eventIds: string[]) {
@@ -215,13 +264,18 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
     setSaving(false)
     const { refusedMessage } = summary(out)
     const name = firstName(byUid.get(uid)?.name ?? '')
-    if (!out.lost && !refusedMessage) {
-      setAssigning(null)
-      setSelected(new Set())
-      const n = assigning?.length ?? target.length
-      toast.show({ kind: 'done', message: n === 1 ? `Asignada a ${name}` : `${fmt(n)} asignadas a ${name}`, action: undoOffer(appliedIds(out)) })
+    if (out.lost && !out.items.some((r) => r.applied)) {
+      setAssignError('No pudimos completar esto. Vuelve a intentarlo.')
     } else {
-      setAssignError(out.lost ? 'No pudimos completar esto. Vuelve a intentarlo.' : refusedMessage)
+      const { someApplied, refused } = settle(out, target)
+      if (someApplied || target.length === 0) {
+        setAssigning(null)
+        // Already with her count as done: what the person asked for is true of them.
+        const n = (assigning?.length ?? target.length) - refused.length
+        toast.show({ kind: 'done', message: partialWords(n === 1 ? `Asignada a ${name}` : `${fmt(n)} asignadas a ${name}`, refused), action: undoOffer(appliedIds(out)) })
+      } else {
+        setAssignError(refusedMessage)
+      }
     }
     void load()
   }
@@ -247,7 +301,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
     const name = firstName(byUid.get(uid)?.name ?? '')
     if (refused.length === 0 && !lost) {
       setAssigning(null)
-      setSelected(new Set())
+      clearSelection()
       const one = assigning.length === 1
       toast.show({ kind: 'done', message: one ? `Asignada a ${name}` : `${assigning.length} asignadas a ${name}` })
     } else {
@@ -265,13 +319,17 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
     const out = await bulk(`move:${groupId}:${target.join(',')}`, target, { action: 'setGroup', groupId })
     setSaving(false)
     const { refusedMessage } = summary(out)
-    if (!out.lost && !refusedMessage) {
-      const n = moving.length
-      setMoving(null)
-      setSelected(new Set())
-      toast.show({ kind: 'done', message: movedWords(n, groupById.get(groupId)?.name ?? 'el grupo'), action: undoOffer(appliedIds(out)) })
+    if (out.lost && !out.items.some((r) => r.applied)) {
+      setGroupError('No pudimos completar esto. Vuelve a intentarlo.')
     } else {
-      setGroupError(out.lost ? 'No pudimos completar esto. Vuelve a intentarlo.' : refusedMessage)
+      const { someApplied, refused } = settle(out, target)
+      if (someApplied || target.length === 0) {
+        const n = moving.length - refused.length
+        setMoving(null)
+        toast.show({ kind: 'done', message: partialWords(movedWords(n, groupById.get(groupId)?.name ?? 'el grupo'), refused), action: undoOffer(appliedIds(out)) })
+      } else {
+        setGroupError(refusedMessage)
+      }
     }
     void load()
     void loadGroups()
@@ -304,7 +362,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
     void loadGroups()
     if (!out.lost && !refusedMessage) {
       setCreating(null)
-      setSelected(new Set())
+      clearSelection()
       toast.show({ kind: 'done', message: movedWords(ids.length, name), action: undoOffer(appliedIds(out)) })
     } else {
       // The group exists now: what failed is moving them, from «Mover a grupo».
@@ -323,13 +381,35 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
     const out = await bulk(`pause:${ids.join(',')}`, ids, { action: 'pause', expected })
     setPausing(false)
     const { applied, refusedMessage } = summary(out)
-    if (!out.lost && !refusedMessage) {
-      setSelected(new Set())
-      toast.show({ kind: 'done', message: pausedWords(applied), action: undoOffer(appliedIds(out)) })
+    if (out.lost && !out.items.some((r) => r.applied)) {
+      toast.show({ kind: 'error', message: 'No pudimos completar esto. Vuelve a intentarlo.' })
     } else {
-      toast.show({ kind: 'error', message: out.lost ? 'No pudimos completar esto. Vuelve a intentarlo.' : refusedMessage! })
+      const { someApplied, refused } = settle(out, ids)
+      // The ticked ones that were not available were left as they are: unticked with the done ones.
+      if (someApplied) toast.show({ kind: 'done', message: partialWords(pausedWords(applied), refused), action: undoOffer(appliedIds(out)) })
+      else toast.show({ kind: 'error', message: refusedMessage! })
     }
     void load()
+  }
+
+  /** F39: the ticked ones into the group «Agregar propiedades» came from, one request. */
+  async function addTicked() {
+    if (!addTo) return
+    const ids = (rows ?? []).filter((r) => selected.has(r.id) && r.groupId !== addTo.id).map((r) => r.id)
+    if (ids.length === 0) return
+    setPausing(true)
+    const out = await bulk(`move:${addTo.id}:${ids.join(',')}`, ids, { action: 'setGroup', groupId: addTo.id })
+    setPausing(false)
+    const { applied, refusedMessage } = summary(out)
+    if (out.lost && !out.items.some((r) => r.applied)) {
+      toast.show({ kind: 'error', message: 'No pudimos completar esto. Vuelve a intentarlo.' })
+    } else {
+      const { someApplied, refused } = settle(out, ids)
+      if (someApplied) toast.show({ kind: 'done', message: partialWords(movedWords(applied, addTo.name), refused), action: undoOffer(appliedIds(out)) })
+      else toast.show({ kind: 'error', message: refusedMessage! })
+    }
+    void load()
+    void loadGroups()
   }
 
   if (loadError && !rows) {
@@ -343,10 +423,10 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
   const asesorLabel = asesor === 'all' ? null : asesor === 'none' ? 'Sin asesor' : firstName(byUid.get(asesor)?.name ?? 'Asesor')
   const missingNumbers = shown.some((r) => !r.numbers)
   const columns = [
-    ...(admin ? [<Checkbox key="all" label="Elegir todas" hideLabel checked={allTicked ? true : someTicked ? 'mixed' : false} onChange={(on) => setSelected(on ? new Set(shown.map((r) => r.id)) : new Set())} />] : []),
+    ...(canTick ? [<Checkbox key="all" label="Elegir todas" hideLabel checked={allTicked ? true : someTicked ? 'mixed' : false} onChange={(on) => { if (on) setSelected(new Set(shown.map((r) => r.id))); else clearSelection() }} />] : []),
     'Propiedad',
     ...(admin ? ['Asesor'] : []),
-    ...(groupsOn ? ['Grupo'] : []),
+    ...(groupsOn && !addTo ? ['Grupo'] : []),
     'Estado',
     'Se mostró',
     'La abrieron',
@@ -356,9 +436,30 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
 
   return (
     <div className={PAGE}>
+      {lapsed && (
+        <section aria-labelledby="props-lapsed-title" className="mb-5 flex items-start gap-3.5 rounded-[20px] bg-surface-muted px-4 py-4 sm:px-5" data-testid="props-lapsed">
+          <CirclePause aria-hidden="true" className="mt-0.5 h-[26px] w-[26px] shrink-0 text-ink" strokeWidth={1.75} />
+          <div className="min-w-0">
+            <h2 id="props-lapsed-title" className="font-sans text-base font-medium text-ink">{LAPSED_TITLE}</h2>
+            <p className="mt-0.5 text-[15px] leading-[21px] text-ink">{LAPSED_LINE}</p>
+          </div>
+        </section>
+      )}
+      {addTo && (
+        <section aria-labelledby="props-addto-title" className="mb-5 flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[20px] bg-green-soft px-4 py-3.5 sm:flex-nowrap sm:px-5" data-testid="props-addto">
+          <FolderInput aria-hidden="true" className="h-[22px] w-[22px] shrink-0 text-green-d" strokeWidth={2} />
+          <div className="min-w-0 flex-1">
+            <h2 id="props-addto-title" className="break-words font-sans text-base font-medium text-green-d">Agregar a {addTo.name}</h2>
+            <p className="text-[15px] leading-[21px] text-green-d">{ADD_LINE}</p>
+          </div>
+          <Link to={`/app/grupos/${addTo.id}`} className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-1 font-sans text-[15px] font-medium text-green-d underline underline-offset-[3px] ${FOCUS_RING}`}>
+            Volver al grupo
+          </Link>
+        </section>
+      )}
       <div className="flex flex-wrap items-center gap-2" data-testid="props-filters">
         {FILTERS.filter((f) => f.id !== 'rented' || counts.rented > 0).map((f) => (
-          <FilterChip key={f.id} selected={status === f.id} onToggle={() => setStatus(f.id)}>
+          <FilterChip key={f.id} selected={status === f.id} onToggle={() => { setStatus(f.id); clearSelection() }}>
             {f.label} {rows ? fmt(counts[f.id]) : ''}
           </FilterChip>
         ))}
@@ -367,9 +468,9 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
             label="Asesor"
             panelClassName="w-[260px]"
             entries={[
-              { id: 'all', label: 'Todos', checked: asesor === 'all', onSelect: () => setAsesor('all') },
-              ...asesores.map((a) => ({ id: a.uid, label: a.name, checked: asesor === a.uid, onSelect: () => setAsesor(a.uid) })),
-              { id: 'none', label: 'Sin asesor', checked: asesor === 'none', onSelect: () => setAsesor('none') },
+              { id: 'all', label: 'Todos', checked: asesor === 'all', onSelect: () => { setAsesor('all'); clearSelection() } },
+              ...asesores.map((a) => ({ id: a.uid, label: a.name, checked: asesor === a.uid, onSelect: () => { setAsesor(a.uid); clearSelection() } })),
+              { id: 'none', label: 'Sin asesor', checked: asesor === 'none', onSelect: () => { setAsesor('none'); clearSelection() } },
             ]}
             renderTrigger={({ ref, open, ...t }) => (
               <button
@@ -392,9 +493,9 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
             label="Grupo"
             panelClassName="w-[280px]"
             entries={[
-              { id: 'all', label: 'Todos', checked: groupFilter === 'all', onSelect: () => setGroupFilter('all') },
-              ...groupList.map((g) => ({ id: g.id, label: g.name, checked: groupFilter === g.id, onSelect: () => setGroupFilter(g.id) })),
-              { id: 'none', label: 'Sin grupo', checked: groupFilter === 'none', onSelect: () => setGroupFilter('none') },
+              { id: 'all', label: 'Todos', checked: groupFilter === 'all', onSelect: () => { setGroupFilter('all'); clearSelection() } },
+              ...groupList.map((g) => ({ id: g.id, label: g.name, checked: groupFilter === g.id, onSelect: () => { setGroupFilter(g.id); clearSelection() } })),
+              { id: 'none', label: 'Sin grupo', checked: groupFilter === 'none', onSelect: () => { setGroupFilter('none'); clearSelection() } },
             ]}
             renderTrigger={({ ref, open, ...t }) => {
               const label = groupFilter === 'all' ? null : groupFilter === 'none' ? 'Sin grupo' : groupById.get(groupFilter)?.name ?? 'Grupo'
@@ -417,12 +518,22 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
         )}
       </div>
 
-      {admin && selected.size > 0 && (
+      {canTick && selected.size > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[16px] bg-ink py-1.5 pl-4 pr-2 text-white" data-testid="props-bulk">
           {/* On a phone: the count and ✕ on the first line, the actions under them, from the left. */}
           <span className="font-sans text-[15px] font-medium">{selected.size === 1 ? '1 seleccionada' : `${fmt(selected.size)} seleccionadas`}</span>
           <span className="order-2 basis-full sm:order-none sm:basis-auto sm:flex-1" />
           <div className="order-3 -ml-3 flex flex-wrap items-center sm:order-none sm:ml-0 sm:contents">
+          {addTo ? (
+            <button
+              type="button"
+              disabled={pausing}
+              onClick={() => void addTicked()}
+              className={`inline-flex h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full px-3 font-sans text-sm font-medium hover:bg-white/10 disabled:cursor-default disabled:opacity-60 ${FOCUS_RING}`}
+            >
+              <FolderInput aria-hidden="true" className="h-[18px] w-[18px] shrink-0" /> <span className="min-w-0 break-words text-left">Agregar a {addTo.name}</span>
+            </button>
+          ) : <>
           {groupsOn && (
             <button
               type="button"
@@ -449,11 +560,12 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
               <Pause aria-hidden="true" className="h-[18px] w-[18px]" /> Pausar
             </button>
           )}
+          </>}
           </div>
           <button
             type="button"
             aria-label="Quitar la selección"
-            onClick={() => setSelected(new Set())}
+            onClick={clearSelection}
             className={`order-1 ml-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full hover:bg-white/10 sm:order-none sm:ml-0 ${FOCUS_RING}`}
           >
             <X aria-hidden="true" className="h-5 w-5" />
@@ -479,7 +591,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
               const ticked = selected.has(r.id)
               return (
                 <DataRow key={r.id} label={`${placeLine(r)}, ${priceLine(r)}`} onOpen={() => openOnOqupa(r.id)}>
-                  {admin && (
+                  {canTick && (
                     <td className={`w-12 ${ticked ? 'bg-green-soft' : ''}`}>
                       <Checkbox label={`Elegir ${placeLine(r)}`} hideLabel checked={ticked} onChange={(on) => toggle(r.id, on)} />
                     </td>
@@ -489,10 +601,16 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
                       {r.photoKey
                         ? <img src={thumbnail(r.photoKey)} alt="" className="h-12 w-16 shrink-0 rounded-[9px] object-cover" />
                         : <span aria-hidden="true" className="h-12 w-16 shrink-0 rounded-[9px] bg-surface-strong" />}
-                      <span className="min-w-0">
+                      <span className="min-w-0" data-row={r.id}>
                         <span className="block font-sans font-bold text-ink">{priceLine(r)}</span>
                         <span className="block text-sm text-ink-secondary">{placeLine(r)}</span>
                         {r.boosted && <DestacadoBadge className="mt-1" />}
+                        {ticked && notes.has(r.id) && (
+                          <span className="mt-1.5 flex w-max max-w-[280px] items-start gap-1.5 rounded-[9px] bg-yellow-soft px-2 py-[3px] text-[13px] leading-[18px] text-ink" data-note="">
+                            <Info aria-hidden="true" className="mt-px h-[14px] w-[14px] shrink-0" strokeWidth={2} />
+                            <span className="min-w-0">{notes.get(r.id)}</span>
+                          </span>
+                        )}
                       </span>
                     </span>
                   </td>
@@ -506,7 +624,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
                       ) : <span className="text-ink-secondary">Sin asesor</span>}
                     </td>
                   )}
-                  {groupsOn && (
+                  {groupsOn && !addTo && (
                     <td className={ticked ? 'bg-green-soft' : ''}>
                       {r.groupId && groupById.get(r.groupId) ? (
                         <span className="inline-flex h-[30px] max-w-[200px] items-center rounded-full bg-white px-3 font-sans text-[13px] font-medium text-ink inset-ring-1 inset-ring-border">
