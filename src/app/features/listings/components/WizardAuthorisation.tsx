@@ -1,7 +1,8 @@
 // LST-04 — the owner's written authorisation, on the Precio step, for someone
 // publishing a house that is not hers (concept web w2 `w-pub4-agent`). Shown
 // only when needsAuthorisation() says so; PUBLICAR waits for the tick.
-// "Pedir la autorización al dueño" is PUB-20/PUB-21, not built here.
+// "Pedir la autorización al dueño" needs a server that does not exist yet
+// (nothing sends the request to the owner): left out on both wizards.
 import { useId, useRef, useState, type ChangeEvent } from 'react'
 import { Paperclip, FileText, X } from 'lucide-react'
 import { Checkbox } from '@/app/components/ui'

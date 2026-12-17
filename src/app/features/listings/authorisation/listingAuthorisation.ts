@@ -1,11 +1,13 @@
 // LST-04 — an asesor (or a relative) publishing someone else's house declares
 // she has the owner's written authorisation, optionally with a private copy.
 //
-// The website has no company (inmobiliaria) publish yet, so only the PERSONAL
-// path lives here: the box on the Precio step, the copy uploaded to Firebase
-// Storage (never R2), and, after the listing is written, the callable
-// `declareListingAuthorisation`. Server: oqupa/functions/lib/
-// listing-authorisation.js; rules: storage.rules `listingAuthorisations`.
+// The PERSONAL path (the older wizard): the box on the Precio step, the copy
+// uploaded to Firebase Storage (never R2), and, after the listing is written,
+// the callable `declareListingAuthorisation`. The COMPANY path (PUB-21,
+// /publicar): the same box and copy, the copy in the inmobiliaria's folder,
+// declared inside `listing.create` (publicar/publishAs.ts). Server:
+// oqupa/functions/lib/listing-authorisation.js; rules: storage.rules
+// `listingAuthorisations`.
 //
 // Everything is behind the `listingAuthorisation` switch (config/capabilities,
 // off on production). Off: the wizard is exactly what it was.
@@ -88,13 +90,27 @@ export function safeAuthorisationName(name: string): string {
 
 const MAX_SEGMENT = 140
 
+/** The independent's folder; a member's copy goes in her inmobiliaria's (PUB-21). */
+export const PERSONAL_ACCOUNT = 'personal'
+
+// The server's segment rule (listing-authorisation.js SEGMENT_RE).
+const ACCOUNT_RE = /^[A-Za-z0-9_-]{1,128}$/
+
 /**
- * listingAuthorisations/personal/{uid}/{now}-{safeName}. The last segment is
- * at most 140 characters (the rules' and the server's limit), cut from the
- * name's middle so its extension survives. The timestamp prefix means it can
- * never be `.` or `..`, and two uploads never share a name.
+ * listingAuthorisations/{account}/{uid}/{now}-{safeName}, where account is
+ * 'personal' or the inmobiliaria's id (the server and storage.rules check it
+ * names the declarer's own account). The last segment is at most 140
+ * characters (the rules' and the server's limit), cut from the name's middle
+ * so its extension survives. The timestamp prefix means it can never be `.`
+ * or `..`, and two uploads never share a name.
  */
-export function authorisationPath({ uid, name, now }: { uid: string; name: string; now: number }): string {
+export function authorisationPath({ uid, name, now, account = PERSONAL_ACCOUNT }: {
+  uid: string
+  name: string
+  now: number
+  account?: string
+}): string {
+  if (!ACCOUNT_RE.test(account)) throw new Error('authorisation: bad account')
   const prefix = `${now}-`
   const room = MAX_SEGMENT - prefix.length
   let safe = safeAuthorisationName(name)
@@ -103,5 +119,5 @@ export function authorisationPath({ uid, name, now }: { uid: string; name: strin
     const ext = dot > 0 && safe.length - dot <= 10 ? safe.slice(dot) : ''
     safe = safe.slice(0, room - ext.length) + ext
   }
-  return `listingAuthorisations/personal/${uid}/${prefix}${safe}`
+  return `listingAuthorisations/${account}/${uid}/${prefix}${safe}`
 }

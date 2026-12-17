@@ -85,6 +85,17 @@ describe('LST-04 — the owner\'s written authorisation (website, personal publi
       expect(authorisationPath({ uid: 'u1', name: 'carta firmada.pdf', now: 1797000000000 }))
         .toBe('listingAuthorisations/personal/u1/1797000000000-carta_firmada.pdf')
     })
+    it('PUB-21: a member\'s copy goes in her inmobiliaria\'s folder (the server checks the account)', () => {
+      expect(authorisationPath({ uid: 'u1', name: 'carta.pdf', now: 5, account: 'norte' }))
+        .toBe('listingAuthorisations/norte/u1/5-carta.pdf')
+      expect(authorisationPath({ uid: 'u1', name: 'carta.pdf', now: 5, account: 'personal' }))
+        .toBe('listingAuthorisations/personal/u1/5-carta.pdf')
+    })
+    it('PUB-21: an account that is not a plain id is refused, never put in the path', () => {
+      for (const account of ['', '../x', 'a/b', 'x'.repeat(129)]) {
+        expect(() => authorisationPath({ uid: 'u1', name: 'carta.pdf', now: 5, account })).toThrow()
+      }
+    })
     it('the file-name segment stays within 140 characters and keeps its extension', () => {
       const path = authorisationPath({ uid: 'u1', name: `${'a'.repeat(300)}.jpeg`, now: 1797000000000 })
       const name = path.split('/').pop()!

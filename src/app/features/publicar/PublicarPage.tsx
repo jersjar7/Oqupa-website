@@ -13,6 +13,11 @@
 //
 // Behind the `publishWizard` switch (off on production): off, /publicar
 // sends to the older wizard at /app/listings/new.
+//
+// PUB-21: «La casa ya está en Oqupa» after Ubicación (switch `sharedHouses`,
+// sharedHouse/) and, for a member, «¿De quién es la casa?» with the owner's
+// written authorisation on Paso 4 (switch `listingAuthorisation`). Both off
+// on production; off, the wizard is exactly what it was.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Check, X } from 'lucide-react'
@@ -38,11 +43,18 @@ import PasoFotos, { useCoverUrl } from './PasoFotos'
 import PasoDetalles from './PasoDetalles'
 import PasoUbicacion from './PasoUbicacion'
 import PasoPrecio from './PasoPrecio'
-import { STEP_COUNT, STEP_NAMES, firstIncompleteStep, hasDraft, previewCard, stepErrors, type StepErrors } from './wizardModel'
+import { STEP_COUNT, STEP_NAMES, TYPE_WORD, dealOf, firstIncompleteStep, hasDraft, previewCard, priceText, stepErrors, type StepErrors } from './wizardModel'
 import {
-  CompanyPublishRefused, cannotPublish, choosesWhoAttends, gatewaySave, publisherLine, readAsesorOptions, readPublishAs, startingAttends,
-  type AsesorOption, type Attends, type PublishAs,
+  CompanyPublishRefused, asksWhoseHouse, cannotPublish, choosesWhoAttends, companyInChargeLine, gatewaySave, publisherLine, readAsesorOptions,
+  readPublishAs, startingAttends,
+  type AsesorOption, type Attends, type CompanyDeclaration, type HouseOwnership, type PublishAs,
 } from './publishAs'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { AUTHORISATION_WORDS, LISTING_AUTHORISATION_SWITCH } from '@/app/features/listings/authorisation/listingAuthorisation'
+import { uploadAuthorisation } from '@/app/features/listings/authorisation/authorisationService'
+import { SHARED_HOUSES_SWITCH, matchingPhotos, nextAfterUbicacion, sideShown, type HouseMatch, type HouseView } from './sharedHouse/houseMatch'
+import { draftPhotoHashes, findHouseMatches, readHouseView, sendHouseChoice } from './sharedHouse/houseService'
+import { AsiSeVera, CasaYaEnOqupa, CasaYaEnOqupaFooter } from './sharedHouse/CasaYaEnOqupa'
 import type { PublishedState } from './PublicadaPage'
 
 /** The draft line saves 1 s after the last change (board b-w-progress). */
@@ -133,6 +145,26 @@ export default function PublicarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chooses, inmId])
 
+  // PUB-21 (D6): «¿De quién es la casa?» and the owner's written authorisation.
+  const authorisationOn = useCapabilitySwitch(LISTING_AUTHORISATION_SWITCH)
+  const asksOwnership = publishAs ? asksWhoseHouse(publishAs, authorisationOn) : false
+  const [ownership, setOwnership] = useState<HouseOwnership>('client')
+  const [ticked, setTicked] = useState(false)
+  const [authorisationFile, setAuthorisationFile] = useState<File | null>(null)
+  // The copy, once uploaded, is kept for a retry of the same publish.
+  // The copy already uploaded, for the account it went to.
+  const uploadedCopy = useRef<{ file: File; key: string; uid: string; inmId: string } | null>(null)
+  // The last answer to «¿ya está en Oqupa?», for the exact draft asked about:
+  // the server counts every ask (20 a day), so the same question is asked once.
+  const lastCheck = useRef<{ sig: string; matches: HouseMatch[] } | null>(null)
+  const waitingForTick = asksOwnership && ownership === 'client' && !ticked
+
+  // PUB-21 (D4): «La casa ya está en Oqupa» after Ubicación.
+  const sharedOn = useCapabilitySwitch(SHARED_HOUSES_SWITCH)
+  const [dup, setDup] = useState<{ match: HouseMatch; view: HouseView | null; matching: number[] } | null>(null)
+  const [checking, setChecking] = useState(false)
+  const checkRef = useRef(0)
+
   const [showErrors, setShowErrors] = useState(false)
   const [publishError, setPublishError] = useState<string | null>(null)
   const [sessionClosed, setSessionClosed] = useState(false)
@@ -150,9 +182,13 @@ export default function PublicarPage() {
     return publishError ? { ...e, _publish: publishError } : e
   }, [step, data, publishError])
 
-  // A new step starts at the top, with no errors showing.
+  // A new step starts at the top, with no errors showing; a house check
+  // still on its way is forgotten.
   useEffect(() => {
     setShowErrors(false)
+    setDup(null)
+    setChecking(false)
+    checkRef.current++
     window.scrollTo?.({ top: 0 })
   }, [step])
 
@@ -186,7 +222,73 @@ export default function PublicarPage() {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-wizard-error]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }))
       return
     }
+    if (step === 3 && sharedOn && user) {
+      void checkHouse()
+      return
+    }
     setStep(step + 1)
+  }
+
+  /** The account she acts in: her inmobiliaria's when she is a member. */
+  const accountKeyOf = (pa: PublishAs, uid: string) => (pa.kind === 'company' ? `inm_${pa.inmId}` : uid)
+
+  // PUB-21: is this house already on Oqupa? Never stops her: anything that
+  // goes wrong goes on to Paso 4, as today.
+  async function checkHouse() {
+    if (!user || checking) return
+    const d = useListingFormStore.getState().data
+    // ADR-094: a hidden address is never matched.
+    if (!d.showExactLocation || d.latitude == null || d.longitude == null || !d.propertyType) {
+      if (d.sharedHouse) useListingFormStore.getState().updateData({ sharedHouse: null })
+      setStep(4)
+      return
+    }
+    const n = ++checkRef.current
+    setChecking(true)
+    const pa = publishAs ?? (await readPublishAs(user.id))
+    const hashes = await draftPhotoHashes(d.photos)
+    const ask = {
+      accountKey: accountKeyOf(pa, user.id),
+      draftId: useListingFormStore.getState().publishId,
+      draft: {
+        lat: d.latitude,
+        lng: d.longitude,
+        propertyType: d.propertyType,
+        totalArea: d.totalAreaInSquareMeters,
+        photoHashes: hashes.filter(Boolean),
+        hidesAddress: false,
+      },
+    }
+    const sig = JSON.stringify(ask)
+    const matches = lastCheck.current?.sig === sig ? lastCheck.current.matches : await findHouseMatches(ask)
+    if (n !== checkRef.current) return
+    lastCheck.current = { sig, matches }
+    const { show, choice } = nextAfterUbicacion(matches, d.sharedHouse)
+    useListingFormStore.getState().updateData({ sharedHouse: choice })
+    if (!show) {
+      setChecking(false)
+      setStep(4)
+      return
+    }
+    const view = await readHouseView(show.houseId, dealOf(d) ?? 'venta')
+    if (n !== checkRef.current) return
+    setChecking(false)
+    setDup({ match: show, view, matching: view ? matchingPhotos(hashes, view.leadPhotoHashes) : [] })
+  }
+
+  // D4's three answers.
+  function sameHouse() {
+    if (!dup) return
+    useListingFormStore.getState().updateData({ sharedHouse: { houseId: dup.match.houseId, choice: 'join' } })
+    setStep(1)
+  }
+  function otherHouse() {
+    if (!dup) return
+    useListingFormStore.getState().updateData({ sharedHouse: { houseId: dup.match.houseId, choice: 'notSame' } })
+    setStep(4)
+  }
+  function backToUbicacion() {
+    setDup(null)
   }
 
   async function signInAgain() {
@@ -218,11 +320,46 @@ export default function PublicarPage() {
       setShowErrors(true)
       return
     }
+    // PUB-21: PUBLICAR is grey until the box is ticked (D6).
+    const declaring = asksWhoseHouse(pa, authorisationOn)
+    if (declaring && ownership === 'client' && !ticked) return
     publishingRef.current = true
     setPublishError(null)
     setSessionClosed(false)
     setProgress(0)
     setStatus('filling')
+
+    // The chosen copy goes to the inmobiliaria's private folder before
+    // anything is published; if it cannot, nothing is published.
+    let declaration: CompanyDeclaration | null = null
+    if (declaring && pa.kind === 'company') {
+      let fileKey: string | undefined
+      if (ownership === 'client' && authorisationFile) {
+        const copy = uploadedCopy.current
+        if (copy && copy.file === authorisationFile && copy.uid === user.id && copy.inmId === pa.inmId) {
+          fileKey = copy.key
+        } else {
+          try {
+            fileKey = await uploadAuthorisation({ uid: user.id, file: authorisationFile, account: pa.inmId })
+            uploadedCopy.current = { file: authorisationFile, key: fileKey, uid: user.id, inmId: pa.inmId }
+          } catch (err) {
+            console.error('Authorisation upload error:', err)
+            publishingRef.current = false
+            setPublishError(AUTHORISATION_WORDS.uploadFailed)
+            setShowErrors(true)
+            setStatus('error')
+            return
+          }
+        }
+      }
+      declaration = { ownership, ...(fileKey ? { fileKey } : {}) }
+    }
+    // PUB-21: her answer on «La casa ya está en Oqupa», for the listing just
+    // published. Never awaited: the listing is live whatever the answer.
+    const houseChoice = sharedOn ? d.sharedHouse : null
+    const sendChoice = (listingId: string) => {
+      if (houseChoice) void sendHouseChoice({ accountKey: accountKeyOf(pa, user.id), listingId, choice: houseChoice })
+    }
     let publishId = claimPublishIdentity(user.id)
     persistDraft()
     const now = new Date()
@@ -246,7 +383,7 @@ export default function PublicarPage() {
           propertyId, media, now, expiresAt, arrivedFrom,
           wantsRealtorHelp: wantsHelp,
         }),
-        ...(company ? { save: gatewaySave(company.inmId, id, undefined, picked) } : {}),
+        ...(company ? { save: gatewaySave(company.inmId, id, undefined, picked, declaration) } : {}),
       })
       let outcome
       try {
@@ -261,6 +398,7 @@ export default function PublicarPage() {
       if (outcome.contentChanged) {
         const listingId = outcome.listingId
         markPublished(listingId)
+        sendChoice(listingId)
         void invalidateListingQueries(queryClient, listingId)
         toast(ALREADY_PUBLISHED_NOTICE, {
           duration: 10000,
@@ -272,6 +410,7 @@ export default function PublicarPage() {
       }
 
       markPublished(outcome.listingId)
+      sendChoice(outcome.listingId)
       if (!outcome.alreadyPublished) {
         AnalyticsLogger.listingCreated(d.operationType, {
           publisherRole: company ? 'inmobiliaria' : 'owner',
@@ -320,7 +459,8 @@ export default function PublicarPage() {
   if (!fresh) return null
 
   const blocked = publishAs ? cannotPublish(publishAs) : false
-  const name = STEP_NAMES[step - 1] ?? ''
+  const name = step === 4 && asksOwnership ? 'Precio y autorización' : STEP_NAMES[step - 1] ?? ''
+  const dupSide = dup ? sideShown(dup.match, dealOf(data)) : null
 
   return (
     <div ref={top} className="min-h-dvh bg-cream">
@@ -383,7 +523,16 @@ export default function PublicarPage() {
         <div className="min-w-0">
           {step === 1 && <PasoFotos error={showErrors ? errors.photos : undefined} />}
           {step === 2 && <PasoDetalles errors={errors} showErrors={showErrors} />}
-          {step === 3 && <PasoUbicacion errors={errors} showErrors={showErrors} />}
+          {step === 3 && !dup && <PasoUbicacion errors={errors} showErrors={showErrors} />}
+          {step === 3 && dup && (
+            <CasaYaEnOqupa
+              match={dup.match}
+              view={dup.view}
+              matchingFiles={dup.matching.map((i) => data.photos[i]).filter((f): f is File => !!f)}
+              typeWord={data.propertyType ? TYPE_WORD[data.propertyType] : ''}
+              deal={dealOf(data)}
+            />
+          )}
           {step === 4 && (
             <PasoPrecio
               errors={errors}
@@ -399,17 +548,43 @@ export default function PublicarPage() {
                 onRetry: loadTeam,
               } : undefined}
               preview={preview}
+              whoseHouse={asksOwnership && publishAs?.kind === 'company' ? {
+                line: companyInChargeLine(publishAs),
+                ownership,
+                // A declaration is never carried over: a new answer asks for the tick again.
+                onOwnership: (o) => { setOwnership(o); setTicked(false); setAuthorisationFile(null); setPublishError(null) },
+                ticked,
+                onTick: (t) => { setTicked(t); setPublishError(null) },
+                file: authorisationFile,
+                onFile: (f) => { setAuthorisationFile(f); setPublishError(null) },
+                locked: busy,
+              } : undefined}
             />
           )}
           {step === 4 && sessionClosed && (
             <Button variant="main" className="mt-4" onClick={() => void signInAgain()}>Iniciar sesión</Button>
           )}
         </div>
-        <aside className="hidden lg:block">{preview}</aside>
+        <aside className="hidden lg:block">
+          {dup ? (
+            dup.view && dupSide && (
+              <AsiSeVera
+                count={dupSide.count}
+                rows={dup.view.rows}
+                you={{ byLine: publishAs ? publisherLine(publishAs) : 'Dueño directo', price: priceText(data) }}
+              />
+            )
+          ) : preview}
+        </aside>
       </main>
 
       {/* Footer: ATRÁS · SIGUIENTE / PUBLICAR */}
       <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-cream lg:bg-white">
+        {dup ? (
+          <div className="mx-auto flex min-h-[76px] max-w-[640px] items-center px-4 sm:px-6 lg:h-[84px] lg:max-w-none lg:px-16">
+            <CasaYaEnOqupaFooter onOther={otherHouse} onBack={backToUbicacion} onSame={sameHouse} />
+          </div>
+        ) : (
         <div className="mx-auto flex h-[76px] max-w-[640px] items-center gap-3 px-4 sm:px-6 lg:h-[84px] lg:max-w-none lg:px-16">
           {step > 1 && (
             <>
@@ -419,7 +594,11 @@ export default function PublicarPage() {
               <span className="flex-1 lg:hidden" />
             </>
           )}
-          <span className="hidden flex-1 lg:block" />
+          {step === STEP_COUNT && waitingForTick ? (
+            <span id="authorisation-hint" className="hidden flex-1 font-sans text-[15px] leading-5 text-ink lg:block">{AUTHORISATION_WORDS.hint}</span>
+          ) : (
+            <span className="hidden flex-1 lg:block" />
+          )}
           {step === 1 && <span className="flex-1 lg:hidden" />}
           {step > 1 && (
             <span className="hidden lg:block">
@@ -427,7 +606,7 @@ export default function PublicarPage() {
             </span>
           )}
           {step < STEP_COUNT ? (
-            <Button variant="main" className="min-w-[160px] lg:min-w-[220px]" onClick={next}>Siguiente</Button>
+            <Button variant="main" className="min-w-[160px] lg:min-w-[220px]" onClick={next} disabled={checking} aria-busy={checking || undefined}>Siguiente</Button>
           ) : (
             <FillingButton
               type="button"
@@ -436,7 +615,8 @@ export default function PublicarPage() {
               progress={progress}
               onClick={() => void publish()}
               onDone={shown}
-              disabled={blocked}
+              disabled={blocked || waitingForTick}
+              aria-describedby={waitingForTick ? 'authorisation-hint authorisation-hint-phone' : undefined}
               solid
               className="h-[52px] min-w-[180px] lg:min-w-[220px]"
             >
@@ -444,6 +624,7 @@ export default function PublicarPage() {
             </FillingButton>
           )}
         </div>
+        )}
       </footer>
 
       <ConfirmDialog

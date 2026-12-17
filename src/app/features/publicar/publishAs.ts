@@ -110,6 +110,38 @@ export function publisherCard(pa: PublishAs, personName: string, attends: Attend
   return { title, body: name ? `A cargo: ${name}` : 'A cargo: tú' }
 }
 
+// --- PUB-21 (LST-04 for a member, concept D6 w-pub4-agent) ------------------
+
+/** "¿De quién es la casa?": De un cliente, or Mía (spec 02 §2.3). */
+export type HouseOwnership = 'client' | 'own'
+
+/** What a member declares with listing.create; `fileKey` is the private copy, when attached. */
+export interface CompanyDeclaration {
+  ownership: HouseOwnership
+  fileKey?: string
+}
+
+/**
+ * Paso 4 asks "¿De quién es la casa?" of a member who is in charge of what
+ * she publishes (a seated asesor or administradora), only with the
+ * `listingAuthorisation` switch on. An administradora who does not attend has
+ * her own Paso 4 (D8), not yet drawn with the authorisation.
+ */
+export function asksWhoseHouse(pa: PublishAs, switchOn: boolean): boolean {
+  return switchOn && pa.kind === 'company' && !cannotPublish(pa) && !choosesWhoAttends(pa)
+}
+
+/** D6's line under the choice. */
+export function companyInChargeLine(pa: Extract<PublishAs, { kind: 'company' }>): string {
+  return `Se publica como ${pa.inmName}, contigo a cargo, y se queda con ${pa.inmName} si te vas.`
+}
+
+/** The declaration as listing.create takes it (functions/lib/listing-authorisation.js checkDeclaration). */
+export function declarationArgs(d: CompanyDeclaration): Record<string, unknown> {
+  if (d.ownership === 'own') return { ownership: 'own' }
+  return { ownership: 'client', authorisation: { declared: true, ...(d.fileKey ? { fileKey: d.fileKey } : {}) } }
+}
+
 /** The line under the preview card: who buyers see. */
 export function publisherLine(pa: PublishAs): string {
   return pa.kind === 'company' ? pa.inmName : 'Dueño directo'
@@ -172,7 +204,14 @@ export class CompanyPublishRefused extends Error {
  * different draft (`idempotency_mismatch`) is published already, from its
  * earlier version — the same signal as the website's own transaction.
  */
-export function gatewaySave(inmId: string, publishId: string, send: typeof call = call, attends: Attends | null = null) {
+export function gatewaySave(
+  inmId: string,
+  publishId: string,
+  send: typeof call = call,
+  attends: Attends | null = null,
+  /** PUB-21: "¿De quién es la casa?" and the authorisation; null with the switch off. */
+  declaration: CompanyDeclaration | null = null,
+) {
   return async (ctx: PublishSaveContext): Promise<{ alreadyPublished: boolean; sameContent: boolean }> => {
     const out = await send({
       command: 'listing.create',
@@ -182,6 +221,7 @@ export function gatewaySave(inmId: string, publishId: string, send: typeof call 
         ...companyCreateArgs(ctx.propertyId, ctx.property, ctx.listing),
         // PUB-19: who the administradora put in charge; the server checks she may.
         ...(attends?.kind === 'asesor' ? { asesorUid: attends.uid } : attends?.kind === 'none' ? { withoutAsesor: true } : {}),
+        ...(declaration ? declarationArgs(declaration) : {}),
       },
       idempotencyKey: companyRequestKey(publishId),
     })

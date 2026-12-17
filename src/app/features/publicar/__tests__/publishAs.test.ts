@@ -3,6 +3,7 @@ vi.mock('@/app/features/inmobiliaria/services/membershipService', () => ({ call:
 import {
   CompanyPublishRefused, asesorOptions, cannotPublish, choosesWhoAttends, companyCreateArgs, companyRequestKey, gatewaySave,
   publisherCard, publisherLine, readAsesorOptions, startingAttends, type PublishAs,
+  asksWhoseHouse, declarationArgs, companyInChargeLine,
 } from '../publishAs'
 import type { TeamMember } from '@/app/features/inmobiliaria/services/membershipService'
 import type { PublishSaveContext } from '@/services/publishService'
@@ -155,6 +156,41 @@ describe('gatewaySave carries who attends (PUB-19)', () => {
   it('a seated member sends no pick: she is in charge herself', async () => {
     const send = vi.fn().mockResolvedValue({ ok: true })
     await gatewaySave('norte', 'p', send as never)(ctx())
+    expect(send.mock.calls[0]![0].args).toEqual(companyCreateArgs('property_x', property, listing))
+  })
+})
+
+describe('¿De quién es la casa? — a member declares (PUB-21, LST-04, concept D6)', () => {
+  it('asked of a member in charge of her listing, only with the switch on', () => {
+    expect(asksWhoseHouse(seated, true)).toBe(true)
+    expect(asksWhoseHouse({ ...seated, role: 'admin' }, true)).toBe(true)
+    expect(asksWhoseHouse(seated, false)).toBe(false)
+    expect(asksWhoseHouse(person, true)).toBe(false)
+    // An asesor without a seat cannot publish; an administradora who does not
+    // attend has her own Paso 4 (D8), not drawn with the authorisation yet.
+    expect(asksWhoseHouse(unseatedAsesor, true)).toBe(false)
+    expect(asksWhoseHouse(unseatedAdmin, true)).toBe(false)
+  })
+  it('the line under the choice names the inmobiliaria twice, as drawn', () => {
+    expect(companyInChargeLine(seated)).toBe('Se publica como Norte Inmobiliaria, contigo a cargo, y se queda con Norte Inmobiliaria si te vas.')
+  })
+  it('De un cliente: the tick, and the copy when there is one; Mía: no tick', () => {
+    expect(declarationArgs({ ownership: 'client' })).toEqual({ ownership: 'client', authorisation: { declared: true } })
+    expect(declarationArgs({ ownership: 'client', fileKey: 'listingAuthorisations/norte/u1/5-c.pdf' }))
+      .toEqual({ ownership: 'client', authorisation: { declared: true, fileKey: 'listingAuthorisations/norte/u1/5-c.pdf' } })
+    expect(declarationArgs({ ownership: 'own' })).toEqual({ ownership: 'own' })
+  })
+  it('gatewaySave sends the declaration with listing.create', async () => {
+    const send = vi.fn().mockResolvedValue({ ok: true })
+    await gatewaySave('norte', 'p', send as never, null, { ownership: 'client', fileKey: 'listingAuthorisations/norte/u1/5-c.pdf' })(ctx())
+    const args = send.mock.calls[0]![0].args
+    expect(args.ownership).toBe('client')
+    expect(args.authorisation).toEqual({ declared: true, fileKey: 'listingAuthorisations/norte/u1/5-c.pdf' })
+    expect(args.asesorUid).toBeUndefined()
+  })
+  it('without a declaration (switch off) nothing is added', async () => {
+    const send = vi.fn().mockResolvedValue({ ok: true })
+    await gatewaySave('norte', 'p', send as never, null, null)(ctx())
     expect(send.mock.calls[0]![0].args).toEqual(companyCreateArgs('property_x', property, listing))
   })
 })
