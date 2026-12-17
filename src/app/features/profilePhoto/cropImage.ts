@@ -26,15 +26,22 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), type, quality))
 }
 
-/** The kept square as a 400 px WebP — or a JPEG where the browser cannot make WebP (Safari). */
-export async function renderCrop(img: HTMLImageElement, rect: { sx: number; sy: number; size: number }): Promise<Blob> {
+/**
+ * The kept part as a WebP — or a JPEG where the browser cannot make WebP
+ * (Safari). 400 px square by default; PRO-14 passes the cover's own size.
+ */
+export async function renderCrop(
+  img: HTMLImageElement,
+  rect: { sx: number; sy: number; size: number; sw?: number; sh?: number },
+  out: { w: number; h: number } = { w: OUTPUT_SIZE, h: OUTPUT_SIZE },
+): Promise<Blob> {
   const canvas = document.createElement('canvas')
-  canvas.width = OUTPUT_SIZE
-  canvas.height = OUTPUT_SIZE
+  canvas.width = out.w
+  canvas.height = out.h
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('no canvas')
   ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(img, rect.sx, rect.sy, rect.size, rect.size, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE)
+  ctx.drawImage(img, rect.sx, rect.sy, rect.sw ?? rect.size, rect.sh ?? rect.size, 0, 0, out.w, out.h)
   const webp = await toBlob(canvas, 'image/webp', 0.85)
   if (webp && webp.type === 'image/webp') return webp
   const jpeg = await toBlob(canvas, 'image/jpeg', 0.88)

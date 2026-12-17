@@ -4,9 +4,15 @@
 // inmobiliaria.updateProfile; the server checks who she is and every field.
 // The cover is a Negocio extra (like on the page itself): without the plan it
 // is not offered. The page's ADDRESS does not change with the name.
-import { useEffect, useMemo, useRef, useState } from 'react'
+//
+// PRO-14 (F56–F59, switch webNegocioFree): a chosen logo or cover opens the
+// crop window first (PRO-12's, with the logo's rounded square or the cover's
+// 3:1 band); a cover under 1200 px is refused there («Esta foto es pequeña»);
+// a cover that did not upload leaves the page as it was, and the toast's
+// REINTENTAR sends the same crop again.
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { AlertCircle, BadgeCheck, Camera, Eye, ImagePlus } from 'lucide-react'
+import { AlertCircle, BadgeCheck, Camera, Eye, ImagePlus, TriangleAlert } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Avatar from '@/app/components/ui/Avatar'
 import BackLink from '@/app/components/ui/BackLink'
@@ -28,6 +34,15 @@ import {
 } from '../lib/tuPagina'
 import { updateProfile, uploadPageImage, type ProfileChange } from '../services/tuPaginaService'
 import { CARD, PAGE } from './TuPaginaPage'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import PhotoCropDialog, { COVER_RATIO, type CropRect } from '@/app/features/profilePhoto/PhotoCropDialog'
+import { openPhoto, renderCrop, OUTPUT_SIZE, type OpenedPhoto } from '@/app/features/profilePhoto/cropImage'
+import { PHOTO_WORDS } from '@/app/features/profilePhoto/profilePhotoWords'
+import { COVER_MIN_WIDTH, NEGOCIO_FREE_SWITCH, W as FREE } from '@/app/features/negocioFree/negocioFreeWords'
+
+/** The widest cover kept (the page shows it at most ~1280 px wide). */
+const COVER_MAX_WIDTH = 1800
+type Slot = 'logo' | 'cover'
 
 const OUTLINE_LINK = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary inset-ring-[1.5px] inset-ring-secondary transition-colors hover:bg-green-soft ${FOCUS_RING}`
 const LABEL = 'font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary'
@@ -120,6 +135,98 @@ export function EditarForm({
     }
   }
 
+  // PRO-14: the crop window first, while webNegocioFree is on.
+  const cropOn = useCapabilitySwitch(NEGOCIO_FREE_SWITCH)
+  const logoInput = useRef<HTMLInputElement>(null)
+  const coverInput = useRef<HTMLInputElement>(null)
+  const [cropping, setCropping] = useState<{ slot: Slot; photo: OpenedPhoto } | null>(null)
+  const latest = useRef({ logo, cover })
+  latest.current = { logo, cover }
+
+  const choose = async (file: File | undefined, slot: Slot) => {
+    if (!file) return
+    if (cropOn) toast.dismiss()
+    if (!cropOn) { void pick(file, slot === 'cover' ? setCover : setLogo, slot === 'cover' ? cover : logo, slot === 'cover'); return }
+    try {
+      setCropping({ slot, photo: await openPhoto(file) })
+    } catch {
+      toast.show({ kind: 'error', message: PHOTO_WORDS.unreadable })
+    }
+  }
+
+  const closeCrop = () => {
+    if (cropping) URL.revokeObjectURL(cropping.photo.url)
+    setCropping(null)
+  }
+  // The switch turned off with the window open: close it and let the photo go.
+  useEffect(() => { if (!cropOn && cropping) closeCrop() })
+
+  // Each send to a slot is numbered; a Reintentar from an older send does nothing.
+  const sends = useRef<Record<Slot, number>>({ logo: 0, cover: 0 })
+  // The local pictures this page made, let go when no longer shown or when it closes.
+  const locals = useRef(new Set<string>())
+  useEffect(() => () => { locals.current.forEach((u) => URL.revokeObjectURL(u)); locals.current.clear() }, [])
+  const letGo = (url: string | null) => {
+    if (url && locals.current.delete(url)) URL.revokeObjectURL(url)
+  }
+
+  /** One cropped image up; on failure the page stays as it was (F59: the cover's toast offers REINTENTAR). */
+  const send = async (file: File, slot: Slot, given: Picked) => {
+    const set = slot === 'cover' ? setCover : setLogo
+    const before: Picked = { ...given, uploading: false }
+    const mine = ++sends.current[slot]
+    const local = URL.createObjectURL(file)
+    locals.current.add(local)
+    set({ key: before.key, shown: local, uploading: true })
+    try {
+      const key = await uploadPageImage(inmId, file)
+      if (sends.current[slot] !== mine) { letGo(local); return }
+      set({ key, shown: local, uploading: false })
+      letGo(before.shown)
+    } catch {
+      letGo(local)
+      if (sends.current[slot] !== mine) return
+      set(before)
+      toast.show(slot === 'cover'
+        ? {
+            kind: 'error',
+            message: FREE.coverFailed,
+            // Again on what the slot shows now, and only if nothing newer was sent to it.
+            action: { label: FREE.retry, onClick: () => { if (sends.current[slot] === mine) void send(file, slot, latest.current[slot]) } },
+          }
+        : { kind: 'error', message: 'No se pudo subir el logo. Prueba con otra imagen.' })
+    }
+  }
+
+  const useCrop = async (rect: CropRect) => {
+    if (!cropping) return
+    const { slot, photo } = cropping
+    const w = Math.max(1, Math.min(COVER_MAX_WIDTH, Math.round(rect.sw)))
+    const out = slot === 'cover' ? { w, h: Math.round(w / COVER_RATIO) } : { w: OUTPUT_SIZE, h: OUTPUT_SIZE }
+    let blob: Blob
+    try {
+      blob = await renderCrop(photo.img, rect, out)
+    } catch {
+      toast.show({ kind: 'error', message: PHOTO_WORDS.unreadable })
+      return
+    }
+    closeCrop()
+    const file = new File([blob], `${slot}.${blob.type === 'image/jpeg' ? 'jpg' : 'webp'}`, { type: blob.type })
+    void send(file, slot, latest.current[slot])
+  }
+
+  const otherPhoto = () => {
+    const slot = cropping?.slot
+    closeCrop()
+    ;(slot === 'cover' ? coverInput : logoInput).current?.click()
+  }
+
+  // The widest 3:1 band the photo gives; under 1200 px it is refused (F58), and the zoom
+  // never cuts the band below 1200 px of the photo.
+  const band = cropping ? Math.min(cropping.photo.size.w, cropping.photo.size.h * COVER_RATIO) : 0
+  const small = cropping?.slot === 'cover' && band < COVER_MIN_WIDTH
+  const coverZoom = cropping?.slot === 'cover' && !small ? band / COVER_MIN_WIDTH : undefined
+
   const save = async () => {
     setSubmitted((n) => n + 1)
     if (errors.name || errors.whatsapp || errors.about || uploading) return
@@ -161,7 +268,8 @@ export function EditarForm({
               label="Portada"
               button="Cambiar portada"
               picked={cover}
-              onPick={(f) => void pick(f, setCover, cover, true)}
+              onPick={(f) => void choose(f, 'cover')}
+              inputRef={coverInput}
               onRemove={cover.key ? () => setCover({ key: null, shown: null, uploading: false }) : undefined}
               wide
             />
@@ -172,7 +280,8 @@ export function EditarForm({
               label="Logo"
               button="Cambiar logo"
               picked={logo}
-              onPick={(f) => void pick(f, setLogo, logo, false)}
+              onPick={(f) => void choose(f, 'logo')}
+              inputRef={logoInput}
               onRemove={logo.key ? () => setLogo({ key: null, shown: null, uploading: false }) : undefined}
             />
           </div>
@@ -229,14 +338,46 @@ export function EditarForm({
           </div>
         </section>
       </div>
+
+      {cropOn && cropping && (
+        <PhotoCropDialog
+          photo={cropping.photo}
+          shape={cropping.slot}
+          words={cropping?.slot === 'cover'
+            ? { title: FREE.coverTitle, hint: FREE.coverHint, use: FREE.coverUse }
+            : { title: FREE.logoTitle, hint: FREE.logoHint, use: FREE.logoUse }}
+          refuse={small}
+          maxZoom={coverZoom}
+          warning={small ? <SmallPhoto /> : undefined}
+          onUse={useCrop}
+          onOther={otherPhoto}
+          onClose={closeCrop}
+        />
+      )}
     </div>
   )
 }
 
-function ImageSlot({ label, button, picked, onPick, onRemove, wide = false }: {
+/** F58: the cover is under 1200 px wide. */
+function SmallPhoto() {
+  return (
+    <div role="alert" className="flex items-start gap-2.5 rounded-[12px] bg-yellow-soft px-3.5 py-3 text-left">
+      <TriangleAlert aria-hidden="true" className="mt-px h-5 w-5 shrink-0 text-ink" strokeWidth={2} />
+      <div>
+        <p className="font-sans text-[15px] font-medium text-ink">{FREE.smallTitle}</p>
+        <p className="font-sans text-sm text-ink">{FREE.smallLine}</p>
+      </div>
+    </div>
+  )
+}
+
+function ImageSlot({ label, button, picked, onPick, onRemove, wide = false, inputRef }: {
   label: string; button: string; picked: Picked; onPick: (f: File | undefined) => void; onRemove?: () => void; wide?: boolean
+  /** PRO-14: the caller's handle on the file input, so «Elegir otra» can open it again. */
+  inputRef?: RefObject<HTMLInputElement | null>
 }) {
-  const input = useRef<HTMLInputElement>(null)
+  const own = useRef<HTMLInputElement>(null)
+  const input = inputRef ?? own
   const open = () => input.current?.click()
   const choose = (
     <>

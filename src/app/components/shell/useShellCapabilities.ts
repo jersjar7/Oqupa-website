@@ -15,6 +15,8 @@ import { useTuPaginaAccess } from '@/app/features/tuPagina/hooks/useTuPaginaAcce
 import { useMembershipJoinOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
 import { LIBRO_SWITCH } from '@/app/features/reclamos/libroSwitch'
 import { OPS_SWITCH } from '@/app/features/equipoOqupa/opsSwitch'
+import { useIndepNegocio } from '@/app/features/negocioFree/negocioFreeSwitch'
+import { useInmobiliariaCreateOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
 import { capabilitiesFor, effectiveCapabilities, type Capabilities } from './capabilities'
 import { useViewAs } from './viewAsContext'
 
@@ -43,6 +45,9 @@ export function useShellCapabilities(): Capabilities {
   const opsOn = useCapabilitySwitch(OPS_SWITCH)
   // NEG-22: Tu página y QR for an admin, while her page's switches are on.
   const tuPagina = useTuPaginaAccess()
+  // PRO-14: an independent asesor's Negocio (switch webNegocioFree); «Unirme» needs the RUC search and joining on.
+  const indep = useIndepNegocio()
+  const createOn = useInmobiliariaCreateOn()
   const base = effectiveCapabilities(rawCaps, viewAs)
   return {
     ...base, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor,
@@ -55,5 +60,6 @@ export function useShellCapabilities(): Capabilities {
     showReclamos: libroOn && base.hasReclamosArea === true,
     showEquipoOqupa: opsOn && base.hasTeamArea === true,
     showTuPagina: tuPagina.status === 'on' && viewAs === 'self',
+    indepNegocio: indep === 'on' && base.isRealtor ? { join: joinOn && createOn } : null,
   }
 }

@@ -26,3 +26,8 @@ export function useViewAs(): ViewAsContextValue {
   if (!ctx) throw new Error('useViewAs must be used inside <ViewAsProvider>')
   return ctx
 }
+
+/** PRO-14: what is rendered, or 'self' outside the /app shell (a page rendered on its own). */
+export function useViewAsOrSelf(): ViewAs {
+  return useContext(ViewAsContext)?.viewAs ?? 'self'
+}

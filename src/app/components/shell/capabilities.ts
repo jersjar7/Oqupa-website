@@ -82,6 +82,14 @@ export type Capabilities = {
    * checked by the server (inmobiliaria.updateProfile).
    */
   showTuPagina?: boolean
+  /**
+   * PRO-14 (F45): an independent asesor's Negocio is shown — his Resumen, the
+   * menu with Grupos and Analítica locked. A verified asesor who is not a
+   * member, while `webNegocioFree` is on (read in useShellCapabilities).
+   * `join`: «Unirme a una inmobiliaria» has a page to open (the join
+   * switches). Not a permission.
+   */
+  indepNegocio?: { join: boolean } | null
   // everyone is implicitly a property owner
 }
 

@@ -26,6 +26,9 @@ import {
 import WeekAgenda, { type WeekItem } from './WeekAgenda'
 import VisitDrawer from './VisitDrawer'
 import CancelVisitSheet from './CancelVisitSheet'
+import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { NEGOCIO_FREE_SWITCH } from '@/app/features/negocioFree/negocioFreeWords'
+import VisitasEmpty from '@/app/features/negocioFree/components/VisitasEmpty'
 
 /** The server's horizon for a read: today + 60 days. */
 const HORIZON_DAYS = 60
@@ -85,7 +88,9 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [load])
-  useImperativeHandle(ref, () => ({ refresh: () => void load(mondayRef.current, true) }), [load])
+  // An explicit refresh (a visit was just booked from Contactos) also looks ahead again.
+  const [asked, setAsked] = useState(0)
+  useImperativeHandle(ref, () => ({ refresh: () => { setAsked((n) => n + 1); void load(mondayRef.current, true) } }), [load])
 
   const goWeek = (week: string) => {
     setMonday(week)
@@ -113,6 +118,25 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
       .map((n) => ({ visit: n.visit!, kind: 'cancelled' as const }))
     return [...cancelled, ...booked]
   }, [agenda, notices, view])
+
+  // PRO-14 (F50 w-visitas-empty, switch webNegocioFree): this week empty and
+  // the next two weeks too (one more read, the most visit.agenda gives) — none
+  // yet. The answer stays while a refresh is out, so the card never flickers.
+  const freeOn = useCapabilitySwitchState(NEGOCIO_FREE_SWITCH) === true
+  // One look two weeks ahead per person and day — not again on every quiet refresh.
+  const [ahead, setAhead] = useState<{ at: string; is: 'none' | 'some' } | null>(null)
+  const aheadAt = `${uid}|${today}|${asked}`
+  const emptyWeek = freeOn && view.kind === 'ready' && view.monday === thisMonday && items.length === 0
+  useEffect(() => {
+    if (!emptyWeek || ahead?.at === aheadAt) return
+    let live = true
+    // A failed read is "some": the week as before, never a wrong «Aún no tienes visitas».
+    getAgenda(uid, today, 14)
+      .then((out) => { if (live) setAhead({ at: aheadAt, is: out.ok && out.agenda.visits.length === 0 ? 'none' : 'some' }) })
+      .catch(() => { if (live) setAhead({ at: aheadAt, is: 'some' }) })
+    return () => { live = false }
+  }, [emptyWeek, ahead, aheadAt, uid, today])
+  const aheadNow = ahead?.at === aheadAt ? ahead.is : 'unknown'
 
   // The visit in the drawer: from the agenda, else a cancelled one kept here.
   const found = selectedId ? items.find((i) => i.visit.visitId === selectedId) : undefined
@@ -222,6 +246,9 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
   }
 
   if (view.kind === 'not_available') return null
+  if (emptyWeek && aheadNow === 'none' && view.kind === 'ready') return <VisitasEmpty hours={view.agenda.hours} />
+  // The first look ahead: a moment of grey, not an empty week that then turns into the card.
+  if (emptyWeek && aheadNow === 'unknown') return <section aria-label="Tu semana" className="mb-10"><PageSkeleton rows={3} /></section>
 
   const lastWeek = mondayOf(addDays(today, HORIZON_DAYS))
   const drawerNotice = drawerVisit ? notices[drawerVisit.visitId] ?? null : null
