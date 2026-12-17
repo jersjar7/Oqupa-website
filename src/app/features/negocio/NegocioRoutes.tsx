@@ -2,7 +2,7 @@
 // Resumen and Propiedades in place of Mi panel and Mis propiedades (the plan:
 // "extends today's Dashboard and ListingsPage"). Everyone else, and everyone
 // while the switches are off (production), gets exactly the page they had.
-import { lazy, type ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { PageSkeleton } from '@/app/components/ui/EmptyState'
 import DashboardPage from '@/app/features/dashboard/pages/DashboardPage'
@@ -12,10 +12,13 @@ import ResumenPage from './pages/ResumenPage'
 import PropiedadesPage from './pages/PropiedadesPage'
 import GruposPage from './pages/GruposPage'
 import GrupoPage from './pages/GrupoPage'
+import { useIndepNegocio } from '@/app/features/negocioFree/negocioFreeSwitch'
 
 // Analítica stays out of the first download (charts, maps): App.tsx wraps the route in Suspense.
 const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/AnalyticsPage'))
 const AnaliticaNegocioPage = lazy(() => import('./pages/AnaliticaNegocioPage'))
+// PRO-14: only an independent asesor (switch on) downloads his Resumen.
+const ResumenIndepPage = lazy(() => import('@/app/features/negocioFree/pages/ResumenIndepPage'))
 
 const Waiting = () => <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8"><PageSkeleton rows={3} /></div>
 
@@ -26,8 +29,14 @@ function Pick({ negocio, before }: { negocio: (n: Extract<ReturnType<typeof useN
   return <>{negocio(n) ?? before}</>
 }
 
-/** /app: the Resumen for an admin (while team numbers are on), else Mi panel. */
+/**
+ * /app: the Resumen for an admin (while team numbers are on), else Mi panel.
+ * PRO-14: an independent asesor's own Resumen while `webNegocioFree` is on.
+ */
 export function NegocioHome() {
+  const indep = useIndepNegocio()
+  if (indep === 'loading') return <Waiting />
+  if (indep === 'on') return <Suspense fallback={<Waiting />}><ResumenIndepPage /></Suspense>
   return <Pick before={<DashboardPage />} negocio={(n) => (n.resumen ? <ResumenPage inmId={n.inmId} inmName={n.inmName} /> : null)} />
 }
 

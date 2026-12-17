@@ -30,6 +30,11 @@ export type NavItem = {
   section?: string
   /** H4 (batch 4): her Negocio plan ended — shown with a lock. */
   locked?: boolean
+  /**
+   * PRO-14: a page the plan adds, shown greyed with a lock but not a link —
+   * until PRO-15's locked page exists to open (w-resumen-indep).
+   */
+  inert?: boolean
 }
 
 export type NavGroup = {
@@ -111,6 +116,8 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
   }
   // Last, so a member keeps Actividad where Mis propiedades was.
   groups = withoutOwnListingsForMember(groups, caps)
+  // PRO-14 (F45): an independent asesor's Negocio — the drawn pages first.
+  if (caps.indepNegocio && !caps.isMember) groups = groups.map((g) => ({ ...g, items: indepOrder(g.items.flatMap(indepSwap)) }))
   // NEG-17: Equipo for an inmobiliaria's admin, after Propiedades (or Actividad), while membershipJoin is on.
   if (caps.showEquipo && caps.isMember) {
     let placed = false
@@ -141,6 +148,27 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
 }
 
 const LAPSED_LOCKS = new Set(['grupos', 'analitica', 'equipoInm'])
+
+/**
+ * PRO-14 (F45 w-resumen-indep): an independent asesor without Negocio —
+ * Mi panel is his Resumen, Mis propiedades is Propiedades, and Grupos and
+ * Analítica (pages the plan adds) are shown locked. No Equipo: a team is an
+ * inmobiliaria.
+ */
+function indepSwap(it: NavItem): NavItem[] {
+  if (it.id === 'dashboard') return [ITEMS.resumen]
+  if (it.id === 'misAnuncios') return [ITEMS.propiedades, { ...ITEMS.grupos, locked: true, inert: true }]
+  if (it.id === 'analitica') return [{ ...it, beta: false, locked: true, inert: true }]
+  return [it]
+}
+
+/** The drawn order of an independent asesor's Negocio pages; everything else keeps its place after them. */
+const INDEP_ORDER = ['resumen', 'propiedades', 'grupos', 'analitica', 'oportunidades']
+function indepOrder(items: NavItem[]): NavItem[] {
+  if (!items.some((it) => it.id === 'resumen')) return items
+  const first = INDEP_ORDER.flatMap((id) => items.filter((it) => it.id === id))
+  return [...first, ...items.filter((it) => !INDEP_ORDER.includes(it.id))]
+}
 
 /** The business pages of the side menu, in the order the phone list of L78 (m-w-negocio) draws them. */
 const NEGOCIO_ORDER = ['resumen', 'propiedades', 'grupos', 'analitica', 'equipoInm', 'oportunidades', 'tuPagina']
@@ -230,7 +258,11 @@ export function getMobileNavItems(caps: Capabilities): NavItem[] {
         return fill ? [...kept.slice(0, -1), fill, ...kept.slice(-1)] : kept
       })()
     : base
-  const tabs = withInternalTabs(roleTabs, internalItems(caps))
+  // PRO-14: an independent asesor's Resumen and Propiedades take their tabs (no locks on a phone tab).
+  const indepTabs = caps.indepNegocio && !caps.isMember
+    ? roleTabs.flatMap((t) => (t.id === 'dashboard' ? [ITEMS.resumen] : t.id === 'misAnuncios' ? [ITEMS.propiedades] : [t]))
+    : roleTabs
+  const tabs = withInternalTabs(indepTabs, internalItems(caps))
   // LEAD-07: while the `leads` switch is on, Visitas takes the tab just before
   // Mi perfil; what it squeezes out stays in the desktop sidebar.
   if (!caps.showVisitas) return tabs

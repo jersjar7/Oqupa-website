@@ -26,6 +26,9 @@ import {
 import WeekAgenda, { type WeekItem } from './WeekAgenda'
 import VisitDrawer from './VisitDrawer'
 import CancelVisitSheet from './CancelVisitSheet'
+import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { NEGOCIO_FREE_SWITCH } from '@/app/features/negocioFree/negocioFreeWords'
+import VisitasEmpty from '@/app/features/negocioFree/components/VisitasEmpty'
 
 /** The server's horizon for a read: today + 60 days. */
 const HORIZON_DAYS = 60
@@ -113,6 +116,19 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
       .map((n) => ({ visit: n.visit!, kind: 'cancelled' as const }))
     return [...cancelled, ...booked]
   }, [agenda, notices, view])
+
+  // PRO-14 (F50 w-visitas-empty, switch webNegocioFree): this week empty and
+  // the next two weeks too (one more read, the most visit.agenda gives) — none
+  // yet. The answer stays while a refresh is out, so the card never flickers.
+  const freeOn = useCapabilitySwitchState(NEGOCIO_FREE_SWITCH) === true
+  const [noneAhead, setNoneAhead] = useState(false)
+  const emptyWeek = freeOn && view.kind === 'ready' && view.monday === thisMonday && items.length === 0
+  useEffect(() => {
+    if (!emptyWeek) { setNoneAhead(false); return }
+    let live = true
+    void getAgenda(uid, today, 14).then((out) => { if (live) setNoneAhead(out.ok && out.agenda.visits.length === 0) })
+    return () => { live = false }
+  }, [emptyWeek, view, uid, today])
 
   // The visit in the drawer: from the agenda, else a cancelled one kept here.
   const found = selectedId ? items.find((i) => i.visit.visitId === selectedId) : undefined
@@ -222,6 +238,7 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
   }
 
   if (view.kind === 'not_available') return null
+  if (emptyWeek && noneAhead && view.kind === 'ready') return <VisitasEmpty hours={view.agenda.hours} />
 
   const lastWeek = mondayOf(addDays(today, HORIZON_DAYS))
   const drawerNotice = drawerVisit ? notices[drawerVisit.visitId] ?? null : null

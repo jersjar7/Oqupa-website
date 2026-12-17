@@ -1,11 +1,12 @@
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronRight, LifeBuoy, Lock, LogOut } from 'lucide-react'
+import { Building2, ChevronRight, LifeBuoy, Lock, LogOut } from 'lucide-react'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 import type { Capabilities } from './capabilities'
 import { getNavGroups } from './navItems'
 import BetaMark from '@/app/components/ui/BetaMark'
 import AccountHeader from '@/app/components/ui/AccountHeader'
 import type { AccountHeaderInfo } from '@/app/features/account/accountContext'
+import { JOIN_PATH, W } from '@/app/features/negocioFree/negocioFreeWords'
 
 type Props = {
   caps: Capabilities
@@ -58,8 +59,24 @@ export default function Sidebar({ caps, userName, roleLabel, onLogout, header }:
             )}
             <div className="space-y-1">
               {g.items.map((item) => {
-                const active = isActive(item.section ?? item.to)
                 const Icon = item.icon
+                // PRO-14: a page the plan adds, greyed with its lock and not a link (w-resumen-indep).
+                if (item.inert) {
+                  return (
+                    <div
+                      key={item.id}
+                      role="link"
+                      aria-disabled="true"
+                      aria-label={W.lockedLabel(item.label)}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-ink-tertiary"
+                    >
+                      <Icon aria-hidden="true" className="h-4 w-4 text-ink-tertiary" />
+                      <span className="flex-1 min-w-0 truncate">{item.label}</span>
+                      <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-tertiary" />
+                    </div>
+                  )
+                }
+                const active = isActive(item.section ?? item.to)
                 return (
                   <Link
                     key={item.id}
@@ -88,6 +105,16 @@ export default function Sidebar({ caps, userName, roleLabel, onLogout, header }:
       </nav>
 
       <div className="border-t border-border p-3">
+        {/* PRO-14 (F45): an independent asesor asks to join an inmobiliaria — the RUC search where «Pedir entrar» lives. */}
+        {caps.indepNegocio?.join && !caps.isMember && (
+          <Link
+            to={JOIN_PATH}
+            className="mb-1 flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm text-text-primary hover:bg-background-secondary"
+          >
+            <Building2 className="h-4 w-4 text-text-secondary" aria-hidden="true" />
+            {W.join}
+          </Link>
+        )}
         {/* Help, as the app's SOPORTE (ADR-046 #16). */}
         <Link
           to="/app/ayuda"
