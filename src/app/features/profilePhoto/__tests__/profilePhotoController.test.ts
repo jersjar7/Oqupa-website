@@ -8,6 +8,7 @@ function gateway(over: Partial<ProfilePhotoGateway> = {}): ProfilePhotoGateway {
   return {
     upload: vi.fn(async (_b: Blob, onProgress: (p: number) => void) => { onProgress(0.5); return { key: 'user-photos/u1/2.webp' } }),
     save: vi.fn(async () => true),
+    restore: vi.fn(async () => true),
     remove: vi.fn(async () => true),
     ...over,
   }
@@ -91,7 +92,9 @@ describe('ProfilePhotoController', () => {
     expect(c.state.photoKey).toBeNull()
     expect(await removing).toBe(true)
     expect(await c.undoRemove()).toBe(true)
-    expect(g.save).toHaveBeenCalledWith('user-photos/u1/1.webp')
+    // Only if no newer photo arrived meanwhile (hostile review, minor 2).
+    expect(g.restore).toHaveBeenCalledWith('user-photos/u1/1.webp')
+    expect(g.save).not.toHaveBeenCalled()
     expect(c.state.photoKey).toBe('user-photos/u1/1.webp')
     // Only once.
     expect(await c.undoRemove()).toBe(false)
@@ -104,7 +107,7 @@ describe('ProfilePhotoController', () => {
   })
 
   it('a Deshacer that did not save leaves the initials', async () => {
-    const c = new ProfilePhotoController(gateway({ save: vi.fn(async () => false) }), 'user-photos/u1/1.webp')
+    const c = new ProfilePhotoController(gateway({ restore: vi.fn(async () => false) }), 'user-photos/u1/1.webp')
     await c.remove()
     expect(await c.undoRemove()).toBe(false)
     expect(c.state.photoKey).toBeNull()
@@ -141,5 +144,17 @@ describe('ProfilePhotoController', () => {
     const c = new ProfilePhotoController(gateway(), 'user-photos/u1/1.webp')
     c.syncSaved('user-photos/u1/9.webp')
     expect(c.state.photoKey).toBe('user-photos/u1/9.webp')
+  })
+
+  it('no new photo while a Quitar is still on its way (an old Quitar must not land after it)', async () => {
+    let done!: (v: boolean) => void
+    const g = gateway({ remove: vi.fn(() => new Promise<boolean>((r) => { done = r })) })
+    const c = new ProfilePhotoController(g, 'user-photos/u1/1.webp')
+    const removing = c.remove()
+    expect(await c.useNewPhoto(blob(), 'blob:p')).toBe(false)
+    expect(g.upload).not.toHaveBeenCalled()
+    done(true)
+    await removing
+    expect(await c.useNewPhoto(blob(), 'blob:p')).toBe(true)
   })
 })

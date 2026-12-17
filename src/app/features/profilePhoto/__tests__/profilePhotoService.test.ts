@@ -10,6 +10,8 @@ const h = vi.hoisted(() => {
     call,
     httpsCallable: vi.fn(() => call),
     updateDoc: vi.fn(async () => {}),
+    stored: {} as Record<string, unknown> | null,
+    txUpdate: vi.fn(),
     doc: vi.fn((_db: unknown, ...path: string[]) => ({ path: path.join('/') })),
   }
 })
@@ -19,6 +21,10 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: h.updateDoc,
   deleteField: () => '__delete__',
   serverTimestamp: () => '__now__',
+  runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => fn({
+    get: async () => ({ exists: () => h.stored !== null, data: () => h.stored }),
+    update: h.txUpdate,
+  }),
 }))
 vi.mock('@/lib/firebase', () => ({ db: { __db: true }, functions: { __fn: true } }))
 
@@ -151,5 +157,16 @@ describe('profilePhotoService', () => {
     expect(isOwnPhoto('u1', 'user-photos/u10/1.webp')).toBe(false)
     expect(isOwnPhoto('u1', 'user-photos/u1/../u2/1.webp')).toBe(false)
     expect(isOwnPhoto('u1', 'http://evil.example/x')).toBe(false)
+  })
+
+  it('Deshacer puts the old photo back only if no newer photo was saved meanwhile', async () => {
+    h.stored = {}
+    expect(await createProfilePhotoGateway('u1').restore('user-photos/u1/1.webp')).toBe(true)
+    expect(h.txUpdate).toHaveBeenCalledWith({ path: 'users/u1' }, { photoKey: 'user-photos/u1/1.webp', updatedAt: '__now__' })
+    h.txUpdate.mockClear()
+    h.stored = { photoKey: 'user-photos/u1/9.webp' }
+    expect(await createProfilePhotoGateway('u1').restore('user-photos/u1/1.webp')).toBe(false)
+    expect(h.txUpdate).not.toHaveBeenCalled()
+    expect(await createProfilePhotoGateway('u1').restore('user-photos/u2/1.webp')).toBe(false)
   })
 })

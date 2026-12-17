@@ -3,7 +3,7 @@
 // photo goes straight to R2, then one targeted write of photoKey on
 // users/{uid} — never the whole document.
 import { httpsCallable } from 'firebase/functions'
-import { doc, updateDoc, deleteField, serverTimestamp } from 'firebase/firestore'
+import { doc, updateDoc, deleteField, serverTimestamp, runTransaction } from 'firebase/firestore'
 import { db, functions } from '@/lib/firebase'
 import { withTimeout } from '@/lib/withTimeout'
 import type { ProfilePhotoGateway, UploadResult } from './profilePhotoController'
@@ -78,6 +78,23 @@ export function createProfilePhotoGateway(uid: string): ProfilePhotoGateway {
     async save(key) {
       if (!isOwnPhoto(uid, key)) return false
       return write({ photoKey: key.trim(), updatedAt: serverTimestamp() })
+    },
+
+    async restore(key) {
+      if (!isOwnPhoto(uid, key)) return false
+      try {
+        // Only onto an account still without a photo: a newer one (another tab, the app) wins.
+        return await withTimeout(runTransaction(db, async (tx) => {
+          const ref = doc(db, 'users', uid)
+          const snap = await tx.get(ref)
+          const cur = snap.exists() ? (snap.data() as Record<string, unknown>) : null
+          if (!cur || cur['photoKey'] || cur['photoUrl']) return false
+          tx.update(ref, { photoKey: key.trim(), updatedAt: serverTimestamp() })
+          return true
+        }), WRITE_TIMEOUT_MS, 'profile photo restore')
+      } catch {
+        return false
+      }
     },
 
     remove() {

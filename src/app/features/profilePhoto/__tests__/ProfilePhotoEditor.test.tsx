@@ -23,6 +23,7 @@ function gw(over: Partial<ProfilePhotoGateway> = {}): ProfilePhotoGateway {
   return {
     upload: vi.fn(async () => ({ key: 'user-photos/u1/2.webp' })),
     save: vi.fn(async () => true),
+    restore: vi.fn(async () => true),
     remove: vi.fn(async () => true),
     ...over,
   }
@@ -165,7 +166,7 @@ describe('ProfilePhotoEditor', () => {
     expect(opts.action.label).toBe('Deshacer')
     await act(async () => { opts.action.onClick() })
     await waitFor(() => expect(saved).toHaveBeenLastCalledWith('user-photos/u1/1.webp'))
-    expect(g.save).toHaveBeenCalledWith('user-photos/u1/1.webp')
+    expect(g.restore).toHaveBeenCalledWith('user-photos/u1/1.webp')
     expect(screen.getByTestId('photo-image')).toBeTruthy()
   })
 

@@ -15,6 +15,8 @@ export interface ProfilePhotoGateway {
   upload(photo: Blob, onProgress: (fraction: number) => void): Promise<UploadResult>
   /** Makes `key` the account's photo. False when it was not saved. */
   save(key: string): Promise<boolean>
+  /** Deshacer: puts `key` back only if no newer photo was saved meanwhile (another tab, the app). */
+  restore(key: string): Promise<boolean>
   /** Takes the photo off the account. False when it was not saved. */
   remove(): Promise<boolean>
 }
@@ -35,6 +37,8 @@ export class ProfilePhotoController {
   private lastPhoto: Blob | null = null
   private lastPreview: string | null = null
   private removedKey: string | null = null
+  /** A Quitar on its way: a late one must not land after a new photo. */
+  private removing = false
   private listeners = new Set<() => void>()
 
   constructor(private readonly gateway: ProfilePhotoGateway, photoKey: string | null | undefined) {
@@ -71,7 +75,7 @@ export class ProfilePhotoController {
 
   /** Uploads `photo` (already cropped) and makes it the photo. Ignored while another upload runs. */
   async useNewPhoto(photo: Blob, previewUrl: string): Promise<boolean> {
-    if (this.isUploading) return false
+    if (this.isUploading || this.removing) return false
     this.lastPhoto = photo
     this.lastPreview = previewUrl
     this.removedKey = null
@@ -119,10 +123,12 @@ export class ProfilePhotoController {
   /** Quitar, without asking: the initials show at once. False (and the photo back) when not saved. */
   async remove(): Promise<boolean> {
     const previous = this._state.photoKey
-    if (previous === null || this.isUploading) return false
+    if (previous === null || this.isUploading || this.removing) return false
     this.removedKey = previous
+    this.removing = true
     this.set({ photoKey: null, phase: 'idle', problem: null })
-    const ok = await this.gateway.remove()
+    let ok = false
+    try { ok = await this.gateway.remove() } finally { this.removing = false }
     if (!ok && this._state.photoKey === null && this.removedKey === previous) {
       this.removedKey = null
       this.set({ photoKey: previous })
@@ -136,7 +142,7 @@ export class ProfilePhotoController {
     if (previous === null || this._state.photoKey !== null || this.isUploading) return false
     this.removedKey = null
     this.set({ photoKey: previous })
-    const ok = await this.gateway.save(previous)
+    const ok = await this.gateway.restore(previous)
     if (!ok && this._state.photoKey === previous) this.set({ photoKey: null })
     return ok
   }
