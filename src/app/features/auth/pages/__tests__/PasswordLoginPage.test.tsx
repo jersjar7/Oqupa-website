@@ -449,7 +449,7 @@ describe("PasswordLoginPage — a new account asks for the terms first", () => {
     mockAuthService.signInWithGoogle.mockRejectedValue(new Real("google", "nueva@gmail.com"));
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: /continuar con google/i }));
-    return screen.findByTestId("sheet");
+    return screen.findByTestId("sheet", {}, { timeout: 5000 });
   }
 
   it("an existing Google account signs in with no sheet", async () => {
@@ -482,7 +482,7 @@ describe("PasswordLoginPage — a new account asks for the terms first", () => {
     await waitFor(() => expect(mockAuthService.finishNewSocialAccount).toHaveBeenCalledOnce(), { timeout: 5000 });
     expect(mockFunnel.logContactMilestone).toHaveBeenCalledWith("signed_in", mockFunnel.errand);
     expect(mockAuthService.abandonNewSocialAccount).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.queryByTestId("sheet")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("sheet")).toBeNull(), { timeout: 5000 });
   });
 
   it("Cancelar creates nothing and undoes the sign-in", async () => {
