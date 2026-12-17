@@ -3,10 +3,16 @@
 // RUC she typed; one admin's SÍ makes her a member. While it waits she sees
 // until when, and RETIRAR. Every refusal is the server's Spanish message.
 // With membershipJoin off the card keeps ACC-03's one line.
+//
+// PRO-13 (behind `webAsesorStates`): an approved asesor whose ask lands on a
+// Gratis inmobiliaria with no free place (PRO-00's request.noPlace) goes to
+// Soy asesor, which shows «… aún no tiene un lugar libre» (concept C75).
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import Button from '@/app/components/ui/Button'
 import { useMembershipJoinOn } from '../inmobiliariaSwitches'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { dayMonth, newIdempotencyKey, readMine, requestToJoin, withdrawRequest } from '../services/membershipService'
 
 const ASK_HINT = 'Si trabajas ahí, pide a quien la administra que te invite.'
@@ -19,6 +25,9 @@ interface Props {
 export default function JoinRequest({ ruc, name }: Props) {
   const on = useMembershipJoinOn()
   const uid = useAuthStore((s: { firebaseUser: { uid: string } | null }) => s.firebaseUser?.uid ?? null)
+  const approved = useAuthStore((s: { user: { isVerifiedRealtor?: boolean } | null }) => s.user?.isVerifiedRealtor === true)
+  const asesorStates = useCapabilitySwitch('webAsesorStates')
+  const navigate = useNavigate()
   const [pending, setPending] = useState<{ inmName: string; expiresAt: number | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -30,10 +39,13 @@ export default function JoinRequest({ ruc, name }: Props) {
     if (!on || !uid) return
     let live = true
     void readMine(uid).then((out) => {
-      if (live && out.ok && out.mine.request) setPending(out.mine.request)
+      if (!live || !out.ok || !out.mine.request) return
+      // PRO-13: no free place is told on Soy asesor, not by this card.
+      if (asesorStates && approved && out.mine.request.noPlace) navigate('/app/realtor-registration')
+      else setPending(out.mine.request)
     })
     return () => { live = false }
-  }, [on, uid])
+  }, [on, uid, asesorStates, approved, navigate])
 
   if (!on || !uid) return <p className="mt-3 text-[15px] leading-[21px] text-ink">{ASK_HINT}</p>
 
@@ -43,11 +55,20 @@ export default function JoinRequest({ ruc, name }: Props) {
     setError(null)
     askKey.current ??= newIdempotencyKey()
     const out = await requestToJoin(uid, ruc, askKey.current)
-    setBusy(false)
     if (out.ok) {
       askKey.current = null
+      // Still busy while this re-read runs: no second ask with a fresh key.
+      if (asesorStates && approved) {
+        const mine = await readMine(uid)
+        if (mine.ok && mine.mine.request?.noPlace) {
+          navigate('/app/realtor-registration')
+          return
+        }
+      }
+      setBusy(false)
       setPending({ inmName: out.inmName || name, expiresAt: out.expiresAt })
     } else {
+      setBusy(false)
       if (!out.thrown) askKey.current = null
       setError(out.message)
     }

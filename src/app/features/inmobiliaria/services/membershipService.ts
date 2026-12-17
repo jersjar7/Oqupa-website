@@ -330,7 +330,13 @@ export async function withdrawRequest(uid: string, key: string): Promise<Result<
 
 export interface Mine {
   member: { inmId: string; name: string; admin: boolean; attends: boolean; titular: boolean } | null
-  request: { inmName: string; expiresAt: number | null } | null
+  /**
+   * `noPlace` (PRO-00, only while the server's `cedePlace` is on): the Gratis
+   * inmobiliaria he asked has no free place for him yet. False otherwise.
+   */
+  request: { inmName: string; expiresAt: number | null; noPlace: boolean } | null
+  /** PRO-00 (`cedePlace` on): his last request closed on its day; null otherwise. */
+  closed: { inmName: string; closedAt: number } | null
 }
 
 export async function readMine(uid: string): Promise<Result<{ mine: Mine }>> {
@@ -338,13 +344,16 @@ export async function readMine(uid: string): Promise<Result<{ mine: Mine }>> {
   if (!out.ok) return out
   const m = out.data.member as Record<string, unknown> | null | undefined
   const r = out.data.request as Record<string, unknown> | null | undefined
+  const c = out.data.closed as Record<string, unknown> | null | undefined
+  const closedAt = c ? num(c.closedAt) : null
   return {
     ok: true,
     mine: {
       member: m ? {
         inmId: text(m.inmId), name: text(m.name), admin: bool(m.admin), attends: bool(m.attends), titular: bool(m.titular),
       } : null,
-      request: r ? { inmName: text(r.inmName), expiresAt: num(r.expiresAt) } : null,
+      request: r ? { inmName: text(r.inmName), expiresAt: num(r.expiresAt), noPlace: bool(r.noPlace) } : null,
+      closed: c && closedAt !== null ? { inmName: text(c.inmName), closedAt } : null,
     },
   }
 }
