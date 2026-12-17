@@ -63,6 +63,10 @@ describe('wroteAgo — counted in Lima days, the app’s words', () => {
     // 2026-12-16 23:30 Lima = 2026-12-17 04:30 UTC: yesterday in Lima.
     expect(ago(new Date('2026-12-17T04:30:00.000Z'), NOW)).toBe('Le escribiste ayer')
   })
+  it('a date that cannot be counted gives no line, never «NaN»', () => {
+    expect(ago(new Date('nope'), NOW)).toBeNull()
+    expect(ago(new Date(8.64e15 + 1), NOW)).toBeNull()
+  })
   it('a date ahead of now reads as today', () => {
     expect(ago(new Date('2026-12-20T15:00:00.000Z'), NOW)).toBe('Le escribiste hoy')
   })
@@ -95,6 +99,10 @@ describe('switch on — as drawn', () => {
     for (const r of ['ENCONTRÉ OTRA', 'EL PRECIO', 'NO ME CONVENCIÓ', 'OTRO', 'Omitir']) {
       expect(screen.getByRole('button', { name: r })).toBeTruthy()
     }
+  })
+  it('an uncountable date from the server: no line', () => {
+    show({ contactedAt: '-271821-04-19T00:00:00.000Z' })
+    expect(document.body.textContent).not.toMatch(/NaN|Le escribiste/)
   })
   it('no contact date from the server: no line, the rest as drawn', () => {
     show({ contactedAt: null })

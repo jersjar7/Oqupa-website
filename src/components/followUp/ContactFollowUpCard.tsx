@@ -36,9 +36,19 @@ const limaDayMs = (d: Date) => {
 export const CONTACT_FOLLOW_UP_COPY = {
   wrote: (role: FollowUpContactRole, drawn = false) => `¿Pudiste contactar al ${who(role, drawn)}?`,
   reply: (role: FollowUpContactRole, drawn = false) => `¿El ${who(role, drawn)} te respondió?`,
-  /** «Le escribiste hace 2 días», counted in Lima days; «hoy» and «ayer» first. A date ahead of now reads as today. */
-  wroteAgo: (contactedAt: Date, now: Date): string => {
-    const days = Math.round((limaDayMs(now) - limaDayMs(contactedAt)) / 86_400_000)
+  /**
+   * «Le escribiste hace 2 días», counted in Lima days; «hoy» and «ayer» first.
+   * A date ahead of now reads as today. Null for a date that cannot be
+   * counted (no line rather than «hace NaN días»).
+   */
+  wroteAgo: (contactedAt: Date, now: Date): string | null => {
+    let days: number
+    try {
+      days = Math.round((limaDayMs(now) - limaDayMs(contactedAt)) / 86_400_000)
+    } catch {
+      return null
+    }
+    if (!Number.isFinite(days)) return null
     if (days <= 0) return 'Le escribiste hoy'
     if (days === 1) return 'Le escribiste ayer'
     return `Le escribiste hace ${days} días`
@@ -156,7 +166,7 @@ export default function ContactFollowUpCard({ card, session, onDone, now = () =>
     : step === 'reason'
       ? CONTACT_FOLLOW_UP_COPY.notInterestedKicker
       : card.contactedAt
-        ? CONTACT_FOLLOW_UP_COPY.wroteAgo(new Date(card.contactedAt), now())
+        ? CONTACT_FOLLOW_UP_COPY.wroteAgo(new Date(card.contactedAt), now()) ?? undefined
         : undefined
   const wroteQ = CONTACT_FOLLOW_UP_COPY.wrote(card.contactRole, drawn)
   const replyQ = CONTACT_FOLLOW_UP_COPY.reply(card.contactRole, drawn)
