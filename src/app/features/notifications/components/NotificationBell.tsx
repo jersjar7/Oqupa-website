@@ -11,7 +11,8 @@ import IconButton from '@/app/components/ui/IconButton'
 import { NotificationPanel } from '@/app/components/ui/Notifications'
 import { NOTIFICATIONS_PAGE_PATH } from '@/lib/notificationPath'
 import { useNotificationFeed } from '../useNotificationFeed'
-import { groupNotifications } from '../notificationWords'
+import { groupNotifications, NOTIFS_EMPTY_LINE, NOTIFS_EMPTY_TITLE } from '../notificationWords'
+import { useConceptAlign } from '@/lib/conceptAlign'
 import { toRowItem } from '../notificationView'
 
 export const PANEL_MAX = 6
@@ -31,6 +32,9 @@ export const MARK_ALL_ERROR = 'No pudimos marcarlas como leídas. Vuelve a inten
 export default function NotificationBell({ className = '' }: { className?: string }) {
   const { signedIn, status, items, unread, markRead, markAllRead } = useNotificationFeed()
   const [open, setOpen] = useState(false)
+  // ALN-03: the empty window as drawn (w-notifs-empty-menu) — a bell, «Sin
+  // notificaciones» and the line, nothing under it.
+  const drawn = useConceptAlign()
   const [failed, setFailed] = useState(false)
   const [place, setPlace] = useState<{ top: number; right: number; maxHeight: number } | null>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -82,6 +86,8 @@ export default function NotificationBell({ className = '' }: { className?: strin
   const rows = new Map(shown.map((r) => [r.id, toRowItem(r, now)]))
   const groups = groupNotifications(shown, now).map((g) => ({ label: g.label, items: g.items.map((r) => rows.get(r.id)!) }))
 
+  const drawnEmpty = drawn && status === 'ready' && items.length === 0
+
   const onOpen = (id: string) => {
     const row = rows.get(id)
     void markRead(id)
@@ -122,7 +128,16 @@ export default function NotificationBell({ className = '' }: { className?: strin
             className="flex !max-w-none flex-col"
             style={place ? { maxHeight: place.maxHeight } : undefined}
             bodyClassName="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3 [mask-image:linear-gradient(to_bottom,black_calc(100%-16px),transparent)]"
-            footer={(
+            empty={drawn ? (
+              <div data-notifs-empty="" className="flex flex-col items-center gap-2 px-4 pb-4 pt-4 text-center">
+                <span aria-hidden="true" className="mb-1 flex size-16 items-center justify-center rounded-full bg-green-soft text-secondary">
+                  <Bell className="size-7" strokeWidth={1.9} />
+                </span>
+                <p className="font-sans text-base font-medium text-ink">{NOTIFS_EMPTY_TITLE}</p>
+                <p className="max-w-[320px] text-[15px] leading-5 text-ink-secondary [text-wrap:balance]">{NOTIFS_EMPTY_LINE}</p>
+              </div>
+            ) : undefined}
+            footer={drawnEmpty ? undefined : (
               <>
                 {failed && <p role="alert" className="px-3 pt-2 text-[15px] leading-5 text-error-strong">{MARK_ALL_ERROR}</p>}
                 <div className="px-3 pt-1">

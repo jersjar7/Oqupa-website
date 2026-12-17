@@ -21,6 +21,8 @@ interface ModalProps {
   dataAttributes?: Record<`data-${string}`, string>
   /** `md` (default) for a short dialog; `lg` (560 px) for two short lists side by side (Eliminar la cuenta); `wide` (840 px) for a two-column window such as Compartir. */
   size?: 'md' | 'lg' | 'wide'
+  /** A small grey line left of the (x) when there is no title — e.g. «Le escribiste hace 2 días» (ALN-03). */
+  kicker?: string
 }
 
 export default function Modal({
@@ -33,6 +35,7 @@ export default function Modal({
   ariaLabel,
   dataAttributes,
   size = 'md',
+  kicker,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -98,6 +101,9 @@ export default function Modal({
             <div className={sheet ? 'p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-6' : 'p-6'}>
               {/* Header */}
               <div className="flex items-center justify-between">
+                {!title && kicker && (
+                  <p data-modal-kicker="" className="min-w-0 truncate font-sans text-[15px] leading-5 text-ink-secondary">{kicker}</p>
+                )}
                 {title && (
                   // Roboto Serif Regular, as the app's dialogs — never Gotham, never bold on serif (ADR-038).
                   <h2 id={titleId} className="font-serif text-[22px] font-normal leading-snug text-text-primary">{title}</h2>
