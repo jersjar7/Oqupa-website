@@ -2,7 +2,9 @@
 // ONB-02 — Ajustes · Cambiar correo (w-x-emailchange) and «Revisa tu correo
 // nuevo» (w-x-emailsent). The address changes only when the link sent to the
 // NEW address is opened; until then she signs in with the old one. Whether the
-// new address already has an account is never said (ADR-026).
+// new address already has an account is never said (ADR-026). The current
+// password is proved every time (hostile review #1: a session left open on a
+// shared computer must not be able to move the account to another inbox).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 
@@ -29,7 +31,10 @@ function renderModal() {
   render(<ChangeEmailModal open currentEmail={OLD} onClose={onClose} />)
   return { onClose }
 }
-const typeEmail = (v: string) => fireEvent.change(screen.getByLabelText('Correo'), { target: { value: v } })
+const typeEmail = (v: string) => {
+  fireEvent.change(screen.getByLabelText('Correo'), { target: { value: v } })
+  fireEvent.change(screen.getByLabelText('Contraseña actual'), { target: { value: 'Secreta1!' } })
+}
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace' }))
 
 beforeEach(() => {
@@ -43,8 +48,9 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('w-x-emailchange', () => {
-  it('draws the window: title, the line, one field, CANCELAR and ENVIAR ENLACE', () => {
+  it('draws the window: title, the line, the field and the current password, CANCELAR and ENVIAR ENLACE', () => {
     renderModal()
+    expect(screen.getByLabelText('Contraseña actual')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Tu nuevo correo' })).toBeTruthy()
     expect(screen.getByText('Te enviaremos un enlace para confirmarlo. Hasta entonces seguimos usando el actual.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy()
@@ -68,7 +74,7 @@ describe('w-x-emailchange', () => {
     typeEmail(` ${NEW} `)
     send()
     expect(await screen.findByRole('heading', { name: 'Revisa tu correo nuevo' })).toBeTruthy()
-    expect(h.svc.requestEmailChange).toHaveBeenCalledWith(NEW, undefined)
+    expect(h.svc.requestEmailChange).toHaveBeenCalledWith(NEW, 'Secreta1!')
     expect(h.remember).toHaveBeenCalledWith(NEW)
     expect(screen.getByText(/Tu correo cambia cuando lo abras; hasta entonces entras con/).textContent).toBe(
       `Te enviamos un enlace a ${NEW}. Tu correo cambia cuando lo abras; hasta entonces entras con ${OLD}.`,
@@ -83,25 +89,18 @@ describe('w-x-emailchange', () => {
     expect(await screen.findByRole('heading', { name: 'Revisa tu correo nuevo' })).toBeTruthy()
   })
 
-  it('an old sign-in asks for the current password, then sends', async () => {
-    h.svc.requestEmailChange.mockRejectedValueOnce(fail('auth/requires-recent-login')).mockResolvedValueOnce(undefined)
+  it('without the current password nothing is sent', async () => {
     renderModal()
-    typeEmail(NEW)
+    fireEvent.change(screen.getByLabelText('Correo'), { target: { value: NEW } })
     send()
-    expect(await screen.findByText('Por seguridad, confirma tu contraseña para cambiar el correo.')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Contraseña actual'), { target: { value: 'Secreta1!' } })
-    send()
-    await screen.findByRole('heading', { name: 'Revisa tu correo nuevo' })
-    expect(h.svc.requestEmailChange).toHaveBeenLastCalledWith(NEW, 'Secreta1!')
+    expect(await screen.findByText('Escribe tu contraseña.')).toBeTruthy()
+    expect(h.svc.requestEmailChange).not.toHaveBeenCalled()
   })
 
   it('a wrong current password is refused on its field', async () => {
-    h.svc.requestEmailChange.mockRejectedValueOnce(fail('auth/requires-recent-login')).mockRejectedValueOnce(fail('auth/invalid-credential'))
+    h.svc.requestEmailChange.mockRejectedValueOnce(fail('auth/invalid-credential'))
     renderModal()
     typeEmail(NEW)
-    send()
-    await screen.findByLabelText('Contraseña actual')
-    fireEvent.change(screen.getByLabelText('Contraseña actual'), { target: { value: 'mala' } })
     send()
     expect(await screen.findByText('Esa no es tu contraseña actual.')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Revisa tu correo nuevo' })).toBeNull()
@@ -129,7 +128,7 @@ describe('w-x-emailsent', () => {
     await sent()
     fireEvent.click(screen.getByRole('button', { name: 'Reenviar' }))
     await waitFor(() => expect(h.svc.requestEmailChange).toHaveBeenCalledTimes(2))
-    expect(h.svc.requestEmailChange).toHaveBeenLastCalledWith(NEW, undefined)
+    expect(h.svc.requestEmailChange).toHaveBeenLastCalledWith(NEW, 'Secreta1!')
     await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith('Te enviamos otro enlace.', expect.anything()))
   })
 

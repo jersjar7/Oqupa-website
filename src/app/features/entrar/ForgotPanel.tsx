@@ -82,9 +82,10 @@ export default function ForgotPanel({
           <p className="font-sans text-sm text-ink-secondary">{C.sentSocial}</p>
         </div>
         {error && <p role="alert" className="mt-3 text-center text-sm text-error-strong">{error}</p>}
-        <div className="mt-6 flex flex-wrap-reverse gap-3 *:min-h-12 *:min-w-max *:flex-1">
-          <Button type="button" variant="ghost" onClick={() => onBackToSignIn(sentTo)}>{C.backToSignIn}</Button>
-          <Button type="button" variant="outline" onClick={onResend} disabled={busy}>{C.resend}</Button>
+        {/* As drawn: VOLVER A ENTRAR left, REENVIAR CORREO right, equal widths; stacked on a phone, the action on top. */}
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
+          <Button type="button" variant="ghost" className="w-full sm:flex-1" onClick={() => onBackToSignIn(sentTo)}>{C.backToSignIn}</Button>
+          <Button type="button" variant="outline" className="w-full sm:flex-1" onClick={onResend} disabled={busy}>{C.resend}</Button>
         </div>
       </div>
     )

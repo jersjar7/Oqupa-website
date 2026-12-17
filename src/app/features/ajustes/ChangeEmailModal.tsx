@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Modal from '@/app/components/ui/Modal'
 import Button from '@/app/components/ui/Button'
 import DialogActions from '@/app/components/ui/DialogActions'
@@ -59,21 +59,23 @@ function outcomeOf(code: string | undefined): Outcome {
  *
  * The link goes to the NEW address; the email changes (and is confirmed) only
  * when it is opened, which also ends her sessions — until then she signs in
- * with the current one. Firebase wants a recent sign-in for this; when it
- * asks, the window asks for the current password, as the app's Cámbialo does
- * (not drawn: missing-designs.md). For password accounts only — a Google or
- * Apple account's email comes from that provider.
+ * with the current one. The current password is proved EVERY time (hostile
+ * review #1): the server's 5-minute recent-sign-in window alone would let a
+ * session left open on a shared computer move the account to another inbox,
+ * then reset its password there. The drawing has no password field
+ * (missing-designs.md). For password accounts only — a Google or Apple
+ * account's email comes from that provider.
  */
 export default function ChangeEmailModal({ open, onClose, currentEmail }: { open: boolean; onClose: () => void; currentEmail: string }) {
   const [step, setStep] = useState<'form' | 'sent'>('form')
   const [email, setEmail] = useState('')
   const [sentTo, setSentTo] = useState('')
-  const [askPassword, setAskPassword] = useState(false)
   const [password, setPassword] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const firstField = useRef<HTMLInputElement>(null)
 
   // Every opening starts clean.
   useEffect(() => {
@@ -81,29 +83,28 @@ export default function ChangeEmailModal({ open, onClose, currentEmail }: { open
     setStep('form')
     setEmail('')
     setSentTo('')
-    setAskPassword(false)
     setPassword('')
     setEmailError(null)
     setPasswordError(null)
     setFormError(null)
+    // The window's own opening focuses its (x); the drawing has the field ready to type.
+    const t = setTimeout(() => firstField.current?.focus(), 0)
+    return () => clearTimeout(t)
   }, [open])
 
   /** Asks for the link; says on the form what went wrong. */
   async function request(next: string): Promise<boolean> {
     setBusy(true)
     try {
-      await authService.requestEmailChange(next, askPassword && password ? password : undefined)
+      await authService.requestEmailChange(next, password)
       return true
     } catch (err) {
       const outcome = outcomeOf(codeOf(err))
       if (outcome === 'sent') return true
       setStep('form')
       if (outcome === 'needs-password') {
-        setAskPassword(true)
-        setPasswordError(null)
         setFormError(EMAIL_CHANGE_COPY.needsPassword)
       } else if (outcome === 'wrong-password') {
-        setAskPassword(true)
         setPasswordError(CHANGE_EMAIL_COPY.wrongPassword)
       } else if (outcome === 'invalid') {
         setEmailError(EMAIL_CHANGE_COPY.invalidEmail)
@@ -122,9 +123,9 @@ export default function ChangeEmailModal({ open, onClose, currentEmail }: { open
     const next = email.trim().toLowerCase()
     const invalid = validateNewEmail(currentEmail, next)
     setEmailError(invalid)
-    setPasswordError(askPassword && !password ? CHANGE_EMAIL_COPY.noPassword : null)
+    setPasswordError(password ? null : CHANGE_EMAIL_COPY.noPassword)
     setFormError(null)
-    if (invalid || (askPassword && !password)) return
+    if (invalid || !password) return
     if (await request(next)) {
       rememberPendingEmailChange(next)
       setSentTo(next)
@@ -162,6 +163,7 @@ export default function ChangeEmailModal({ open, onClose, currentEmail }: { open
           <p className="-mt-2 font-sans text-sm text-ink-secondary">{CHANGE_EMAIL_COPY.line}</p>
           <div className="mt-5 space-y-3.5">
             <Input
+              ref={firstField}
               label={CHANGE_EMAIL_COPY.field}
               type="email"
               autoComplete="email"
@@ -170,8 +172,7 @@ export default function ChangeEmailModal({ open, onClose, currentEmail }: { open
               error={emailError ?? undefined}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
             />
-            {askPassword && (
-              <Input
+            <Input
                 label={CHANGE_EMAIL_COPY.password}
                 type="password"
                 autoComplete="current-password"
@@ -180,7 +181,6 @@ export default function ChangeEmailModal({ open, onClose, currentEmail }: { open
                 error={passwordError ?? undefined}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
               />
-            )}
           </div>
           {formError && <p role="alert" className="mt-3 text-sm text-ink-secondary">{formError}</p>}
           <DialogActions>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Modal from '@/app/components/ui/Modal'
 import Button from '@/app/components/ui/Button'
 import DialogActions from '@/app/components/ui/DialogActions'
@@ -37,6 +37,7 @@ export default function ChangePasswordModal({ open, onClose, email }: { open: bo
   const [nextError, setNextError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const firstField = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -46,6 +47,9 @@ export default function ChangePasswordModal({ open, onClose, email }: { open: bo
     setCurrentError(null)
     setNextError(null)
     setFormError(null)
+    // The window's own opening focuses its (x); the drawing has the field ready to type.
+    const t = setTimeout(() => firstField.current?.focus(), 0)
+    return () => clearTimeout(t)
   }, [open])
 
   const ready = Boolean(current) && passwordRuleLinesMet(next)
@@ -90,6 +94,7 @@ export default function ChangePasswordModal({ open, onClose, email }: { open: bo
         <form onSubmit={onSubmit} noValidate>
           <div className="space-y-3.5">
             <Input
+              ref={firstField}
               label={CHANGE_PASSWORD_COPY.current}
               type="password"
               autoComplete="current-password"
