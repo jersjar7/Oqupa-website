@@ -81,6 +81,9 @@ export interface RowFacts {
   urbanizacion: string | null
   photoKey: string | null
   boosted: boolean
+  /** LST-05: the listing's version (what «Pausar» says it saw) and its group. */
+  version?: number | null
+  groupId?: string | null
 }
 
 function photoOf(...media: unknown[]): string | null {
@@ -114,6 +117,8 @@ export function rowFactsFrom(id: string, status: RowStatus, listing: Record<stri
     urbanizacion: text(loc.urbanizacion).trim() || null,
     photoKey: photoOf(l.media, p.media),
     boosted: l.isBoosted === true,
+    version: typeof l.version === 'number' && Number.isInteger(l.version) && l.version >= 0 ? l.version : 0,
+    groupId: typeof l.groupId === 'string' && ID.test(l.groupId) ? l.groupId : null,
   }
 }
 

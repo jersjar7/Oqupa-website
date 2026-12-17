@@ -95,7 +95,9 @@ export async function call(envelope: Record<string, unknown>): Promise<Result<{ 
   } catch {
     return { ok: false, thrown: true, code: 'error', reason: null, message: FAILED, extra: {} }
   }
-  if (data?.status === 'ok' || data?.status === 'applied') return { ok: true, data }
+  // LST-05: a bulk action that went through for some listings answers 'partial',
+  // with each listing's result.
+  if (data?.status === 'ok' || data?.status === 'applied' || data?.status === 'partial') return { ok: true, data }
   if (data?.status === 'refused') {
     const r = (data.refusal ?? {}) as Record<string, unknown>
     const { status: _s, refusal: _r, ...extra } = data
