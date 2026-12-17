@@ -9,6 +9,7 @@ import WizardStep3 from '../components/WizardStep3'
 import WizardStep4 from '../components/WizardStep4'
 import WizardStep5 from '../components/WizardStep5'
 import { useScrollTopOnPageChange } from '../useWizardPageChange'
+import { useRetryPendingDeclarations } from '../authorisation/useRetryPendingDeclarations'
 
 const stepVariants = {
   initial: (direction: number) => ({
@@ -31,6 +32,8 @@ export default function CreateListingPage() {
     subtitle: 'Completa los datos de tu propiedad',
   })
   const { step, direction, reset, leaveEdit, draftVersion } = useListingFormStore()
+  // LST-04: a declaration this browser could not deliver goes now, silently.
+  useRetryPendingDeclarations()
   const top = useRef<HTMLDivElement>(null)
   useScrollTopOnPageChange(step, top)
 

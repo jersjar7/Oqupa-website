@@ -23,6 +23,13 @@ describe('offererOf — the one offerer the side panel shows', () => {
     expect(offererOf(base as never)).toEqual({ kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy: null })
   })
 
+  // LST-04: the MVCS number rides with the offerer when the server wrote it.
+  it('carries the asesor\'s MVCS number when present, trimmed; never an empty one', () => {
+    expect(offererOf({ ...base, role: 'realtor', ownerDisplayName: 'Miguel', asesorMvcs: ' 04821 ' } as never).mvcs).toBe('04821')
+    expect(offererOf({ ...base, role: 'realtor', ownerDisplayName: 'Miguel', asesorMvcs: '   ' } as never).mvcs).toBeUndefined()
+    expect(offererOf({ ...base, role: 'realtor', ownerDisplayName: 'Miguel' } as never).mvcs).toBeUndefined()
+  })
+
   it('a relative publishing for the owner reads the same', () => {
     expect(offererOf({ ...base, role: 'relative' } as never).name).toBe('Dueño directo')
   })

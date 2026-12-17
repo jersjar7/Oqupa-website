@@ -187,6 +187,7 @@ export function listingFromDoc(id: string, data: Record<string, unknown>): Listi
     version: Number.isInteger(data['version']) ? (data['version'] as number) : undefined,
     contactNotes: typeof data['contactNotes'] === 'string' ? data['contactNotes'] : undefined,
     availability: data['availability'] === 'reserved' ? 'reserved' : undefined,
+    asesorMvcs: typeof data['asesorMvcs'] === 'string' ? data['asesorMvcs'] : undefined,
   }
 }
 

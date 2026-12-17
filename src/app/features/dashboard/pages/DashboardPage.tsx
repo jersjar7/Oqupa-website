@@ -36,6 +36,7 @@ import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { capabilitiesFor, effectiveCapabilities } from '@/app/components/shell/capabilities'
 import { useViewAs } from '@/app/components/shell/viewAsContext'
 import StatCard from '../components/StatCard'
+import { useRetryPendingDeclarations } from '@/app/features/listings/authorisation/useRetryPendingDeclarations'
 import RecentActivity from '../components/RecentActivity'
 import {
   nextClaimResetText, activeListingsNote, countPublishedSince,
@@ -271,6 +272,8 @@ function InvitacionesCta({ userId, enabled }: { userId: string | undefined; enab
 // ---------------------------------------------------------------------------
 export default function DashboardPage() {
   const { user } = useAuthStore()
+  // LST-04: a declaration this browser could not deliver goes now, silently.
+  useRetryPendingDeclarations()
   const rawCaps = capabilitiesFor(user)
   const { viewAs } = useViewAs()
   const effective = effectiveCapabilities(rawCaps, viewAs)
