@@ -183,7 +183,8 @@ describe('step 2 · w-signup-name', () => {
     await screen.findByRole('heading', { name: 'Revisa tu correo' })
     expect(h.create).toHaveBeenCalledWith(EMAIL, GOOD_PW, { termsAccepted: true })
     expect(h.svc.updateUserName).not.toHaveBeenCalled()
-    expect(onStepChange).toHaveBeenLastCalledWith('verify')
+    // The step report is an effect: under a loaded run it lands after the heading.
+    await waitFor(() => expect(onStepChange).toHaveBeenLastCalledWith('verify'))
   })
 
   it('Atrás from step 2 keeps what she typed in step 1', () => {
@@ -370,7 +371,7 @@ describe('w-verifyemail-change — «Cámbialo»', () => {
     expect(screen.getByLabelText('Correo')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Enviar enlace' })).toBeTruthy()
-    expect(onStepChange).toHaveBeenLastCalledWith('change')
+    await waitFor(() => expect(onStepChange).toHaveBeenLastCalledWith('change'))
     // The password she just chose proves it is her; no field is drawn.
     expect(screen.queryByLabelText(/Contraseña/)).toBeNull()
   })
