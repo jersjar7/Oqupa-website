@@ -24,7 +24,8 @@ export function reopenDayWords(untilMs: number): string {
 /** «18 de diciembre», a Lima day. */
 function limaDay(ms: number): string {
   const d = new Date(ms - LIMA_OFFSET_MS)
-  return `${d.getUTCDate()} de ${MONTHS[d.getUTCMonth()]}`
+  // A no-break space: «18» never ends a line alone (design review).
+  return `${d.getUTCDate()}\u00a0de ${MONTHS[d.getUTCMonth()]}`
 }
 
 /** F69's first line, its count in bold; null when there is nothing to give back. */

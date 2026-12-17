@@ -66,4 +66,21 @@ describe('CerradaDialog', () => {
     expect(screen.getByText('Cerraste Tangarará')).toBeTruthy()
     expect(assign).not.toHaveBeenCalled()
   })
+
+  it('a lost answer to Reabrir: Entendido reads the whole site again', async () => {
+    svc.reopen.mockResolvedValue({ ok: false, thrown: true, code: 'error', reason: null, message: 'No pudimos completar esto. Vuelve a intentarlo.', extra: {} })
+    r()
+    fireEvent.click(screen.getByRole('button', { name: 'Reabrir Tangarará' }))
+    await screen.findByText('No pudimos completar esto. Vuelve a intentarlo.')
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }))
+    expect(assign).toHaveBeenCalledWith('/app')
+  })
+
+  it('the state is forgotten as soon as it opens', () => {
+    const spy = vi.spyOn(window.history, 'replaceState')
+    r()
+    expect(spy).toHaveBeenCalled()
+    expect((spy.mock.calls[0]![0] as { usr: unknown }).usr).toBeNull()
+    spy.mockRestore()
+  })
 })

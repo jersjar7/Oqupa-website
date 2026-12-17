@@ -5,9 +5,10 @@
 // that he is in no other inmobiliaria, and its sentence is shown as it is
 // (the screens for those refusals are not drawn: missing-designs).
 //
-// Only right after the close: the facts travel in the navigation's state, so
-// a reload or a later visit shows nothing (reopening later is not drawn).
-import { useRef, useState } from 'react'
+// Only right after the close: the facts travel in the navigation's state,
+// which is forgotten as soon as the window opens, so a reload or Atrás shows
+// nothing (reopening later is not drawn).
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AlertCircle } from 'lucide-react'
 import Modal from '@/app/components/ui/Modal'
@@ -41,14 +42,23 @@ export default function CerradaDialog() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const key = useRef<string | null>(null)
+  // A reopen whose answer was lost may have applied.
+  const lost = useRef(false)
+
+  useEffect(() => {
+    // Forget the state at once, so a reload, Atrás or Adelante never opens it again.
+    try { window.history.replaceState({ ...window.history.state, usr: null }, '') } catch { /* keep going */ }
+  }, [])
 
   if (!closed) return null
 
   function dismiss() {
     if (saving) return
+    if (lost.current) {
+      window.location.assign('/app')
+      return
+    }
     setClosed(null)
-    // Forget the state, so Atrás/Adelante does not open it again.
-    window.history.replaceState({ ...window.history.state, usr: null }, '')
   }
 
   async function reopen() {
@@ -64,6 +74,7 @@ export default function CerradaDialog() {
     }
     setSaving(false)
     if (!out.thrown) key.current = null
+    lost.current = out.thrown
     setError(out.message)
   }
 

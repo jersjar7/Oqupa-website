@@ -19,6 +19,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TriangleAlert } from 'lucide-react'
+import { useAuthStore } from '@/stores/authStore'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { SUPPORT_EMAIL } from '@/app/features/help/helpModel'
 import { previewHandover } from '@/app/features/titular/titularHandoverService'
@@ -26,6 +27,20 @@ import { firstName } from '@/app/features/negocio/lib/negocioNumbers'
 import { readInmStatus } from './closeService'
 import { useTitularNoticeOn } from './closeSwitches'
 import { NOTITULAR_BODY, NOTITULAR_NEXT, heirLine, heirTitle, notitularTitle } from './closeWords'
+
+// Most members are nobody's heir: remember that answer for a while, per tab
+// (hostile review: the preview is a callable, not a cheap read).
+const NO_HANDOVER_MS = 10 * 60 * 1000
+const noHandoverKey = (uid: string) => `pln03.noHandover.${uid}`
+function recentlyNoHandover(uid: string): boolean {
+  try {
+    const at = Number(sessionStorage.getItem(noHandoverKey(uid)))
+    return Number.isFinite(at) && at > 0 && Date.now() - at < NO_HANDOVER_MS
+  } catch { return false }
+}
+function rememberNoHandover(uid: string): void {
+  try { sessionStorage.setItem(noHandoverKey(uid), String(Date.now())) } catch { /* private mode: ask again next time */ }
+}
 
 type Notice =
   | { kind: 'heir'; fromName: string; deleteAt: number | null }
@@ -36,24 +51,29 @@ const BTN = `inline-flex h-[46px] shrink-0 select-none items-center justify-cent
 
 export default function SinTitularBanner({ inmId, inmName, className = '' }: { inmId: string; inmName: string; className?: string }) {
   const on = useTitularNoticeOn()
+  const uid = useAuthStore((st: { firebaseUser: { uid: string } | null }) => st.firebaseUser?.uid ?? null)
   const [notice, setNotice] = useState<Notice | null>(null)
 
   useEffect(() => {
     if (!on) return
     let live = true
     void (async () => {
-      const [status, handover] = await Promise.all([readInmStatus(inmId), previewHandover()])
+      // The status alone answers most members at once; the heir check (a
+      // callable) is asked at most once per NO_HANDOVER_MS in this tab.
+      const status = await readInmStatus(inmId)
+      if (!live) return
+      setNotice(status === 'sin_titular' ? { kind: 'notitular' } : null)
+      if (uid && recentlyNoHandover(uid)) return
+      const handover = await previewHandover()
       if (!live) return
       if (handover.status === 'ok' && handover.inmName === inmName) {
         setNotice({ kind: 'heir', fromName: handover.fromName, deleteAt: handover.deleteAt })
-      } else if (status === 'sin_titular') {
-        setNotice({ kind: 'notitular' })
-      } else {
-        setNotice(null)
+      } else if (uid && handover.status === 'refused') {
+        rememberNoHandover(uid)
       }
     })()
     return () => { live = false }
-  }, [on, inmId, inmName])
+  }, [on, uid, inmId, inmName])
 
   if (!on || !notice) return null
   const heir = notice.kind === 'heir'

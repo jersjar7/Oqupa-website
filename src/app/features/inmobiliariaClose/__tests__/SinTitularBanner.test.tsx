@@ -10,6 +10,7 @@ vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitchState: (name: string) => state.switches[name] ?? false,
   useCapabilitySwitch: (name: string) => state.switches[name] === true,
 }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'lucia' } }) }))
 const svc = vi.hoisted(() => ({ status: vi.fn() }))
 vi.mock('../closeService', async (orig) => ({
   ...(await orig<typeof import('../closeService')>()),
@@ -24,7 +25,7 @@ const r = () => render(<MemoryRouter><SinTitularBanner inmId="inmS" inmName="Sol
 
 beforeEach(() => {
   state.switches = { ...ON }
-  svc.status.mockReset(); ho.preview.mockReset()
+  svc.status.mockReset(); ho.preview.mockReset(); sessionStorage.clear()
   svc.status.mockResolvedValue('active')
   ho.preview.mockResolvedValue({ status: 'refused', message: 'No tienes ninguna entrega pendiente.' })
 })
@@ -77,5 +78,23 @@ describe('SinTitularBanner', () => {
     r()
     await new Promise((res) => setTimeout(res, 0))
     expect(screen.queryByRole('region')).toBeNull()
+  })
+
+  it('nobody\'s heir: the hand-over is not asked again for a while in this tab', async () => {
+    const { unmount } = r()
+    await new Promise((res) => setTimeout(res, 0))
+    expect(ho.preview).toHaveBeenCalledTimes(1)
+    unmount()
+    svc.status.mockResolvedValue('sin_titular')
+    r()
+    await screen.findByText('Sol del Norte no tiene titular')
+    expect(ho.preview).toHaveBeenCalledTimes(1)
+  })
+
+  it('without titular, the notice does not wait for the hand-over check', async () => {
+    svc.status.mockResolvedValue('sin_titular')
+    ho.preview.mockReturnValue(new Promise(() => {}))
+    r()
+    await screen.findByText('Sol del Norte no tiene titular')
   })
 })

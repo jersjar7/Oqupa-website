@@ -52,7 +52,7 @@ describe('closeWords', () => {
   })
 
   it('the heir, while the titular still is one: the date her account goes', () => {
-    expect(heirTitle('Carla Zapata', Date.UTC(2026, 11, 18, 15))).toBe('Carla Zapata eliminará su cuenta el 18 de diciembre')
+    expect(heirTitle('Carla Zapata', Date.UTC(2026, 11, 18, 15))).toBe('Carla Zapata eliminará su cuenta el 18\u00a0de diciembre')
     expect(heirTitle('Carla Zapata', null)).toBe('Carla Zapata eliminará su cuenta')
   })
 })
