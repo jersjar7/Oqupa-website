@@ -38,18 +38,23 @@ export async function createEmailAccount(
   email: string,
   password: string,
   { termsAccepted = false }: { termsAccepted?: boolean } = {},
-): Promise<void> {
+): Promise<string | null> {
   const errand = pendingContactErrand()
   accountCreation.begin()
+  let uid: string | null = null
   try {
     // Clickwrap (2026-12-12): refused, creating nothing, unless the box was ticked.
-    await authService.registerWithEmailAndPassword(email, password, { termsAccepted })
+    const user = await authService.registerWithEmailAndPassword(email, password, { termsAccepted })
+    uid = user?.uid ?? null
   } catch (err) {
     if (!isProfileSaveFailure(err)) accountCreation.end()
     throw err
   }
   logContactMilestone(CONTACT_GATE_STEPS.signedIn, errand)
   await afterProfileSaved()
+  // ONB-03: the account just created, so a window waiting for its
+  // confirmation never mistakes another tab's account for it.
+  return uid
 }
 
 /** "Reintentar" after a failed profile save. Throws if it fails again. */

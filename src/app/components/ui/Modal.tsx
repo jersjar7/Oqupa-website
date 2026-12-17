@@ -25,6 +25,8 @@ interface ModalProps {
   kicker?: string
   /** An Atrás arrow at the left of the header, for a window with steps (ONB-02: Entrar → «Usar mi correo»). */
   onBack?: () => void
+  /** ONB-03: «Paso n de total» centred in the header, with the step bar under it (w-signup, concept batch A). */
+  step?: { n: number; total: number }
 }
 
 export default function Modal({
@@ -39,6 +41,7 @@ export default function Modal({
   size = 'md',
   kicker,
   onBack,
+  step,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -114,7 +117,14 @@ export default function Modal({
                     <ArrowLeft className="h-6 w-6" />
                   </button>
                 )}
-                {!title && kicker && (
+                {!title && step && (
+                  // Centred between the arrow and the (x), as drawn; a spacer keeps it centred without an arrow.
+                  <>
+                    {!onBack && <span className="h-8 w-8" aria-hidden="true" />}
+                    <p data-modal-step="" className="flex-1 text-center font-sans text-sm text-ink-secondary">{`Paso ${step.n} de ${step.total}`}</p>
+                  </>
+                )}
+                {!title && !step && kicker && (
                   <p data-modal-kicker="" className="min-w-0 truncate font-sans text-[15px] leading-5 text-ink-secondary">{kicker}</p>
                 )}
                 {title && (
@@ -123,12 +133,20 @@ export default function Modal({
                 )}
                 <button
                   onClick={onClose}
-                  className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-black/5 hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                  className="ml-auto flex shrink-0 h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-black/5 hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                   aria-label="Cerrar"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
+
+              {step && (
+                <div className="mt-3 flex gap-1.5" aria-hidden="true">
+                  {Array.from({ length: step.total }, (_, i) => (
+                    <i key={i} data-on={i < step.n ? '' : undefined} className={`h-[5px] flex-1 rounded-[3px] ${i < step.n ? 'bg-secondary' : 'bg-surface-strong'}`} />
+                  ))}
+                </div>
+              )}
 
               {/* Content */}
               <div className={sheet ? 'mt-2' : 'mt-4'}>{children}</div>

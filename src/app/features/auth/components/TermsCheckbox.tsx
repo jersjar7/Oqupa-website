@@ -16,7 +16,19 @@ import { FOCUS_RING } from '@/app/components/ui/states'
  * their middle is 10.82 px down. A 24 px box centred there starts 1.18 px
  * above the text: -mt-[1.18px]. Measured on the rendered page, not assumed.
  */
-export default function TermsCheckbox({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) {
+export default function TermsCheckbox({
+  checked,
+  onChange,
+  error,
+  short = false,
+}: {
+  checked: boolean
+  onChange: (next: boolean) => void
+  /** ONB-03 (w-signup-name-error): the red edge and the line under the words. */
+  error?: string | null
+  /** ONB-03: batch A's words, «… y la Política de privacidad.» (no «de Oqupa»). */
+  short?: boolean
+}) {
   return (
     <label
       data-testid="terms-checkbox"
@@ -27,13 +39,16 @@ export default function TermsCheckbox({ checked, onChange }: { checked: boolean;
         role="checkbox"
         aria-checked={checked}
         aria-labelledby="terms-checkbox-text"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? 'terms-checkbox-error' : undefined}
         onClick={() => onChange(!checked)}
         className={`-mt-[1.18px] inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[7px] transition-colors ${FOCUS_RING} ${
-          checked ? 'bg-secondary text-white' : 'bg-white inset-ring-2 inset-ring-secondary'
+          checked ? 'bg-secondary text-white' : error ? 'bg-white inset-ring-2 inset-ring-error' : 'bg-white inset-ring-2 inset-ring-secondary'
         }`}
       >
         {checked && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
       </button>
+      <span className="flex flex-col gap-1">
       <span id="terms-checkbox-text" className="font-sans text-[15px] leading-[21px] text-ink">
         Acepto los{' '}
         <Link to="/terms" target="_blank" className="font-medium text-secondary underline hover:text-secondary-hover">
@@ -45,9 +60,11 @@ export default function TermsCheckbox({ checked, onChange }: { checked: boolean;
           <Link to="/privacy" target="_blank" className="font-medium text-secondary underline hover:text-secondary-hover">
             {/* No break inside the link (review round 1). */}
             Política{'\u00A0'}de{'\u00A0'}privacidad
-          </Link>{' '}
-          de Oqupa.
+          </Link>
+          {short ? '.' : ' de Oqupa.'}
         </span>
+      </span>
+      {error && <span id="terms-checkbox-error" className="font-sans text-sm text-error-strong">{error}</span>}
       </span>
     </label>
   )

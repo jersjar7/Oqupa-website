@@ -14,7 +14,10 @@ import NewAccountTermsSheet from '@/app/features/auth/components/NewAccountTerms
 import { useEntrarStore } from './entrarStore'
 import { landingAfterEntrar } from './webAccount'
 import { useEmailSignIn } from './emailSignIn'
-import EmailSignInPanel, { type EmailSignInPanelHandle } from './EmailSignInPanel'
+import EmailSignInPanel, { type EmailSignInPanelHandle, type EmailPanelView } from './EmailSignInPanel'
+import SignUpPanel, { type SignUpPanelHandle, type SignUpView } from './SignUpPanel'
+import { SIGNUP_COPY, SIGNUP_TOTAL_STEPS, landingAfterSignUp, useEmailSignUp } from './emailSignUp'
+import { EMAIL_CHANGE_COPY } from '@/lib/emailChange'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 
 type Provider = 'google' | 'apple'
@@ -36,7 +39,7 @@ const PROVIDER_SHAPE =
  * Email opens the sign-in page with this page as the way back.
  */
 export default function EntrarModal() {
-  const { isOpen, closeEntrar, contact: opener } = useEntrarStore()
+  const { isOpen, closeEntrar, contact: opener, start } = useEntrarStore()
   // GAP-03 (D16): PUBLICAR opens the same window with its own words.
   const publishing = opener?.purpose === 'publish'
   const contact = publishing ? null : opener
@@ -64,8 +67,16 @@ export default function EntrarModal() {
   // ONB-02 (switch webEmailSignIn): «Usar mi correo» opens the email step in
   // this same window (w-email) instead of leaving for the sign-in page.
   const emailInWindow = useEmailSignIn()
-  const [view, setView] = useState<'providers' | 'email'>('providers')
+  const [view, setView] = useState<'providers' | 'email' | 'signup'>('providers')
   const emailPanel = useRef<EmailSignInPanelHandle>(null)
+  // ONB-03 (switch webEmailSignUp): «Crear cuenta» opens the three steps in
+  // this same window (w-signup … w-verifyemail-change).
+  const signUpInWindow = useEmailSignUp()
+  const signUpPanel = useRef<SignUpPanelHandle>(null)
+  const [signUpStep, setSignUpStep] = useState<SignUpView>('form')
+  const [signUpStart, setSignUpStart] = useState<{ email: string; startOn: 'form' | 'verify'; key: number }>({ email: '', startOn: 'form', key: 0 })
+  // What the email step opens with when another view hands over to it.
+  const [emailStart, setEmailStart] = useState<{ email: string; notice: string | null; startOn: EmailPanelView; key: number }>({ email: '', notice: null, startOn: 'email', key: 0 })
 
   // Leaving (closing the page, navigating away) with a sign-in held for the
   // terms is a "no": undone, never left half made — as the sign-in page.
@@ -78,12 +89,18 @@ export default function EntrarModal() {
     void authService.abandonNewSocialAccount().catch(() => {}).finally(() => accountCreation.end())
   }, [])
 
-  // Every opening starts clean, on Google and Apple.
+  // Every opening starts clean, on Google and Apple — or, ONB-03, straight on
+  // Crear cuenta when the opener asked for it.
   useEffect(() => {
     if (isOpen) {
       setError(null)
-      setView('providers')
+      if (start) {
+        openSignUp(start.email ?? '', start.view === 'verify-email' ? 'verify' : 'form')
+      } else {
+        setView('providers')
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen])
 
   // Decide once the store has this account's profile (or knows it has none).
@@ -173,10 +190,38 @@ export default function EntrarModal() {
     setSignedIn(uid)
   }
 
+  function openSignUp(email: string, startOn: 'form' | 'verify' = 'form') {
+    setError(null)
+    setSignUpStep(startOn === 'verify' ? 'verify' : 'form')
+    setSignUpStart((s) => ({ email, startOn, key: s.key + 1 }))
+    setView('signup')
+  }
+
+  function openEmail(email: string, opts: { notice?: string | null; startOn?: EmailPanelView } = {}) {
+    setError(null)
+    setEmailStart((s) => ({ email, notice: opts.notice ?? null, startOn: opts.startOn ?? 'email', key: s.key + 1 }))
+    setView('email')
+  }
+
+  // ONB-03: the email is confirmed. The phone is asked only at contact or
+  // publish (batch A): from the contact gate the listing asks for it over
+  // itself; from PUBLICAR she goes on to publishing; otherwise she stays.
+  function onSignUpConfirmed() {
+    const errand = contact ? { at: Date.now() } : publishing ? null : pendingContactErrand()
+    logContactMilestone(CONTACT_GATE_STEPS.emailVerified, errand)
+    const fromPublish = publishRef.current
+    closeEntrar('signed-in')
+    if (fromPublish && landingAfterSignUp(fromPublish) === 'publish') navigate(fromPublish.returnTo)
+  }
+
   // ONB-02: «Crear cuenta» leaves for creating an account, with this page as
   // the way back. The address typed travels in the page state, never in the
-  // address bar.
+  // address bar. ONB-03: with webEmailSignUp on, it opens in this window.
   function onCreateAccount(email: string | null) {
+    if (signUpInWindow) {
+      openSignUp(email ?? '')
+      return
+    }
     setReturnUrl(here)
     closeEntrar('left')
     navigate('/app/register', email ? { state: { email } } : undefined)
@@ -184,8 +229,7 @@ export default function EntrarModal() {
 
   function onEmail() {
     if (emailInWindow) {
-      setError(null)
-      setView('email')
+      openEmail('')
       return
     }
     setReturnUrl(here)
@@ -193,19 +237,47 @@ export default function EntrarModal() {
     navigate('/app/login?correo=1')
   }
 
+  const signUpNumber = signUpStep === 'form' ? 1 : signUpStep === 'name' ? 2 : 3
+  const onBack =
+    view === 'email' ? () => emailPanel.current?.back()
+      : view === 'signup' && signUpStep !== 'verify' ? () => signUpPanel.current?.back()
+      : undefined
+
   return (
     <>
       <Modal
         isOpen={isOpen}
-        onClose={() => { if (!busy && !finishing && !declining) closeEntrar() }}
-        ariaLabel={view === 'email' ? 'Entra con tu correo' : opener?.title ?? 'Entra a Oqupa'}
-        onBack={view === 'email' ? () => emailPanel.current?.back() : undefined}
+        // ONB-03: on step 3 the (x) is «Ahora no» — the account stays. Never while it is being created.
+        onClose={() => { if (!busy && !finishing && !declining && !signUpPanel.current?.busy()) closeEntrar() }}
+        ariaLabel={view === 'email' ? 'Entra con tu correo' : view === 'signup' ? SIGNUP_COPY.title : opener?.title ?? 'Entra a Oqupa'}
+        onBack={onBack}
+        step={view === 'signup' ? { n: signUpNumber, total: SIGNUP_TOTAL_STEPS } : undefined}
+        // Step 2's four fields sit two by two, as drawn.
+        size={view === 'signup' && signUpStep === 'name' ? 'lg' : 'md'}
         placement="sheet"
         dataAttributes={{ 'data-sheet': 'entrar' }}
       >
-        {view === 'email' ? (
+        {view === 'signup' ? (
+          <SignUpPanel
+            key={signUpStart.key}
+            ref={signUpPanel}
+            initialEmail={signUpStart.email}
+            startOn={signUpStart.startOn}
+            onStepChange={setSignUpStep}
+            onBack={() => openEmail('')}
+            onSignIn={(email) => openEmail(email ?? '')}
+            onForgot={(email) => openEmail(email, { startOn: 'forgot' })}
+            onConfirmed={onSignUpConfirmed}
+            onNotNow={() => closeEntrar()}
+            onSessionEnded={(newEmail) => openEmail(newEmail ?? '', { notice: newEmail ? EMAIL_CHANGE_COPY.changedSignIn : null })}
+          />
+        ) : view === 'email' ? (
           <EmailSignInPanel
+            key={emailStart.key}
             ref={emailPanel}
+            initialEmail={emailStart.email}
+            notice={emailStart.notice}
+            startOn={emailStart.startOn}
             onSignedIn={onEmailSignedIn}
             onCreateAccount={onCreateAccount}
             onBack={() => setView('providers')}
