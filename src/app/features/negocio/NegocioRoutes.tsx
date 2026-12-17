@@ -3,7 +3,7 @@
 // "extends today's Dashboard and ListingsPage"). Everyone else, and everyone
 // while the switches are off (production), gets exactly the page they had.
 import { lazy, Suspense, type ReactNode } from 'react'
-import { Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { PageSkeleton } from '@/app/components/ui/EmptyState'
 import DashboardPage from '@/app/features/dashboard/pages/DashboardPage'
 import ListingsPage from '@/app/features/listings/pages/ListingsPage'
@@ -13,12 +13,17 @@ import PropiedadesPage from './pages/PropiedadesPage'
 import GruposPage from './pages/GruposPage'
 import GrupoPage from './pages/GrupoPage'
 import { useIndepNegocio } from '@/app/features/negocioFree/negocioFreeSwitch'
+import { useAccountContext } from '@/app/features/account/accountContext'
+import { CLOSED_STATE_KEY, useTitularNoticeOn } from '@/app/features/inmobiliariaClose/closeSwitches'
 
 // Analítica stays out of the first download (charts, maps): App.tsx wraps the route in Suspense.
 const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/AnalyticsPage'))
 const AnaliticaNegocioPage = lazy(() => import('./pages/AnaliticaNegocioPage'))
 // PRO-14: only an independent asesor (switch on) downloads his Resumen.
 const ResumenIndepPage = lazy(() => import('@/app/features/negocioFree/pages/ResumenIndepPage'))
+// PLN-03: downloaded only while their switch is on / right after a close.
+const SinTitularBanner = lazy(() => import('@/app/features/inmobiliariaClose/SinTitularBanner'))
+const CerradaDialog = lazy(() => import('@/app/features/inmobiliariaClose/CerradaDialog'))
 
 const Waiting = () => <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8"><PageSkeleton rows={3} /></div>
 
@@ -37,12 +42,41 @@ export function NegocioHome() {
   const indep = useIndepNegocio()
   if (indep === 'loading') return <Waiting />
   if (indep === 'on') return <Suspense fallback={<Waiting />}><ResumenIndepPage /></Suspense>
-  return <Pick before={<DashboardPage />} negocio={(n) => (n.resumen ? <ResumenPage inmId={n.inmId} inmName={n.inmName} /> : null)} />
+  return (
+    <>
+      <MemberNotice />
+      <Pick before={<DashboardPage />} negocio={(n) => (n.resumen ? <ResumenPage inmId={n.inmId} inmName={n.inmName} /> : null)} />
+    </>
+  )
+}
+
+/** PLN-03 (F79/F80): a member's notice when her inmobiliaria has no titular, or she is the chosen heir. */
+function MemberNotice() {
+  const on = useTitularNoticeOn()
+  const { ctx } = useAccountContext()
+  if (!on || ctx?.kind !== 'member') return null
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pt-6 empty:hidden sm:px-6 sm:pt-8 lg:px-8">
+      <Suspense fallback={null}><SinTitularBanner inmId={ctx.inmId} inmName={ctx.inmName} /></Suspense>
+    </div>
+  )
+}
+
+/** PLN-03 (F71): «Cerraste …», only right after closing an inmobiliaria. */
+function ClosedNotice() {
+  const { state } = useLocation()
+  if (!(state as Record<string, unknown> | null)?.[CLOSED_STATE_KEY]) return null
+  return <Suspense fallback={null}><CerradaDialog /></Suspense>
 }
 
 /** /app/listings: Propiedades for a member, else Mis propiedades. */
 export function NegocioListings() {
-  return <Pick before={<ListingsPage />} negocio={(n) => <PropiedadesPage inmId={n.inmId} inmName={n.inmName} role={n.role} groups={n.groups} />} />
+  return (
+    <>
+      <Pick before={<ListingsPage />} negocio={(n) => <PropiedadesPage inmId={n.inmId} inmName={n.inmName} role={n.role} groups={n.groups} />} />
+      <ClosedNotice />
+    </>
+  )
 }
 
 /**
