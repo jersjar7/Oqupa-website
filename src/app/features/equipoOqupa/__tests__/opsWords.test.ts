@@ -63,3 +63,14 @@ describe('due times in Lima', () => {
     expect(todayLine(NOW)).toBe('Martes 15 de diciembre · 10:40')
   })
 })
+
+// PUB-35: a report or owner takedown opens on its own page; its row is named by the listing.
+import { decisionHref as hrefOf, rowSubject as subjectOf } from '../opsWords'
+describe('reports and takedowns (PUB-35)', () => {
+  it('decide on /app/equipo-oqupa/reportes/:caseId, named by the listing when the server described it', () => {
+    expect(hrefOf({ kind: 'report', caseId: 'report_L1' })).toBe('/app/equipo-oqupa/reportes/report_L1')
+    expect(hrefOf({ kind: 'takedown', caseId: 'takedown_L1' })).toBe('/app/equipo-oqupa/reportes/takedown_L1')
+    expect(subjectOf({ subject: { type: 'listing', id: 'L1' }, report: { label: 'Casa en venta en Castilla' } })).toBe('Casa en venta en Castilla')
+    expect(subjectOf({ subject: { type: 'listing', id: 'L1' } })).toBe('Publicación L1')
+  })
+})

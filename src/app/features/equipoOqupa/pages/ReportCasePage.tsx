@@ -1,0 +1,419 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { AlertTriangle, EyeOff, ExternalLink, Lock, UserRound } from 'lucide-react'
+import { BackLink, Button, ChoiceGroup, Select } from '@/app/components/ui'
+import { ToastProvider, useToast } from '@/app/components/ui/Toast'
+import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import { OpsError, opsApi } from '../opsApi'
+import { dueLabel } from '../opsWords'
+import { takeResult } from '../takeWords'
+import { DuePill, HeldByOther, Label, NoAccess, Panel, ServerError, SignInAgain, SomeoneWasFirst, ToolsOff, EmptyQueue } from '../components/QueueStates'
+import { AuditNote, KindIcon } from '../components/TeamHomeBits'
+import { MessagePreview } from '../ruc/RucDialogs'
+import { whenLabel } from '../ruc/rucWords'
+import { reportApi, type ReportCase, type ServerMessage } from '../reports/reportApi'
+import { outcomeLine, reasonLabel, reportQueueHref, reportsLine, topReason, topReasonTitle } from '../reports/reportWords'
+
+/**
+ * PUB-35 — one report, or one owner takedown, to decide (concept M8,
+ * w-ops-report, b-ops-outcomes), at /app/equipo-oqupa/reportes/:caseId.
+ *
+ * No client gate, as PUB-28's case page: the page always asks getReportCase,
+ * which checks the Moderar area on the server, answers anyone else with
+ * nothing and logs both the look and a refusal (spec 17 §15.2). Left: the
+ * listing and its reports counted by reason — never who reported, never their
+ * words. Right: the decisions the server offers now and, before anything is
+ * sent, what each side receives in the server's own words (getReportCase
+ * `messages`, built by the functions that send them). Only the holder decides
+ * an open case; a removed listing can be shown again by anyone in Moderar.
+ * Nobody decides about his own listing or one he reported.
+ */
+export default function ReportCasePage() {
+  return (
+    <ToastProvider>
+      <ReportCaseView />
+    </ToastProvider>
+  )
+}
+
+type Load =
+  | { status: 'loading' }
+  | { status: 'ok'; c: ReportCase }
+  | { status: 'denied' | 'off' | 'signin' | 'error' }
+
+function loadStateOf(err: unknown): Load {
+  const code = err instanceof OpsError ? err.code : 'internal'
+  if (code === 'permission-denied' || code === 'invalid-argument') return { status: 'denied' }
+  if (code === 'failed-precondition') return { status: 'off' }
+  if (code === 'unauthenticated') return { status: 'signin' }
+  return { status: 'error' }
+}
+
+type Decision = 'kept' | 'hidden' | 'restore'
+
+function ReportCaseView() {
+  const { caseId = '' } = useParams()
+  useSetPageMeta({ title: 'Reportes y retiros' })
+  const toast = useToast()
+  const [load, setLoad] = useState<Load>({ status: 'loading' })
+  const [busy, setBusy] = useState(false)
+  const [first, setFirst] = useState<string | null>(null)
+  const current = useRef(caseId)
+  current.current = caseId
+
+  const reload = useCallback(async () => {
+    try {
+      const c = await reportApi.get(caseId)
+      if (current.current === caseId) setLoad({ status: 'ok', c })
+    } catch (err) {
+      if (current.current === caseId) setLoad(loadStateOf(err))
+    }
+  }, [caseId])
+
+  useEffect(() => {
+    setLoad({ status: 'loading' })
+    setFirst(null)
+    void reload()
+  }, [reload])
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true)
+    try {
+      await fn()
+    } catch (err) {
+      toast.show({ kind: 'error', message: err instanceof OpsError ? err.message : 'No pudimos completar el pedido.' })
+    } finally {
+      setBusy(false)
+      await reload()
+    }
+  }
+
+  const take = (c: ReportCase, takeOver: boolean) => run(async () => {
+    const said = takeResult(await opsApi.take(c.caseId, takeOver ? { takeOver: true, version: c.version } : {}))
+    setFirst(said.first ?? null)
+    if (!said.first) toast.show({ kind: said.kind, message: said.message })
+  })
+
+  const release = (c: ReportCase) => run(async () => {
+    const out = await opsApi.release(c.caseId)
+    toast.show(out.status === 'released'
+      ? { kind: 'done', message: 'Devolviste el caso a la cola.' }
+      : { kind: 'error', message: out.status === 'closed' ? 'Este caso ya se cerró.' : 'Ya no tienes este caso.' })
+  })
+
+  const decide = (c: ReportCase, decision: Decision, reason?: string) => run(async () => {
+    const out = await reportApi.decide(c.caseId, c.version, decision, decision === 'hidden' ? reason : undefined)
+    toast.show(outcomeLine(out, { otherHold: c.messages?.restore?.otherHold }))
+  })
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <BackLink to={reportQueueHref}>Reportes y retiros</BackLink>
+      <div className="mt-4">
+        {load.status === 'loading' ? (
+          <Panel aria-busy="true"><div className="h-48 animate-pulse rounded-[10px] bg-surface-muted" /></Panel>
+        ) : load.status === 'denied' ? (
+          <Panel><NoAccess /></Panel>
+        ) : load.status === 'signin' ? (
+          <Panel><SignInAgain /></Panel>
+        ) : load.status === 'off' ? (
+          <Panel><ToolsOff /></Panel>
+        ) : load.status === 'error' ? (
+          <Panel><ServerError onRetry={() => void reload()} /></Panel>
+        ) : load.status === 'ok' ? (
+          <CaseBody
+            key={`${load.c.caseId}-${load.c.state}-${load.c.round}`}
+            c={load.c}
+            busy={busy}
+            first={first}
+            onTake={() => void take(load.c, false)}
+            onTakeOver={() => void take(load.c, true)}
+            onRelease={() => void release(load.c)}
+            onDecide={(d, reason) => void decide(load.c, d, reason)}
+          />
+        ) : null}
+      </div>
+      <AuditNote />
+    </div>
+  )
+}
+
+function CaseBody({ c, busy, first, onTake, onTakeOver, onRelease, onDecide }: {
+  c: ReportCase; busy: boolean; first: string | null
+  onTake: () => void; onTakeOver: () => void; onRelease: () => void; onDecide: (d: Decision, reason?: string) => void
+}) {
+  const now = Date.now()
+  const open = c.state === 'open'
+  const mine = open && !!c.holder?.mine
+  const due = dueLabel(c.dueAt, now)
+  const title = topReasonTitle(c.kind, c.reports.byReason)
+  const n = c.reports.total
+  const sub = c.kind === 'takedown'
+    ? 'Un dueño pide retirar esta publicación'
+    : `${n === 1 ? '1 reporte' : `${c.reports.truncated ? 'Más de ' : ''}${n} reportes`} sobre una publicación`
+
+  return (
+    <>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <KindIcon kind={c.kind} />
+          <div className="min-w-0">
+            <h2 className="font-serif text-[28px] font-normal leading-9 text-ink [overflow-wrap:anywhere]">{title}</h2>
+            <p className="text-[14.5px] text-ink-secondary">
+              {sub}
+              {c.round > 1 ? ` · reabierto (vez ${c.round})` : ''}
+            </p>
+          </div>
+        </div>
+        {open && (
+          <span className="self-start"><DuePill tone={due.tone}>{due.tone === 'later' ? `Vence ${due.text}` : due.text === 'Vencido' ? 'Vencido' : `Vence ${due.text.toLowerCase()}`}</DuePill></span>
+        )}
+      </header>
+
+      <div className="mt-4 flex flex-col gap-3">
+        {first && c.holder?.email === first && <SomeoneWasFirst email={first} />}
+        {c.ownCase && (
+          <p role="status" className="flex gap-2.5 rounded-[14px] bg-red-soft px-4 py-3 text-[14.5px] leading-5 text-ink">
+            <AlertTriangle aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-error-strong" strokeWidth={2.2} />
+            <span><strong className="font-medium text-error-strong">No puedes decidir este caso:</strong> la publicación es tuya o la reportaste. Devuélvelo para que lo tome otra persona del equipo.</span>
+          </p>
+        )}
+        {!open ? (
+          <ClosedLine c={c} />
+        ) : mine ? (
+          <div className="flex flex-col gap-3 rounded-[14px] bg-green-soft px-4 py-3 sm:flex-row sm:items-center">
+            <span className="min-w-0 flex-1 text-[14.5px] text-ink"><strong className="font-medium">Lo tienes tú.</strong> Nadie más lo decide mientras lo tengas.</span>
+            <Button variant="outline" size="sm" className="self-start sm:self-auto" isLoading={busy} onClick={onRelease}>Devolver</Button>
+          </div>
+        ) : c.holder ? (
+          <HeldByOther email={c.holder.email} taking={busy} onTakeOver={onTakeOver} />
+        ) : (
+          <div className="flex flex-col gap-3 rounded-[14px] bg-surface-muted px-4 py-3 sm:flex-row sm:items-center">
+            <span className="min-w-0 flex-1 text-[14.5px] text-ink"><strong className="font-medium">Nadie lo tiene.</strong> Tómalo para decidir.</span>
+            <Button variant="main" size="sm" className="self-start sm:self-auto" isLoading={busy} onClick={onTake}>Tomar</Button>
+          </div>
+        )}
+      </div>
+
+      <div className={`mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 ${c.decisions.length > 0 ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'lg:grid-cols-2'}`}>
+        <div className="flex flex-col gap-5">
+          <ListingCard c={c} />
+          <ReportsCard c={c} now={now} />
+        </div>
+        {c.decisions.length > 0 && <DecisionCard c={c} mine={mine} busy={busy} onDecide={onDecide} />}
+      </div>
+    </>
+  )
+}
+
+// ── Left: the listing and what the reports say (counted) ────────────────────
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 py-2.5 text-[14.5px] leading-5">
+      <dt className="text-ink-secondary">{label}</dt>
+      <dd className="text-ink [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  )
+}
+
+function ListingCard({ c }: { c: ReportCase }) {
+  const l = c.listing
+  return (
+    <Panel aria-labelledby="rep-listing">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 id="rep-listing" className="font-serif text-[22px] font-normal text-ink">La publicación</h3>
+        {l.exists && l.url && (
+          <a href={l.url} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 font-sans text-sm font-medium text-secondary underline-offset-2 hover:underline">
+            <ExternalLink aria-hidden="true" className="h-4 w-4" strokeWidth={2.2} />Ver la publicación
+            <span className="sr-only">(se abre en otra pestaña)</span>
+          </a>
+        )}
+      </div>
+      {!l.exists ? (
+        <p className="mt-2 text-[14.5px] text-ink-secondary">Quien la publicó la borró. Al decidir, el caso se cierra sin cambios.</p>
+      ) : (
+        <>
+          <dl className="mt-2 divide-y divide-border">
+            <Row label="Qué es">{l.label ?? '—'}</Row>
+            <Row label="Precio"><span className="[font-variant-numeric:lining-nums_tabular-nums]">{l.price ?? '—'}</span></Row>
+            <Row label="Estado">{l.statusWord ?? '—'}</Row>
+          </dl>
+          {l.held && (
+            <p className="mt-3 flex gap-2.5 rounded-[14px] bg-surface-muted px-4 py-3 text-[14px] leading-5 text-ink">
+              <EyeOff aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-ink-secondary" strokeWidth={2.2} />
+              <span><strong className="font-medium">Ya no se muestra en Oqupa.</strong> {l.heldReason ? `Motivo: «${reasonLabel(l.heldReason)}». ` : ''}Quien la publicó no puede volver a activarla.</span>
+            </p>
+          )}
+        </>
+      )}
+      <p className="mt-3 flex gap-2 text-[13px] leading-[18px] text-ink-secondary">
+        <Lock aria-hidden="true" className="mt-px h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+        Ves la zona, nunca la dirección.
+      </p>
+    </Panel>
+  )
+}
+
+function ReportsCard({ c, now }: { c: ReportCase; now: number }) {
+  const r = c.reports
+  const reasons = Object.entries(r.byReason).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  const when = (ms: number | null) => whenLabel(ms, now).replace(/^Hoy/, 'hoy').replace(/^Ayer/, 'ayer')
+  return (
+    <Panel aria-labelledby="rep-reports">
+      <h3 id="rep-reports" className="font-serif text-[22px] font-normal text-ink">{c.kind === 'takedown' ? 'El pedido' : 'Los reportes'}</h3>
+      <p className="mt-1 text-[14.5px] text-ink">{reportsLine({ total: r.total, accounts: r.accounts, guests: r.guests, more: r.truncated })}</p>
+      {reasons.length > 0 && (
+        <ul aria-label="Motivos" className="mt-3 divide-y divide-border">
+          {reasons.map(([code, count]) => (
+            <li key={code} className="flex items-center justify-between gap-3 py-2.5 text-[14.5px]">
+              <span className="text-ink">{reasonLabel(code)}</span>
+              <span className="font-sans font-medium text-ink [font-variant-numeric:lining-nums_tabular-nums]">{count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <dl className="mt-1 divide-y divide-border border-t border-border">
+        {typeof r.first === 'number' && <Row label="El primero">{when(r.first)}</Row>}
+        {typeof r.last === 'number' && r.total > 1 && <Row label="El último">{when(r.last)}</Row>}
+        {r.repeats > 0 && <Row label="Repetidos">{r.repeats === 1 ? '1, de una cuenta que ya había reportado' : `${r.repeats}, de cuentas que ya habían reportado`}</Row>}
+        {c.history.length > 0 && (
+          <Row label="Antes">
+            {c.history.map((h, i) => <span key={i} className="block">{historyLine(h)}{typeof h.at === 'number' ? ` · ${when(h.at)}` : ''}</span>)}
+          </Row>
+        )}
+      </dl>
+      <p className="mt-3 flex gap-2 text-[13px] leading-[18px] text-ink-secondary">
+        <UserRound aria-hidden="true" className="mt-px h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+        Quien reporta nunca se nombra: ni aquí ni en ningún correo.
+      </p>
+    </Panel>
+  )
+}
+
+function historyLine(h: { outcome: string | null }): string {
+  if (h.outcome === 'kept') return 'Se decidió que no había problema'
+  if (h.outcome === 'hidden') return 'Se retiró y luego volvió a mostrarse'
+  if (h.outcome === 'void') return 'Se cerró sin cambios'
+  return 'Se cerró'
+}
+
+function ClosedLine({ c }: { c: ReportCase }) {
+  const text = c.outcome === 'hidden'
+    ? (c.restored ? 'Se retiró y ya volvió a mostrarse. El caso está cerrado.' : null)
+    : c.outcome === 'kept' ? 'Sigue publicada: se decidió que no había problema. El caso está cerrado.'
+      : c.outcome === 'void' ? 'Quien la publicó la borró. El caso se cerró sin cambios.'
+        : 'Este caso está cerrado.'
+  if (text === null) {
+    return (
+      <p role="status" className="flex gap-2.5 rounded-[14px] bg-surface-muted px-4 py-3 text-[14.5px] leading-5 text-ink">
+        <EyeOff aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-ink-secondary" strokeWidth={2.2} />
+        <span><strong className="font-medium">Retirada por {c.listing.heldReason ? `«${reasonLabel(c.listing.heldReason)}»` : 'el equipo'}.</strong> Si quien la publicó la corrigió o respondió, puedes volver a mostrarla.</span>
+      </p>
+    )
+  }
+  return <Panel><EmptyQueue line={text} /></Panel>
+}
+
+// ── Right: the decision and what each side receives ─────────────────────────
+
+const OPTIONS: Record<Decision, { title: string; description: string }> = {
+  hidden: { title: 'Retirar la publicación', description: 'Sale de Oqupa con el motivo. No se borra: quien la publicó puede corregirla.' },
+  kept: { title: 'No hay problema', description: 'Sigue publicada. Cerramos los reportes.' },
+  restore: { title: 'Volver a mostrarla', description: 'Vuelve como estaba antes del retiro.' },
+}
+
+const ACTION: Record<Decision, string> = {
+  hidden: 'Retirar y avisar',
+  kept: 'Cerrar y avisar',
+  restore: 'Volver a mostrar y avisar',
+}
+
+function Preview({ who, message }: { who: string; message: ServerMessage }) {
+  return <MessagePreview who={who} message={{ subject: message.subject, body: message.paragraphs, button: message.button ?? undefined }} />
+}
+
+function Nothing({ children }: { children: React.ReactNode }) {
+  return <p className="font-serif text-[14px] font-light italic text-ink-tertiary">{children}</p>
+}
+
+function DecisionCard({ c, mine, busy, onDecide }: {
+  c: ReportCase; mine: boolean; busy: boolean; onDecide: (d: Decision, reason?: string) => void
+}) {
+  const offered = (['hidden', 'kept', 'restore'] as const).filter((d) => c.decisions.includes(d))
+  const [choice, setChoice] = useState<Decision>(offered[0] ?? 'kept')
+  const [reason, setReason] = useState(() => topReason(c.reports.byReason, c.reasons))
+  const m = c.messages
+  const isRestore = choice === 'restore'
+
+  const why = c.ownCase ? 'Lo decide otra persona del equipo.'
+    : !isRestore && !mine ? 'Tómalo para decidir.'
+      : undefined
+
+  const reporters = choice === 'hidden' ? m?.hidden?.reporters : choice === 'kept' ? m?.kept?.reporters : null
+  const publisher = choice === 'hidden' ? m?.hidden?.publisherByReason[reason] : choice === 'restore' ? m?.restore?.publisher : null
+
+  return (
+    <Panel aria-labelledby="rep-decision" className="self-start">
+      <Label as="h3" id="rep-decision">Decisión</Label>
+      {offered.length > 1 ? (
+        <ChoiceGroup<Decision>
+          label="Decisión"
+          wide
+          className="mt-2"
+          value={choice}
+          onChange={setChoice}
+          options={offered.map((d) => ({ value: d, ...OPTIONS[d] }))}
+        />
+      ) : (
+        <p className="mt-2 text-[14.5px] text-ink"><strong className="font-medium">{OPTIONS[choice].title}.</strong> {OPTIONS[choice].description}</p>
+      )}
+
+      {choice === 'hidden' && (
+        <div className="mt-4">
+          <Select
+            label="Motivo que verá quien la publicó"
+            id="rep-reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            options={c.reasons.map((code) => ({ value: code, label: reasonLabel(code) }))}
+          />
+        </div>
+      )}
+
+      <div className="mt-5 flex flex-col gap-4">
+        <Label as="p">Lo que recibe cada uno</Label>
+        {publisher ? (
+          <Preview who="quien la publicó" message={publisher} />
+        ) : choice === 'kept' ? (
+          <Nothing>Quien la publicó no recibe nada: su publicación no cambia.</Nothing>
+        ) : isRestore && m?.restore?.otherHold ? (
+          <Nothing>Otro caso también la retiene: sigue sin mostrarse y quien la publicó no recibe nada todavía.</Nothing>
+        ) : null}
+        {reporters ? (
+          <>
+            <Preview who="cada persona que reportó" message={reporters} />
+            <Nothing>{c.reports.guests > 0 ? 'Quienes reportaron sin cuenta no reciben nada.' : 'Solo a correos verificados.'}</Nothing>
+          </>
+        ) : isRestore ? (
+          <Nothing>Quienes reportaron no reciben nada.</Nothing>
+        ) : null}
+      </div>
+
+      <Button
+        variant={choice === 'hidden' ? 'destructive' : 'main'}
+        className="mt-5 w-full"
+        isLoading={busy}
+        disabled={!!why}
+        reason={why}
+        onClick={() => onDecide(choice, choice === 'hidden' ? reason : undefined)}
+      >
+        {ACTION[choice]}
+      </Button>
+      {choice === 'hidden' && (
+        <p className="mt-2 text-[13px] leading-[18px] text-ink-secondary">Si responde al correo, ábrelo desde Reportes y retiros con el enlace de la publicación.</p>
+      )}
+    </Panel>
+  )
+}
