@@ -10,6 +10,7 @@ describe('PUB-31 — the comparison mirrors the server (lib/mvcs-review.js)', ()
     expect(parseRegistryNumber('x')).toBeNull()
     expect(parseRegistryNumber('ABC')).toBeNull() // no digit
     expect(parseRegistryNumber('0'.repeat(41))).toBeNull()
+    expect(parseRegistryNumber('000\t42')).toBeNull() // the server refuses a pasted tab too
   })
 
   it('compares groups without leading zeros, never across a hyphen', () => {

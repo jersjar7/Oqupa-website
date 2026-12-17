@@ -4,7 +4,7 @@
 // vigente, each with its email shown first; only the holder decides; a
 // teammate without Verificar sees nothing; a case about herself is refused.
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { MvcsCase } from '../mvcs/mvcsApi'
 
@@ -45,6 +45,8 @@ const registryBox = () => screen.getByLabelText('N.º en el registro MVCS')
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false }
   for (const f of [...Object.values(ops), ...Object.values(mvcs)]) f.mockReset()
   who.email = 'vero@test.oqupa'
 })
@@ -102,6 +104,7 @@ describe('one MVCS case', () => {
     await screen.findByRole('heading', { name: 'Ana Lucía Ruiz' })
     fireEvent.change(registryBox(), { target: { value: '00043' } })
     expect(screen.getByText('Los números no coinciden.')).toBeDefined()
+    expect(screen.getByText(/así que se envía «No encontramos tu registro», no la confirmación/)).toBeDefined()
     expect(screen.getByText('No encontramos tu registro')).toBeDefined()
     fireEvent.click(screen.getByRole('checkbox', { name: /a su nombre/ }))
     fireEvent.click(button('Avisar que no figura'))
@@ -129,6 +132,7 @@ describe('one MVCS case', () => {
     await screen.findByRole('heading', { name: 'Ana Lucía Ruiz' })
     fireEvent.click(screen.getByRole('radio', { name: /Figura, pero no vigente/ }))
     expect(screen.queryByRole('checkbox', { name: /a su nombre/ })).toBeNull()
+    expect(screen.getByTestId('registry-state').textContent).toBe('No vigente')
     fireEvent.change(registryBox(), { target: { value: '00042' } })
     expect(screen.getByText('Tu registro no está vigente')).toBeDefined()
     fireEvent.click(button('Avisar que no está vigente'))
@@ -177,9 +181,13 @@ describe('one MVCS case', () => {
     mvcs.decide.mockResolvedValue({ status: 'reopened', caseId: CASE, version: 5, mailQueued: false })
     open()
     expect(await screen.findByText('Confirmado.')).toBeDefined()
-    expect(screen.getByText(/No figura \(el número no coincidía\) · 12 de diciembre/)).toBeDefined()
+    expect(screen.getByText(/^No figura: el registro mostraba otro número · /)).toBeDefined()
     expect(screen.queryByRole('radio', { name: /Confirmar/ })).toBeNull()
     fireEvent.click(button('Reabrir'))
+    expect(mvcs.decide).not.toHaveBeenCalled() // a confirmed number leaves the profile only after a second yes
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/deja de mostrar el número ahora/)).toBeDefined()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reabrir' }))
     expect(await screen.findByText(/Reabriste el caso/)).toBeDefined()
     expect(mvcs.decide).toHaveBeenCalledWith(expect.anything(), { decision: 'reopen' })
   })

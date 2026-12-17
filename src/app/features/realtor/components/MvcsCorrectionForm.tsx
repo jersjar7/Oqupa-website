@@ -23,7 +23,7 @@ export default function MvcsCorrectionForm({ state, onSent }: {
 
   const number = normalizeMvcsNumber(value)
   const valid = isValidMvcsNumber(number)
-  const typed = state.number ?? ''
+  const typed = state.number ? `el N.º\u00a0${state.number}` : 'tu número'
   const notCurrent = state.state === 'no_vigente'
 
   async function submit(e: FormEvent) {
@@ -72,8 +72,8 @@ export default function MvcsCorrectionForm({ state, onSent }: {
       </h2>
       <p className="mt-2 font-sans text-[15px] leading-[21px] text-ink">
         {notCurrent
-          ? <>En el Registro del Agente Inmobiliario, el N.º&nbsp;{typed} figura como no vigente. Cuando lo renueves, escríbelo de nuevo y lo confirmamos.</>
-          : <>No encontramos el N.º&nbsp;{typed} en el Registro del Agente Inmobiliario. Revísalo y escríbelo de nuevo.</>}
+          ? <>En el Registro del Agente Inmobiliario, {typed} figura como no vigente. Cuando lo renueves, escríbelo de nuevo y lo confirmamos.</>
+          : <>No encontramos {typed} en el Registro del Agente Inmobiliario. Revísalo y escríbelo de nuevo.</>}
       </p>
       <p className="mt-1 font-sans text-[15px] leading-[21px] text-ink-secondary">
         Mientras tanto, tu perfil no muestra ningún número de registro.

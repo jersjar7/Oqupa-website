@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, CircleCheck, ExternalLink, History, UserRound } from 'lucide-react'
-import { Avatar, Button, Checkbox, ChoiceGroup, TextField } from '@/app/components/ui'
+import { Avatar, Button, Checkbox, ChoiceGroup, DialogActions, Modal, TextField } from '@/app/components/ui'
 import { ToastProvider, useToast } from '@/app/components/ui/Toast'
 import { OpsError, opsApi } from '../opsApi'
 import { dueLabel } from '../opsWords'
 import { takeResult } from '../takeWords'
 import { DuePill, EmptyQueue, HeldByOther, Label, NoAccess, Panel, ServerError, SignInAgain, SomeoneWasFirst, ToolsOff } from '../components/QueueStates'
 import { MessagePreview } from '../ruc/RucDialogs'
-import { dayLabel, whenLabel } from '../ruc/rucWords'
+import { whenLabel } from '../ruc/rucWords'
 import { mvcsApi, type MvcsCase, type MvcsDecision } from './mvcsApi'
 import {
   BUTTON, CHOICES, mvcsMessage, mvcsOutcomeLine, outcomeFor, outcomeWord, parseRegistryNumber, type Choice,
@@ -163,14 +163,16 @@ function CaseBody({ c, variant, busy, first, onTake, onTakeOver, onRelease, onDe
 
       <div className={`${variant === 'page' ? 'mt-4' : ''} flex flex-col gap-3`}>
         {first && c.holder?.email === first && <SomeoneWasFirst email={first} />}
-        {open && c.ownCase && (
-          <p role="status" className="flex gap-2.5 rounded-[14px] bg-yellow-soft px-4 py-3 text-[14.5px] leading-5 text-ink">
-            <UserRound aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} />
-            <span><strong className="font-medium">Este caso es sobre ti.</strong> Lo decide otra persona del área: devuélvelo si lo tomaste.</span>
-          </p>
-        )}
         {!open ? (
           <Closed c={c} busy={busy} onReopen={() => void onDecide({ decision: 'reopen' })} />
+        ) : c.ownCase ? (
+          <div role="status" className="flex flex-col gap-3 rounded-[14px] bg-yellow-soft px-4 py-3 sm:flex-row sm:items-center">
+            <span className="flex min-w-0 flex-1 gap-2.5 text-[14.5px] leading-5 text-ink">
+              <UserRound aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} />
+              <span><strong className="font-medium">Este caso es sobre ti.</strong> Otra persona del área lo decide.</span>
+            </span>
+            {mine && <Button variant="outline" size="sm" className="self-start sm:self-auto" isLoading={busy} onClick={onRelease}>Devolver</Button>}
+          </div>
         ) : mine ? (
           <div className="flex flex-col gap-3 rounded-[14px] bg-green-soft px-4 py-3 sm:flex-row sm:items-center">
             <span className="min-w-0 flex-1 text-[14.5px] text-ink"><strong className="font-medium">Lo tienes tú.</strong> Nadie más lo decide mientras lo tengas.</span>
@@ -219,7 +221,7 @@ function CompareCard({ flat, c, name, editable, choice, copied, setCopied, nameM
   return (
     <Panel aria-labelledby="mvcs-compare" className={`self-start ${flat ? FLAT : ''}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 id="mvcs-compare" className="font-serif text-[22px] font-normal text-ink">Registro MVCS</h3>
+        <h3 id="mvcs-compare" className="font-serif text-[22px] font-normal text-ink">Número de registro</h3>
         <a href={c.registryUrl} target="_blank" rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center gap-1.5 font-sans text-sm font-medium text-secondary underline-offset-2 hover:underline">
           <ExternalLink aria-hidden="true" className="h-4 w-4" strokeWidth={2.2} />Abrir el registro
@@ -244,7 +246,7 @@ function CompareCard({ flat, c, name, editable, choice, copied, setCopied, nameM
               onChange={(e) => setCopied(e.target.value.slice(0, 40))}
               readOnly={!editable}
               autoComplete="off" spellCheck={false} autoCapitalize="characters"
-              placeholder={editable ? 'Cópialo del registro' : 'Tómalo para escribir'}
+              placeholder={editable ? 'Cópialo del registro' : undefined}
             />
           ) : (
             <span className="text-[14.5px] text-ink-secondary">No figura</span>
@@ -259,11 +261,20 @@ function CompareCard({ flat, c, name, editable, choice, copied, setCopied, nameM
           {choice === 'confirm' ? (
             editable
               ? <Checkbox label="El registro lo muestra a su nombre" checked={nameMatches} onChange={setNameMatches} />
-              : <span className="text-[14.5px] text-ink-secondary">Tómalo para revisar</span>
+              : <span className="text-[14.5px] text-ink-secondary">—</span>
           ) : (
             <span className="text-[14.5px] text-ink-secondary">—</span>
           )}
         </div>
+      </div>
+
+      <div className="border-t border-border py-3">
+        <p className="mb-1.5 text-[13px] text-ink-secondary">Estado</p>
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-4">
+          <span className="text-[15px] text-ink-secondary">—</span>
+          <span className="text-[15px] text-ink" data-testid="registry-state">{choice === 'confirm' ? 'Vigente' : choice === 'not_current' ? 'No vigente' : 'No figura'}</span>
+        </div>
+        <p className="mt-1 text-[13px] text-ink-secondary">Lo marcas con la decisión.</p>
       </div>
 
       {needsNumber && copied.trim() !== '' && !parsed ? (
@@ -275,6 +286,11 @@ function CompareCard({ flat, c, name, editable, choice, copied, setCopied, nameM
         <p className="mt-1 flex gap-2.5 rounded-[14px] bg-yellow-soft px-4 py-3 text-[14px] leading-5 text-ink">
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} />
           <span><strong className="font-medium">Los números no coinciden.</strong> Si decides así, le pedimos corregir el número («No encontramos tu registro»).</span>
+        </p>
+      ) : verdict && choice === 'not_current' ? (
+        <p className="mt-1 flex items-center gap-2.5 rounded-[14px] bg-surface-muted px-4 py-3 text-[14px] leading-5 text-ink">
+          <CircleCheck aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-ink-secondary" strokeWidth={2.4} />
+          <span className="font-medium">El número coincide · no vigente</span>
         </p>
       ) : verdict ? (
         <p className="mt-1 flex items-center gap-2.5 rounded-[14px] bg-green-soft px-4 py-3 text-[14px] leading-5 text-ink">
@@ -313,6 +329,12 @@ function DecisionCard({ flat, c, name, mine, busy, choice, setChoice, copied, na
     <Panel aria-labelledby="mvcs-decision" className={`self-start ${flat ? FLAT : ''}`}>
       <Label as="h3" id="mvcs-decision">Decisión</Label>
       <ChoiceGroup<Choice> label="Decisión" wide className="mt-2" value={choice} onChange={setChoice} options={CHOICES} />
+      {verdict?.mismatch && (
+        <p role="status" className="mt-4 flex gap-2.5 rounded-[14px] bg-yellow-soft px-4 py-3 text-[14px] leading-5 text-ink">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} />
+          <span><strong className="font-medium">Los números no coinciden,</strong> así que se envía «No encontramos tu registro», no {choice === 'confirm' ? 'la confirmación' : '«no vigente»'}.</span>
+        </p>
+      )}
       <div className="mt-4">
         {verdict && c.typedNumber ? (
           <MessagePreview
@@ -342,6 +364,7 @@ function DecisionCard({ flat, c, name, mine, busy, choice, setChoice, copied, na
 
 function Closed({ c, busy, onReopen }: { c: MvcsCase; busy: boolean; onReopen: () => void }) {
   const name = c.applicant.name ?? 'Esta persona'
+  const [asking, setAsking] = useState(false)
   if (c.outcome === 'void' || !c.outcome) {
     return <Panel><EmptyQueue line="Este caso ya no está abierto: se cerró sin decisión." /></Panel>
   }
@@ -353,7 +376,18 @@ function Closed({ c, busy, onReopen }: { c: MvcsCase; busy: boolean; onReopen: (
   return (
     <div className={`flex flex-col gap-3 rounded-[14px] px-4 py-3 sm:flex-row sm:items-center ${c.outcome === 'confirmado' ? 'bg-green-soft' : 'bg-surface-muted'}`}>
       <span className="min-w-0 flex-1 text-[14.5px] text-ink"><strong className="font-medium">{outcomeWord(c.outcome)}.</strong> {line} El caso se cerró.</span>
-      <Button variant="outline" size="sm" className="self-start sm:self-auto" isLoading={busy} onClick={onReopen}>Reabrir</Button>
+      <Button variant="outline" size="sm" className="self-start sm:self-auto" isLoading={busy} onClick={() => setAsking(true)}>Reabrir</Button>
+      <Modal isOpen={asking} onClose={() => setAsking(false)} title="Reabrir el caso">
+        <p className="text-[15px] leading-[21px] text-ink">
+          {c.outcome === 'confirmado'
+            ? `El perfil de ${name} deja de mostrar el número ahora, hasta que decidas de nuevo. No le enviamos correo.`
+            : `El caso vuelve a estar abierto y lo tienes tú. No le enviamos correo a ${name}.`}
+        </p>
+        <DialogActions>
+          <Button variant="text" onClick={() => setAsking(false)}>Cancelar</Button>
+          <Button variant="main" isLoading={busy} onClick={() => { setAsking(false); onReopen() }}>Reabrir</Button>
+        </DialogActions>
+      </Modal>
     </div>
   )
 }
@@ -365,7 +399,7 @@ function Earlier({ history }: { history: MvcsCase['history'] }) {
       <ul className="mt-2 flex flex-col gap-1 text-[14px] text-ink-secondary">
         {history.slice(0, 5).map((h, i) => (
           <li key={i}>
-            {outcomeWord(h.outcome)}{h.mismatch ? ' (el número no coincidía)' : ''}{typeof h.at === 'number' ? ` · ${dayLabel(h.at)}` : ''}
+            {h.mismatch ? 'No figura: el registro mostraba otro número' : outcomeWord(h.outcome)}{typeof h.at === 'number' ? ` · ${whenLabel(h.at, Date.now())}` : ''}
           </li>
         ))}
       </ul>

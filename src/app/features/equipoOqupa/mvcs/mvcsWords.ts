@@ -21,6 +21,9 @@ const MVCS_RE = /^[A-Z0-9-]{3,12}$/
 /** «N.º 05190», « pn 0042 » → «05190», «PN0042»; null when it is no registry number. */
 export function parseRegistryNumber(raw: string): string | null {
   if (raw.length > 40) return null
+  // The server refuses a control character (a pasted tab or line break), so the page does too.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(raw)) return null
   const s = raw.trim().replace(/^(N\s*\.?\s*[°º]\s*|NRO\.?\s*)/i, '').replace(/\s+/g, '').toUpperCase()
   return MVCS_RE.test(s) && /[0-9]/.test(s) ? s : null
 }

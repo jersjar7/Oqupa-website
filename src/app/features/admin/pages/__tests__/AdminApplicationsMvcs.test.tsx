@@ -57,8 +57,10 @@ beforeEach(() => {
 })
 
 describe('applications page — the MVCS check', () => {
-  it('Verificar: the check of his case opens inside the application', async () => {
+  it('Verificar: the check of his case opens inside the application, on REVISAR EL NÚMERO only', async () => {
     await openAna()
+    expect(check).not.toHaveBeenCalled() // expanding asks the server nothing (no logged look)
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar el número' }))
     expect(screen.getByTestId('check').textContent).toBe('mvcs.check_uAna')
     expect(check).toHaveBeenCalledWith('mvcs.check_uAna', 'inline')
     expect(screen.queryByTestId('mvcs-number')).toBeNull()
@@ -70,6 +72,13 @@ describe('applications page — the MVCS check', () => {
     expect(screen.getByTestId('mvcs-number').textContent).toMatch(/00042 · por confirmar en Verificar/)
     expect(screen.queryByTestId('check')).toBeNull()
     expect(check).not.toHaveBeenCalled()
+  })
+
+  it('a rejected application: no check (its case is closed), the number as before', async () => {
+    getAll.mockResolvedValue([{ ...APP, status: 'rejected' }])
+    await openAna()
+    expect(screen.queryByRole('button', { name: 'Revisar el número' })).toBeNull()
+    expect(screen.getByTestId('mvcs-number')).toBeDefined()
   })
 
   it('either switch off: as before', async () => {

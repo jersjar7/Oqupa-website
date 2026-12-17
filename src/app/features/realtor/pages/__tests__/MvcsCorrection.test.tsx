@@ -106,6 +106,12 @@ describe('the MVCS correction form', () => {
     expect(await screen.findByText('Ya corregiste tu número varias veces hoy. Inténtalo mañana.')).toBeDefined()
   })
 
+  it('no number on record: says «tu número», never a blank', async () => {
+    checkMock.mockResolvedValue({ status: 'correctable', state: 'no_figura', number: null })
+    renderPage()
+    expect(await screen.findByText(/^No encontramos tu número en el Registro del Agente Inmobiliario\./)).toBeDefined()
+  })
+
   it('nothing to correct (pending, confirmed, or someone who never applied): the page is as before', async () => {
     checkMock.mockResolvedValue({ status: 'none' })
     renderPage()

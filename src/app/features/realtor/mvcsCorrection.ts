@@ -33,7 +33,11 @@ async function call<T>(data: Record<string, unknown>): Promise<T> {
 /** Never throws: anything but a clear «correctable» shows no form. */
 export async function checkCorrection(): Promise<CorrectionState> {
   try {
-    const out = await call<CorrectionState>({ check: true })
+    // A slow server never holds the page: after 10 s it shows as before.
+    const out = await Promise.race([
+      call<CorrectionState>({ check: true }),
+      new Promise<null>((resolve) => { setTimeout(() => resolve(null), 10_000) }),
+    ])
     if (out && out.status === 'correctable' && (out.state === 'no_figura' || out.state === 'no_vigente')) {
       return { status: 'correctable', state: out.state, number: typeof out.number === 'string' ? out.number : null }
     }

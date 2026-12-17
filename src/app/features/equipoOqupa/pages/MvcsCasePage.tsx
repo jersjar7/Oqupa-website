@@ -12,7 +12,7 @@ import MvcsCheck from '../mvcs/MvcsCheck'
  */
 export default function MvcsCasePage() {
   const { caseId = '' } = useParams()
-  useSetPageMeta({ title: 'Registro de asesores' })
+  useSetPageMeta({ title: 'Registro MVCS' })
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <BackLink to="/app/equipo-oqupa">Hoy</BackLink>

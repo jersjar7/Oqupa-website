@@ -63,6 +63,8 @@ export default function AdminApplicationsPage() {
   const opsOn = useCapabilitySwitchState(OPS_SWITCH)
   const soyAsesorOn = useSoyAsesorState()
   const checksMvcs = canAccess(user?.email, 'verification') && opsOn === true && soyAsesorOn === true
+  // Asked only on REVISAR EL NÚMERO, so expanding an application logs no look.
+  const [mvcsOpen, setMvcsOpen] = useState<string | null>(null)
 
   const [applications, setApplications] = useState<RealtorApplication[]>([])
   const [filter, setFilter] = useState<FilterStatus>('all')
@@ -271,7 +273,7 @@ export default function AdminApplicationsPage() {
                                   : 'Independiente'}
                               </span>
                             )}
-                            {app.mvcsNumber && !checksMvcs && (
+                            {app.mvcsNumber && (!checksMvcs || app.status === 'rejected') && (
                               <span className="flex items-center gap-2" data-testid="mvcs-number">
                                 <BadgeCheck className="h-4 w-4 flex-shrink-0 text-text-tertiary" />
                                 N.º de registro MVCS {app.mvcsNumber} · por confirmar en Verificar
@@ -287,12 +289,20 @@ export default function AdminApplicationsPage() {
                         </div>
 
                         {/* PUB-31: the number he typed beside what the registry says */}
-                        {app.mvcsNumber && checksMvcs && (
-                          <div className="mt-5 space-y-3" data-testid="mvcs-check">
-                            <h3 className="text-sm font-medium uppercase text-text-secondary">
-                              Registro de asesores (MVCS)
-                            </h3>
-                            <MvcsCheck caseId={mvcsCaseIdFor(app.userId)} variant="inline" />
+                        {app.mvcsNumber && checksMvcs && app.status !== 'rejected' && (
+                          <div className="mt-5" data-testid="mvcs-check">
+                            {mvcsOpen === app.userId ? (
+                              <MvcsCheck caseId={mvcsCaseIdFor(app.userId)} variant="inline" />
+                            ) : (
+                              <div className="flex flex-col gap-3 rounded-[14px] bg-surface-muted px-4 py-3 sm:flex-row sm:items-center">
+                                <span className="min-w-0 flex-1 text-sm text-text-primary">
+                                  <strong className="font-medium">N.º de registro MVCS {app.mvcsNumber}.</strong> Confírmalo en el registro del Ministerio de Vivienda.
+                                </span>
+                                <Button variant="outline" size="sm" className="self-start sm:self-auto" onClick={() => setMvcsOpen(app.userId)}>
+                                  Revisar el número
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         )}
 
