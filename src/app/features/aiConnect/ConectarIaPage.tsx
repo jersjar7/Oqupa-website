@@ -5,6 +5,8 @@ import { Button, Card, Spinner } from '@/app/components/ui'
 import { setReturnUrl } from '@/lib/utils'
 import { aiConnectRequest, clearAiConnectRequest, rememberAiConnectRequest } from '@/lib/privatePaths'
 import { mcpSpikeBaseUrl } from './mcpSpike'
+import { authService } from '@/services/authService'
+import { switchAccount } from '@/app/features/auth/lib/switchAccount'
 
 /**
  * /app/conectar-ia — AI-00 spike. Claude or ChatGPT sends the browser here
@@ -13,6 +15,10 @@ import { mcpSpikeBaseUrl } from './mcpSpike'
  * is asking, and says yes or no. The server decides everything that matters:
  * this page only shows its answer and sends the person's fresh ID token. The
  * designed pages are IA-20; this one is deliberately bare.
+ *
+ * AI-01: the server's yes now answers its own /oauth/finish address, which
+ * only the browser that started can finish (a cookie); and PERMITIR on an old
+ * sign-in is refused with reauth_required, which signs out and comes back here.
  */
 
 const REQ_RE = /^[A-Za-z0-9_-]{20,100}$/
@@ -126,6 +132,12 @@ export default function ConectarIaPage() {
       // The record can say verified while no phone is linked to the sign-in
       // (the server checks the sign-in): offer the same way back as Contactar (R1-2).
       if (body.error === 'not_verified') return setView({ kind: 'message', text: NOT_VERIFIED, info, reverify: true })
+      // AI-01: PERMITIR needs a sign-in from the last 15 minutes. Sign out and
+      // sign in again, back to this page; the request stays remembered.
+      if (body.error === 'reauth_required') {
+        await switchAccount({ logout: () => authService.logout(), navigate, returnTo: HERE })
+        return
+      }
       if (body.error === 'request_not_found') {
         clearAiConnectRequest()
         return setView({ kind: 'message', text: EXPIRED })
