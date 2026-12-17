@@ -177,7 +177,8 @@ export default function Menu({
                 {e.icon && <span aria-hidden="true" className="flex shrink-0 items-center">{e.icon}</span>}
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate ${checkedLook === 'fill' ? 'font-medium' : ''}`}>{e.label}</span>
-                  {e.description && <span className="block truncate text-[15px] leading-5 text-ink-secondary">{e.description}</span>}
+                  {/* The status menu's lines wrap (PUB-23: «Deja de recibir contactos. Avisamos a los otros que la ofrecen», board b-w-status-notif); other menus keep one line. */}
+                  {e.description && <span className={`block text-[15px] leading-5 text-ink-secondary ${checkedLook === 'fill' ? '' : 'truncate'}`}>{e.description}</span>}
                 </span>
                 {e.trailing && <span className="shrink-0 text-[15px] text-ink-secondary">{e.trailing}</span>}
                 {radio && e.checked && checkedLook === 'tick' && <Check aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-secondary" strokeWidth={2.4} />}
