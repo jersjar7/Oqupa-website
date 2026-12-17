@@ -30,7 +30,7 @@ import { authService } from '@/services/authService'
 import { buildPublishDocs } from '../publishDocs'
 import { invalidateListingQueries } from '@/lib/listingQueries'
 import { saveListingEdit, type DescriptionKeyRef } from '../saveListingEdit'
-import { isSwitchOn, readCapabilitySwitches, useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import WizardAuthorisation from './WizardAuthorisation'
 import {
   AUTHORISATION_WORDS,
