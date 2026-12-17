@@ -2,8 +2,7 @@ import type { Block } from '../types'
 import { funnelSteps } from '../selectors'
 import { fmt, moreDataText, pronoun, shortDay } from '../words'
 import Section from './Section'
-
-const COLORS = ['bg-secondary', 'bg-secondary/70', 'bg-accent', 'bg-primary', 'bg-primary-hover']
+import { useChartPalette } from '../palette'
 
 /** De verla a escribirte — each step's bar is its share of "Se mostraron" (square-root, so small steps stay visible). */
 export default function Funnel({ totals, propertyType, many, whatsappFrom }: {
@@ -14,6 +13,7 @@ export default function Funnel({ totals, propertyType, many, whatsappFrom }: {
   propertyType?: string | null
   many: boolean
 }) {
+  const COLORS = useChartPalette().funnel
   const word = many ? 'Las' : pronoun(propertyType) === 'lo' ? 'Lo' : 'La'
   const steps = funnelSteps(totals).map((s) => ({ ...s, label: s.key === 'shown' ? (many ? 'Se mostraron' : 'Se mostró') : s.label.replace(/^La(s)? /, `${word} `) }))
   const top = Math.max(totals.shown, 1)

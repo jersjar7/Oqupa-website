@@ -7,6 +7,7 @@ import {
   listingShareLink,
   mailtoFor,
   offererOf,
+  HANDLED_BY_NOTE,
   priceWithPeriod,
   publicPlace,
   publishedAgo,
@@ -47,6 +48,24 @@ describe('offererOf — the one offerer the side panel shows', () => {
   it('PUB-15/16: an ACCEPTED asesor answers — the panel says so (his name is not public yet)', () => {
     const l = { ...base, assignedRealtorId: 'a1', assignmentStatus: 'accepted' }
     expect(offererOf(l as never).handledBy).toBe('Lo atiende un asesor')
+  })
+
+  // ALN-05 (w-listing-agent, concept v3.3): with his public profile, the panel names him.
+  it('ALN-05: an accepted asesor with a public name is named: «Lo atiende Miguel Castro, asesor»', () => {
+    const l = { ...base, assignedRealtorId: 'a1', assignmentStatus: 'accepted' }
+    expect(offererOf(l as never, { asesorName: ' Miguel Castro ' }).handledBy).toBe('Lo atiende Miguel Castro, asesor')
+    // No public name (profile off, missing or refused): as before.
+    expect(offererOf(l as never, { asesorName: null }).handledBy).toBe('Lo atiende un asesor')
+    expect(offererOf(l as never, { asesorName: '   ' }).handledBy).toBe('Lo atiende un asesor')
+  })
+
+  it('ALN-05: a name never shows without an accepted asesor', () => {
+    const l = { ...base, assignedRealtorId: 'a1', assignmentStatus: 'pending_acceptance' }
+    expect(offererOf(l as never, { asesorName: 'Miguel Castro' }).handledBy).toBeNull()
+  })
+
+  it('ALN-05: the line under the panel says whom the message reaches', () => {
+    expect(HANDLED_BY_NOTE).toBe('Tu mensaje le llega al asesor que eligió el dueño.')
   })
 
   it('a pending invitation does not: buyers still reach the owner', () => {

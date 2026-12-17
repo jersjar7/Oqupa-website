@@ -31,6 +31,7 @@ import { HowTheyArrived, NumbersHeader, OpensByDay, TotalsCards } from '../compo
 import { liveFrom, periodOptions } from '../numbers'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { OWNER_REPORTS_PATH, OWNER_REPORTS_SWITCH } from '@/app/features/ownerReport/sender'
+import { useChartPalette } from '../palette'
 
 const PERIODS: Array<{ key: PeriodKey; label: string }> = [
   { key: '7', label: '7 días' },
@@ -76,6 +77,7 @@ const NOTE_WORDS: Record<string, string> = { 'price-down': 'Bajaste el precio', 
 
 /** NEG-07 (board w-an-listing): what changed on this home during the period, under its line. */
 function ChangeNotes({ block }: { block: { from: string; to: string; marks?: { list?: Array<{ day: string; kind: string }> } } }) {
+  const palette = useChartPalette()
   const seen = new Set<string>()
   const list = (block.marks?.list ?? []).filter((m) => {
     const k = `${m.day}|${m.kind}`
@@ -88,7 +90,7 @@ function ChangeNotes({ block }: { block: { from: string; to: string; marks?: { l
     <ul className="mt-3 space-y-1 text-[15px] text-ink" aria-label="Cambios en estos días" data-testid="listing-change-notes">
       {list.map((m) => (
         <li key={`${m.day}-${m.kind}`} className="flex gap-2">
-          <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary" />
+          <span aria-hidden="true" className={`mt-2 h-2 w-2 shrink-0 rounded-full ${palette.noteDot}`} />
           <span><span className="text-ink-secondary">{shortDay(m.day)}:</span> {NOTE_WORDS[m.kind] ?? ''}</span>
         </li>
       ))}

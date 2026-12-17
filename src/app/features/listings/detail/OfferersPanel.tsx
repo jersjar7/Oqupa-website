@@ -4,7 +4,7 @@
 // no photo, no profile (concept rule 4). The contact button is the page's
 // own (contact gate, lead recording), passed in.
 import type { ReactNode } from 'react'
-import { BadgeCheck, House } from 'lucide-react'
+import { BadgeCheck, Clock, House } from 'lucide-react'
 import { thumbnail } from '@/lib/imageUrl'
 import type { Offerer } from './listingPageWords'
 
@@ -13,6 +13,10 @@ interface Props {
   /** "Publicado hace 2 días" */
   since: string | null
   contact: ReactNode
+  /** ALN-05 (w-listing-reserved): a yellow card above the contact, e.g. «Está reservada». */
+  notice?: { title: string; line: string } | null
+  /** ALN-05 (w-listing-agent): one line above the contact. */
+  note?: string | null
 }
 
 /** The offerer's face: an asesor's photo or initial; a private owner, a house mark (never a photo). */
@@ -33,7 +37,7 @@ export function OffererAvatar({ offerer, size = 48 }: { offerer: Offerer; size?:
   )
 }
 
-export default function OfferersPanel({ offerer, since, contact }: Props) {
+export default function OfferersPanel({ offerer, since, contact, notice = null, note = null }: Props) {
   const lines = [offerer.kind === 'asesor' ? 'Asesor' : null, offerer.handledBy, since].filter(Boolean) as string[]
   return (
     <section aria-labelledby="offerers-title" className="rounded-card bg-white p-5 shadow-card inset-ring-1 inset-ring-border/70">
@@ -53,6 +57,16 @@ export default function OfferersPanel({ offerer, since, contact }: Props) {
           )}
         </div>
       </div>
+      {notice && (
+        <div role="status" data-testid="offerers-notice" className="mt-4 flex items-start gap-3 rounded-[14px] bg-yellow-soft px-4 py-3.5">
+          <Clock aria-hidden="true" className="mt-0.5 h-[22px] w-[22px] flex-none text-ink" strokeWidth={2} />
+          <div className="min-w-0">
+            <p className="font-sans text-[15.5px] font-medium leading-[22px] text-ink">{notice.title}</p>
+            <p className="font-sans text-sm leading-5 text-ink">{notice.line}</p>
+          </div>
+        </div>
+      )}
+      {note && <p className="mt-3.5 font-sans text-sm leading-5 text-ink">{note}</p>}
       {/* On a phone the contact bar is fixed to the screen's foot, so it takes no room here. */}
       {contact && <div className="lg:mt-4">{contact}</div>}
     </section>

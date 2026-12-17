@@ -6,6 +6,7 @@
 // while others remain — is refused with its own words. Her access ends in the
 // same commit, so afterwards the whole site is read again.
 import { useEffect, useRef, useState } from 'react'
+import { Handshake, House, IdCard, TriangleAlert, type LucideIcon } from 'lucide-react'
 import Button from '@/app/components/ui/Button'
 import ConfirmDialog from '@/app/components/ui/ConfirmDialog'
 import Modal from '@/app/components/ui/Modal'
@@ -133,7 +134,7 @@ function LeaveDialog({ inmId, inmName, admin, keyRef: key, lostRef, onCancel, on
       if (myUid) forgetInviteLinks(myUid)
       // The server's answer, not the guess shown before: who got them is in its Actividad.
       const who = out.assignedTo ? '' : '; por ahora nadie las atiende'
-      onLeft(`Tus publicaciones y sus próximas visitas se quedan con ${inmName}${who}. ${me?.isVerifiedRealtor ? 'Sigues siendo asesor independiente: tu perfil y tus calificaciones siguen contigo. ' : ''}Los dueños de las propiedades que te eligieron deciden si siguen contigo.`)
+      onLeft(`Tus publicaciones y sus próximas visitas se quedan con ${inmName}${who}. ${me?.isVerifiedRealtor ? 'Vuelves a ser asesor independiente: tu perfil y tus calificaciones siguen contigo. ' : ''}Los dueños de las propiedades que te eligieron deciden si siguen contigo.`)
       return
     }
     if (!out.thrown) key.current = null
@@ -141,11 +142,12 @@ function LeaveDialog({ inmId, inmName, admin, keyRef: key, lostRef, onCancel, on
     setError(out.message)
   }
 
-  const lines = facts ? [
-    leaveListingsLine(facts.listings, inmName, facts.nobody ? null : facts.to),
-    'Los dueños de las propiedades que te eligieron deciden si siguen contigo.',
-    me?.isVerifiedRealtor ? 'Vuelves a ser asesor independiente. Tu perfil y tus calificaciones siguen contigo.' : 'Tu perfil sigue contigo.',
-    ...(facts.nobody ? [`${inmName} se queda sin nadie que atienda a los compradores; sus administradores lo resuelven.`] : []),
+  // ALN-05 (w-profile-leave): one line per fact, each with the drawn icon.
+  const lines: { icon: LucideIcon; text: string }[] = facts ? [
+    { icon: House, text: leaveListingsLine(facts.listings, inmName, facts.nobody ? null : facts.to) },
+    { icon: Handshake, text: 'Los dueños de las propiedades que te eligieron deciden si siguen contigo.' },
+    { icon: IdCard, text: me?.isVerifiedRealtor ? 'Vuelves a ser asesor independiente. Tu perfil y tus calificaciones siguen contigo.' : 'Tu perfil sigue contigo.' },
+    ...(facts.nobody ? [{ icon: TriangleAlert, text: `${inmName} se queda sin nadie que atienda a los compradores; sus administradores lo resuelven.` }] : []),
   ] : []
 
   return (
@@ -158,10 +160,19 @@ function LeaveDialog({ inmId, inmName, admin, keyRef: key, lostRef, onCancel, on
       onCancel={onCancel}
       onConfirm={() => { if (facts) void leave() }}
       extra={(
-        <div className="flex flex-col gap-2">
+        <div>
           {!facts ? (
             <span aria-label="Cargando" className="block h-16 w-full rounded-[14px] bg-surface-muted" />
-          ) : lines.map((t) => <p key={t} className="text-base text-ink">{t}</p>)}
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {lines.map(({ icon: Icon, text }) => (
+                <li key={text} className="flex items-start gap-3">
+                  <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 flex-none text-secondary" strokeWidth={2} />
+                  <p className="text-[15.5px] leading-[22px] text-ink">{text}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     />

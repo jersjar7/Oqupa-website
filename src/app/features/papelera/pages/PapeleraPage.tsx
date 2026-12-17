@@ -24,7 +24,7 @@ import { invalidateListingQueries } from '@/lib/listingQueries'
 import { useMyTrash } from '../hooks/useMyTrash'
 import { newIdempotencyKey, restoreTrashEntry } from '../services/papeleraService'
 import {
-  dayMonth, isRestorableNow, purgeLine, removedLine, restoreLine, restoredToast, restoreQuestion, trashTitle, TRASH_LINE,
+  dayMonth, isRestorableNow, purgeLine, removedLine, restoreLine, restoredToast, restoreQuestion, trashTitle, TRASH_EMPTY_LINE, TRASH_LINE,
   type TrashEntry,
 } from '../lib/trashDisplay'
 import { PAPELERA_SWITCH } from '../papeleraSwitch'
@@ -80,6 +80,8 @@ function TrashList() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
       <BackLink />
+      {/* ALN-05 (w-papelera, w-papelera-empty): the line sits under the title whatever the list holds. */}
+      {!error && <p className="mt-2 text-[15px] text-text-secondary">{TRASH_LINE}</p>}
       <div className="mt-3">
         {isLoading ? (
           <PageSkeleton rows={3} />
@@ -101,11 +103,10 @@ function TrashList() {
             className="mt-10"
             icon={<Trash2 className="h-[26px] w-[26px]" strokeWidth={2} />}
             title="Tu papelera está vacía"
-            line={TRASH_LINE}
+            line={TRASH_EMPTY_LINE}
           />
         ) : (
           <>
-          <p className="mb-3 text-[15px] text-text-secondary">{TRASH_LINE}</p>
           <ul aria-label="Papelera" className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-white px-4 sm:px-5">
             {entries.map((e) => (
               <TrashRow key={e.id} entry={e} onRestore={restore.open} />

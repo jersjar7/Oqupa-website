@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CircleAlert } from 'lucide-react'
 import Modal from '@/app/components/ui/Modal'
 import Button from '@/app/components/ui/Button'
 import DialogActions from '@/app/components/ui/DialogActions'
@@ -167,10 +168,14 @@ export default function DeleteAccountModal({
       )}
       {words && <p className="mt-3 font-sans text-sm leading-5 text-ink">{words.explain}</p>}
       <p className="mt-4 font-sans text-base font-medium text-ink">No se puede deshacer.</p>
+      {/* ALN-05 (w-delete-apple): Apple stopped it — the reason in a yellow card, the bypass a quiet link inside it. */}
       {notice && (
-        <div className="mt-3">
-          <p role="status" className="font-sans text-[15px] leading-[21px] text-ink">{notice}</p>
-          <button type="button" className="mt-1 font-sans text-[15px] leading-[21px] text-ink underline underline-offset-2 disabled:opacity-50" onClick={() => void confirm(true)} disabled={busy}>Eliminar sin confirmar con Apple</button>
+        <div data-testid="apple-notice" className="mt-3 flex items-start gap-3 rounded-[14px] bg-yellow-soft px-3.5 py-3">
+          <CircleAlert aria-hidden="true" className="mt-px h-5 w-5 flex-none text-ink" strokeWidth={2} />
+          <div className="min-w-0">
+            <p role="status" className="font-sans text-sm leading-5 text-ink">{notice}</p>
+            <button type="button" className="mt-1.5 rounded-sm font-sans text-sm font-medium leading-5 text-ink underline underline-offset-[3px] hover:text-ink-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary disabled:opacity-50" onClick={() => void confirm(true)} disabled={busy}>Eliminar sin confirmar con Apple</button>
+          </div>
         </div>
       )}
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
@@ -188,7 +193,7 @@ export default function DeleteAccountModal({
           disabled={busy || loading || heirLoading || needsPick || (heirOn && team === 'failed')}
           reason={(loading || heirLoading) && !busy ? 'Revisando tu cuenta…' : needsPick && !busy ? 'Elige quién la recibe' : undefined}
         >
-          {words ? words.button : 'Eliminar mi cuenta'}
+          {words ? words.button : notice ? 'Confirmar con Apple' : 'Eliminar mi cuenta'}
         </Button>
       </DialogActions>
       </>

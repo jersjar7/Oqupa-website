@@ -47,6 +47,8 @@ export function restoredToast(propertyType?: string | null): string {
 }
 /** Papelera's one line (w-ia-act-trash). */
 export const TRASH_LINE = 'Lo que se quitó se puede recuperar durante 30 días.'
+/** ALN-05 (w-papelera-empty): the empty state's line. */
+export const TRASH_EMPTY_LINE = 'Lo que quites de Mis propiedades se puede recuperar aquí durante 30 días.'
 
 function dateOf(v: unknown): Date | null {
   if (v instanceof Date) return v

@@ -1,11 +1,13 @@
 import type { Compare, ContactRate, DaysToClose, OwnerListing, Zone as ZoneData } from '../types'
 import { fmt, moreDataText, pronoun, TYPE_PLURAL, TYPE_SINGULAR } from '../words'
 import Section, { MoreData } from './Section'
+import { useChartPalette } from '../palette'
 
 const kLabel = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n % 1000 === 0 ? 0 : 1)}k` : fmt(n))
 
 /** Tu precio frente a la zona — price per m² of similar listings, the median, and yours. */
 export function ZonePrice({ zone, listing }: { zone: ZoneData | undefined; listing: OwnerListing | undefined }) {
+  const palette = useChartPalette()
   const title = 'Tu precio frente a la zona'
   if (!zone || !listing) {
     return <Section title={title} testId="analytics-zone"><MoreData text="Elige una propiedad para compararla con la zona." /></Section>
@@ -39,7 +41,7 @@ export function ZonePrice({ zone, listing }: { zone: ZoneData | undefined; listi
           <div key={from} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
             <span className="text-[11px] text-text-secondary">{count || ''}</span>
             <div
-              className={`w-full rounded-t-md ${i === mineBin ? 'bg-primary' : i === medianBin ? 'bg-secondary' : 'bg-secondary-pale'}`}
+              className={`w-full rounded-t-md ${i === mineBin ? palette.mine : i === medianBin ? palette.median : 'bg-secondary-pale'}`}
               style={{ height: `${Math.max((count / maxCount) * 100, i === mineBin ? 4 : 0)}%` }}
             />
             <span className="text-[11px] text-text-tertiary">{kLabel(from)}</span>
@@ -47,8 +49,8 @@ export function ZonePrice({ zone, listing }: { zone: ZoneData | undefined; listi
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-primary" />Tu {TYPE_SINGULAR[type] ?? 'propiedad'}</span>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-secondary" />Mediana S/ {fmt(zone.median)}</span>
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${palette.mine}`} />Tu {TYPE_SINGULAR[type] ?? 'propiedad'}</span>
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${palette.median}`} />Mediana S/ {fmt(zone.median)}</span>
         <span>{zone.n} propiedades parecidas activas · dólares a S/ {zone.usdRate}</span>
       </div>
     </Section>
@@ -64,6 +66,7 @@ export function VersusSimilar({
   contactRate: ContactRate | undefined
   listing: OwnerListing | undefined
 }) {
+  const palette = useChartPalette()
   const title = 'Frente a similares'
   if (!listing || !compare || !daysToClose || !contactRate) {
     return <Section title={title} testId="analytics-compare"><MoreData text="Elige una propiedad para compararla con similares." /></Section>
@@ -80,7 +83,7 @@ export function VersusSimilar({
           </p>
           <div className="mt-3 grid grid-cols-10 gap-1.5" aria-hidden="true">
             {Array.from({ length: 10 }, (_, i) => (
-              <span key={i} className={`h-6 rounded-md ${i < compare.tenths ? 'bg-primary' : 'bg-surface-muted'}`} />
+              <span key={i} className={`h-6 rounded-md ${i < compare.tenths ? palette.mine : 'bg-surface-muted'}`} />
             ))}
           </div>
         </>

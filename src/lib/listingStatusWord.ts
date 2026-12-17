@@ -38,3 +38,11 @@ export function listingStatusTone(listing: StatusFields): PhotoOverlayTone {
 export function reservedLine(propertyType?: string): string {
   return `${agrees(propertyType, 'Está reservada', 'Está reservado')}: por ahora no recibe contactos nuevos.`
 }
+
+/**
+ * ALN-05 (w-listing-reserved): the card in «Lo ofrece» on a Reservada — what
+ * it means, said before the contact button, which is off.
+ */
+export function reservedCard(propertyType?: string): { title: string; line: string } {
+  return { title: agrees(propertyType, 'Está reservada', 'Está reservado'), line: 'Por ahora no recibe contactos nuevos.' }
+}

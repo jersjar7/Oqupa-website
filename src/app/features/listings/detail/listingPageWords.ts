@@ -12,7 +12,10 @@ export interface Offerer {
   /** "Dueño directo" for a private owner — only businesses are public (concept rule 4). */
   name: string
   photoKey: string | null
-  /** PUB-15/16: an accepted asesor answers buyers. His identity is not public yet. */
+  /**
+   * PUB-15/16: an accepted asesor answers buyers. ALN-05: named when his
+   * profile is public (asesorProfiles), else «Lo atiende un asesor».
+   */
   handledBy: string | null
   /** LST-04: "Registro MVCS N.º {mvcs}" — only when the server wrote the number. */
   mvcs?: string
@@ -25,9 +28,12 @@ export interface Offerer {
  */
 export function offererOf(
   listing: Pick<Listing, 'role' | 'ownerDisplayName' | 'ownerPhotoKey' | 'assignedRealtorId' | 'assignmentStatus' | 'asesorMvcs'>,
+  { asesorName = null }: { asesorName?: string | null } = {},
 ): Offerer {
-  const handledBy =
-    listing.assignmentStatus === 'accepted' && listing.assignedRealtorId ? 'Lo atiende un asesor' : null
+  const named = asesorName?.trim()
+  const handledBy = listing.assignmentStatus === 'accepted' && listing.assignedRealtorId
+    ? (named ? `Lo atiende ${named}, asesor` : 'Lo atiende un asesor')
+    : null
   const mvcsText = listing.asesorMvcs?.trim()
   const mvcs = mvcsText ? { mvcs: mvcsText } : {}
   if (listing.role === 'realtor') {
@@ -36,6 +42,9 @@ export function offererOf(
   }
   return { kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy, ...mvcs }
 }
+
+/** ALN-05 (w-listing-agent): the line above the contact when an asesor attends. */
+export const HANDLED_BY_NOTE = 'Tu mensaje le llega al asesor que eligió el dueño.'
 
 /**
  * ACC-13 (03 §2.2 "sin asesor", ADR-086 #10): a company listing nobody

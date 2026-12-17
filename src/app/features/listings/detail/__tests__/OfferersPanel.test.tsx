@@ -44,3 +44,26 @@ describe('the offerers side panel (DISC-04, one offerer until shared houses)', (
     expect(screen.getByRole('region', { name: 'Lo ofrece' }).textContent).not.toContain('MVCS')
   })
 })
+
+// ALN-05 (w-listing-reserved, w-listing-agent): a card and a line above the contact.
+describe('the panel\'s notice and note (ALN-05)', () => {
+  it('a Reservada: the yellow card says it, above the contact', () => {
+    render(<OfferersPanel offerer={{ kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy: null }} since={null}
+      notice={{ title: 'Está reservada', line: 'Por ahora no recibe contactos nuevos.' }} contact={<button disabled>WhatsApp</button>} />)
+    const card = screen.getByTestId('offerers-notice')
+    expect(card.textContent).toBe('Está reservadaPor ahora no recibe contactos nuevos.')
+    expect(card.className).toContain('bg-yellow-soft')
+    expect(card.getAttribute('role')).toBe('status')
+  })
+  it('a note line shows when given (whom the message reaches)', () => {
+    render(<OfferersPanel offerer={{ kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy: 'Lo atiende Miguel Castro, asesor' }} since={null}
+      note="Tu mensaje le llega al asesor que eligió el dueño." contact={<button>WhatsApp</button>} />)
+    const panel = screen.getByRole('region', { name: 'Lo ofrece' })
+    expect(panel.textContent).toContain('Lo atiende Miguel Castro, asesor')
+    expect(screen.getByText('Tu mensaje le llega al asesor que eligió el dueño.')).toBeTruthy()
+  })
+  it('without them, nothing extra', () => {
+    render(<OfferersPanel offerer={{ kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy: null }} since={null} contact={null} />)
+    expect(screen.queryByTestId('offerers-notice')).toBeNull()
+  })
+})

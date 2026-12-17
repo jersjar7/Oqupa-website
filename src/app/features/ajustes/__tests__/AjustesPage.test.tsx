@@ -611,8 +611,26 @@ describe('Eliminar la cuenta with Apple', () => {
     expect(within(d).queryByRole('alert')).toBeNull()
     expect(h.svc.deleteAccount).not.toHaveBeenCalled()
     expect(where()).toBe('/ajustes')
-    // She can press again.
-    expect(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }).getAttribute('aria-disabled')).toBeNull()
+    // She can press again — ALN-05 (w-delete-apple): the one main button now says CONFIRMAR CON APPLE.
+    expect(within(d).getByRole('button', { name: 'Confirmar con Apple' }).getAttribute('aria-disabled')).toBeNull()
+  })
+  it('ALN-05: after a stop the line sits in a yellow card, the bypass is a quiet link inside it, and the one main button is CONFIRMAR CON APPLE', async () => {
+    const APPLE_CANCELLED = 'No se eliminó tu cuenta. Para eliminarla, confirma con Apple que eres tú.'
+    h.svc.confirmAppleBeforeDeletion.mockResolvedValue({ proceed: false, message: APPLE_CANCELLED })
+    const d = await openDelete()
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
+    const card = await within(d).findByTestId('apple-notice')
+    expect(card.className).toContain('bg-yellow-soft')
+    expect(within(card).getByRole('status').textContent).toBe(APPLE_CANCELLED)
+    const link = within(card).getByRole('button', { name: 'Eliminar sin confirmar con Apple' })
+    // A link, not a button's weight: no fill, underlined, smaller than the line.
+    expect(link.className).toContain('underline')
+    expect(link.className).not.toMatch(/\bbg-/)
+    expect(within(d).queryByRole('button', { name: 'Eliminar mi cuenta' })).toBeNull()
+    // Pressing it asks Apple again.
+    fireEvent.click(within(d).getByRole('button', { name: 'Confirmar con Apple' }))
+    await waitFor(() => expect(h.svc.confirmAppleBeforeDeletion).toHaveBeenCalledTimes(2))
+    expect(h.svc.confirmAppleBeforeDeletion).toHaveBeenLastCalledWith(undefined)
   })
   it('review #2/#3: after Apple stops it, «Eliminar sin confirmar con Apple» deletes without asking Apple', async () => {
     h.svc.confirmAppleBeforeDeletion.mockResolvedValueOnce({ proceed: false, message: 'No se eliminó tu cuenta. Para eliminarla, confirma con Apple que eres tú.' })

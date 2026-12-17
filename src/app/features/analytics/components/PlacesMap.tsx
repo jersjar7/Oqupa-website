@@ -2,6 +2,7 @@ import type { Places } from '../types'
 import { fmt, moreDataText } from '../words'
 import Section, { MoreData } from './Section'
 import shapes from '../data/piura-districts.json'
+import { useChartPalette } from '../palette'
 
 const CAPTION =
   'Personas que vieron tus propiedades, por distrito. Nunca la ubicación exacta: solo el distrito, y las zonas con menos de 3 personas no se muestran.'
@@ -24,6 +25,7 @@ function codesForNames(names: Array<string | null>): Set<string> {
 
 /** Dónde están quienes miran — Piura by district, plus people outside Piura by city. */
 export default function PlacesMap({ places: given, listingDistricts }: { places: Places | undefined; listingDistricts: Array<string | null> }) {
+  const palette = useChartPalette()
   const places: Places = given ?? { status: 'not-recorded' }
   if (places.status !== 'ok') {
     return (
@@ -60,7 +62,7 @@ export default function PlacesMap({ places: given, listingDistricts }: { places:
                 <path
                   key={code}
                   d={d}
-                  style={{ fill: shade(n), stroke: mine.has(code) ? 'var(--color-primary)' : 'var(--color-white, #fff)' }}
+                  style={{ fill: shade(n), stroke: mine.has(code) ? palette.mineOutline : 'var(--color-white, #fff)' }}
                   strokeWidth={mine.has(code) ? 2.2 : 0.7}
                   strokeLinejoin="round"
                 >
@@ -82,7 +84,7 @@ export default function PlacesMap({ places: given, listingDistricts }: { places:
               Menos de 3: no se muestra
             </span>
             <span className="inline-flex items-center gap-1">
-              <span aria-hidden="true" className="h-3 w-3 rounded-sm border-2 border-primary" />
+              <span aria-hidden="true" className={`h-3 w-3 rounded-sm border-2 ${palette.mineOutlineSwatch}`} />
               Distritos de tus propiedades
             </span>
           </div>
