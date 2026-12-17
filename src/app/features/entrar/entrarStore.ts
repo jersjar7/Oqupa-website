@@ -29,7 +29,8 @@ export type EntrarClose = 'dismissed' | 'left' | 'signed-in' | 'steps'
  * correo» (the expired confirmation link's ENTRAR, signed in).
  */
 export interface EntrarStart {
-  view: 'signup' | 'verify-email'
+  /** ONB-04: 'verify-gate' — w-verifygate, Contactar with the email not confirmed. */
+  view: 'signup' | 'verify-email' | 'verify-gate'
   email?: string
 }
 
@@ -40,7 +41,8 @@ export const useEntrarStore = create<{
   start: EntrarStart | null
   lastClose: EntrarClose | null
   openEntrar: (contact?: EntrarContact) => void
-  openEntrarAt: (start: EntrarStart) => void
+  /** ONB-04: with the contact gate as the opener, so it keeps the listing as the way back. */
+  openEntrarAt: (start: EntrarStart, contact?: EntrarContact) => void
   closeEntrar: (how?: EntrarClose) => void
 }>((set) => ({
   isOpen: false,
@@ -48,6 +50,6 @@ export const useEntrarStore = create<{
   start: null,
   lastClose: null,
   openEntrar: (contact) => set({ isOpen: true, contact: contact ?? null, start: null, lastClose: null }),
-  openEntrarAt: (start) => set({ isOpen: true, contact: null, start, lastClose: null }),
+  openEntrarAt: (start, contact) => set({ isOpen: true, contact: contact ?? null, start, lastClose: null }),
   closeEntrar: (how = 'dismissed') => set({ isOpen: false, contact: null, start: null, lastClose: how }),
 }))

@@ -25,7 +25,12 @@ export function codeFromPaste(text: string): string | null {
   return runs.length === 1 ? runs[0]![1]! + runs[0]![2]! : null
 }
 
-export type CodeStatus = 'idle' | 'checking' | 'wrong' | 'right' | 'blocked'
+/** ONB-04 (B27 / B35): the code expired — the code stays, marked, under this line. */
+export const CODE_EXPIRED_LINE = 'Este código ya venció. Pide uno nuevo.'
+/** ONB-04 (B28 / B36): too many tries — the field empties and locks. */
+export const CODE_LOCKED_LINE = 'Demasiados intentos. Espera unos minutos antes de intentar de nuevo.'
+
+export type CodeStatus = 'idle' | 'checking' | 'wrong' | 'right' | 'blocked' | 'expired' | 'locked'
 
 interface CodeFieldProps {
   status: CodeStatus
@@ -88,6 +93,11 @@ export default function CodeField({
       const t = setTimeout(() => setCode((c) => (c === wrong ? '' : c)), WRONG_CLEAR_MS)
       return () => clearTimeout(t)
     }
+    if (status === 'locked') {
+      setCode('')
+      setHelpOpen(false)
+      return
+    }
     if (status === 'right') {
       const t = setTimeout(() => successRef.current?.(), RIGHT_HOLD_MS)
       return () => clearTimeout(t)
@@ -95,6 +105,9 @@ export default function CodeField({
   }, [status])
 
   const checking = status === 'checking' || status === 'right'
+  // ONB-04: a code that can no longer be checked takes no typing; the window
+  // offers «Enviar otro código» and «Cambiar número» instead of the help link.
+  const stopped = status === 'expired' || status === 'locked'
 
   const accept = (raw: string) => {
     const next = raw.replace(/\D/g, '').slice(0, CODE_LENGTH)
@@ -108,6 +121,10 @@ export default function CodeField({
   const look =
     status === 'wrong'
       ? 'inset-ring-2 inset-ring-error animate-[shake_0.3s_ease-in-out_both]'
+      : status === 'expired'
+        ? 'bg-white inset-ring-2 inset-ring-error'
+      : status === 'locked'
+        ? 'bg-surface-muted text-ink-secondary'
       : status === 'right'
         ? 'inset-ring-2 inset-ring-secondary'
         : status === 'checking'
@@ -128,8 +145,8 @@ export default function CodeField({
         maxLength={CODE_LENGTH}
         autoFocus={autoFocus}
         value={code}
-        readOnly={checking}
-        aria-invalid={status === 'wrong' ? 'true' : undefined}
+        readOnly={checking || stopped}
+        aria-invalid={status === 'wrong' || status === 'expired' ? 'true' : undefined}
         aria-describedby={status !== 'idle' ? msgId : undefined}
         onChange={(e) => accept(e.target.value)}
         // maxLength would cut "482 910" to "482 91" before the spaces are
@@ -138,7 +155,7 @@ export default function CodeField({
           const text = e.clipboardData?.getData('text') ?? ''
           if (!text) return
           e.preventDefault()
-          if (checking) return
+          if (checking || stopped) return
           // A whole code replaces whatever was in the field.
           const whole = codeFromPaste(text)
           if (whole) { accept(whole); return }
@@ -165,13 +182,19 @@ export default function CodeField({
             <CheckCircle2 aria-hidden="true" className="h-[17px] w-[17px]" />Listo
           </span>
         )}
+        {stopped && (
+          <span className="flex items-start gap-1.5 text-[15px] leading-5 text-error-strong">
+            <AlertCircle aria-hidden="true" className="mt-0.5 h-[17px] w-[17px] shrink-0 text-error" />
+            {status === 'expired' ? CODE_EXPIRED_LINE : CODE_LOCKED_LINE}
+          </span>
+        )}
         {status === 'blocked' && (
           <span className="flex items-start gap-1.5 text-[15px] leading-5 text-error-strong">
             <AlertCircle aria-hidden="true" className="mt-0.5 h-[17px] w-[17px] shrink-0 text-error" />{GOOGLE_BLOCKED_LINE}
           </span>
         )}
       </div>
-      {helpReady && (
+      {helpReady && !stopped && (
         <div className="flex flex-col items-start gap-2">
           <button
             type="button"

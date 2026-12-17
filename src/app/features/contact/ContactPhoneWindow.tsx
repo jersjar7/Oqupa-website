@@ -11,7 +11,7 @@
 // refreshed, and only then does the page ask the server for the contact
 // again. The server, not this window, decides whether the phone is there.
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Clock, Smartphone } from 'lucide-react'
 import Modal from '@/app/components/ui/Modal'
 import { Button } from '@/app/components/ui'
 import StepHeader from '@/app/components/ui/StepHeader'
@@ -23,6 +23,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { getPhoneAuthError } from '@/lib/authErrors'
 import { reportPhoneStepFailure } from '@/services/phoneStepFailures'
 import { CONTACT_GATE_STEPS, logContactGateStep } from '@/app/features/listings/contactFunnel'
+import { SUPPORT_WHATSAPP_URL } from '@/app/features/help/HelpOptions'
+import { CONTACT_STATES_COPY as S, codeTroubleFor, maskedEmailOf, takenLine } from './contactPathStates'
 
 const RECAPTCHA_ID = 'contact-phone-recaptcha'
 /** As the pipeline: a wait between SMS sends, kept across Cambiar número (hostile review DISC-21 #2). */
@@ -36,6 +38,8 @@ export default function ContactPhoneWindow({
   onClose,
   onVerified,
   forcePhone = false,
+  states = false,
+  onUseOtherAccount,
 }: {
   open: boolean
   onClose: () => void
@@ -43,6 +47,10 @@ export default function ContactPhoneWindow({
   onVerified: () => void
   /** The server found no phone linked although our record says verified. */
   forcePhone?: boolean
+  /** ONB-04 (switch webContactStates): the code's drawn states — expired, too many tries, taken. */
+  states?: boolean
+  /** ONB-04, w-phone-taken: «Entrar con esa cuenta» — the page signs out and opens Entrar. */
+  onUseOtherAccount?: () => void
 }) {
   const { firebaseUser, user, refreshUser } = useAuthStore()
   const [step, setStep] = useState<'phone' | 'code'>('phone')
@@ -63,6 +71,9 @@ export default function ContactPhoneWindow({
   openRef.current = open
   // A new window each time it opens: the first step, nothing typed.
   const [codeKey, setCodeKey] = useState(0)
+  // ONB-04: the number is on another finished account (w-phone-taken), and
+  // that account's masked address when the server names it.
+  const [taken, setTaken] = useState<{ maskedEmail: string | null } | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -72,6 +83,7 @@ export default function ContactPhoneWindow({
     setStatus('idle')
     setVerificationId(null)
     setSavePending(null)
+    setTaken(null)
   }, [open])
 
   // The invisible reCAPTCHA Firebase needs to send an SMS, on the phone step.
@@ -96,9 +108,11 @@ export default function ContactPhoneWindow({
 
   const fullNumber = `+51${digits}`
 
-  async function send() {
+  // `again`: ONB-04's «Enviar otro código» on the code step, to the same
+  // number; a refusal goes back to the number step and says why there.
+  async function send(again = false) {
     if (sending || cooldown > 0) return
-    setSubmitCount((n) => n + 1)
+    if (!again) setSubmitCount((n) => n + 1)
     if (validatePhone(digits)) return
     setSendError(null)
     setSending(true)
@@ -109,10 +123,12 @@ export default function ContactPhoneWindow({
       setCooldown(RESEND_SECONDS)
       setStatus('idle')
       setVerifyError(null)
+      setTaken(null)
       setCodeKey((k) => k + 1)
       setStep('code')
     } catch (err) {
       const info = getPhoneAuthError(err, 'send')
+      if (again) backToNumber()
       setSendError({ message: info.message, hint: info.recoveryHint })
       const code = errorCode(err)
       void reportPhoneStepFailure({ code, step: 'send' })
@@ -191,8 +207,15 @@ export default function ContactPhoneWindow({
   function verifyFailed(err: unknown) {
     const c = errorCode(err)
     void reportPhoneStepFailure({ code: c, step: 'verify' })
+    const trouble = states ? codeTroubleFor(c) : null
     if (c === 'auth/invalid-verification-code') {
       setStatus('wrong')
+    } else if (trouble === 'expired' || trouble === 'locked') {
+      // B27 / B28: the field says it; the window offers the ways forward.
+      setStatus(trouble)
+    } else if (trouble === 'taken') {
+      setStatus('idle')
+      setTaken({ maskedEmail: maskedEmailOf(err) })
     } else {
       setStatus('idle')
       const info = getPhoneAuthError(err, 'verify')
@@ -203,6 +226,7 @@ export default function ContactPhoneWindow({
   function backToNumber() {
     // A pending save never carries over to another number (r3 #1).
     setSavePending(null)
+    setTaken(null)
     setStep('phone')
     setStatus('idle')
     setVerifyError(null)
@@ -217,7 +241,7 @@ export default function ContactPhoneWindow({
       placement="sheet"
       dataAttributes={{ 'data-window': 'contact-phone' }}
     >
-      {step === 'code' && (
+      {step === 'code' && !taken && (
         <button
           type="button"
           onClick={backToNumber}
@@ -259,6 +283,17 @@ export default function ContactPhoneWindow({
             {cooldown > 0 ? `Espera ${cooldown} s` : 'Enviar código'}
           </Button>
         </form>
+      ) : taken ? (
+        <TakenView
+          digitsShown={formatPhoneDigits(digits)}
+          maskedEmail={taken.maskedEmail}
+          onUseThatAccount={() => onUseOtherAccount?.()}
+          onUseAnotherNumber={() => {
+            backToNumber()
+            setDigits('')
+            setSubmitCount(0)
+          }}
+        />
       ) : (
         <div>
           <h2 className="mt-5 font-serif text-[28px] font-normal leading-[34px] text-ink">Escribe el código</h2>
@@ -279,6 +314,33 @@ export default function ContactPhoneWindow({
               onChangeNumber={backToNumber}
             />
           </div>
+          {states && (status === 'expired' || status === 'locked') && (
+            <div>
+              {status === 'locked' && (
+                <div className="mt-3.5 flex items-start gap-2.5 rounded-[14px] bg-surface-muted px-3.5 py-3">
+                  <Clock aria-hidden="true" className="mt-px h-5 w-5 shrink-0 text-ink" strokeWidth={2} />
+                  <p className="font-sans text-[15px] leading-5 text-ink">{S.tooManyNote}</p>
+                </div>
+              )}
+              <Button
+                type="button"
+                variant="main"
+                className="mt-[18px] w-full"
+                isLoading={sending}
+                disabled={status === 'locked' || sending || cooldown > 0}
+                onClick={() => void send(true)}
+              >
+                {status !== 'locked' && cooldown > 0 ? `Espera ${cooldown} s` : S.sendAnother}
+              </Button>
+              <button
+                type="button"
+                onClick={backToNumber}
+                className={`mx-auto mt-2 flex min-h-11 items-center rounded-lg px-2 font-sans text-[15px] font-medium text-secondary hover:text-green-d ${FOCUS_RING}`}
+              >
+                {S.changeNumber}
+              </button>
+            </div>
+          )}
           {verifyError && (
             <div role="alert" className="mt-3 font-sans text-[15px] leading-5">
               <p className="text-error-strong">{verifyError.message}</p>
@@ -294,5 +356,54 @@ export default function ContactPhoneWindow({
       )}
       <div id={RECAPTCHA_ID} />
     </Modal>
+  )
+}
+
+/** w-phone-taken (concept C59): the number belongs to another finished account. */
+function TakenView({
+  digitsShown,
+  maskedEmail,
+  onUseThatAccount,
+  onUseAnotherNumber,
+}: {
+  digitsShown: string
+  maskedEmail: string | null
+  onUseThatAccount: () => void
+  onUseAnotherNumber: () => void
+}) {
+  const line = takenLine(digitsShown, maskedEmail)
+  return (
+    <div>
+      <div className="mt-[22px] flex flex-col items-center gap-2.5 text-center">
+        <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-surface-muted">
+          <Smartphone aria-hidden="true" className="h-[38px] w-[38px] text-ink" strokeWidth={1.8} />
+        </div>
+        <h2 className="font-serif text-[22px] font-normal leading-snug text-ink">{S.takenTitle}</h2>
+        <p className="font-sans text-base leading-6 text-ink-secondary">
+          {line.before}
+          {line.email && <b className="font-medium text-ink [overflow-wrap:anywhere]">{line.email}</b>}
+          {line.after}
+        </p>
+      </div>
+      <div className="mt-5 flex flex-col gap-2">
+        <Button type="button" variant="main" className="w-full" onClick={onUseThatAccount}>
+          {S.useThatAccount}
+        </Button>
+        <Button type="button" variant="ghost" className="w-full" onClick={onUseAnotherNumber}>
+          {S.useAnotherNumber}
+        </Button>
+      </div>
+      <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 font-sans text-[15px] text-ink-secondary">
+        {S.notYours}
+        <a
+          href={SUPPORT_WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`inline-flex min-h-11 items-center rounded font-medium text-secondary hover:text-green-d ${FOCUS_RING}`}
+        >
+          {S.writeUs}
+        </a>
+      </p>
+    </div>
   )
 }

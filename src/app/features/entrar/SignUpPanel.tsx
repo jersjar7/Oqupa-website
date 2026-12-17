@@ -14,6 +14,7 @@ import PasswordRuleList from '@/app/features/auth/components/PasswordRuleList'
 import TermsCheckbox from '@/app/features/auth/components/TermsCheckbox'
 import { accountToast } from '@/app/features/ajustes/accountToast'
 import { codeOf, looksLikeEmail } from './emailSignIn'
+import { CONTACT_STATES_COPY } from '@/app/features/contact/contactPathStates'
 import {
   CONFIRM_POLL_MS,
   RESEND_COOLDOWN_SECONDS,
@@ -53,6 +54,14 @@ interface Props {
   onSessionEnded?: (newEmail: string | null) => void
   /** Which view is up, for the host's header («Paso n de 3», Atrás). */
   onStepChange?: (view: SignUpView) => void
+  /**
+   * ONB-04 (w-verifygate, C61): opened on step 3 by Contactar for an account
+   * whose email is not confirmed. The gate's words — «Confirma tu correo» —
+   * with REENVIAR CORREO and Cámbialo; no spam line, no «Ahora no» (the (x)
+   * closes it). Everything else is step 3's: it moves on only when Firebase
+   * says the email is confirmed.
+   */
+  gate?: boolean
 }
 
 type ChangeOutcome = 'sent' | 'needs-password' | 'wrong-password' | 'invalid' | 'too-many' | 'failed'
@@ -97,7 +106,7 @@ const EMPTY_NAME: NameParts = { first: '', others: '', paternal: '', maternal: '
  * account. Email confirmation is never skipped.
  */
 const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
-  { initialEmail = '', startOn = 'form', onSignIn, onForgot, onBack, onConfirmed, onNotNow, onSessionEnded, onStepChange },
+  { initialEmail = '', startOn = 'form', onSignIn, onForgot, onBack, onConfirmed, onNotNow, onSessionEnded, onStepChange, gate = false },
   ref,
 ) {
   const { firebaseUser, refreshFirebaseUser } = useAuthStore()
@@ -458,11 +467,22 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
           <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-green-soft">
             <MailCheck className="h-[38px] w-[38px] text-secondary" strokeWidth={1.8} aria-hidden="true" />
           </div>
-          <h2 className="font-serif text-[22px] font-normal leading-snug text-ink">{C.verifyTitle}</h2>
-          <p className="font-sans text-base text-ink-secondary">
-            {C.verifyLead} <span className="font-medium text-ink">{shownAddress}</span>. {C.verifyRest}
-          </p>
-          <p className="font-sans text-sm text-ink-secondary">{C.spam}</p>
+          {gate ? (
+            <>
+              <h2 className="font-serif text-[22px] font-normal leading-snug text-ink">{CONTACT_STATES_COPY.gateTitle}</h2>
+              <p className="font-sans text-base text-ink-secondary">
+                {CONTACT_STATES_COPY.gateLead} <span className="font-medium text-ink [overflow-wrap:anywhere]">{shownAddress}</span>.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="font-serif text-[22px] font-normal leading-snug text-ink">{C.verifyTitle}</h2>
+              <p className="font-sans text-base text-ink-secondary">
+                {C.verifyLead} <span className="font-medium text-ink">{shownAddress}</span>. {C.verifyRest}
+              </p>
+              <p className="font-sans text-sm text-ink-secondary">{C.spam}</p>
+            </>
+          )}
         </div>
         {resendError && <p role="alert" className="mt-3 text-center text-sm text-error-strong">{resendError}</p>}
         <Button type="button" variant="main" className="mt-6 w-full" onClick={onResend} disabled={cooldown > 0} isLoading={sending}>
@@ -478,13 +498,13 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
             {C.change}
           </button>
         </div>
-        <button
+        {!gate && <button
           type="button"
           onClick={onNotNow}
           className="mx-auto flex min-h-11 items-center font-sans text-[15px] font-medium text-ink hover:text-ink-secondary focus:outline-none focus-visible:underline"
         >
           {C.notNow}
-        </button>
+        </button>}
       </div>
     )
   }

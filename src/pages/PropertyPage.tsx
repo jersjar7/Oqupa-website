@@ -79,8 +79,10 @@ import PhotoGridView from '@/app/features/firstVisit/PhotoGridView'
 import ListingGone from '@/app/features/firstVisit/ListingGone'
 import { CONTACT_FLOW_SWITCH, contactStepForDenial, gateWords } from '@/app/features/contact/contactFlow'
 import { ContactSignIn } from '@/app/features/contact/signInSeam'
-import { landingAfterEntrar } from '@/app/features/entrar/webAccount'
+import { landingAfterEntrar, useWebAccount } from '@/app/features/entrar/webAccount'
 import ContactPhoneWindow from '@/app/features/contact/ContactPhoneWindow'
+import ContactVerifyGate from '@/app/features/contact/ContactVerifyGate'
+import { opensVerifyGate, useContactStates } from '@/app/features/contact/contactPathStates'
 import ContactWindow from '@/app/features/contact/ContactWindow'
 import { useHouseOffers } from '@/app/features/sharedHouses/useSharedHouses'
 import { HouseOfferersPanel, HouseOffersRow, HouseOffersSheet, OfferClosedLine, offerRowsOf } from '@/app/features/sharedHouses/HouseOfferers'
@@ -265,6 +267,12 @@ export default function PropertyPage() {
   // DISC-21: the contact flow over the listing (switch `webContactFlow`, off
   // on production). Off: the gate and hand-off below, unchanged.
   const contactFlowOn = useCapabilitySwitch(CONTACT_FLOW_SWITCH)
+  // ONB-04 (switch webContactStates, with webContactFlow): the contact path's
+  // drawn states. «Confirma tu correo» lives in DISC-11's Entrar window, so it
+  // needs webAccount too; without it the old gate to the steps stays.
+  const contactStatesOn = useContactStates()
+  const webAccountOn = useWebAccount()
+  const verifyGateOn = contactStatesOn && webAccountOn
   // ALN-05 (switch webConceptAlign, off on production): a Reservada's contact
   // is off with the card that says why (w-listing-reserved), and the asesor
   // who attends is named from his public profile (w-listing-agent).
@@ -288,6 +296,11 @@ export default function PropertyPage() {
   const [contactWindowOpen, setContactWindowOpen] = useState(false)
   // The server said the email is unconfirmed, whatever the browser's token says.
   const [emailRefused, setEmailRefused] = useState(false)
+  // ONB-04: «Confirma tu correo» over the listing (w-verifygate). `carried`:
+  // the gate already moved on once for this tap — a server that still says
+  // "unconfirmed" gets the old gate to the steps, never the same window again.
+  const [verifyGate, setVerifyGate] = useState(false)
+  const verifyGateCarried = useRef(false)
   // A different person signed in must not see the previous one's number.
   useEffect(() => {
     setRevealedPhone(null)
@@ -297,12 +310,14 @@ export default function PropertyPage() {
     setContactWindowOpen(false)
     setPhoneWindow(null)
     setEmailRefused(false)
+    setVerifyGate(false)
   }, [firebaseUser?.uid])
   // What was handed over belongs to this listing only (hostile review DISC-21 #3).
   useEffect(() => {
     setContactDetails(null)
     setContactWindowOpen(false)
     setPhoneWindow(null)
+    setVerifyGate(false)
     // A sign-in started on another listing never contacts this one (r2 #1).
     setSignIn(null)
     // Nor an offer chosen on another listing's page (DISC-37).
@@ -544,6 +559,8 @@ export default function PropertyPage() {
       setContactTarget(chosen)
     }
     const listingIdForContact = chosen.id
+    // A new tap may open «Confirma tu correo» again.
+    if (!auto) verifyGateCarried.current = false
     // A real tap only: the automatic retry after the pipeline is `returned`.
     if (!auto) logContactTapped(listingIdForContact, contactAuthState(firebaseUser, user))
     // DISC-21: already handed over to this person — the window again, no second disclosure.
@@ -631,7 +648,15 @@ export default function PropertyPage() {
             phoneVerified: Boolean(user?.isPhoneVerified),
           })
         : null
-      if (flowStep === 'sign-in' || flowStep === 'phone') {
+      if (
+        contactFlowOn && verifyGateOn && opensGate && firebaseUser &&
+        !verifyGateCarried.current &&
+        opensVerifyGate(reason, Boolean(firebaseUser.emailVerified))
+      ) {
+        // ONB-04 (w-verifygate): the email first, over the listing.
+        logContactGateStep(CONTACT_GATE_STEPS.gateShown)
+        setVerifyGate(true)
+      } else if (flowStep === 'sign-in' || flowStep === 'phone') {
         logContactGateStep(CONTACT_GATE_STEPS.gateShown)
         if (flowStep === 'sign-in') setSignInOpen(true)
         // "Otra vez" only when our own record says the number WAS verified:
@@ -1060,11 +1085,40 @@ export default function PropertyPage() {
               // the gate is free to open on the next press (r2 #3).
               onSignedIn={() => setSignIn((s) => (s && s.fromUid === useAuthStore.getState().firebaseUser?.uid ? null : s))}
             />
+            {verifyGateOn && (
+              <ContactVerifyGate
+                open={verifyGate}
+                returnTo={contactReturnUrl(targetPath)}
+                onConfirmed={() => {
+                  setVerifyGate(false)
+                  verifyGateCarried.current = true
+                  void handleWhatsAppClick(true)
+                }}
+                onClose={() => {
+                  logContactGateStep(CONTACT_GATE_STEPS.gateDismissed)
+                  setVerifyGate(false)
+                }}
+              />
+            )}
             <ContactPhoneWindow
               // Another person on this tab starts with an empty number and no wait (r2 #4).
               key={firebaseUser?.uid ?? 'guest'}
               open={phoneWindow !== null}
               forcePhone={phoneWindow?.force ?? false}
+              states={contactStatesOn}
+              // ONB-04 (w-phone-taken): «Entrar con esa cuenta» — this account
+              // signs out and Entrar opens over the listing with the gate's
+              // words; only a DIFFERENT account carries on by itself.
+              onUseOtherAccount={contactStatesOn ? () => {
+                const from = firebaseUser?.uid ?? null
+                void authService.logout().then(
+                  () => {
+                    setPhoneWindow(null)
+                    setSignIn({ fromUid: from })
+                  },
+                  () => toast.error('No pudimos cerrar tu sesión. Intenta de nuevo.'),
+                )
+              } : undefined}
               onClose={() => {
                 logContactGateStep(CONTACT_GATE_STEPS.gateDismissed)
                 setPhoneWindow(null)

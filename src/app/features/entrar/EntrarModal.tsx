@@ -18,6 +18,7 @@ import EmailSignInPanel, { type EmailSignInPanelHandle, type EmailPanelView } fr
 import SignUpPanel, { type SignUpPanelHandle, type SignUpView } from './SignUpPanel'
 import { SIGNUP_COPY, SIGNUP_TOTAL_STEPS, landingAfterSignUp, useEmailSignUp } from './emailSignUp'
 import { EMAIL_CHANGE_COPY } from '@/lib/emailChange'
+import { CONTACT_STATES_COPY } from '@/app/features/contact/contactPathStates'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 
 type Provider = 'google' | 'apple'
@@ -74,7 +75,9 @@ export default function EntrarModal() {
   const signUpInWindow = useEmailSignUp()
   const signUpPanel = useRef<SignUpPanelHandle>(null)
   const [signUpStep, setSignUpStep] = useState<SignUpView>('form')
-  const [signUpStart, setSignUpStart] = useState<{ email: string; startOn: 'form' | 'verify'; key: number }>({ email: '', startOn: 'form', key: 0 })
+  const [signUpStart, setSignUpStart] = useState<{ email: string; startOn: 'form' | 'verify'; key: number; gate?: boolean }>({ email: '', startOn: 'form', key: 0 })
+  // ONB-04 (w-verifygate): Contactar with the email not confirmed opens step 3 as the gate.
+  const gate = view === 'signup' && signUpStart.gate === true
   // What the email step opens with when another view hands over to it.
   const [emailStart, setEmailStart] = useState<{ email: string; notice: string | null; startOn: EmailPanelView; key: number }>({ email: '', notice: null, startOn: 'email', key: 0 })
 
@@ -95,7 +98,7 @@ export default function EntrarModal() {
     if (isOpen) {
       setError(null)
       if (start) {
-        openSignUp(start.email ?? '', start.view === 'verify-email' ? 'verify' : 'form')
+        openSignUp(start.email ?? '', start.view === 'signup' ? 'form' : 'verify', start.view === 'verify-gate')
       } else {
         setView('providers')
       }
@@ -190,10 +193,10 @@ export default function EntrarModal() {
     setSignedIn(uid)
   }
 
-  function openSignUp(email: string, startOn: 'form' | 'verify' = 'form') {
+  function openSignUp(email: string, startOn: 'form' | 'verify' = 'form', asGate = false) {
     setError(null)
     setSignUpStep(startOn === 'verify' ? 'verify' : 'form')
-    setSignUpStart((s) => ({ email, startOn, key: s.key + 1 }))
+    setSignUpStart((s) => ({ email, startOn, key: s.key + 1, gate: asGate }))
     setView('signup')
   }
 
@@ -249,9 +252,10 @@ export default function EntrarModal() {
         isOpen={isOpen}
         // ONB-03: on step 3 the (x) is «Ahora no» — the account stays. Never while it is being created.
         onClose={() => { if (!busy && !finishing && !declining && !signUpPanel.current?.busy()) closeEntrar() }}
-        ariaLabel={view === 'email' ? 'Entra con tu correo' : view === 'signup' ? SIGNUP_COPY.title : opener?.title ?? 'Entra a Oqupa'}
+        ariaLabel={view === 'email' ? 'Entra con tu correo' : gate ? CONTACT_STATES_COPY.gateTitle : view === 'signup' ? SIGNUP_COPY.title : opener?.title ?? 'Entra a Oqupa'}
         onBack={onBack}
-        step={view === 'signup' ? { n: signUpNumber, total: SIGNUP_TOTAL_STEPS } : undefined}
+        // The gate (C61) is drawn with no step count.
+        step={view === 'signup' && !gate ? { n: signUpNumber, total: SIGNUP_TOTAL_STEPS } : undefined}
         // Step 2's four fields sit two by two, as drawn.
         size={view === 'signup' && signUpStep === 'name' ? 'lg' : 'md'}
         placement="sheet"
@@ -263,6 +267,7 @@ export default function EntrarModal() {
             ref={signUpPanel}
             initialEmail={signUpStart.email}
             startOn={signUpStart.startOn}
+            gate={signUpStart.gate}
             onStepChange={setSignUpStep}
             onBack={() => openEmail('')}
             onSignIn={(email) => openEmail(email ?? '')}
