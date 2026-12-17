@@ -37,6 +37,8 @@ export default function ProfilePhotoEditor({ name, photoKey, gateway, onSaved, o
   const controller = useMemo(() => new ProfilePhotoController(gateway, photoKey), [gateway]) // eslint-disable-line react-hooks/exhaustive-deps
   const state = useSyncExternalStore(controller.subscribe, () => controller.state, () => controller.state)
   const touch = useMediaQuery('(pointer: coarse)')
+  // At phone width the row is the asesor editor's (m-w-editagent): two links under each other, no line.
+  const narrow = useMediaQuery('(max-width: 639px)')
   const uploadInput = useRef<HTMLInputElement>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const [opened, setOpened] = useState<OpenedPhoto | null>(null)
@@ -99,6 +101,7 @@ export default function ProfilePhotoEditor({ name, photoKey, gateway, onSaved, o
     // Quitar does not ask: the initials and the toast at once (L24/C73).
     const id = toast.success(W.removed, {
       ...ACCOUNT_TOAST,
+      actionButtonStyle: { background: 'transparent', color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3, fontSize: 14.5, fontWeight: 500 },
       action: {
         label: W.undo,
         onClick: () => {
@@ -117,45 +120,59 @@ export default function ProfilePhotoEditor({ name, photoKey, gateway, onSaved, o
   const has = state.photoKey !== null
   const where = touch ? 'phone' : 'computer'
   const entries = [
-    { id: 'upload', label: W.upload, description: W.uploadFrom[where], icon: <Upload className="h-5 w-5 text-secondary" />, onSelect: () => choose(false) },
+    { id: 'upload', label: W.upload, description: narrow ? undefined : W.uploadFrom[where], icon: <Upload className="h-5 w-5 text-secondary" />, onSelect: () => choose(false) },
     // A computer's camera needs its own window, not drawn yet (missing-designs.md): phones only for now.
-    ...(touch ? [{ id: 'take', label: W.take, description: W.takeWith[where], icon: <Camera className="h-5 w-5 text-secondary" />, onSelect: () => choose(true) }] : []),
+    ...(touch ? [{ id: 'take', label: W.take, description: narrow ? undefined : W.takeWith[where], icon: <Camera className="h-5 w-5 text-secondary" />, onSelect: () => choose(true) }] : []),
   ]
 
   return (
     <div data-testid="profile-photo-editor">
       <div className="flex items-center gap-4">
-        <PhotoCircle name={name} url={shown} progress={busy ? state.progress : null} />
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <PhotoCircle name={name} url={shown} progress={busy ? state.progress : null} size={narrow ? 64 : SIZE} />
+        <div className={`flex min-w-0 flex-col ${narrow ? '' : 'gap-1.5'}`}>
+          <div className={narrow ? 'flex flex-wrap items-center gap-x-5' : 'flex flex-wrap items-center gap-2.5'}>
             <Menu
               label={W.menuLabel}
               entries={entries}
-              panelClassName="w-[260px]"
+              panelClassName={narrow ? 'w-[220px]' : 'w-[260px]'}
               renderTrigger={({ ref, open, onClick, onKeyDown, ...p }) => (
                 // While it uploads the row stays as drawn (w-photo-uploading) but does nothing.
-                <Button
-                  ref={ref}
-                  variant="outline"
-                  size="sm"
-                  className={open ? 'inset-ring-2' : ''}
-                  {...p}
-                  aria-disabled={busy ? 'true' : undefined}
-                  onClick={busy ? undefined : onClick}
-                  onKeyDown={busy ? undefined : onKeyDown}
-                >
-                  <ImagePlus aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
-                  {has ? W.change : W.add}
-                </Button>
+                narrow ? (
+                  <button
+                    ref={ref}
+                    type="button"
+                    {...p}
+                    aria-disabled={busy ? 'true' : undefined}
+                    onClick={busy ? undefined : onClick}
+                    onKeyDown={busy ? undefined : onKeyDown}
+                    className="inline-flex min-h-11 items-center font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover"
+                  >
+                    {has ? W.change : W.add}
+                  </button>
+                ) : (
+                  <Button
+                    ref={ref}
+                    variant="outline"
+                    size="sm"
+                    className={open ? 'inset-ring-2' : ''}
+                    {...p}
+                    aria-disabled={busy ? 'true' : undefined}
+                    onClick={busy ? undefined : onClick}
+                    onKeyDown={busy ? undefined : onKeyDown}
+                  >
+                    <ImagePlus aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+                    {has ? W.change : W.add}
+                  </Button>
+                )
               )}
             />
             {has && (
-              <button type="button" aria-disabled={busy ? 'true' : undefined} onClick={() => { if (!busy) void remove() }} className="inline-flex min-h-11 items-center px-2 font-sans text-[15px] font-medium text-error-strong hover:text-error">
+              <button type="button" aria-disabled={busy ? 'true' : undefined} onClick={() => { if (!busy) void remove() }} className={`inline-flex min-h-11 items-center font-sans text-[15px] font-medium text-error-strong hover:text-error ${narrow ? '' : 'px-2'}`}>
                 {W.remove}
               </button>
             )}
           </div>
-          <span className="font-sans text-sm text-ink-secondary" aria-live="polite">{busy ? W.uploading : W.hint}</span>
+          {(!narrow || busy) && <span className="font-sans text-sm text-ink-secondary" aria-live="polite">{busy ? W.uploading : W.hint}</span>}
         </div>
       </div>
 
@@ -185,10 +202,10 @@ export default function ProfilePhotoEditor({ name, photoKey, gateway, onSaved, o
 }
 
 /** The photo or the initials, with the green ring that fills while it uploads (w-photo-uploading). */
-function PhotoCircle({ name, url, progress }: { name: string; url: string | null; progress: number | null }) {
+function PhotoCircle({ name, url, progress, size }: { name: string; url: string | null; progress: number | null; size: number }) {
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [url])
-  const s = SIZE
+  const s = size
   const r = s / 2 + 2
   const c = (s + 10) / 2
   const len = 2 * Math.PI * r
@@ -198,7 +215,7 @@ function PhotoCircle({ name, url, progress }: { name: string; url: string | null
         {url && !broken ? (
           <img src={url} alt="" width={s} height={s} onError={() => setBroken(true)} className="rounded-full object-cover" style={{ width: s, height: s }} data-testid="photo-image" />
         ) : (
-          <span aria-hidden="true" data-testid="photo-initials" className="inline-flex items-center justify-center rounded-full bg-green-soft font-serif text-[28px] font-normal text-green-d" style={{ width: s, height: s }}>
+          <span aria-hidden="true" data-testid="photo-initials" className="inline-flex items-center justify-center rounded-full bg-green-soft font-serif font-normal text-green-d" style={{ width: s, height: s, fontSize: Math.round(s * 0.39) }}>
             {initialsOf(name)}
           </span>
         )}

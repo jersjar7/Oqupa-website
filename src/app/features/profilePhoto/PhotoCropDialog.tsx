@@ -32,6 +32,8 @@ export default function PhotoCropDialog({ photo, onUse, onOther, onClose }: Phot
       // jsdom has no showModal.
       if (typeof d.showModal === 'function') d.showModal()
       else d.setAttribute('open', '')
+      // Focus starts on the title «Tu foto», not on Cancelar (no ring on open).
+      d.querySelector<HTMLElement>('h2')?.focus()
     } else if (!open && d.open) {
       if (typeof d.close === 'function') d.close()
       else d.removeAttribute('open')
@@ -81,6 +83,15 @@ function CropBody({ photo, phone, onUse, onOther, onClose }: Required<Pick<Photo
   }, [])
 
   const circle = phone ? Math.max(160, Math.min(330, box.w - 60, box.h - 40)) : Math.min(DESK.circle, box.w - 40, box.h - 40)
+
+  // As drawn, the photo starts filling the box (at most ×2); zoom 1 is the circle just covered.
+  const fitted = useRef(false)
+  useEffect(() => {
+    if (fitted.current || !areaRef.current?.getBoundingClientRect().width) return
+    fitted.current = true
+    const s0 = baseScale(photo.size, circle)
+    setZoom(clampZoom(Math.min(2, Math.max(box.w / (photo.size.w * s0), box.h / (photo.size.h * s0)))))
+  }, [box, circle, photo.size])
   const scale = baseScale(photo.size, circle) * zoom
   const o = clampOffset(offset, photo.size, circle, zoom)
 
@@ -153,7 +164,8 @@ function CropBody({ photo, phone, onUse, onOther, onClose }: Required<Pick<Photo
       onPointerCancel={onPointerUp}
       onWheel={onWheel}
       onKeyDown={onKey}
-      className={`relative cursor-grab touch-none select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-secondary active:cursor-grabbing ${phone ? 'h-full w-full' : 'h-[340px] w-full rounded-2xl bg-[#111]'}`}
+      className={`relative cursor-grab touch-none select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-secondary active:cursor-grabbing ${phone ? 'w-full' : 'h-[340px] w-full rounded-2xl bg-[#111]'}`}
+      style={phone ? { height: Math.min(330, box.w - 60) + 90 } : undefined}
       data-testid="crop-area"
     >
       <img
@@ -163,10 +175,16 @@ function CropBody({ photo, phone, onUse, onOther, onClose }: Required<Pick<Photo
         className="pointer-events-none absolute left-1/2 top-1/2 max-w-none"
         style={{ width: imgW, height: imgH, transform: `translate(${o.x - imgW / 2}px, ${o.y - imgH / 2}px)` }}
       />
+      {/* The veil outside the circle (a gradient, not a huge shadow, which phones clip) and the white ring. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{ background: `radial-gradient(circle at center, transparent ${circle / 2}px, rgba(0,0,0,.6) ${circle / 2 + 0.5}px)` }}
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-1/2 rounded-full"
-        style={{ width: circle, height: circle, marginLeft: -circle / 2, marginTop: -circle / 2, boxShadow: '0 0 0 2px #fff, 0 0 0 2000px rgba(0,0,0,.6)' }}
+        style={{ width: circle + 4, height: circle + 4, marginLeft: -circle / 2 - 2, marginTop: -circle / 2 - 2, boxShadow: 'inset 0 0 0 2px #fff' }}
       />
     </div>
   )
@@ -175,10 +193,10 @@ function CropBody({ photo, phone, onUse, onOther, onClose }: Required<Pick<Photo
     return (
       <div className="flex h-full flex-col bg-[#111] text-white" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         <div className="relative flex h-12 shrink-0 items-center justify-center px-4">
-          <button type="button" onClick={onClose} className="absolute left-4 min-h-11 font-sans text-base text-white">{W.cancel}</button>
-          <h2 className="font-sans text-[17px] font-medium text-white">{W.cropTitle}</h2>
+          <button type="button" onClick={onClose} className="absolute left-2 min-h-11 px-2 font-sans text-base text-white">{W.cancel}</button>
+          <h2 tabIndex={-1} className="font-sans text-[17px] font-medium text-white outline-none">{W.cropTitle}</h2>
         </div>
-        <div className="min-h-0 flex-1">{area}</div>
+        <div className="min-h-0 flex-1 pt-3">{area}</div>
         <p className="shrink-0 px-6 pt-4 text-center font-sans text-[15px] leading-[21px] text-white/80">{W.cropHintPhone}</p>
         <div className="flex shrink-0 flex-col gap-2 px-4 pb-6 pt-5">
           <Button variant="main" className="w-full" onClick={use} isLoading={busy} disabled={busy}>{W.use}</Button>
@@ -192,7 +210,7 @@ function CropBody({ photo, phone, onUse, onOther, onClose }: Required<Pick<Photo
     <div className="rounded-2xl bg-white p-6 shadow-large sm:p-[30px]">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="font-serif text-[22px] font-normal leading-snug text-ink">{W.cropTitle}</h2>
+          <h2 tabIndex={-1} className="font-serif text-[22px] font-normal leading-snug text-ink outline-none">{W.cropTitle}</h2>
           <p className="mt-0.5 font-sans text-sm text-ink-secondary">{W.cropHintComputer}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Cerrar" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-black/5 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
@@ -210,7 +228,8 @@ function CropBody({ photo, phone, onUse, onOther, onClose }: Required<Pick<Photo
           value={zoom}
           aria-label={W.zoom}
           onChange={(e) => setZoomAround(Number(e.target.value), { x: 0, y: 0 })}
-          className="h-6 flex-1 cursor-pointer accent-[var(--color-secondary)]"
+          className="h-6 flex-1 cursor-pointer appearance-none bg-transparent [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-surface-strong [&::-webkit-slider-thumb]:-mt-[9px] [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgba(0,0,0,.25),inset_0_0_0_2px_var(--color-secondary)] [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-surface-strong [&::-moz-range-progress]:h-1.5 [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-secondary [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-[0_1px_4px_rgba(0,0,0,.25),inset_0_0_0_2px_var(--color-secondary)]"
+          style={{ background: `linear-gradient(to right, var(--color-secondary) ${((zoom - 1) / (MAX_ZOOM - 1)) * 100}%, transparent 0) center / 100% 6px no-repeat` }}
         />
         <ImageIcon aria-hidden="true" className="h-[22px] w-[22px] shrink-0 text-ink-secondary" />
       </div>
