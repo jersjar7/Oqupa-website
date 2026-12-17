@@ -168,7 +168,7 @@ describe('a new account stops at the terms', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continuar con Apple/ }))
     expect(await screen.findByText('nueva@icloud.com')).toBeTruthy()
     expect(h.end).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(await screen.findByRole('checkbox', {}, { timeout: 5000 }))
     fireEvent.click(screen.getByRole('button', { name: /^Continuar$/ }))
     await waitFor(() => expect(h.svc.finishNewSocialAccount).toHaveBeenCalled())
     await waitFor(() => expect(where()).toBe('/app/verify'))
@@ -192,7 +192,8 @@ describe('a new account stops at the terms', () => {
     renderAt()
     fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }))
     await screen.findByText('nueva@gmail.com')
-    fireEvent.click(screen.getByRole('checkbox'))
+    // The terms sheet opens a beat after the address shows — wait for its tick box (raced on the CI runner, 2026-12-17).
+    fireEvent.click(await screen.findByRole('checkbox', {}, { timeout: 5000 }))
     fireEvent.click(screen.getByRole('button', { name: /^Continuar$/ }))
     await waitFor(() => expect(h.svc.abandonNewSocialAccount).toHaveBeenCalled())
     expect(await screen.findByRole('alert')).toBeTruthy()

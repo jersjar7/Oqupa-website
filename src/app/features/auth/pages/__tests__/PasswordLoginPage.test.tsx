@@ -364,7 +364,8 @@ describe("PasswordLoginPage — feature audit 2026-11-02", () => {
     fireEvent.click(screen.getByRole("button", { name: /crea tu cuenta con este correo/i }));
     acceptTerms();
     await waitFor(() => expect(mockAuthService.registerWithEmailAndPassword).toHaveBeenCalled());
-    expect(screen.getByText(/no coinciden/i)).toBeDefined();
+    // The message renders after the rejection settles — wait for it (raced on the CI runner, 2026-12-17).
+    expect(await screen.findByText(/no coinciden/i, {}, { timeout: 5000 })).toBeDefined();
     expect(screen.getAllByRole("link", { name: /olvidaste tu contraseña/i }).length).toBeGreaterThan(0);
     expect(mockNavigate).not.toHaveBeenCalled();
   });
