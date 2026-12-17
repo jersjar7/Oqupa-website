@@ -231,8 +231,11 @@ describe('Eliminar la cuenta', () => {
   it('deletes and lands on Cuenta eliminada; Ir al mapa', async () => {
     h.svc.deleteAccount.mockImplementation(async () => { h.auth.firebaseUser = null; h.auth.user = null })
     const d = await openDelete()
+    // The dialog first asks whether WhatsApp is connected; on a slow CI runner the
+    // default 1 s wait ran out before the move (2026-12-17), so wait for that and allow 5 s.
+    await waitFor(() => expect(h.wa).toHaveBeenCalled())
     fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
-    await waitFor(() => expect(where()).toBe('/cuenta-eliminada'))
+    await waitFor(() => expect(where()).toBe('/cuenta-eliminada'), { timeout: 5000 })
     expect(screen.getByRole('heading', { name: 'Tu cuenta se eliminó' })).toBeTruthy()
     expect(screen.queryByText(/Plataforma empresarial/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Ir al mapa' }).getAttribute('href')).toBe('/explorar')
@@ -243,7 +246,7 @@ describe('Eliminar la cuenta', () => {
     const d = await openDelete()
     await waitFor(() => expect(h.wa).toHaveBeenCalled())
     fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
-    await waitFor(() => expect(where()).toBe('/cuenta-eliminada'))
+    await waitFor(() => expect(where()).toBe('/cuenta-eliminada'), { timeout: 5000 })
     const steps = screen.getAllByRole('listitem').map((li) => li.textContent)
     expect(steps).toEqual([
       'Abre WhatsApp Business. En Android, toca primero los tres puntos ⋮ arriba a la derecha. Luego toca «Ajustes».',
