@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, CreditCard, LifeBuoy, User } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { Spinner } from '@/app/components/ui'
 import Avatar from '@/app/components/ui/Avatar'
@@ -8,20 +7,13 @@ import { profilePhoto } from '@/lib/imageUrl'
 import { useAccountContext } from '@/app/features/account/accountContext'
 import { useWebAccountState } from '@/app/features/entrar/webAccount'
 import { useSignOutToMap } from './useSignOutToMap'
+import { ACCOUNT_MENU } from './accountMenu'
 import { accountExit } from './accountExit'
 import { useIsTitular } from './titular'
 import ChangePhoneModal, { RECAPTCHA_CONTAINER } from './ChangePhoneModal'
 import DeleteAccountModal from './DeleteAccountModal'
 import { pendingPhoneSave, type PendingPhoneSave } from './pendingPhoneSave'
 import { authService } from '@/services/authService'
-
-/** One left menu for every account page (W-C3), only pages that exist. */
-const ACCOUNT_MENU = [
-  { to: '/ajustes', label: 'Cuenta', icon: User },
-  { to: '/app/notificaciones/ajustes', label: 'Notificaciones', icon: Bell },
-  { to: '/app/payments', label: 'Pagos', icon: CreditCard },
-  { to: '/app/ayuda', label: 'Ayuda', icon: LifeBuoy },
-]
 
 /** "+51900000101" → "+51 900 *** 101": never the whole number on screen. */
 export function maskedPhone(e164: string | undefined): string | null {
