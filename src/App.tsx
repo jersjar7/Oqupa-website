@@ -37,6 +37,8 @@ const RegistroPage = lazy(() => import('@/app/features/equipoOqupa/pages/Registr
 const DatosQueuePage = lazy(() => import('@/app/features/equipoOqupa/pages/DatosQueuePage'))
 const DatosCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/DatosCasePage'))
 const MvcsCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/MvcsCasePage'))
+const ReportQueuePage = lazy(() => import('@/app/features/equipoOqupa/pages/ReportQueuePage'))
+const ReportCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/ReportCasePage'))
 // DISC-25: an inmobiliaria's page, an asesor's profile and Modo vitrina (switches companyPages / asesorProfiles; each page checks).
 const CompanyBySlugPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyBySlugPage })))
 const CompanyByIdPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyByIdPage })))
@@ -375,6 +377,9 @@ export default function App() {
             {/* PUB-36: personal-data requests (Privacidad). The case page has no client gate: the server checks the area and logs. */}
             <Route path="equipo-oqupa/datos" element={<TeamAreaGuard area="privacy"><Suspense fallback={null}><DatosQueuePage /></Suspense></TeamAreaGuard>} />
             <Route path="equipo-oqupa/datos/:caseId" element={<Suspense fallback={null}><DatosCasePage /></Suspense>} />
+            {/* PUB-35: Reportes y retiros (Moderar). The case page has no client gate: the server checks and logs. */}
+            <Route path="equipo-oqupa/reportes" element={<TeamAreaGuard area="moderation"><Suspense fallback={null}><ReportQueuePage /></Suspense></TeamAreaGuard>} />
+            <Route path="equipo-oqupa/reportes/:caseId" element={<Suspense fallback={null}><ReportCasePage /></Suspense>} />
             <Route
               path="numbers"
               element={

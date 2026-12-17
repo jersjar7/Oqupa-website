@@ -111,12 +111,14 @@ export function decisionHref(row: { kind: string; caseId?: string; subject?: { i
   if (row.kind === 'mvcs.check' && row.caseId) return `/app/equipo-oqupa/registro-asesores/${encodeURIComponent(row.caseId)}`
   // PUB-36: a personal-data request is decided on its own page.
   if (row.kind.startsWith('data.') && row.caseId) return `/app/equipo-oqupa/datos/${encodeURIComponent(row.caseId)}`
+  // PUB-35: a report or an owner takedown is decided on its own page.
+  if ((row.kind === 'report' || row.kind === 'takedown') && row.caseId) return `/app/equipo-oqupa/reportes/${encodeURIComponent(row.caseId)}`
   return null
 }
 
 /** A row's second line: the company's name on a RUC row (the server sends it to Verificar only), else the subject. */
-export function rowSubject(row: { subject?: { type?: string; id?: string } | null; ruc?: { name?: string | null } | null }): string {
-  return row.ruc?.name || subjectLine(row.subject)
+export function rowSubject(row: { subject?: { type?: string; id?: string } | null; ruc?: { name?: string | null } | null; report?: { label?: string | null } | null }): string {
+  return row.ruc?.name || row.report?.label || subjectLine(row.subject)
 }
 
 export const caseHref = (caseId: string) => `/app/equipo-oqupa/caso/${encodeURIComponent(caseId)}`

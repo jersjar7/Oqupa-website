@@ -39,7 +39,9 @@ describe('Hoy', () => {
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2))
     expect(api.list.mock.calls.map((c) => c[0]).sort()).toEqual(['moderation', 'privacy'])
     // Colas lists those two, nothing in grey for the others.
-    expect(await screen.findByText('Reportes y retiros')).toBeDefined()
+    // Once in Colas, once as its tab (PUB-35, Moderar holds it).
+    expect((await screen.findAllByText('Reportes y retiros')).length).toBe(2)
+    expect(screen.getByRole('link', { name: 'Reportes y retiros' }).getAttribute('href')).toBe('/app/equipo-oqupa/reportes')
     expect(screen.getByText('Pedidos de datos')).toBeDefined()
     expect(screen.queryByText('Revisión de identidad')).toBeNull()
     expect(screen.queryByText('Libro de Reclamaciones')).toBeNull()

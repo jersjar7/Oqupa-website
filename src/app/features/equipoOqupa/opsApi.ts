@@ -36,6 +36,26 @@ export interface OpsRow {
    * Verificar area ever receives it.
    */
   ruc?: RucRowDetails
+  /**
+   * PUB-35: a report or takedown row, described by the server (report-cases
+   * queueDetails): the listing in words, the round's reports counted and their
+   * reason codes most-reported first. Only the Moderar area receives it; never who.
+   */
+  report?: ReportRowDetails
+}
+
+export interface ReportRowDetails {
+  exists: boolean
+  label: string | null
+  price: string | null
+  /** 2 or more: reported again after a decision (Reabiertos). */
+  round: number
+  held: boolean
+  total: number
+  accounts: number
+  guests: number
+  reasons: string[]
+  more: boolean
 }
 
 export interface RucRowDetails {
