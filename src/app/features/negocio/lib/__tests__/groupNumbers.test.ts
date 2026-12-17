@@ -43,6 +43,11 @@ describe('oneNight — the sums never mix two nights', () => {
     expect(out.records.map((r) => r.id)).toEqual(['A'])
     expect(out.missing).toBe(2)
   })
+  it("the inmobiliaria's night, when known, decides for every group", () => {
+    const a = listingRecordFrom('A', raw(days(90, () => 1)))!
+    const b = listingRecordFrom('B', raw(days(90, () => 1), { today: '2026-12-13' }))!
+    expect(oneNight([a, b], '2026-12-13').records.map((r) => r.id)).toEqual(['B'])
+  })
 })
 
 describe('groupBlock — the cards over the group', () => {
@@ -82,7 +87,7 @@ describe('periodWeeks — «Las abrieron, por semana»', () => {
       ['2026-11-30', '2026-12-06', 7],
       ['2026-12-07', '2026-12-13', 7],
     ])
-    expect(weeks.map((w) => w.label)).toEqual(['14 nov', '16 nov', '23 nov', '30 nov', '7 dic'])
+    expect(weeks.map((w) => w.label)).toEqual(['14–15 nov', '16 nov', '23 nov', '30 nov', '7 dic'])
   })
   it('0 stays 0; no records is no bars', () => {
     const a = listingRecordFrom('A', raw(days(90, () => 0)))!

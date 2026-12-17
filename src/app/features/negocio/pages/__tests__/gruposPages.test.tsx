@@ -133,6 +133,23 @@ describe('Grupos (w-groups)', () => {
     expect(await screen.findByText('8 movidas a Proyecto Los Ejidos')).toBeTruthy()
   })
 
+  it('a lost answer to the move: the window stays, and Crear again only moves (never a second group)', async () => {
+    svc.groups.mockResolvedValue({ ok: true, groups: [] })
+    svc.create.mockResolvedValue({ ok: true, groupId: 'gNew' })
+    svc.bulk.mockResolvedValueOnce({ items: [], lost: true, refusal: null })
+    at('/app/grupos')
+    fireEvent.click(await screen.findByRole('button', { name: /Nuevo grupo/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Nombre'), { target: { value: 'Alquileres' } })
+    fireEvent.click(within(dialog).getAllByRole('checkbox')[0]!)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Crear con 1' }))
+    expect(await within(dialog).findByRole('alert')).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Crear con 1' }))
+    await waitFor(() => expect(svc.bulk).toHaveBeenCalledTimes(2))
+    expect(svc.create).toHaveBeenCalledTimes(1)
+    expect(svc.bulk.mock.calls[1]![3](0)).toBe(svc.bulk.mock.calls[0]![3](0))
+  })
+
   it('no group yet: only Nuevo grupo (the empty page is not drawn)', async () => {
     svc.groups.mockResolvedValue({ ok: true, groups: [] })
     at('/app/grupos')
@@ -195,6 +212,7 @@ describe("A group's numbers (w-x-groupnums)", () => {
     await screen.findByTestId('group-weeks')
     const seenCard = screen.getByTestId('numbers-totals').querySelectorAll('[data-value]')[1]!.textContent
     expect(seenCard).toBe('180') // 6 listings × 30 days × 1
+    fireEvent.click(screen.getByRole('button', { name: 'Ver las 8' }))
     expect(screen.getByText(/todavía sin números/)).toBeTruthy()
   })
 

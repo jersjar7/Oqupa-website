@@ -45,13 +45,15 @@ interface Loaded {
   rows: Row[]
   records: Map<string, ListingRecord>
   missing: number
+  /** The server listed only its first listings (listing.list's cap): the sums are not the whole. */
+  truncated: boolean
   since: TeamNumbers['countingSince'] | null
 }
 
 async function loadGroup(inmId: string, groupId: string): Promise<Loaded | 'error'> {
   const [team, groups, listed] = await Promise.all([readTeam(inmId), listGroups(inmId, newIdempotencyKey()), listCompanyListings(inmId)])
   if (!team.ok) return 'error'
-  const none = { members: [], rows: [], records: new Map(), missing: 0, since: null }
+  const none = { members: [], rows: [], records: new Map(), missing: 0, truncated: false, since: null }
   if (team.team.places.plan !== 'negocio') return { plan: team.team.places.plan, group: null, ...none }
   if (!groups.ok || !listed.ok) return 'error'
   const group = groups.groups.find((g) => g.id === groupId) ?? null
@@ -60,7 +62,7 @@ async function loadGroup(inmId: string, groupId: string): Promise<Loaded | 'erro
     const all = await loadRows(listed.listings, false)
     const rows = all.filter((r) => r.groupId === groupId)
     const [raw, team30] = await Promise.all([readListingRecords(rows.map((r) => r.id)), readTeamNumbers(inmId)])
-    const night = oneNight(rows.map((r) => raw.get(r.id) ?? null))
+    const night = oneNight(rows.map((r) => raw.get(r.id) ?? null), typeof team30 === 'object' ? team30.today : null)
     return {
       plan: 'negocio',
       group,
@@ -68,6 +70,7 @@ async function loadGroup(inmId: string, groupId: string): Promise<Loaded | 'erro
       rows,
       records: new Map(night.records.map((r) => [r.id, r])),
       missing: night.missing,
+      truncated: listed.truncated,
       // When counting began (the cards say it when there is no period before): the team page's, if readable.
       since: typeof team30 === 'object' ? team30.countingSince : null,
     }
@@ -160,9 +163,9 @@ export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: 
       )}
 
       {block && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <section className={`${CARD} p-5 sm:p-6`} data-testid="group-weeks">
-            <h2 className="font-sans text-base font-medium text-ink">Las abrieron, por semana</h2>
+            <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Las abrieron, por semana</h2>
             <div className="mt-5">
               <BarChart
                 label="Veces que las abrieron, por semana"
@@ -175,9 +178,9 @@ export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: 
               />
             </div>
           </section>
-          <section className={`${CARD} px-4 pb-2 sm:px-[18px]`} data-testid="group-listings">
-            <div className="flex items-center justify-between gap-3 pb-1 pt-3">
-              <h2 className="font-sans text-base font-medium text-ink">Las que más abrieron</h2>
+          <section className={`${CARD} px-5 pb-3 sm:px-6`} data-testid="group-listings">
+            <div className="flex min-h-11 items-center justify-between gap-3 pb-1 pt-5 sm:pt-6">
+              <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Las que más abrieron</h2>
               {!all && opens.length > TOP && (
                 <button type="button" onClick={() => setAll(true)} className={`inline-flex min-h-11 cursor-pointer items-center rounded-full px-1 font-sans text-[15px] font-medium text-secondary underline-offset-[3px] hover:underline ${FOCUS_RING}`}>
                   Ver las {fmt(opens.length)}
@@ -204,11 +207,10 @@ export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: 
                           {r.photoKey
                             ? <img src={thumbnail(r.photoKey)} alt="" className="h-[34px] w-11 shrink-0 rounded-[7px] object-cover" />
                             : <span aria-hidden="true" className="h-[34px] w-11 shrink-0 rounded-[7px] bg-surface-strong" />}
-                          {/* A phone: the price, and under it the type and who attends (no Asesor column, as the app's list). */}
+                          {/* The price first, never cut; under it the type (and on a phone, who attends: no Asesor column there). */}
                           <span className="min-w-0">
-                            <span className="block truncate sm:hidden">{priceLine(r)}</span>
-                            <span className="block truncate text-sm text-ink-secondary sm:hidden">{typeWord(r)} · {asesorWord}</span>
-                            <span className="hidden truncate sm:block">{typeWord(r)} · {priceLine(r)}</span>
+                            <span className="block whitespace-nowrap">{priceLine(r)}</span>
+                            <span className="block truncate text-sm text-ink-secondary">{typeWord(r)}<span className="sm:hidden"> · {asesorWord}</span></span>
                           </span>
                         </span>
                       </td>
@@ -226,7 +228,8 @@ export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: 
           </section>
         </div>
       )}
-      {block && data.missing > 0 && (
+      {data.truncated && <p className="text-sm text-ink-secondary">Solo contamos tus primeras propiedades: tienes más de las que esta página puede sumar.</p>}
+      {block && shownRows.some((r) => r.seen === null) && (
         <p className="text-sm text-ink-secondary">«—»: todavía sin números; aparecen el día después de publicarla.</p>
       )}
     </div>

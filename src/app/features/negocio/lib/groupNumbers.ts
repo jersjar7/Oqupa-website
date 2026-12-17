@@ -50,8 +50,9 @@ export function listingRecordFrom(id: string, raw: unknown): ListingRecord | nul
  * other days: added in, the bars would stop matching the cards. It counts as
  * not built yet, like a listing published today.
  */
-export function oneNight(records: Array<ListingRecord | null>): { records: ListingRecord[]; missing: number } {
-  const night = records.reduce<string>((m, r) => (r && r.today > m ? r.today : m), '')
+export function oneNight(records: Array<ListingRecord | null>, teamNight?: string | null): { records: ListingRecord[]; missing: number } {
+  // The inmobiliaria's own night when known (teamAnalytics.today), so every group is read on the same days.
+  const night = teamNight && DAY.test(teamNight) ? teamNight : records.reduce<string>((m, r) => (r && r.today > m ? r.today : m), '')
   const kept = records.filter((r): r is ListingRecord => r !== null && r.today === night)
   return { records: kept, missing: records.length - kept.length }
 }
@@ -96,7 +97,8 @@ export function groupBlock(records: ListingRecord[], period: PeriodKey): GroupBl
  * «Las abrieron, por semana» over [from, to]: seven-day weeks ending on `to`
  * (yesterday), newest last; the days left at the start (30 = 4 × 7 + 2) are a
  * shorter first bar, so every day of the period is in exactly one bar and the
- * bars add up to the cards' «Las abrieron». Each bar is labelled by its first day.
+ * bars add up to the cards' «Las abrieron». A full week is labelled by its first
+ * day, the shorter one by its days.
  */
 export function periodWeeks(records: ListingRecord[], from: string, to: string): WeekBar[] {
   if (records.length === 0 || !DAY.test(from) || !DAY.test(to)) return []
@@ -115,11 +117,17 @@ export function periodWeeks(records: ListingRecord[], from: string, to: string):
     out.unshift({
       from: week[0]!,
       to: week[week.length - 1]!,
-      label: shortDay(week[0]!),
+      label: week.length === 7 ? shortDay(week[0]!) : shortRange(week[0]!, week[week.length - 1]!),
       value: week.reduce((s, d) => s + (byDay.get(d) ?? 0), 0),
     })
   }
   return out
+}
+
+/** A shorter first week says its days, so it never reads as a drop: «17–18 nov», «30 nov–1 dic». */
+function shortRange(from: string, to: string): string {
+  if (from === to) return shortDay(from)
+  return from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))}–${shortDay(to)}` : `${shortDay(from)}–${shortDay(to)}`
 }
 
 /** Each listing with its opens in the period, most first (listings, never people); no record = null, last. */

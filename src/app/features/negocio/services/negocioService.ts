@@ -233,9 +233,10 @@ export async function hasPersonalPage(uid: string): Promise<boolean> {
 /**
  * Each listing's whole record (ownerListingAnalytics — the admins read every
  * one, behind `companyListingsRead`): its daily opens and its three periods.
- * A listing with no record yet is null. Throws when a read fails.
+ * A listing with no record yet is null. A refused read (the plan lapsed, the
+ * rules) throws like any failed read — never «numbers tomorrow».
  */
 export async function readListingRecords(ids: string[]): Promise<Map<string, ListingRecord | null>> {
-  const out = await Promise.all(ids.map(async (id) => [id, listingRecordFrom(id, await readDoc('ownerListingAnalytics', id))] as const))
+  const out = await Promise.all(ids.map(async (id) => [id, listingRecordFrom(id, await readDoc('ownerListingAnalytics', id, false))] as const))
   return new Map(out)
 }
