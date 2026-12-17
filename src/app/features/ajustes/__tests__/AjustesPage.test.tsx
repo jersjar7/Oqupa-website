@@ -9,6 +9,7 @@ import type { AccountContext } from '@/app/features/account/accountContext'
 
 const h = vi.hoisted(() => ({
   sw: true as boolean | 'loading',
+  photo: false,
   ctx: { kind: 'person' } as AccountContext | null,
   titular: false as boolean | 'loading' | 'unknown',
   ready: true,
@@ -59,6 +60,8 @@ vi.mock('../titular', () => ({ useIsTitular: () => h.titular }))
 vi.mock('@/lib/capabilitySwitches', async (orig) => ({
   ...(await orig<typeof import('@/lib/capabilitySwitches')>()),
   useCapabilitySwitchState: () => false,
+  // PRO-12: the profilePhoto switch, off unless a test turns it on.
+  useCapabilitySwitch: (n: string) => n === 'profilePhoto' && h.photo,
 }))
 
 const { default: AjustesPage } = await import('../AjustesPage')
@@ -84,6 +87,7 @@ const where = () => screen.getByTestId('where').textContent
 
 beforeEach(() => {
   h.sw = true
+  h.photo = false
   h.ctx = { kind: 'person' }
   h.titular = false
   h.ready = true
@@ -649,5 +653,22 @@ describe('Eliminar la cuenta with Apple', () => {
     fireEvent.click(within(d).getByRole('button', { name: 'Eliminar mi cuenta' }))
     await waitFor(() => expect(where()).toBe('/cuenta-eliminada'))
     expect(h.svc.confirmAppleBeforeDeletion).toHaveBeenCalledOnce()
+  })
+})
+
+describe('PRO-12: Cambiar foto', () => {
+  it('profilePhoto off: Cambiar foto goes to Mi perfil and the avatar reads photoUrl only, as before', () => {
+    h.auth.user = { ...h.auth.user!, photoKey: 'user-photos/u1/1.webp' }
+    renderAt()
+    expect(screen.getByRole('link', { name: 'Cambiar foto' }).getAttribute('href')).toBe('/app/profile')
+    expect(document.querySelector('img')).toBeNull()
+  })
+
+  it('profilePhoto on: Cambiar foto opens Nombre y foto and the avatar shows the saved key', () => {
+    h.photo = true
+    h.auth.user = { ...h.auth.user!, photoKey: 'user-photos/u1/1.webp' }
+    renderAt()
+    expect(screen.getByRole('link', { name: 'Cambiar foto' }).getAttribute('href')).toBe('/ajustes/nombre-y-foto')
+    expect(document.querySelector('img')?.getAttribute('src')).toContain('user-photos/u1/1.webp')
   })
 })

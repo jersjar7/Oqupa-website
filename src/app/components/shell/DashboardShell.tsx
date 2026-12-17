@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 import { useLocation, useNavigate, Outlet } from 'react-router-dom'
 import { useSignOutConfirm } from '@/app/components/SignOutConfirm'
 import { useAuthStore } from '@/stores/authStore'
+import { useOwnPhotoRef } from '@/app/features/profilePhoto/profilePhotoSwitch'
 import { authService } from '@/services/authService'
 import VerificationBanner from '@/app/components/VerificationBanner'
 import Sidebar from './Sidebar'
@@ -64,6 +65,7 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
 function DashboardShellInner() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
+  const ownPhoto = useOwnPhotoRef(user)
   const rawCaps = capabilitiesFor(user)
   const { viewAs } = useViewAs()
   const { ctx: account } = useAccountContext()
@@ -86,7 +88,7 @@ function DashboardShellInner() {
 
   const userName = user?.name?.trim() || user?.email || 'Invitado'
   // NEG-13: once her Negocio is known, the footer says the same role as the side menu's header.
-  const header = account && viewAs === 'self' ? accountHeader(account, { name: userName, photoUrl: user?.photoUrl ? profilePhoto(user.photoUrl) : undefined }) : null
+  const header = account && viewAs === 'self' ? accountHeader(account, { name: userName, photoUrl: ownPhoto ? profilePhoto(ownPhoto) : undefined }) : null
   const legacyRoleLabel =
     rawCaps.isAdmin && rawCaps.isRealtor ? 'Admin · Agente' :
     rawCaps.isAdmin                      ? 'Admin' :
