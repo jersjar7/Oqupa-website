@@ -43,12 +43,9 @@ export function CasaYaEnOqupa({ match, view, matchingFiles, typeWord, deal }: Ca
   const urls = usePhotoUrls(matchingFiles)
   const side = sideShown(match, deal)
   const price = side ? priceLine(side) : null
-  const facts = [
-    typeWord,
-    match.distrito,
-    view?.bedrooms ? `${view.bedrooms} hab.` : null,
-    view?.areaM2 ? `${view.areaM2.toLocaleString('en-US')} m²` : null,
-  ].filter(Boolean).join(' · ')
+  // A number never wraps away from its unit. The phone leaves the metres out (m-w-pubdup).
+  const facts = [typeWord, match.distrito, view?.bedrooms ? `${view.bedrooms}\u00a0hab.` : null].filter(Boolean).join(' · ')
+  const area = view?.areaM2 ? `${view.areaM2.toLocaleString('en-US')}\u00a0m²` : null
   const why = reasonsLine(match.reasons, matchingFiles.length)
 
   return (
@@ -65,15 +62,23 @@ export function CasaYaEnOqupa({ match, view, matchingFiles, typeWord, deal }: Ca
         <div className="relative h-[118px] w-[118px] flex-none bg-surface-muted lg:h-[170px] lg:w-[220px]">
           {match.leadPhoto && <img src={cardUrl(match.leadPhoto)} alt="" className="h-full w-full object-cover" />}
           {side && side.count > 1 && (
-            <PhotoOverlayBadge className="absolute bottom-2.5 left-2.5 hidden lg:inline-flex">
-              <Users aria-hidden="true" className="h-[13px] w-[13px]" strokeWidth={2} />
-              Lo ofrecen {side.count}
-            </PhotoOverlayBadge>
+            // The phone's smaller photo leaves it out (m-w-pubdup).
+            <span className="absolute bottom-2.5 left-2.5 hidden lg:block">
+              <PhotoOverlayBadge>
+                <Users aria-hidden="true" className="h-[13px] w-[13px]" strokeWidth={2} />
+                Lo ofrecen {side.count}
+              </PhotoOverlayBadge>
+            </span>
           )}
         </div>
         <div className="min-w-0 flex-1 px-3.5 py-3 lg:px-[18px] lg:py-4">
           {price && <p className="font-sans text-base font-bold text-ink lg:text-[19px]">{price}</p>}
-          {facts && <p className="text-sm leading-5 text-ink">{facts}</p>}
+          {(facts || area) && (
+            <p className="text-sm leading-5 text-ink">
+              {facts}
+              {area && <span className="hidden lg:inline">{facts ? ' · ' : ''}{area}</span>}
+            </p>
+          )}
           {side && <p className={`${LABEL} mt-1.5 hidden text-xs lg:block`}>{side.deal === 'venta' ? 'Venta' : 'Alquiler'}</p>}
           <p className="mt-2 flex items-start gap-1.5 text-sm leading-5 text-ink lg:mt-3">
             <Images aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none text-secondary" strokeWidth={2} />

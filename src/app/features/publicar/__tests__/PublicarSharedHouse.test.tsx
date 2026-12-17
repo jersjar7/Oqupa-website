@@ -168,7 +168,7 @@ describe('«La casa ya está en Oqupa» on the website (PUB-21)', () => {
     siguiente()
     expect(await screen.findByRole('heading', { name: 'Usa tus propias fotos' })).toBeTruthy()
     expect(screen.getByText('Desde US$ 182,000')).toBeTruthy()
-    expect(screen.getByText('Casa · Los Ejidos · 4 hab. · 240 m²')).toBeTruthy()
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Casa · Los Ejidos · 4\u00a0hab. · 240\u00a0m²')).toBeTruthy()
     expect(screen.getByText('Coinciden 2 de tus fotos, el lugar y los metros')).toBeTruthy()
     // Her photos show once the browser has made their previews.
     expect(await screen.findByText('Tus fotos que coinciden')).toBeTruthy()
