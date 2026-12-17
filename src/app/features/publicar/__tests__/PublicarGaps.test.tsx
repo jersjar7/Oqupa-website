@@ -120,6 +120,16 @@ describe('«Tienes un borrador» (D17)', () => {
     expect(screen.queryByRole('dialog', { name: 'Tienes un borrador' })).toBeNull()
   })
 
+  it('while asked, the browser\'s back cannot move the step underneath', async () => {
+    useListingFormStore.getState().updateData({ photos: [photo()], propertyType: 'casa' })
+    useListingFormStore.getState().setStep(3)
+    open()
+    await screen.findByRole('dialog', { name: 'Tienes un borrador' })
+    expect(useListingFormStore.getState().navigationLocked).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir donde quedé' }))
+    await waitFor(() => expect(useListingFormStore.getState().navigationLocked).toBe(false))
+  })
+
   it('no draft: nothing asked', async () => {
     open()
     expect(await screen.findByRole('heading', { name: 'Agrega fotos' })).toBeTruthy()
@@ -158,5 +168,8 @@ describe('publishing failed at Paso 4 (D19)', () => {
     const line = await screen.findByTestId('publish-failed')
     expect(line.textContent).toMatch(/Tu borrador está guardado\.$/)
     expect(line.textContent).not.toMatch(/Revisa tu internet/)
+    // A change to the draft clears it: it was about that attempt.
+    useListingFormStore.getState().updateData({ amount: 190000 })
+    await waitFor(() => expect(screen.queryByTestId('publish-failed')).toBeNull())
   })
 })

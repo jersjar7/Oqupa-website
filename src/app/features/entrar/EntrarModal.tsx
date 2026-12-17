@@ -100,7 +100,8 @@ export default function EntrarModal() {
     setError(null)
     setBusy(provider)
     // From the contact gate the errand starts now; nothing is stored unless the person leaves.
-    const errand = contact ? { at: Date.now() } : pendingContactErrand()
+    // Publishing (D16) is no contact errand: nothing counted in the contact funnel.
+    const errand = contact ? { at: Date.now() } : publishing ? null : pendingContactErrand()
     accountCreation.begin()
     let holding = false
     try {

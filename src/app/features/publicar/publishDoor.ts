@@ -10,7 +10,7 @@
 import { useCallback } from 'react'
 import { create } from 'zustand'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
-import { useListingFormStore, type ListingFormData } from '@/stores/listingFormStore'
+import { getDraftAccount, useListingFormStore, type ListingFormData } from '@/stores/listingFormStore'
 import { useEntrarStore, type EntrarContact } from '@/app/features/entrar/entrarStore'
 import { WEB_ACCOUNT_SWITCH } from '@/app/features/entrar/webAccount'
 import { PUBLICAR_SWITCH, STEP_COUNT, TYPE_WORD, hasDraft } from './wizardModel'
@@ -100,14 +100,16 @@ export const usePublishResumeStore = create<{ open: boolean; show: () => void; h
 }))
 
 /**
- * The click handler for a PUBLICAR link, given whether someone is signed in.
- * Returns true when it took over (the gate or the draft question opened);
- * false leaves the link to do what it did.
+ * The click handler for a PUBLICAR link, given whether someone is signed in
+ * (left out: the account the sign-in watcher told the draft store, so a link
+ * needs no Firebase of its own). Returns true when it took over (the gate or
+ * the draft question opened); false leaves the link to do what it did.
  */
-export function usePublishDoor(): (e: { preventDefault: () => void }, signedIn: boolean) => boolean {
+export function usePublishDoor(): (e: { preventDefault: () => void }, signedIn?: boolean) => boolean {
   const wizardOn = useCapabilitySwitch(PUBLICAR_SWITCH)
   const webAccountOn = useCapabilitySwitch(WEB_ACCOUNT_SWITCH)
-  return useCallback((e, signedIn) => {
+  return useCallback((e, signedInArg) => {
+    const signedIn = signedInArg ?? getDraftAccount() !== null
     const draft = draftSummary(useListingFormStore.getState())
     // PUBLICAR always asks about a draft; the answer then holds inside Publicar.
     const action = publishDoorAction({ wizardOn, webAccountOn, signedIn, hasDraft: draft !== null })

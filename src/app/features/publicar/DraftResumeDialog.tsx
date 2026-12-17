@@ -63,6 +63,8 @@ export function PublishResumeHost() {
   // The draft went meanwhile (published or dropped in another tab): nothing to ask.
   const gone = open && !summary
   useEffect(() => { if (gone) hide() }, [gone, hide])
+  // Leaving the page it was asked over (e.g. Atrás out of the site's pages): asked no more.
+  useEffect(() => () => usePublishResumeStore.getState().hide(), [])
   if (!open || !summary) return null
 
   function go(startOver: boolean) {

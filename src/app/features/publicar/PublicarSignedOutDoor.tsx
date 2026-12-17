@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useAuthStore } from '@/stores/authStore'
@@ -18,12 +18,17 @@ export function PublicarSignedOutDoor({ children }: { children: ReactNode }) {
   const web = useCapabilitySwitchState(WEB_ACCOUNT_SWITCH)
   const navigate = useNavigate()
   const guest = isInitialized && !isLoading && !firebaseUser
-  const gate = guest && wizard === true && web === true
+  // Decided once, when the page opens: a session that ends while Publicar is
+  // open is Publicar's own business («Iniciar sesión»), never this door's.
+  const [openedBy, setOpenedBy] = useState<'guest' | 'account' | null>(null)
+  const ready = isInitialized && !isLoading && wizard !== 'loading' && web !== 'loading'
+  if (openedBy === null && ready) setOpenedBy(guest ? 'guest' : 'account')
+  const gate = openedBy === 'guest' && wizard === true && web === true
   useEffect(() => {
     if (!gate) return
     useEntrarStore.getState().openEntrar(PUBLISH_GATE)
     navigate('/explorar', { replace: true })
   }, [gate, navigate])
-  if (gate || (guest && (wizard === 'loading' || web === 'loading'))) return null
+  if (gate || (openedBy === null && (guest || !ready))) return null
   return <>{children}</>
 }

@@ -202,10 +202,14 @@ export default function PublicarPage() {
   }, [step])
 
   const busy = status === 'filling' || status === 'done'
+  // While publishing — or while «Tienes un borrador» is asked — the browser's
+  // back never moves the draft's step underneath.
   useEffect(() => {
-    useListingFormStore.getState().setNavigationLocked(busy)
+    useListingFormStore.getState().setNavigationLocked(busy || asking)
     return () => useListingFormStore.getState().setNavigationLocked(false)
-  }, [busy])
+  }, [busy, asking])
+  // A failure line is about the attempt it followed: a change to the draft clears it.
+  useEffect(() => { setFailedLine(null) }, [step, data])
   useEffect(() => {
     if (status !== 'filling') return
     const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
@@ -582,13 +586,6 @@ export default function PublicarPage() {
               } : undefined}
             />
           )}
-          {step === 4 && failedLine && (
-            // On a phone the line goes under the step; on a computer, by the button (D19).
-            <p role="alert" className="mt-4 flex items-start gap-1.5 font-sans text-[15px] leading-5 text-error-strong lg:hidden">
-              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-error" />
-              <span>{failedLine}</span>
-            </p>
-          )}
           {step === 4 && sessionClosed && (
             <Button variant="main" className="mt-4" onClick={() => void signInAgain()}>Iniciar sesión</Button>
           )}
@@ -613,6 +610,14 @@ export default function PublicarPage() {
             <CasaYaEnOqupaFooter onOther={otherHouse} onBack={backToUbicacion} onSame={sameHouse} />
           </div>
         ) : (
+        <>
+        {step === STEP_COUNT && failedLine && (
+          // D19 on a phone: the line sits on the bar, right above REINTENTAR.
+          <p role="alert" className="mx-auto flex max-w-[640px] items-start gap-1.5 px-4 pt-3 font-sans text-[15px] leading-5 text-error-strong sm:px-6 lg:hidden">
+            <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{failedLine}</span>
+          </p>
+        )}
         <div className="mx-auto flex h-[76px] max-w-[640px] items-center gap-3 px-4 sm:px-6 lg:h-[84px] lg:max-w-none lg:px-16">
           {step > 1 && (
             <>
@@ -657,6 +662,7 @@ export default function PublicarPage() {
             </FillingButton>
           )}
         </div>
+        </>
         )}
       </footer>
 
@@ -667,6 +673,7 @@ export default function PublicarPage() {
         confirmLabel="Salir"
         cancelLabel="Seguir publicando"
         tone="main"
+        even
         onConfirm={() => { setLeaving(false); persistDraft(); clearDraftAnswered(); navigate('/app/listings') }}
         onCancel={() => setLeaving(false)}
       />

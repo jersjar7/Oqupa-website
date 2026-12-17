@@ -3,7 +3,6 @@ import { useAnimateOnScroll } from '@/hooks/useAnimateOnScroll'
 import { setReturnUrl } from '@/lib/utils'
 import heroCover from '@/assets/images/hero-cover.webp'
 import heroCoverMobile from '@/assets/images/hero-cover-mobile.webp'
-import { useAuthStore } from '@/stores/authStore'
 import { usePublishDoor } from '@/app/features/publicar/publishDoor'
 
 interface HeroSectionProps {
@@ -17,9 +16,8 @@ export default function HeroSection({ heroRef }: HeroSectionProps) {
   // redirect). We stash the intended destination so they bounce to the
   // listing wizard right after registering / signing in.
   // GAP-03: the publishing gate for a visitor, «Tienes un borrador» for a draft.
-  const signedIn = Boolean(useAuthStore((s) => s.firebaseUser))
   const door = usePublishDoor()
-  const stashPublishReturn = (e: { preventDefault: () => void }) => { if (!door(e, signedIn)) setReturnUrl('/app/listings/new') }
+  const stashPublishReturn = (e: { preventDefault: () => void }) => { if (!door(e)) setReturnUrl('/app/listings/new') }
 
   return (
     <section ref={heroRef} className="relative overflow-hidden">

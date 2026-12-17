@@ -30,6 +30,8 @@ interface ConfirmDialogProps {
   extra?: ReactNode
   /** The app's sheet buttons (PUB-16): the action full width, Cancelar a text button under it. */
   stacked?: boolean
+  /** GAP-03 (D18 «¿Salir de Publicar?»): the two buttons side by side at equal width in a 480 px window; stacked full width, the action on top, on a phone. */
+  even?: boolean
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -46,7 +48,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 export default function ConfirmDialog({
   open, title, body, confirmLabel, cancelLabel = 'Cancelar', tone = 'destructive',
   saving = false, error = null, onConfirm, onCancel, inline = false, demoFocus = false,
-  leading, subtitle, extra, stacked = false,
+  leading, subtitle, extra, stacked = false, even = false,
 }: ConfirmDialogProps) {
   const id = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -100,7 +102,7 @@ export default function ConfirmDialog({
         aria-labelledby={`${id}-title`}
         aria-describedby={body ? `${id}-body` : undefined}
         onKeyDown={onKeyDown}
-        className="relative flex w-full max-w-[400px] flex-col gap-2.5 rounded-sheet bg-white p-5 shadow-float sm:p-6"
+        className={`relative flex w-full ${even ? 'max-w-[480px]' : 'max-w-[400px]'} flex-col gap-2.5 rounded-sheet bg-white p-5 shadow-float sm:p-6`}
       >
         {leading || subtitle ? (
           <div className="flex items-center gap-3.5">
@@ -136,15 +138,15 @@ export default function ConfirmDialog({
             </Button>
           </div>
         ) : (
-          <div className="mt-2 flex flex-wrap-reverse justify-end gap-2">
-            <Button ref={cancelRef} variant="outline" size="sm" disabled={saving} demo={demoFocus ? 'focus' : undefined} onClick={close}>
+          <div className={even ? 'mt-2 flex flex-col-reverse gap-2.5 sm:grid sm:grid-cols-2' : 'mt-2 flex flex-wrap-reverse justify-end gap-2'}>
+            <Button ref={cancelRef} variant="outline" size="sm" className={even ? 'w-full' : undefined} disabled={saving} demo={demoFocus ? 'focus' : undefined} onClick={close}>
               {cancelLabel}
             </Button>
             <Button
               variant={tone}
               size="sm"
               isLoading={saving}
-              className="min-w-[120px]"
+              className={even ? 'w-full' : 'min-w-[120px]'}
               // Enter never confirms: only a click (or Space) does.
               onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
               onClick={onConfirm}
