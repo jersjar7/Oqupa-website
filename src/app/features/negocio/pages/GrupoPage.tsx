@@ -5,9 +5,13 @@
 // card (the plan's gate) — and «Las que más abrieron», its listings by opens
 // (listings, never people). «Agregar propiedades» opens Propiedades on
 // «Sin grupo», where «Mover a grupo» moves them in (W-F14/W-F16).
-import { useCallback, useEffect, useMemo, useState } from 'react'
+//
+// Batch 4 (2026-12-17): «Agregar propiedades» carries the group to Propiedades
+// (w-props-addto F39); «Renombrar» (w-x-renamegroup F43/F44); a group with no
+// listings (F41) and one whose numbers come tomorrow, with its listings (F42).
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react'
+import { ChevronDown, ChevronUp, FolderPlus, Moon, Pencil, Plus } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import BackLink from '@/app/components/ui/BackLink'
 import BarChart from '@/app/components/ui/BarChart'
@@ -15,6 +19,7 @@ import { CHIP, CHIP_IDLE } from '@/app/components/ui/Chip'
 import EmptyState, { PageSkeleton } from '@/app/components/ui/EmptyState'
 import Menu from '@/app/components/ui/Menu'
 import { FOCUS_RING } from '@/app/components/ui/states'
+import { ToastProvider, useToast } from '@/app/components/ui/Toast'
 import { thumbnail } from '@/lib/imageUrl'
 import type { PeriodKey } from '@/app/features/analytics/types'
 import { TotalsCards } from '@/app/features/analytics/components/ListingNumbers'
@@ -23,7 +28,9 @@ import { readTeam, type TeamMember } from '@/app/features/inmobiliaria/services/
 import { groupBlock, oneNight, opensByListing, periodWeeks, type ListingRecord } from '../lib/groupNumbers'
 import { firstName, propiedades, type TeamNumbers } from '../lib/negocioNumbers'
 import { priceLine, typeWord } from '../lib/rowWords'
-import { listGroups, type Group } from '../services/groupsService'
+import GroupEmptyCard from '../components/GroupEmptyCard'
+import RenameGroupDialog from '../components/RenameGroupDialog'
+import { listGroups, renameGroup, type Group } from '../services/groupsService'
 import {
   listCompanyListings, loadRows, newIdempotencyKey, readListingRecords, readTeamNumbers, type Row,
 } from '../services/negocioService'
@@ -41,6 +48,8 @@ const PERIODS: Array<{ key: PeriodKey; label: string }> = [
 interface Loaded {
   plan: string | null
   group: Group | null
+  /** All her groups: Renombrar compares the new name with the others. */
+  groups: Group[]
   members: TeamMember[]
   rows: Row[]
   records: Map<string, ListingRecord>
@@ -53,7 +62,7 @@ interface Loaded {
 async function loadGroup(inmId: string, groupId: string): Promise<Loaded | 'error'> {
   const [team, groups, listed] = await Promise.all([readTeam(inmId), listGroups(inmId, newIdempotencyKey()), listCompanyListings(inmId)])
   if (!team.ok) return 'error'
-  const none = { members: [], rows: [], records: new Map(), missing: 0, truncated: false, since: null }
+  const none = { groups: [], members: [], rows: [], records: new Map(), missing: 0, truncated: false, since: null }
   if (team.team.places.plan !== 'negocio') return { plan: team.team.places.plan, group: null, ...none }
   if (!groups.ok || !listed.ok) return 'error'
   const group = groups.groups.find((g) => g.id === groupId) ?? null
@@ -66,6 +75,7 @@ async function loadGroup(inmId: string, groupId: string): Promise<Loaded | 'erro
     return {
       plan: 'negocio',
       group,
+      groups: groups.groups,
       members: team.team.members,
       rows,
       records: new Map(night.records.map((r) => [r.id, r])),
@@ -79,7 +89,21 @@ async function loadGroup(inmId: string, groupId: string): Promise<Loaded | 'erro
   }
 }
 
-export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: string }) {
+export default function GrupoPage(props: { inmId: string; groupId: string }) {
+  return (
+    <ToastProvider>
+      <Grupo {...props} />
+    </ToastProvider>
+  )
+}
+
+function Grupo({ inmId, groupId }: { inmId: string; groupId: string }) {
+  const toast = useToast()
+  const [renaming, setRenaming] = useState(false)
+  const [renameSaving, setRenameSaving] = useState(false)
+  const [renameError, setRenameError] = useState<string | null>(null)
+  // One key per name until answered: a retry after a lost answer is the same request.
+  const renameKeys = useRef(new Map<string, string>())
   const [data, setData] = useState<Loaded | 'error' | null>(null)
   const [period, setPeriod] = useState<PeriodKey>('30')
   const [all, setAll] = useState(false)
@@ -97,8 +121,22 @@ export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: 
   const periodLabel = PERIODS.find((p) => p.key === period)!.label
   useSetPageMeta({
     title: ready?.group?.name ?? 'Grupos',
-    subtitle: ready ? `${propiedades(ready.rows.length)} · últimos ${periodLabel}` : undefined,
+    subtitle: ready ? (ready.rows.length === 0 ? propiedades(0) : `${propiedades(ready.rows.length)} · últimos ${periodLabel}`) : undefined,
   })
+
+  async function rename(name: string) {
+    setRenameSaving(true)
+    setRenameError(null)
+    let key = renameKeys.current.get(name)
+    if (!key) { key = newIdempotencyKey(); renameKeys.current.set(name, key) }
+    const out = await renameGroup(inmId, groupId, name, key)
+    if (out.ok || !out.thrown) renameKeys.current.delete(name)
+    setRenameSaving(false)
+    if (!out.ok) { setRenameError(out.message); return }
+    setRenaming(false)
+    toast.show({ kind: 'done', message: 'Grupo renombrado' })
+    void load()
+  }
 
   if (data === null) return <div className={PAGE}><PageSkeleton rows={3} /></div>
   if (data === 'error') {
@@ -113,16 +151,24 @@ export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: 
   if (!ready) return <Navigate to="/app/grupos" replace />
 
   const shownRows = all ? opens : opens.slice(0, TOP)
+  const hasListings = ready.rows.length > 0
+  const addHref = `/app/listings?grupo=none&agregar=${encodeURIComponent(groupId)}`
+  const others = data.groups.filter((g) => g.id !== groupId).map((g) => g.name)
 
   return (
     <div className={`${PAGE} space-y-4`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackLink to="/app/grupos">Grupos</BackLink>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link to="/app/listings?grupo=none" className={`${CHIP} ${CHIP_IDLE} ${FOCUS_RING}`}>
-            <Plus aria-hidden="true" className="h-[15px] w-[15px]" /> Agregar propiedades
-          </Link>
-          <Menu
+          {hasListings && (
+            <Link to={addHref} className={`${CHIP} ${CHIP_IDLE} ${FOCUS_RING}`}>
+              <Plus aria-hidden="true" className="h-[15px] w-[15px]" /> Agregar propiedades
+            </Link>
+          )}
+          <button type="button" onClick={() => { setRenameError(null); setRenaming(true) }} className={`${CHIP} ${CHIP_IDLE} ${FOCUS_RING}`}>
+            <Pencil aria-hidden="true" className="h-[15px] w-[15px]" /> Renombrar
+          </button>
+          {hasListings && <Menu
             label="Periodo"
             align="right"
             panelClassName="w-[200px]"
@@ -139,9 +185,22 @@ export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: 
                 {open ? <ChevronUp aria-hidden="true" className="h-4 w-4" /> : <ChevronDown aria-hidden="true" className="h-4 w-4" />}
               </button>
             )}
-          />
+          />}
         </div>
       </div>
+
+      {!hasListings && (
+        <GroupEmptyCard
+          icon={<FolderPlus className="h-[34px] w-[34px]" strokeWidth={1.8} />}
+          title="Este grupo aún no tiene propiedades"
+          line="Agrégalas y aquí verás sus números sumados."
+          action={(
+            <Link to={addHref} className={`inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-secondary px-[22px] font-sans text-button font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d ${FOCUS_RING}`}>
+              <Plus aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.4} /> Agregar propiedades
+            </Link>
+          )}
+        />
+      )}
 
       {block && (
         <TotalsCards
@@ -155,11 +214,21 @@ export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: 
         />
       )}
 
-      {ready.rows.length > 0 && !block && (
-        <section className={`${CARD} p-6`}>
-          <h2 className="font-serif text-[22px] font-normal text-ink">Tus números aparecen mañana</h2>
-          <p className="mt-1 text-[15px] text-ink-secondary">Los preparamos cada noche, con los días completos hasta ayer.</p>
-        </section>
+      {hasListings && !block && (
+        <>
+          <section className={`${CARD} flex items-start gap-3.5 p-5 sm:p-6`}>
+            <Moon aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-secondary" strokeWidth={2} />
+            <div className="min-w-0">
+              <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Tus números aparecen mañana</h2>
+              <p className="mt-1 text-[15px] text-ink-secondary">Los preparamos cada noche, con los días completos hasta ayer.</p>
+            </div>
+          </section>
+          <section className={`${CARD} px-5 pb-3 sm:px-6 lg:max-w-[640px]`} data-testid="group-listings-tomorrow">
+            <h2 className="pb-1 pt-5 font-sans text-base font-medium text-ink sm:pt-6">En este grupo</h2>
+            <ListingsTable label="En este grupo" rows={ready.rows.map((r) => ({ id: r.id, seen: null }))} rowById={rowById} byUid={byUid} />
+          </section>
+          <p className="text-sm text-ink-secondary">«—»: todavía sin números; aparecen el día después de sumarla al grupo.</p>
+        </>
       )}
 
       {block && (
@@ -187,44 +256,7 @@ export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: 
                 </button>
               )}
             </div>
-            <table className="w-full table-fixed border-collapse font-sans text-[14.5px] text-ink" aria-label="Las que más abrieron">
-              <thead>
-                <tr>
-                  {['Propiedad', 'Asesor', 'La abrieron'].map((c, i) => (
-                    <th key={c} scope="col" className={`whitespace-nowrap border-b border-border py-2.5 font-sans text-[13px] font-medium uppercase tracking-[0.6px] text-ink-secondary ${i === 0 ? 'text-left' : i === 1 ? 'hidden w-[24%] text-left sm:table-cell' : 'w-[112px] text-right sm:w-[22%]'}`}>{c}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {shownRows.map(({ id, seen }) => {
-                  const r = rowById.get(id)!
-                  const who = r.asesorUid ? byUid.get(r.asesorUid) : null
-                  const asesorWord = who ? firstName(who) : r.asesorUid ? 'Fuera del equipo' : 'Sin asesor'
-                  return (
-                    <tr key={id} className="border-b border-separator last:border-b-0" data-listing={id}>
-                      <td className="py-2 pr-3">
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          {r.photoKey
-                            ? <img src={thumbnail(r.photoKey)} alt="" className="h-[34px] w-11 shrink-0 rounded-[7px] object-cover" />
-                            : <span aria-hidden="true" className="h-[34px] w-11 shrink-0 rounded-[7px] bg-surface-strong" />}
-                          {/* The price first, never cut; under it the type (and on a phone, who attends: no Asesor column there). */}
-                          <span className="min-w-0">
-                            <span className="block whitespace-nowrap">{priceLine(r)}</span>
-                            <span className="block truncate text-sm text-ink-secondary">{typeWord(r)}<span className="sm:hidden"> · {asesorWord}</span></span>
-                          </span>
-                        </span>
-                      </td>
-                      <td className="hidden truncate py-2 pr-2 sm:table-cell">
-                        {who ? asesorWord : <span className="text-ink-secondary">{asesorWord}</span>}
-                      </td>
-                      <td className="py-2 text-right font-medium tabular-nums" data-num="seen">
-                        {seen === null ? <span className="text-ink-tertiary">—</span> : fmt(seen)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <ListingsTable label="Las que más abrieron" rows={shownRows} rowById={rowById} byUid={byUid} />
           </section>
         </div>
       )}
@@ -232,6 +264,64 @@ export default function GrupoPage({ inmId, groupId }: { inmId: string; groupId: 
       {block && shownRows.some((r) => r.seen === null) && (
         <p className="text-sm text-ink-secondary">«—»: todavía sin números; aparecen el día después de publicarla.</p>
       )}
+      <RenameGroupDialog
+        open={renaming}
+        current={ready.group!.name}
+        otherNames={others}
+        saving={renameSaving}
+        error={renameError}
+        onCancel={() => setRenaming(false)}
+        onSave={(name) => void rename(name)}
+      />
     </div>
+  )
+}
+
+/** A group's listings: photo, price and type; who attends; how many opened it («—» for none yet). */
+function ListingsTable({ label, rows: shownRows, rowById, byUid }: {
+  label: string
+  rows: Array<{ id: string; seen: number | null }>
+  rowById: Map<string, Row>
+  byUid: Map<string, string>
+}) {
+  return (
+    <table className="w-full table-fixed border-collapse font-sans text-[14.5px] text-ink" aria-label={label}>
+      <thead>
+        <tr>
+          {['Propiedad', 'Asesor', 'La abrieron'].map((c, i) => (
+            <th key={c} scope="col" className={`whitespace-nowrap border-b border-border py-2.5 font-sans text-[13px] font-medium uppercase tracking-[0.6px] text-ink-secondary ${i === 0 ? 'text-left' : i === 1 ? 'hidden w-[24%] text-left sm:table-cell' : 'w-[112px] text-right sm:w-[22%]'}`}>{c}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {shownRows.map(({ id, seen }) => {
+          const r = rowById.get(id)!
+          const who = r.asesorUid ? byUid.get(r.asesorUid) : null
+          const asesorWord = who ? firstName(who) : r.asesorUid ? 'Fuera del equipo' : 'Sin asesor'
+          return (
+            <tr key={id} className="border-b border-separator last:border-b-0" data-listing={id}>
+              <td className="py-2 pr-3">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  {r.photoKey
+                    ? <img src={thumbnail(r.photoKey)} alt="" className="h-[34px] w-11 shrink-0 rounded-[7px] object-cover" />
+                    : <span aria-hidden="true" className="h-[34px] w-11 shrink-0 rounded-[7px] bg-surface-strong" />}
+                  {/* The price first, never cut; under it the type (and on a phone, who attends: no Asesor column there). */}
+                  <span className="min-w-0">
+                    <span className="block whitespace-nowrap">{priceLine(r)}</span>
+                    <span className="block truncate text-sm text-ink-secondary">{typeWord(r)}<span className="sm:hidden"> · {asesorWord}</span></span>
+                  </span>
+                </span>
+              </td>
+              <td className="hidden truncate py-2 pr-2 sm:table-cell">
+                {who ? asesorWord : <span className="text-ink-secondary">{asesorWord}</span>}
+              </td>
+              <td className="py-2 text-right font-medium tabular-nums" data-num="seen">
+                {seen === null ? <span className="text-ink-tertiary">—</span> : fmt(seen)}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }

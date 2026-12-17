@@ -28,6 +28,8 @@ export type NavItem = {
   beta?: boolean
   /** Highlighted on every page under this path (default: under `to`). */
   section?: string
+  /** H4 (batch 4): her Negocio plan ended — shown with a lock. */
+  locked?: boolean
 }
 
 export type NavGroup = {
@@ -131,7 +133,28 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
       return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.tuPagina, ...g.items.slice(at + 1)] }
     })
   }
+  // H4 (batch 4): her Negocio plan ended — Grupos, Analítica and Equipo show a lock (concept w-props-lapsed).
+  if (caps.isMember && caps.negocioPages?.lapsed) {
+    groups = groups.map((g) => ({ ...g, items: g.items.map((it) => (LAPSED_LOCKS.has(it.id) ? { ...it, locked: true } : it)) }))
+  }
   return groups
+}
+
+const LAPSED_LOCKS = new Set(['grupos', 'analitica', 'equipoInm'])
+
+/** The business pages of the side menu, in the order the phone list of L78 (m-w-negocio) draws them. */
+const NEGOCIO_ORDER = ['resumen', 'propiedades', 'grupos', 'analitica', 'equipoInm', 'oportunidades', 'tuPagina']
+
+/**
+ * Batch 4 (L78 m-w-negocio): on a phone there is no side menu, so the
+ * inmobiliaria's row in Tú opens a list of her business pages — the side
+ * menu's (only those she sees there, locks included), in the drawn order.
+ * Empty for anyone not a member.
+ */
+export function negocioMenuItems(caps: Capabilities): NavItem[] {
+  if (!caps.isMember) return []
+  const side = new Map(getNavGroups(caps).flatMap((g) => g.items).map((it) => [it.id, it]))
+  return NEGOCIO_ORDER.flatMap((id) => side.get(id) ?? [])
 }
 
 /**

@@ -6,20 +6,12 @@ import VerificationBanner from '@/app/components/VerificationBanner'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import BottomTabs from './BottomTabs'
-import { capabilitiesFor, effectiveCapabilities } from './capabilities'
+import { capabilitiesFor } from './capabilities'
+import { useShellCapabilities } from './useShellCapabilities'
 import { useViewAs, ViewAsProvider } from './viewAsContext'
 import { PageMetaProvider, usePageMeta } from './pageMetaContext'
-import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
-import { ACTIVITY_SWITCH } from '@/app/features/activity/activitySwitch'
-import { LEADS_SWITCH } from '@/app/features/contactos/leadsSwitch'
-import { ASISTENTE_SWITCH } from '@/app/features/asistenteReportes/reportesWords'
 import { profilePhoto } from '@/lib/imageUrl'
 import { accountHeader, useAccountContext } from '@/app/features/account/accountContext'
-import { useNegocioPages } from '@/app/features/negocio/negocioSwitches'
-import { useTuPaginaAccess } from '@/app/features/tuPagina/hooks/useTuPaginaAccess'
-import { useMembershipJoinOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
-import { LIBRO_SWITCH } from '@/app/features/reclamos/libroSwitch'
-import { OPS_SWITCH } from '@/app/features/equipoOqupa/opsSwitch'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -41,6 +33,7 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
   if (pathname === '/app/verify')                       return { title: 'Verificación',  subtitle: 'Completa la verificación de tu cuenta.' }
   if (pathname === '/app/lists')                        return { title: 'Guardados' }
   if (pathname.startsWith('/app/grupos'))               return { title: 'Grupos' }
+  if (pathname === '/app/negocio')                      return { title: 'Negocio' }
   if (pathname === '/app/analitica')                    return { title: 'Analítica' }
   if (pathname === '/app/analitica/informes')           return { title: 'Informe para el dueño' }
   if (pathname === '/app/actividad')                    return { title: 'Actividad',     subtitle: 'Los cambios en tus publicaciones.' }
@@ -68,35 +61,8 @@ function DashboardShellInner() {
   const { user } = useAuthStore()
   const rawCaps = capabilitiesFor(user)
   const { viewAs } = useViewAs()
-  // F-03b: the Actividad tab follows its website switch (off on production).
-  const activityOn = useCapabilitySwitch(ACTIVITY_SWITCH)
-  // LEAD-07: Visitas follows the `leads` server switch.
-  const visitasOn = useCapabilitySwitch(LEADS_SWITCH)
-  // ASI-04: Asistente (Reportes) follows the `asistente` server switch, for asesores.
-  const asistenteOn = useCapabilitySwitch(ASISTENTE_SWITCH)
-  // NEG-13 (ADR-086): who her Negocio is comes from membership; no switcher.
   const { ctx: account } = useAccountContext()
-  // NEG-20: her business pages (Resumen, Propiedades), when their switches are on.
-  const negocio = useNegocioPages()
-  // NEG-17: Equipo for an admin, while joining is on.
-  const joinOn = useMembershipJoinOn()
-  // PUB-05: Reclamos (the Libro's bandeja) for the Reclamos area, while the Libro is on.
-  const libroOn = useCapabilitySwitch(LIBRO_SWITCH)
-  // PUB-28: Equipo Oqupa (Hoy) for anyone with a team area, while the queues are on.
-  const opsOn = useCapabilitySwitch(OPS_SWITCH)
-  // NEG-22: Tu página y QR for an admin, while her page's switches are on.
-  const tuPagina = useTuPaginaAccess()
-  const base = effectiveCapabilities(rawCaps, viewAs)
-  const effective = {
-    ...base, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor,
-    // View-as previews another kind of person: then she is not a member either.
-    isMember: account?.kind === 'member' && viewAs === 'self',
-    negocioPages: negocio.status === 'on' && viewAs === 'self' ? { resumen: negocio.resumen, groups: negocio.groups && negocio.role === 'admin' } : null,
-    showEquipo: joinOn && viewAs === 'self' && account?.kind === 'member' && account.role === 'admin',
-    showReclamos: libroOn && base.hasReclamosArea === true,
-    showEquipoOqupa: opsOn && base.hasTeamArea === true,
-    showTuPagina: tuPagina.status === 'on' && viewAs === 'self',
-  }
+  const effective = useShellCapabilities()
 
   const meta = usePageMeta()
 

@@ -75,6 +75,7 @@ import GuestGuard from '@/app/components/guards/GuestGuard'
 import VerifiedGuard from '@/app/components/guards/VerifiedGuard'
 import WizardBackButton from '@/app/features/listings/components/WizardBackButton'
 import { NegocioAnalytics, NegocioGroup, NegocioGroups, NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
+import NegocioMenuPage from '@/app/features/negocio/pages/NegocioMenuPage'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
 import { EditarGate, OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
 const PublicarPage = lazy(() => import('@/app/features/publicar/PublicarPage'))
@@ -255,6 +256,8 @@ export default function App() {
             {/* NEG-37: Grupos and a group's numbers, an admin's, behind listingGroups (off on production). */}
             <Route path="grupos" element={<VerifiedGuard><NegocioGroups /></VerifiedGuard>} />
             <Route path="grupos/:groupId" element={<VerifiedGuard><NegocioGroup /></VerifiedGuard>} />
+            {/* Batch 4 (L78): on a phone, her inmobiliaria's business pages as a list (from Mi perfil). */}
+            <Route path="negocio" element={<VerifiedGuard><NegocioMenuPage /></VerifiedGuard>} />
             {/* ACC-12: the heir a titular named accepts here (switch titularExit; the server refuses otherwise). */}
             <Route path="titular" element={<VerifiedGuard><TitularHandoverPage /></VerifiedGuard>} />
             {/* WizardBackButton: the browser's back button moves one wizard page (ADR-043 step 3). */}

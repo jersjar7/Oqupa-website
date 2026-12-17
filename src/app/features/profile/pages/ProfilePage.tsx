@@ -18,6 +18,7 @@ import DialogActions from '@/app/components/ui/DialogActions'
 import GoogleCalendarCard from '@/app/features/calendar/GoogleCalendarCard'
 import { useAccountContext } from '@/app/features/account/accountContext'
 import MiInmobiliaria from '@/app/features/inmobiliaria/components/MiInmobiliaria'
+import { useNegocioPages } from '@/app/features/negocio/negocioSwitches'
 
 type PhoneMode = 'idle' | 'enter-phone' | 'enter-code'
 
@@ -26,6 +27,8 @@ export default function ProfilePage() {
   const { user, firebaseUser, refreshUser } = useAuthStore()
   // NEG-13: no Crear mi inmobiliaria for a member (ADR-086).
   const { ctx: account } = useAccountContext()
+  // Batch 4 (L78): on a phone her inmobiliaria's row opens her business pages' list.
+  const negocio = useNegocioPages()
   const signOut = useSignOutConfirm(async () => {
     await authService.logout()
     navigate('/app/login')
@@ -473,7 +476,7 @@ export default function ProfilePage() {
       </Card>
 
       {/* ACC-03: the way to Crear mi inmobiliaria, behind its three switches */}
-      <MiInmobiliaria account={account} />
+      <MiInmobiliaria account={account} negocioMenu={negocio.status === 'on'} />
 
       {/* "Cambiar contraseña" for accounts that have one (ADR-046 #13) */}
       {isPasswordAccount(firebaseUser) && <ChangePasswordCard />}

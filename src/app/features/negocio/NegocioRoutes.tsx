@@ -58,7 +58,7 @@ export function NegocioAnalytics() {
  * everyone while it is off, goes to /app — the address did not exist before.
  */
 export function NegocioGroups() {
-  return <Pick before={<Navigate to="/app" replace />} negocio={(n) => (n.groups && n.role === 'admin' ? <GruposPage inmId={n.inmId} /> : null)} />
+  return <Pick before={<Navigate to="/app" replace />} negocio={(n) => (n.groups && n.role === 'admin' ? <GruposPage inmId={n.inmId} inmName={n.inmName} /> : null)} />
 }
 
 export function NegocioGroup() {

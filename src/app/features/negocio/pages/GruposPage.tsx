@@ -4,10 +4,14 @@
 // Propiedades' rows, so the groups and «Sin grupo» add up to the Resumen.
 // «Nuevo grupo» (w-x-newgroup W-F19) names one and moves the ticked listings
 // in, one request. «Ver números del grupo» opens w-x-groupnums.
+//
+// Batch 4: no group yet is the empty card of w-groups-empty (F40); on a phone
+// (m-w-groups L79) a way back to the inmobiliaria's list (m-w-negocio L78).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { ArrowRight, Folder, FolderPlus } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import BackLink from '@/app/components/ui/BackLink'
 import Button from '@/app/components/ui/Button'
 import EmptyState, { PageSkeleton } from '@/app/components/ui/EmptyState'
 import { FOCUS_RING } from '@/app/components/ui/states'
@@ -15,6 +19,7 @@ import { ToastProvider, useToast } from '@/app/components/ui/Toast'
 import { thumbnail } from '@/lib/imageUrl'
 import { fmt } from '@/app/features/analytics/words'
 import { readTeam, type TeamMember } from '@/app/features/inmobiliaria/services/membershipService'
+import GroupEmptyCard from '../components/GroupEmptyCard'
 import NewGroupDialog, { type Pickable } from '../components/NewGroupDialog'
 import { groupCards, type GroupCard } from '../lib/groupNumbers'
 import { propiedades } from '../lib/negocioNumbers'
@@ -31,7 +36,7 @@ const EMPTY: string[] = []
 
 const movedWords = (n: number, group: string) => (n === 1 ? `Movida a ${group}` : `${fmt(n)} movidas a ${group}`)
 
-export default function GruposPage(props: { inmId: string }) {
+export default function GruposPage(props: { inmId: string; inmName: string }) {
   return (
     <ToastProvider>
       <Grupos {...props} />
@@ -62,7 +67,7 @@ async function loadAll(inmId: string): Promise<Loaded | 'error'> {
   }
 }
 
-function Grupos({ inmId }: { inmId: string }) {
+function Grupos({ inmId, inmName }: { inmId: string; inmName: string }) {
   useSetPageMeta({ title: GROUPS_TITLE, subtitle: GROUPS_LINE })
   const toast = useToast()
   const [data, setData] = useState<Loaded | 'error' | null>(null)
@@ -143,13 +148,33 @@ function Grupos({ inmId }: { inmId: string }) {
   }
   if (data.plan !== 'negocio') return <Navigate to="/app/listings" replace />
 
+  const startNew = () => { setError(null); setCreating(true) }
+  const empty = cards.length === 0
   return (
     <div className={PAGE}>
-      <div className="flex justify-end">
-        <Button variant="main" size="sm" onClick={() => { setError(null); setCreating(true) }}>
-          <FolderPlus aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} /> Nuevo grupo
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* On a phone there is no side menu: back to her inmobiliaria's list (L79). */}
+        <span className="flex min-h-11 items-center md:hidden"><BackLink to="/app/negocio">{inmName}</BackLink></span>
+        {!empty && (
+          <Button variant="main" size="sm" className="ml-auto" onClick={startNew}>
+            <FolderPlus aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} /> Nuevo grupo
+          </Button>
+        )}
       </div>
+      {empty && (
+        <div className="mt-4 md:mt-0">
+          <GroupEmptyCard
+            icon={<Folder className="h-[34px] w-[34px]" strokeWidth={1.8} />}
+            title="Aún no tienes grupos"
+            line="Crea uno y elige sus propiedades. Aquí verás cuántas veces se mostraron y cuántas las abrieron, sumadas."
+            action={(
+              <Button variant="main" onClick={startNew}>
+                <FolderPlus aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} /> Nuevo grupo
+              </Button>
+            )}
+          />
+        </div>
+      )}
       {cards.length > 0 && (
         <ul className="mt-4 grid gap-4 lg:grid-cols-2" aria-label="Grupos" data-testid="groups-list">
           {cards.map((c) => <GroupTile key={c.id} card={c} />)}
@@ -184,24 +209,27 @@ function GroupTile({ card }: { card: GroupCard }) {
           {card.photoKeys.map((k) => <img key={k} src={thumbnail(k)} alt="" className="h-[72px] w-full rounded-[12px] object-cover sm:h-[90px]" />)}
         </div>
       )}
-      <dl className="mt-3.5 flex gap-7">
+      {/* L79: on a phone «Ver números» sits beside the numbers; on a computer under a line (W-F18). */}
+      <div className="mt-3.5 flex items-end justify-between gap-3 md:block">
+      <dl className="flex gap-4 sm:gap-7">
         <div className="flex flex-col-reverse">
-          <dt className="mt-1 text-sm text-ink-secondary">Se mostraron</dt>
+          <dt className="mt-1 whitespace-nowrap text-sm text-ink-secondary">Se mostraron</dt>
           <dd className="font-serif text-[22px] font-normal leading-none text-ink" data-num="shown">{fmt(card.shown)}</dd>
         </div>
         <div className="flex flex-col-reverse">
-          <dt className="mt-1 text-sm text-ink-secondary">Las abrieron</dt>
+          <dt className="mt-1 whitespace-nowrap text-sm text-ink-secondary">Las abrieron</dt>
           <dd className="font-serif text-[22px] font-normal leading-none text-ink" data-num="seen">{fmt(card.seen)}</dd>
         </div>
       </dl>
-      <div className="mt-3.5 border-t border-separator" />
+      <div className="hidden border-t border-separator md:mt-3.5 md:block" />
       <Link
         to={`/app/grupos/${card.id}`}
         aria-label={`Ver números del grupo ${card.name}`}
-        className={`-mx-1 -mb-1.5 inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 font-sans text-[15px] font-medium text-secondary underline-offset-[3px] hover:underline ${FOCUS_RING}`}
+        className={`-mx-1 -mb-1.5 inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-1 font-sans text-[15px] font-medium text-secondary underline-offset-[3px] hover:underline ${FOCUS_RING}`}
       >
-        Ver números del grupo <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        <span className="md:hidden">Ver números</span><span className="hidden md:inline">Ver números del grupo</span> <ArrowRight aria-hidden="true" className="h-4 w-4" />
       </Link>
+      </div>
     </li>
   )
 }

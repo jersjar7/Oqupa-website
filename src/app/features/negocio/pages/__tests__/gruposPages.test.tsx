@@ -91,7 +91,7 @@ afterEach(cleanup)
 const at = (path: string) => render(
   <MemoryRouter initialEntries={[path]}>
     <Routes>
-      <Route path="/app/grupos" element={<GruposPage inmId="inmA" />} />
+      <Route path="/app/grupos" element={<GruposPage inmId="inmA" inmName="Sol del Norte" />} />
       <Route path="/app/grupos/:groupId" element={<GrupoPage inmId="inmA" groupId={path.split('/')[3] ?? ''} />} />
       <Route path="/app/listings" element={<div>PROPIEDADES</div>} />
     </Routes>
@@ -150,7 +150,7 @@ describe('Grupos (w-groups)', () => {
     expect(svc.bulk.mock.calls[1]![3](0)).toBe(svc.bulk.mock.calls[0]![3](0))
   })
 
-  it('no group yet: only Nuevo grupo (the empty page is not drawn)', async () => {
+  it('no group yet: only Nuevo grupo (the empty card: gruposAlign, F40)', async () => {
     svc.groups.mockResolvedValue({ ok: true, groups: [] })
     at('/app/grupos')
     expect(await screen.findByRole('button', { name: /Nuevo grupo/ })).toBeTruthy()
@@ -200,10 +200,10 @@ describe("A group's numbers (w-x-groupnums)", () => {
     expect(within(table).getAllByRole('row')[1]!.textContent).toContain('Diego')
   })
 
-  it('«Agregar propiedades» opens Propiedades on Sin grupo', async () => {
+  it('«Agregar propiedades» opens Propiedades on Sin grupo, carrying the group (batch 4, F39)', async () => {
     at('/app/grupos/g1')
     const link = await screen.findByRole('link', { name: /Agregar propiedades/ })
-    expect(link.getAttribute('href')).toBe('/app/listings?grupo=none')
+    expect(link.getAttribute('href')).toBe('/app/listings?grupo=none&agregar=g1')
   })
 
   it('a listing with no record yet (or from an older night) shows «—» and is left out of the sums', async () => {

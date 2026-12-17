@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getNavGroups, getMobileNavItems, type NavItem } from '../navItems'
+import { getNavGroups, getMobileNavItems, negocioMenuItems, type NavItem } from '../navItems'
 import type { Capabilities } from '../capabilities'
 
 // ---------------------------------------------------------------------------
@@ -364,5 +364,28 @@ describe('NEG-37 — Grupos', () => {
     const tabs = getMobileNavItems({ ...realtorOnly, isMember: true, negocioPages: { resumen: true, groups: true } })
     expect(itemIds(tabs)).not.toContain('grupos')
     expect(tabs).toHaveLength(getMobileNavItems({ ...realtorOnly, isMember: true, negocioPages: { resumen: true } }).length)
+  })
+})
+
+// Batch 4 (H4 w-props-lapsed, L78 m-w-negocio).
+describe('batch 4 — the plan ended; the inmobiliaria\'s list on a phone', () => {
+  const admin: Capabilities = { ...realtorOnly, isMember: true, negocioPages: { resumen: true, groups: true }, showEquipo: true, showTuPagina: true }
+  it('the plan ended: Grupos, Analítica and Equipo show a lock; nothing else does', () => {
+    const items = flatItems({ ...admin, negocioPages: { resumen: true, groups: true, lapsed: true } })
+    expect(items.filter((i) => i.locked).map((i) => i.id).sort()).toEqual(['analitica', 'equipoInm', 'grupos'])
+  })
+  it('on Negocio, or no plan read: no lock', () => {
+    expect(flatItems(admin).some((i) => i.locked)).toBe(false)
+  })
+  it('the phone list: the business pages in the drawn order (L78), and nothing else', () => {
+    const list = itemIds(negocioMenuItems(admin))
+    expect(list).toEqual(['resumen', 'propiedades', 'grupos', 'analitica', 'equipoInm', 'oportunidades', 'tuPagina'])
+    for (const id of ['misListas', 'pagos', 'miPerfil', 'dashboard']) expect(list).not.toContain(id)
+  })
+  it('the locks carry to the phone list', () => {
+    expect(negocioMenuItems({ ...admin, negocioPages: { resumen: true, groups: true, lapsed: true } }).filter((i) => i.locked).map((i) => i.id).sort()).toEqual(['analitica', 'equipoInm', 'grupos'])
+  })
+  it('not a member: an empty list', () => {
+    expect(negocioMenuItems(realtorOnly)).toEqual([])
   })
 })
