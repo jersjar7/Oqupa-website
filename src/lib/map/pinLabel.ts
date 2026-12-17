@@ -34,18 +34,20 @@ export const pinKindWord = (kind: PinKind): string => WORD_OF[kind]
 export const withThousands = (n: number): string =>
   Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 
-export function pinLabelFor({ listing, property }: ListingWithProperty): PinLabel {
+export function pinLabelFor(item: ListingWithProperty): PinLabel {
+  const { property } = item
   const kind = pinKindOf(property.propertyType)
   let typeLine = pinKindWord(kind)
   const area = property.specs?.totalAreaInSquareMeters ?? 0
   if (kind === 'terreno' && area > 0) typeLine = `${typeLine} · ${withThousands(area)} m²`
-  return { kind, typeLine, priceLine: priceLineOf({ listing, property }) }
+  return { kind, typeLine, priceLine: priceLineOf(item) }
 }
 
 /** Sale: the compact Spanish form ("US$ 98 mil"). Rent: the full amount, then
  *  "al mes" or "la noche" in words rather than "/mes". */
-export function priceLineOf({ listing, property }: ListingWithProperty): string {
-  const { amount, currency } = listing.price
+export function priceLineOf({ listing, property, house }: ListingWithProperty): string {
+  // DISC-37: a shared house's one pin shows its cheapest offer, in that offer's currency.
+  const { amount, currency } = house?.minPrice ?? listing.price
   if (property.operationType !== 'alquiler') return formatShortPrice(amount, currency)
   const period = property.rentalDurationType === 'shortTerm' ? 'la noche' : 'al mes'
   return `${CURRENCY_SYMBOLS[currency]} ${withThousands(amount)} ${period}`

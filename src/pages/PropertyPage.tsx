@@ -75,6 +75,9 @@ import { ContactSignIn } from '@/app/features/contact/signInSeam'
 import { landingAfterEntrar } from '@/app/features/entrar/webAccount'
 import ContactPhoneWindow from '@/app/features/contact/ContactPhoneWindow'
 import ContactWindow from '@/app/features/contact/ContactWindow'
+import { useHouseOffers } from '@/app/features/sharedHouses/useSharedHouses'
+import { HouseOfferersPanel, HouseOffersRow, HouseOffersSheet, OfferClosedLine, offerRowsOf } from '@/app/features/sharedHouses/HouseOfferers'
+import { offerAgo, offersPriceRange } from '@/app/features/sharedHouses/sharedHouse'
 
 /** A phone opens WhatsApp in place: a new tab opened after the server call is
  *  outside the tap, and iPhone Safari can block it silently (audit 2026-11-02). */
@@ -203,6 +206,17 @@ export default function PropertyPage() {
     authReady: isInitialized,
   })
   const back = companyBack(routerState, listing)
+  // DISC-37: the house this offer is on, when it is shared (switch webSharedHouses,
+  // rules flag sharedHousesRead). Null: the page as before.
+  const houseOffers = useHouseOffers(listing)
+  const [offersSheetOpen, setOffersSheetOpen] = useState(false)
+  // Which offer the person is contacting: the page's own, or one of the house's
+  // others. A ref as well, so the automatic carry-on after signing in or the
+  // code reaches the same offer the person chose.
+  const [contactTarget, setContactTarget] = useState<Listing | null>(null)
+  const contactTargetRef = useRef<Listing | null>(null)
+  // The old reveal (switch webContactFlow off): which offer's number it is.
+  const [revealedFor, setRevealedFor] = useState<string | null>(null)
   // ADR-051: Apariciones is owner-only; only the owner's page ever asks for it.
   // Called before any early return (hook order — see PropertyPage.hooks.test).
   const viewerIsOwner = !!user && !!listing && user.id === listing.ownerId
@@ -248,7 +262,7 @@ export default function PropertyPage() {
   const [phoneWindow, setPhoneWindow] = useState<{ force: boolean } | null>(null)
   // What the server handed over, kept for this person so a second tap reopens
   // the window without asking again; and whether the window is open.
-  const [contactDetails, setContactDetails] = useState<{ phone: string; name: string | null; role: 'owner' | 'agent'; greeting: string } | null>(null)
+  const [contactDetails, setContactDetails] = useState<{ listingId: string; phone: string; name: string | null; role: 'owner' | 'agent'; greeting: string } | null>(null)
   const [contactWindowOpen, setContactWindowOpen] = useState(false)
   // The server said the email is unconfirmed, whatever the browser's token says.
   const [emailRefused, setEmailRefused] = useState(false)
@@ -256,6 +270,7 @@ export default function PropertyPage() {
   useEffect(() => {
     setRevealedPhone(null)
     setRevealedWhatsAppUrl(null)
+    setRevealedFor(null)
     setContactDetails(null)
     setContactWindowOpen(false)
     setPhoneWindow(null)
@@ -268,6 +283,10 @@ export default function PropertyPage() {
     setPhoneWindow(null)
     // A sign-in started on another listing never contacts this one (r2 #1).
     setSignIn(null)
+    // Nor an offer chosen on another listing's page (DISC-37).
+    contactTargetRef.current = null
+    setContactTarget(null)
+    setOffersSheetOpen(false)
   }, [id])
   // DISC-11's «Entrar» window signs in over the page (signInSeam): once the
   // account and its profile are here, carry on to the phone or the contact.
@@ -482,7 +501,6 @@ export default function PropertyPage() {
     PROPERTY_TYPE_LABELS[property.propertyType] ?? property.propertyType
   // Kept only to decide whether this listing advertises a contact at all.
   // The NUMBER itself is no longer read here — see handleWhatsAppClick.
-  const listingIdForContact = listing.id
 
   // The number is no longer held by the client — it is requested from the
   // server, which decides whether this person may have it and records that it
@@ -490,12 +508,20 @@ export default function PropertyPage() {
   // listing still advertises that a contact exists; only the number is gated.
   // `contactLoading` is declared with the other hooks at the top of the
   // component — it cannot live here, below the early returns.
-  async function handleWhatsAppClick(auto = false) {
+  async function handleWhatsAppClick(auto = false, target?: Listing) {
     if (contactLoading) return
+    // DISC-37: the offer chosen on a shared house; an automatic carry-on
+    // reaches the one chosen before; otherwise this page's own listing.
+    const chosen = target ?? (auto ? contactTargetRef.current : null) ?? listing!
+    if (!auto || target) {
+      contactTargetRef.current = chosen
+      setContactTarget(chosen)
+    }
+    const listingIdForContact = chosen.id
     // A real tap only: the automatic retry after the pipeline is `returned`.
     if (!auto) logContactTapped(listingIdForContact, contactAuthState(firebaseUser, user))
     // DISC-21: already handed over to this person — the window again, no second disclosure.
-    if (contactFlowOn && contactDetails) {
+    if (contactFlowOn && contactDetails && contactDetails.listingId === listingIdForContact) {
       setContactWindowOpen(true)
       return
     }
@@ -513,12 +539,17 @@ export default function PropertyPage() {
       // Someone asked for an owner's number: the strongest intent signal the
       // site produces. Reported after the call succeeds, so a denial is not
       // counted as interest.
-      AnalyticsLogger.contactRevealed(listingIdForContact, segmentParams)
+      // The chosen offer's own price band (a shared house's offers differ in price).
+      AnalyticsLogger.contactRevealed(listingIdForContact, {
+        ...segmentParams,
+        priceBand: chosen.price ? priceBandFor(chosen.price.amount) : undefined,
+        priceCurrency: chosen.price?.currency,
+      })
       const greeting = whatsappGreeting({
         displayName: contact.displayName,
         propertyTypeLabel,
         place: whatsappAddress,
-        priceText: priceInItsCurrency(listing!.price),
+        priceText: priceInItsCurrency(chosen.price),
       })
       const waUrl = `https://wa.me/${contact.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(greeting)}`
       // The server has already recorded the contact, so the card is due
@@ -529,7 +560,7 @@ export default function PropertyPage() {
         // DISC-21: the contact window opens over the listing — after the
         // code, by itself — and the page never leaves for WhatsApp alone.
         setEmailRefused(false)
-        setContactDetails({ phone: contact.phone, name: contact.displayName, role: contact.contactRole, greeting })
+        setContactDetails({ listingId: listingIdForContact, phone: contact.phone, name: contact.displayName, role: contact.contactRole, greeting })
         setContactWindowOpen(true)
         // ADR-058 R3: on a computer the window IS the WhatsApp hand-off (the QR
         // cannot be seen being scanned); on a phone, counted on the tap.
@@ -537,6 +568,7 @@ export default function PropertyPage() {
         return
       }
       setRevealedPhone(contact.phone)
+      setRevealedFor(listingIdForContact)
       if (isPhone()) {
         // A phone shows the number panel first — WHATSAPP, LLAMAR, COPIAR —
         // and never leaves the page on its own (review 2026-11-02).
@@ -618,6 +650,36 @@ export default function PropertyPage() {
   const priceText = priceWithPeriod(listing.price, listing.operationType, property.rentalDurationType)
   const title = property.location?.distrito ? `${propertyTypeLabel} en ${property.location.distrito}` : propertyTypeLabel
   const photo = photoRefs[0] ? cardImage(photoRefs[0]) : null
+  // DISC-37: a shared house — «Lo ofrecen N» with every offer as an equal row;
+  // or this offer closed while others still offer it (one line on top).
+  const sharedRows = houseOffers ? offerRowsOf(houseOffers.offers, houseOffers.house) : null
+  const offerClosed = !!houseOffers?.view.offerClosed
+  const housePanel = !!sharedRows && sharedRows.length >= 2
+  const soleOther = offerClosed && sharedRows?.length === 1 ? sharedRows[0]! : null
+  // «Desde» only when an offer on the page really asks that price (a stale summary never shows a price nobody offers).
+  const summaryMin = housePanel ? houseOffers!.view.minPrice : null
+  const minPrice = summaryMin && sharedRows!.some((r) => r.listing.price?.amount === summaryMin.amount && r.listing.price?.currency === summaryMin.currency) ? summaryMin : null
+  const headPrice = minPrice ?? soleOther?.listing.price ?? listing.price
+  const headBase = `${minPrice ? 'Desde ' : ''}${priceInItsCurrency(headPrice)}`
+  const headPeriod = priceWithPeriod(headPrice, listing.operationType, property.rentalDurationType).slice(priceInItsCurrency(headPrice).length).trim()
+  const newestAt = housePanel ? houseOffers!.view.newestAt : null
+  // Whose contact is being opened, for the button that says so.
+  const busyId = contactLoading ? (contactTarget?.id ?? listing.id) : null
+  const contactOffer = (target: Listing) => {
+    // The new contact window opens over the page: the sheet steps aside. The
+    // old reveal shows the number inside the sheet, so it stays.
+    if (contactFlowOn) setOffersSheetOpen(false)
+    void handleWhatsAppClick(false, target)
+  }
+  const revealedUnder = (target: Listing) =>
+    revealedPhone && revealedFor === target.id ? (
+      <div className="mt-3">
+        <RevealedContact phone={revealedPhone} whatsappUrl={revealedWhatsAppUrl} onWhatsApp={() => listingCounts.add(target.id, 'whatsapp')} />
+      </div>
+    ) : null
+  // The page's own address for the contact window's "Escanea…" box and the sign-in's way back.
+  const targetPath = contactTarget && contactTarget.id !== listing.id ? `/property/${contactTarget.id}` : pathname
+  const targetOfferer = contactTarget && contactTarget.id !== listing.id ? offererOf(contactTarget) : offerer
   const facts: { icon: ReactNode; label: string }[] = [
     property.specs?.bedroomCount != null ? { icon: <BedDouble />, label: bedroomsLabel(property.specs.bedroomCount, { propertyType: property.propertyType }) } : null,
     bathroomsLabel(property.specs?.bathroomCount) ? { icon: <Bath />, label: bathroomsLabel(property.specs?.bathroomCount)! } : null,
@@ -641,7 +703,33 @@ export default function PropertyPage() {
     </button>
   )
 
-  if (view === 'closed') {
+  // The contact bar: at the foot of a phone's screen, inside the panel on a computer.
+  const contactBar = (target: Listing, barPrice: string) => (
+    // On a phone this bar sits at the foot of the screen; on a computer, in the panel.
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-float lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+      {revealedPhone && revealedFor === target.id && <RevealedContact phone={revealedPhone} whatsappUrl={revealedWhatsAppUrl} onWhatsApp={() => listingCounts.add(target.id, 'whatsapp')} />}
+      <div className={`flex items-center gap-3 ${revealedPhone && revealedFor === target.id ? 'mt-3' : ''}`}>
+        <p className="min-w-0 flex-1 truncate font-sans text-lg font-bold text-ink lg:hidden">{barPrice}</p>
+        <button
+          type="button"
+          onClick={() => void handleWhatsAppClick(false, target.id === listing.id ? undefined : target)}
+          disabled={contactLoading}
+          aria-busy={contactLoading}
+          className={`inline-flex h-[52px] flex-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-secondary px-5 font-sans text-button font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 lg:w-full ${FOCUS_RING}`}
+        >
+          <WhatsAppGlyph size={20} />
+          {contactLoading ? 'Abriendo WhatsApp…' : (
+            <>
+              <span className="lg:hidden">WhatsApp</span>
+              <span className="hidden lg:inline">Escríbele por WhatsApp</span>
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  )
+
+  if (view === 'closed' && !offerClosed) {
     return (
       <div className="min-h-screen bg-background pb-12 pt-20">
         <ClosedWithSimilar listing={listing} property={property} photoUrl={photo} />
@@ -659,6 +747,8 @@ export default function PropertyPage() {
           </Link>
           {property.location?.distrito && <span>· {property.location.distrito} · {propertyTypeLabel}</span>}
         </p>
+
+        {offerClosed && sharedRows && <OfferClosedLine others={sharedRows.length} />}
 
         <ListingPhotos images={images} refs={photoRefs} phoneShell={phoneShell} onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }} boosted={isBoostLive(listing)} />
 
@@ -684,7 +774,12 @@ export default function PropertyPage() {
                   {listingStatusWord(listing, property.propertyType)}
                 </span>
               )}
-              {since && <span className="font-sans text-sm text-ink-secondary">{since}</span>}
+              {newestAt !== null ? (
+                <span className="font-sans text-sm text-ink-secondary">
+                  <span className="lg:hidden">{publishedAgo(new Date(newestAt))}</span>
+                  <span className="hidden lg:inline">La oferta más reciente: {offerAgo(newestAt)}</span>
+                </span>
+              ) : since && <span className="font-sans text-sm text-ink-secondary">{since}</span>}
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 {view !== 'owner-only' && shareButton()}
@@ -697,9 +792,9 @@ export default function PropertyPage() {
             )}
 
             <p className="mt-4 whitespace-nowrap font-serif text-[28px] font-normal leading-tight text-secondary lg:text-[40px]">
-              {priceInItsCurrency(listing.price)}
-              {priceText !== priceInItsCurrency(listing.price) && (
-                <span className="ml-1.5 font-sans text-base text-ink-secondary lg:text-lg">{priceText.slice(priceInItsCurrency(listing.price).length).trim()}</span>
+              {headBase}
+              {headPeriod && (
+                <span className="ml-1.5 font-sans text-base text-ink-secondary lg:text-lg">{headPeriod}</span>
               )}
             </p>
             <h1 className="mt-1 font-serif text-[22px] font-normal leading-snug text-ink">{title}</h1>
@@ -743,36 +838,58 @@ export default function PropertyPage() {
 
           {/* Right column — who offers it, and the way to reach them */}
           <aside className="space-y-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-fit lg:self-start">
-            <OfferersPanel
-              offerer={offerer}
-              since={null}
-              contact={choosing ? (
-                <p className="font-sans text-[15px] leading-[22px] text-ink-secondary">{choosing}</p>
-              ) : canContact ? (
-                // On a phone this bar sits at the foot of the screen; on a computer, in the panel.
-                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-float lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
-                  {revealedPhone && <RevealedContact phone={revealedPhone} whatsappUrl={revealedWhatsAppUrl} onWhatsApp={() => { if (id) listingCounts.add(id, 'whatsapp') }} />}
-                  <div className={`flex items-center gap-3 ${revealedPhone ? 'mt-3' : ''}`}>
-                    <p className="min-w-0 flex-1 truncate font-sans text-lg font-bold text-ink lg:hidden">{priceText}</p>
-                    <button
-                      type="button"
-                      onClick={() => handleWhatsAppClick()}
-                      disabled={contactLoading}
-                      aria-busy={contactLoading}
-                      className={`inline-flex h-[52px] flex-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-secondary px-5 font-sans text-button font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 lg:w-full ${FOCUS_RING}`}
-                    >
-                      <WhatsAppGlyph size={20} />
-                      {contactLoading ? 'Abriendo WhatsApp…' : (
-                        <>
-                          <span className="lg:hidden">WhatsApp</span>
-                          <span className="hidden lg:inline">Escríbele por WhatsApp</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+            {housePanel ? (
+              <>
+                {/* DISC-37, computer (w-listing): every offer as an equal row. */}
+                <div className="hidden lg:block">
+                  <HouseOfferersPanel rows={sharedRows!} onContact={contactOffer} busyId={busyId} revealed={revealedUnder} />
                 </div>
-              ) : null}
-            />
+                {/* Phone (m-w-listing): «Lo ofrecen 2» under the facts; it opens the sheet. */}
+                <div className="lg:hidden">
+                  <HouseOffersRow
+                    rows={sharedRows!}
+                    range={offersPriceRange(sharedRows!.map((r) => r.listing.price), listing.operationType, property.rentalDurationType)}
+                    onOpen={() => setOffersSheetOpen(true)}
+                  />
+                </div>
+                {/* The phone's contact bar: the lowest price, and CONTACTAR opens the offers. */}
+                <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-border bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-float lg:hidden">
+                  <div className="min-w-0 flex-1">
+                    {minPrice && <p className="font-sans text-[13px] leading-4 text-ink-secondary">Desde</p>}
+                    <p className="truncate font-sans text-lg font-bold text-ink">{priceWithPeriod(headPrice, listing.operationType, property.rentalDurationType)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setOffersSheetOpen(true)}
+                    aria-haspopup="dialog"
+                    className={`inline-flex h-[52px] flex-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-secondary px-5 font-sans text-button font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d active:scale-[0.98] ${FOCUS_RING}`}
+                  >
+                    <WhatsAppGlyph size={20} /> Contactar
+                  </button>
+                </div>
+                <HouseOffersSheet
+                  open={offersSheetOpen}
+                  onClose={() => setOffersSheetOpen(false)}
+                  rows={sharedRows!}
+                  onContact={contactOffer}
+                  busyId={busyId}
+                  revealed={revealedUnder}
+                />
+              </>
+            ) : soleOther ? (
+              // A closed offer whose house one other still offers: that one, as the single panel.
+              <OfferersPanel offerer={soleOther.offerer} since={null} contact={soleOther.choosing ? (
+                <p className="font-sans text-[15px] leading-[22px] text-ink-secondary">{soleOther.choosing}</p>
+              ) : contactBar(soleOther.listing, priceWithPeriod(soleOther.listing.price, soleOther.listing.operationType, property.rentalDurationType))} />
+            ) : (
+              <OfferersPanel
+                offerer={offerer}
+                since={null}
+                contact={choosing ? (
+                  <p className="font-sans text-[15px] leading-[22px] text-ink-secondary">{choosing}</p>
+                ) : canContact ? contactBar(listing, priceText) : null}
+              />
+            )}
 
             {/* Owner boost section */}
             {isOwner && listing.status === 'active' && (<>
@@ -869,17 +986,20 @@ export default function PropertyPage() {
 
       {/* DISC-21: the contact flow over the listing (switch webContactFlow). */}
       {contactFlowOn && (() => {
-        const words = gateWords(offerer)
+        const words = gateWords(targetOfferer)
         const beds = property.specs?.bedroomCount
         const area = property.specs?.totalAreaInSquareMeters
-        const facts = [priceText, beds ? `${beds} hab.` : null, area ? `${area} m²` : null].filter(Boolean).join(' · ')
+        const targetPrice = contactTarget && contactTarget.id !== listing.id
+          ? priceWithPeriod(contactTarget.price, contactTarget.operationType, property.rentalDurationType)
+          : priceText
+        const facts = [targetPrice, beds ? `${beds} hab.` : null, area ? `${area} m²` : null].filter(Boolean).join(' · ')
         return (
           <>
             <ContactSignIn
               open={signInOpen}
               title={words.title}
               body={words.body}
-              returnTo={contactReturnUrl(pathname)}
+              returnTo={contactReturnUrl(targetPath)}
               onClose={() => {
                 logContactGateStep(CONTACT_GATE_STEPS.gateDismissed)
                 setSignInOpen(false)
@@ -906,20 +1026,20 @@ export default function PropertyPage() {
                 void handleWhatsAppClick(true)
               }}
             />
-            {contactDetails && (
+            {contactDetails && contactDetails.listingId === (contactTarget?.id ?? listing.id) && (
               <ContactWindow
                 open={contactWindowOpen}
                 onClose={() => setContactWindowOpen(false)}
                 device={isPhone() ? 'phone' : 'computer'}
-                name={contactDetails.name?.trim() || offerer.name}
+                name={contactDetails.name?.trim() || targetOfferer.name}
                 line={contactDetails.role === 'agent' ? 'Asesor' : 'Dueño directo'}
-                personPhotoUrl={offerer.photoKey ? thumbnail(offerer.photoKey) : null}
+                personPhotoUrl={targetOfferer.photoKey ? thumbnail(targetOfferer.photoKey) : null}
                 listingTitle={title}
                 listingFacts={facts}
                 photoUrl={photo}
                 phone={contactDetails.phone}
                 greeting={contactDetails.greeting}
-                onWhatsApp={() => { if (isPhone() && id) listingCounts.add(id, 'whatsapp') }}
+                onWhatsApp={() => { if (isPhone()) listingCounts.add(contactDetails.listingId, 'whatsapp') }}
               />
             )}
           </>
@@ -965,7 +1085,7 @@ export default function PropertyPage() {
                       firebaseUser ? CONTACT_GATE_STEPS.gateVerify : CONTACT_GATE_STEPS.gateCreateAccount,
                     )
                     setShowAuthModal(false)
-                    setReturnUrl(contactReturnUrl(window.location.pathname))
+                    setReturnUrl(contactReturnUrl(targetPath))
                     navigate(gate.primary.to)
                   }}
                   className="flex w-full items-center justify-center rounded-xl bg-primary px-6 py-3 font-bold uppercase tracking-wider text-white transition-all duration-200 hover:bg-primary-hover active:scale-[0.97]"
@@ -977,7 +1097,7 @@ export default function PropertyPage() {
                     onClick={() => {
                       logContactGateStep(CONTACT_GATE_STEPS.gateHaveAccount)
                       setShowAuthModal(false)
-                      setReturnUrl(contactReturnUrl(window.location.pathname))
+                      setReturnUrl(contactReturnUrl(targetPath))
                       navigate(gate.secondary!.to)
                     }}
                     className="flex w-full items-center justify-center rounded-xl border border-border px-6 py-3 font-medium text-text-secondary transition-colors hover:bg-black/5"
@@ -1004,7 +1124,7 @@ export default function PropertyPage() {
                         await switchAccount({
                           logout: () => authService.logout(),
                           navigate,
-                          returnTo: contactReturnUrl(pathname),
+                          returnTo: contactReturnUrl(targetPath),
                         })
                       } catch {
                         toast.error('No pudimos cerrar tu sesión. Revisa tu conexión e intenta de nuevo.')

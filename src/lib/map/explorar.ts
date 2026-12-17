@@ -79,13 +79,18 @@ export function priceChipLabel(f: MapFilters): string {
 }
 
 /** A listing as the UI-03b card draws it (board b-w-card). */
-export function explorarTile({ listing, property }: ListingWithProperty): ListingTileData {
+export function explorarTile({ listing, property, house }: ListingWithProperty): ListingTileData {
   const ref = property.media?.photoKeys?.[0] ?? property.media?.propertyPhotoUrls?.[0]
   const baths = property.specs?.bathroomCount
+  // DISC-37: a shared house says «Desde» its cheapest offer and «Lo ofrecen N».
+  const price = house?.minPrice
+    ? `Desde ${priceWithPeriod(house.minPrice, listing.operationType, property.rentalDurationType)}`
+    : priceWithPeriod(listing.price, listing.operationType, property.rentalDurationType)
   return {
     href: `/property/${listing.id}`,
     photoUrl: ref ? card(ref) : undefined,
-    price: priceWithPeriod(listing.price, listing.operationType, property.rentalDurationType),
+    price,
+    ...(house ? { offeredBy: house.count } : {}),
     operation: listing.operationType === 'alquiler' ? 'alquiler' : 'venta',
     typeLabel: PROPERTY_TYPE_LABELS[property.propertyType as keyof typeof PROPERTY_TYPE_LABELS] ?? property.propertyType,
     bedrooms: property.specs?.bedroomCount ?? undefined,
