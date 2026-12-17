@@ -344,3 +344,25 @@ describe('NEG-22 — Tu página y QR', () => {
     expect(itemIds(flatItems({ ...realtorOnly, isMember: true }))).not.toContain('tuPagina')
   })
 })
+
+// NEG-37: Grupos for an inmobiliaria's admin while listingGroups is on (concept sidebar: after Propiedades).
+describe('NEG-37 — Grupos', () => {
+  it('an admin with groups on: right after Propiedades, to /app/grupos; Equipo after it', () => {
+    const items = flatItems({ ...realtorOnly, isMember: true, negocioPages: { resumen: true, groups: true }, showEquipo: true })
+    const ids = itemIds(items)
+    expect(ids.indexOf('grupos')).toBe(ids.indexOf('propiedades') + 1)
+    expect(ids.indexOf('equipoInm')).toBe(ids.indexOf('grupos') + 1)
+    expect(items.find((i) => i.id === 'grupos')).toMatchObject({ label: 'Grupos', to: '/app/grupos' })
+  })
+  it('groups off, not a member, or her pages off: absent — the sidebar as before', () => {
+    expect(itemIds(flatItems({ ...realtorOnly, isMember: true, negocioPages: { resumen: true, groups: false } }))).not.toContain('grupos')
+    expect(itemIds(flatItems({ ...realtorOnly, isMember: true, negocioPages: { resumen: true } }))).not.toContain('grupos')
+    expect(itemIds(flatItems({ ...realtorOnly, isMember: true }))).not.toContain('grupos')
+    expect(itemIds(flatItems({ ...realtorOnly, negocioPages: { resumen: true, groups: true } }))).not.toContain('grupos')
+  })
+  it('never in the phone tabs (five places only)', () => {
+    const tabs = getMobileNavItems({ ...realtorOnly, isMember: true, negocioPages: { resumen: true, groups: true } })
+    expect(itemIds(tabs)).not.toContain('grupos')
+    expect(tabs).toHaveLength(getMobileNavItems({ ...realtorOnly, isMember: true, negocioPages: { resumen: true } }).length)
+  })
+})

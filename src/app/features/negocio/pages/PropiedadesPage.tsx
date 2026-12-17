@@ -28,11 +28,10 @@ import { FOCUS_RING } from '@/app/components/ui/states'
 import { STATUS_DOT, statusLabel } from '@/app/components/ui/StatusChip'
 import { ToastProvider, useToast } from '@/app/components/ui/Toast'
 import { thumbnail } from '@/lib/imageUrl'
-import { getPriceSuffix } from '@/lib/formatters'
-import { PROPERTY_TYPE_LABELS, type PropertyType, type RentalDurationType } from '@/types/enums'
 import { readTeam, type TeamMember } from '@/app/features/inmobiliaria/services/membershipService'
 import { fmt } from '@/app/features/analytics/words'
 import AssignDialog, { type Asesor } from '../components/AssignDialog'
+import { placeLine, priceLine } from '../lib/rowWords'
 import MoveToGroupDialog from '../components/MoveToGroupDialog'
 import NewGroupDialog, { type Pickable } from '../components/NewGroupDialog'
 import {
@@ -61,19 +60,6 @@ const FILTERS: Array<{ id: StatusFilter; label: string }> = [
 type AsesorFilter = string
 
 const feminine = (type: string | null) => type !== 'departamento' && type !== 'terreno' && type !== 'local'
-
-function priceLine(r: Row): string {
-  if (!r.price) return 'Sin precio'
-  const symbol = r.price.currency === 'USD' ? 'US$' : 'S/'
-  const suffix = getPriceSuffix(r.operationType ?? '', (r.rentalDurationType ?? undefined) as RentalDurationType | undefined)
-  return `${symbol} ${Math.round(r.price.amount).toLocaleString('en-US')}${suffix}`
-}
-
-function placeLine(r: Row): string {
-  const type = (r.propertyType && PROPERTY_TYPE_LABELS[r.propertyType as PropertyType]) || 'Propiedad'
-  const where = [r.urbanizacion, r.district].filter(Boolean).join(', ')
-  return where ? `${type} · ${where}` : type
-}
 
 export default function PropiedadesPage(props: { inmId: string; inmName: string; role: 'admin' | 'asesor'; groups?: boolean }) {
   return (
@@ -123,7 +109,8 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
   const [plan, setPlan] = useState<string | null>(null)
   const groupsOn = admin && groupsSwitch && plan === 'negocio'
   const [groupList, setGroupList] = useState<Group[]>([])
-  const [groupFilter, setGroupFilter] = useState<GroupFilter>('all')
+  // NEG-37: a group's «Agregar propiedades» opens the page on «Sin grupo» (?grupo=none).
+  const [groupFilter, setGroupFilter] = useState<GroupFilter>(() => (/^[A-Za-z0-9_-]{1,128}$/.test(params.get('grupo') ?? '') ? params.get('grupo')! : 'all'))
   const [moving, setMoving] = useState<string[] | null>(null)
   const [creating, setCreating] = useState<string[] | null>(null)
   const [groupError, setGroupError] = useState<string | null>(null)
