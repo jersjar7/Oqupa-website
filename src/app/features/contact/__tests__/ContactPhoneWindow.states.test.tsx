@@ -108,6 +108,22 @@ describe('w-phone2-expired', () => {
     expect((screen.getByLabelText('Código de 6 dígitos') as HTMLInputElement).value).toBe('')
   })
 
+  it('hostile r1 #2: ENVIAR OTRO CÓDIGO arms a fresh reCAPTCHA before sending', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await typeWrongCode({ code: 'auth/code-expired' })
+    await screen.findByText('Este código ya venció. Pide uno nuevo.')
+    await waitOutCooldown()
+    cleanupRecaptcha.mockClear()
+    initRecaptcha.mockClear()
+    const order: string[] = []
+    cleanupRecaptcha.mockImplementation(() => order.push('cleanup'))
+    initRecaptcha.mockImplementation(() => order.push('init'))
+    send.mockImplementationOnce(async () => { order.push('send'); return 'ver-2' })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar otro código' }))
+    await act(async () => {})
+    expect(order).toEqual(['cleanup', 'init', 'send'])
+  })
+
   it('the new code is checked against the new send', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     await typeWrongCode({ code: 'auth/code-expired' })
@@ -156,6 +172,8 @@ describe('w-phone2-toomany', () => {
     const field = screen.getByLabelText('Código de 6 dígitos') as HTMLInputElement
     expect(field.value).toBe('')
     expect(field.readOnly).toBe(true)
+    // Design r1 #1: locked and empty, as drawn — no placeholder.
+    expect(field.getAttribute('placeholder')).toBeNull()
     // Off even after the usual wait between sends.
     await waitOutCooldown()
     // The concept button is off with aria-disabled (it stays focusable) and ignores a press.
@@ -207,10 +225,14 @@ describe('w-phone-taken', () => {
     expect(link.getAttribute('rel')).toContain('noopener')
   })
 
-  it('without a masked email, the same line without the name', async () => {
-    await typeWrongCode({ code: 'auth/account-exists-with-different-credential' })
+  it('hostile r1 #1: without a masked email there is no account to name, so no «Entrar con esa cuenta» — nobody is signed out into a dead end', async () => {
+    const onUseOtherAccount = vi.fn()
+    await typeWrongCode({ code: 'auth/account-exists-with-different-credential' }, { onUseOtherAccount })
     await screen.findByRole('heading', { name: 'Este celular ya está en otra cuenta' })
-    expect(screen.getByText(/es de otra cuenta/).textContent).toBe('El +51 900 000 101 es de otra cuenta. Entra con esa cuenta, o usa otro número.')
+    expect(screen.getByText(/es de otra cuenta/).textContent).toBe('El +51 900 000 101 es de otra cuenta. Usa otro número.')
+    expect(screen.queryByRole('button', { name: 'Entrar con esa cuenta' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Usar otro número' }).getAttribute('data-variant')).toBe('main')
+    expect(screen.getByRole('link', { name: 'Escríbenos' })).toBeTruthy()
   })
 
   it('an address that is not masked is never shown', async () => {

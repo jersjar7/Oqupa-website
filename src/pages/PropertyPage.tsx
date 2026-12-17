@@ -82,7 +82,7 @@ import { ContactSignIn } from '@/app/features/contact/signInSeam'
 import { landingAfterEntrar, useWebAccount } from '@/app/features/entrar/webAccount'
 import ContactPhoneWindow from '@/app/features/contact/ContactPhoneWindow'
 import ContactVerifyGate from '@/app/features/contact/ContactVerifyGate'
-import { opensVerifyGate, useContactStates } from '@/app/features/contact/contactPathStates'
+import { canShowVerifyGate, opensVerifyGate, useContactStates } from '@/app/features/contact/contactPathStates'
 import ContactWindow from '@/app/features/contact/ContactWindow'
 import { useHouseOffers } from '@/app/features/sharedHouses/useSharedHouses'
 import { HouseOfferersPanel, HouseOffersRow, HouseOffersSheet, OfferClosedLine, offerRowsOf } from '@/app/features/sharedHouses/HouseOfferers'
@@ -651,6 +651,7 @@ export default function PropertyPage() {
       if (
         contactFlowOn && verifyGateOn && opensGate && firebaseUser &&
         !verifyGateCarried.current &&
+        canShowVerifyGate(firebaseUser) &&
         opensVerifyGate(reason, Boolean(firebaseUser.emailVerified))
       ) {
         // ONB-04 (w-verifygate): the email first, over the listing.
@@ -1091,6 +1092,9 @@ export default function PropertyPage() {
                 returnTo={contactReturnUrl(targetPath)}
                 onConfirmed={() => {
                   setVerifyGate(false)
+                  // Closed as signed in is not proof: a sign-in inside the
+                  // window (after Cámbialo) may still be unconfirmed (hostile r1 #4).
+                  if (!useAuthStore.getState().firebaseUser?.emailVerified) return
                   verifyGateCarried.current = true
                   void handleWhatsAppClick(true)
                 }}

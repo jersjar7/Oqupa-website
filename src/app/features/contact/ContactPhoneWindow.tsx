@@ -116,6 +116,16 @@ export default function ContactPhoneWindow({
     if (validatePhone(digits)) return
     setSendError(null)
     setSending(true)
+    if (again) {
+      // The verifier the last send used is spent; the number step would arm
+      // a fresh one, so this send from the code step does too (hostile r1 #2).
+      authService.cleanupRecaptcha()
+      try {
+        authService.initializeRecaptcha(RECAPTCHA_ID)
+      } catch {
+        // Sending says what went wrong.
+      }
+    }
     try {
       const id = await authService.sendPhoneVerificationCode(fullNumber)
       logContactGateStep(CONTACT_GATE_STEPS.phoneCodeSent)
@@ -386,14 +396,17 @@ function TakenView({
         </p>
       </div>
       <div className="mt-5 flex flex-col gap-2">
-        <Button type="button" variant="main" className="w-full" onClick={onUseThatAccount}>
-          {S.useThatAccount}
-        </Button>
-        <Button type="button" variant="ghost" className="w-full" onClick={onUseAnotherNumber}>
+        {/* No named account, nowhere to send her: «Usar otro número» alone (hostile r1 #1). */}
+        {maskedEmail && (
+          <Button type="button" variant="main" className="w-full" onClick={onUseThatAccount}>
+            {S.useThatAccount}
+          </Button>
+        )}
+        <Button type="button" variant={maskedEmail ? 'ghost' : 'main'} className="w-full" onClick={onUseAnotherNumber}>
           {S.useAnotherNumber}
         </Button>
       </div>
-      <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 font-sans text-[15px] text-ink-secondary">
+      <p className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 font-sans text-[15px] text-ink-secondary">
         {S.notYours}
         <a
           href={SUPPORT_WHATSAPP_URL}

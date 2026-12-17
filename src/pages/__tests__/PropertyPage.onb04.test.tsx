@@ -28,7 +28,7 @@ vi.mock('@/hooks/useProperty', () => ({ useProperty: () => mockProperty }))
 vi.mock('@/hooks/useListingCounts', () => ({ useCountSeenWhileOpen: () => {}, useCountShownWhenVisible: () => () => {} }))
 vi.mock('@/hooks/useListingApariciones', () => ({ useListingsApariciones: () => ({ byId: {}, total: undefined, isLoading: false, isError: false }) }))
 vi.mock('@/hooks/useDocumentMeta', () => ({ useDocumentMeta: () => {} }))
-vi.mock('@/stores/authStore', () => ({ useAuthStore: () => mockAuth }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: Object.assign(() => mockAuth, { getState: () => mockAuth }) }))
 vi.mock('@/lib/analytics', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/analytics')>()
   return {
@@ -115,8 +115,9 @@ function tapContact() {
 function deny(reason: ContactDenialReason) {
   getListingContactMock.mockRejectedValue(new ContactDenied(reason))
 }
+const EMAIL_ACCOUNT = { email: 'ana@example.com', providerData: [{ providerId: 'password' }] }
 const UNCONFIRMED = () => {
-  mockAuth.firebaseUser = { uid: 'viewer', emailVerified: false }
+  mockAuth.firebaseUser = { uid: 'viewer', emailVerified: false, ...EMAIL_ACCOUNT }
   mockAuth.user = { id: 'viewer', isPhoneVerified: false }
 }
 
@@ -167,7 +168,7 @@ describe('w-verifygate at Contactar', () => {
     tapContact()
     await screen.findByRole('heading', { name: 'PUERTA-CORREO' })
     // The window refreshed the account before saying "confirmed": the page has it.
-    mockAuth.firebaseUser = { uid: 'viewer', emailVerified: true }
+    mockAuth.firebaseUser = { uid: 'viewer', emailVerified: true, ...EMAIL_ACCOUNT }
     mockAuth.user = { id: 'viewer', name: 'Ana', isPhoneVerified: false }
     view.rerender(page())
     deny('needs-phone-verification')
@@ -183,7 +184,30 @@ describe('w-verifygate at Contactar', () => {
     renderPage()
     tapContact()
     await screen.findByRole('heading', { name: 'PUERTA-CORREO' })
+    ;(mockAuth.firebaseUser as { emailVerified: boolean }).emailVerified = true
     fireEvent.click(screen.getByRole('button', { name: 'CORREO-CONFIRMADO' }))
+    expect(await screen.findByText(/termina de verificar tu cuenta/i)).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'PUERTA-CORREO' })).toBeNull()
+  })
+
+  it('hostile r1 #4: the window closed as signed in but the email is still unconfirmed: nothing carries on', async () => {
+    UNCONFIRMED()
+    deny('needs-email-verification')
+    renderPage()
+    tapContact()
+    await screen.findByRole('heading', { name: 'PUERTA-CORREO' })
+    fireEvent.click(screen.getByRole('button', { name: 'CORREO-CONFIRMADO' }))
+    await act(async () => {})
+    expect(getListingContactMock).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('heading', { name: 'PUERTA-CORREO' })).toBeNull()
+  })
+
+  it('hostile r1 #3: a Google or Apple account (no password to change the address with): the old gate', async () => {
+    mockAuth.firebaseUser = { uid: 'viewer', emailVerified: false, email: 'ana@gmail.com', providerData: [{ providerId: 'google.com' }] }
+    mockAuth.user = { id: 'viewer', isPhoneVerified: false }
+    deny('needs-email-verification')
+    renderPage()
+    tapContact()
     expect(await screen.findByText(/termina de verificar tu cuenta/i)).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'PUERTA-CORREO' })).toBeNull()
   })

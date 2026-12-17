@@ -73,10 +73,11 @@ export function codeTroubleFor(code: string): CodeTrouble | null {
  * send one yet) the same line says «otra cuenta» (missing-designs.md, ONB-04).
  */
 export function takenLine(phoneDigitsShown: string, maskedEmail: string | null): { before: string; email: string | null; after: string } {
-  const after = '. Entra con esa cuenta, o usa otro número.'
+  // Without a name there is no account to send her to (it may be phone-only,
+  // which the website cannot enter): only «Usa otro número» (hostile r1 #1).
   return maskedEmail
-    ? { before: `El +51 ${phoneDigitsShown} es de la cuenta que entra con `, email: maskedEmail, after }
-    : { before: `El +51 ${phoneDigitsShown} es de otra cuenta`, email: null, after }
+    ? { before: `El +51 ${phoneDigitsShown} es de la cuenta que entra con `, email: maskedEmail, after: '. Entra con esa cuenta, o usa otro número.' }
+    : { before: `El +51 ${phoneDigitsShown} es de otra cuenta`, email: null, after: '. Usa otro número.' }
 }
 
 // A masked address: something, at least one bullet, @, a domain. No spaces.
@@ -90,6 +91,19 @@ export function maskedEmailOf(err: unknown): string | null {
   const value = (err as { maskedEmail?: unknown } | null)?.maskedEmail
   if (typeof value !== 'string' || value.length > 254) return null
   return MASKED.test(value) ? value : null
+}
+
+/**
+ * Whether the gate can help this account: it resends the link to its address
+ * and changes the address with its password. An account with no address, or
+ * a Google/Apple one with no password, keeps the old gate to the steps
+ * (hostile r1 #3).
+ */
+export function canShowVerifyGate(
+  firebaseUser: { email?: string | null; providerData?: { providerId: string }[] } | null | undefined,
+): boolean {
+  if (!firebaseUser?.email) return false
+  return (firebaseUser.providerData ?? []).some((p) => p.providerId === 'password')
 }
 
 /**

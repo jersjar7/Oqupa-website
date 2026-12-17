@@ -138,7 +138,8 @@ export default function CodeField({
       <input
         id={id}
         aria-label="Código de 6 dígitos"
-        placeholder="Código de 6 dígitos"
+        // Locked, the field is drawn empty (B28): no placeholder.
+        placeholder={status === 'locked' ? undefined : 'Código de 6 dígitos'}
         autoComplete="one-time-code"
         inputMode="numeric"
         pattern="[0-9]*"

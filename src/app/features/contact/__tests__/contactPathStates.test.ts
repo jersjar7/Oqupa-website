@@ -5,6 +5,7 @@ import {
   codeTroubleFor,
   maskedEmailOf,
   opensVerifyGate,
+  canShowVerifyGate,
   takenLine,
 } from '../contactPathStates'
 import { releaseCollidedPhone } from '@/lib/phoneRelease'
@@ -74,7 +75,7 @@ describe('takenLine', () => {
     expect(takenLine('900 000 101', null)).toEqual({
       before: 'El +51 900 000 101 es de otra cuenta',
       email: null,
-      after: '. Entra con esa cuenta, o usa otro número.',
+      after: '. Usa otro número.',
     })
   })
 })
@@ -91,6 +92,18 @@ describe('maskedEmailOf — only a masked address is ever shown', () => {
     expect(maskedEmailOf({ code: 'x', maskedEmail: `c${'•'.repeat(300)}@gmail.com` })).toBeNull()
     expect(maskedEmailOf({ code: 'x' })).toBeNull()
     expect(maskedEmailOf(null)).toBeNull()
+  })
+})
+
+describe('canShowVerifyGate — only an email-and-password account can be helped by it (hostile r1 #3)', () => {
+  it('an email account with an address', () => {
+    expect(canShowVerifyGate({ email: 'a@b.pe', providerData: [{ providerId: 'password' }] })).toBe(true)
+  })
+  it('no address, or no password to change it with: the old gate to the steps', () => {
+    expect(canShowVerifyGate({ email: null, providerData: [{ providerId: 'password' }] })).toBe(false)
+    expect(canShowVerifyGate({ email: 'a@privaterelay.appleid.com', providerData: [{ providerId: 'apple.com' }] })).toBe(false)
+    expect(canShowVerifyGate({ email: 'a@gmail.com', providerData: [{ providerId: 'google.com' }] })).toBe(false)
+    expect(canShowVerifyGate(null)).toBe(false)
   })
 })
 
