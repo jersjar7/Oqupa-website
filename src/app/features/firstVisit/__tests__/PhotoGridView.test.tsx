@@ -75,6 +75,23 @@ describe('the photo grid (w-x-photogrid)', () => {
     expect(p.onClose).toHaveBeenCalledTimes(2)
   })
 
+  it('Escape inside another window over the grid (Compartir) closes only that window', () => {
+    const p = renderGrid()
+    const other = document.createElement('dialog')
+    other.setAttribute('open', '')
+    const inside = document.createElement('button')
+    other.appendChild(inside)
+    document.body.appendChild(other)
+    fireEvent.keyDown(inside, { key: 'Escape' })
+    expect(p.onClose).not.toHaveBeenCalled()
+    other.remove()
+  })
+
+  it('says whose photos they are on the first one, as the drawing does', () => {
+    renderGrid({ credit: 'Dueño directo' })
+    expect(screen.getByText('Fotos: Dueño directo')).toBeTruthy()
+  })
+
   it('while one photo is open over it, Escape is that photo\'s, not the grid\'s', () => {
     const p = renderGrid({ paused: true })
     fireEvent.keyDown(document, { key: 'Escape' })

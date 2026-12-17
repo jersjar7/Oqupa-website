@@ -17,19 +17,25 @@ interface PhotoGridViewProps {
   actions?: ReactNode
   /** True while one photo is open over the grid: Escape is that view's. */
   paused?: boolean
+  /** Whose photos: «Fotos: Dueño directo» on the first one. */
+  credit?: string
 }
 
-export default function PhotoGridView({ images, title, onOpen, onClose, actions, paused = false }: PhotoGridViewProps) {
+export default function PhotoGridView({ images, title, onOpen, onClose, actions, paused = false, credit }: PhotoGridViewProps) {
   const containerRef = useFocusTrap<HTMLDivElement>(true)
 
   useEffect(() => {
     if (paused) return
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      // Escape in a window opened over the grid (Compartir, Entrar) is that window's.
+      const target = e.target as Element | null
+      if (target?.closest?.('dialog[open], [role="dialog"]') && !containerRef.current?.contains(target)) return
+      onClose()
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [onClose, paused])
+  }, [onClose, paused, containerRef])
 
   // The page behind stays still. The one-photo view frees the page when it
   // closes, so the grid takes it back each time it is on top again.
@@ -79,6 +85,11 @@ export default function PhotoGridView({ images, title, onOpen, onClose, actions,
                 className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[14px] border-0 bg-surface-muted p-0 focus:outline-none"
               >
                 <img src={url} alt={`Foto ${i + 1}`} loading={i < 5 ? 'eager' : 'lazy'} decoding="async" className="h-full w-full object-cover" />
+                {i === 0 && credit && (
+                  <span className="pointer-events-none absolute bottom-3.5 left-3.5 inline-flex h-7 items-center rounded-full bg-white/95 px-2.5 font-sans text-[13px] font-medium text-ink">
+                    Fotos: {credit}
+                  </span>
+                )}
                 <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[14px] opacity-0 shadow-[inset_0_0_0_3px_var(--color-secondary)] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
                 <span aria-hidden="true" className="pointer-events-none absolute right-3 bottom-3 inline-flex h-[34px] items-center gap-1.5 rounded-full bg-white px-3.5 font-sans text-sm font-medium text-ink opacity-0 shadow-card transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   <Maximize2 className="h-[15px] w-[15px]" /> Ver grande

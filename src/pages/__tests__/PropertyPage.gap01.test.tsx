@@ -101,6 +101,7 @@ describe('«Ver las N fotos» (w-x-photogrid)', () => {
     expect(within(grid).getAllByRole('button', { name: /^Ver la foto \d+ en grande$/ })).toHaveLength(7)
     expect(within(grid).getByRole('button', { name: 'Compartir' })).toBeTruthy()
     expect(within(grid).getByRole('button', { name: 'Guardar' })).toBeTruthy()
+    expect(within(grid).getByText('Fotos: Dueño directo')).toBeTruthy()
     expect(screen.queryByText('1 de 7')).toBeNull()
   })
 

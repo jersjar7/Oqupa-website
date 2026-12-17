@@ -8,8 +8,15 @@ import { useOfflineNotice } from './offlineNotice'
 
 export default function OfflineBar({ onRetry, className = '' }: { onRetry: () => void; className?: string }) {
   const failure = useOfflineNotice((s) => s.failure)
-  // What failed belongs to this spell offline: gone with the bar.
-  useEffect(() => () => useOfflineNotice.getState().clear(), [])
+  // The bar counts itself in, so a page only hands it what failed while it is
+  // on the screen; what failed belongs to this spell offline, gone with it.
+  useEffect(() => {
+    useOfflineNotice.setState((s) => ({ bars: s.bars + 1 }))
+    return () => {
+      useOfflineNotice.setState((s) => ({ bars: Math.max(0, s.bars - 1) }))
+      useOfflineNotice.getState().clear()
+    }
+  }, [])
   return (
     <div
       role="status"

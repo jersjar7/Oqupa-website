@@ -61,7 +61,8 @@ export default function Layout() {
 
       <GetAppStrip enabled={shell && !isExplore} />
 
-      <main className="flex-1 max-md:pt-[var(--getapp-strip,0px)]">
+      {/* GAP-01: while the offline bar shows on a computer, the page moves down to make room for it. */}
+      <main className={`flex-1 max-md:pt-[var(--getapp-strip,0px)] ${firstVisitOn && lost ? 'md:pt-[94px]' : ''}`}>
         {offline && (
           <div className="md:hidden">
             <OfflineScreen onRetry={retryPage} />
@@ -88,8 +89,8 @@ export default function Layout() {
       {withTabs && <PublicTabBar />}
 
       {firstVisitOn && lost && (
-        <div className="pointer-events-none fixed inset-x-0 top-[88px] z-40 hidden justify-center px-6 md:flex">
-          <OfflineBar className="pointer-events-auto w-full max-w-[960px] shadow-float" onRetry={retryPage} />
+        <div className="pointer-events-none fixed inset-x-0 top-[84px] z-[60] mx-auto hidden max-w-6xl px-6 md:block">
+          <OfflineBar className="pointer-events-auto shadow-float" onRetry={retryPage} />
         </div>
       )}
 

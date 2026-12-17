@@ -40,6 +40,7 @@ vi.mock('@/app/features/inmobiliaria/services/membershipService', async (orig) =
 
 import PropiedadesPage from '../PropiedadesPage'
 import { useOfflineNotice } from '@/app/features/firstVisit/offlineNotice'
+import OfflineBar from '@/app/features/firstVisit/OfflineBar'
 
 HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) { this.setAttribute('open', '') }
 HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) { this.removeAttribute('open') }
@@ -82,8 +83,12 @@ afterEach(() => {
   sw.on = true
 })
 
-const renderProps = (over: { role?: 'admin' | 'asesor'; groups?: boolean } = {}) => render(
-  <MemoryRouter><PropiedadesPage inmId="inmA" inmName="Sol del Norte" role={over.role ?? 'admin'} groups={over.groups ?? true} /></MemoryRouter>,
+// The /app shell draws the bar once the connection drops (DashboardShell).
+const renderProps = (over: { role?: 'admin' | 'asesor'; groups?: boolean; bar?: boolean } = {}) => render(
+  <MemoryRouter>
+    {over.bar && <OfflineBar onRetry={() => {}} />}
+    <PropiedadesPage inmId="inmA" inmName="Sol del Norte" role={over.role ?? 'admin'} groups={over.groups ?? true} />
+  </MemoryRouter>,
 )
 const table = () => screen.getByRole('table', { name: 'Propiedades' })
 const bodyRows = () => within(table()).getAllByRole('row').slice(1)
@@ -94,14 +99,25 @@ const lostAll = (ids: string[]) => ({ items: ids.map((id) => ({ id, applied: fal
 describe('Pausar with no connection (GAP-01, w-offline)', () => {
   it('on a computer: the bar says it, no toast, and the three stay ticked', async () => {
     svc.bulk.mockImplementationOnce(async (_inm: string, ids: string[]) => lostAll(ids))
-    renderProps()
+    renderProps({ bar: true })
     await waitFor(() => expect(bodyRows()).toHaveLength(7))
     tick([1, 2, 3])
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
     fireEvent.click(within(screen.getByTestId('props-bulk')).getByRole('button', { name: /Pausar/ }))
     await waitFor(() => expect(useOfflineNotice.getState().failure).toBe('No se pudo pausar: las 3 siguen marcadas.'))
+    expect(screen.getAllByRole('status').some((s) => s.textContent?.includes('Te mostramos lo último que viste. No se pudo pausar: las 3 siguen marcadas.'))).toBe(true)
     expect(screen.queryByText('No pudimos completar esto. Vuelve a intentarlo.')).toBeNull()
     expect(screen.getByTestId('props-bulk').textContent).toContain('3 seleccionadas')
+  })
+
+  it('offline but no bar on the screen yet: the toast, never silence', async () => {
+    svc.bulk.mockImplementationOnce(async (_inm: string, ids: string[]) => lostAll(ids))
+    renderProps()
+    await waitFor(() => expect(bodyRows()).toHaveLength(7))
+    tick([1, 2, 3])
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
+    fireEvent.click(within(screen.getByTestId('props-bulk')).getByRole('button', { name: /Pausar/ }))
+    await waitFor(() => expect(screen.getByText('No pudimos completar esto. Vuelve a intentarlo.')).toBeTruthy())
   })
 
   it('switch off: the toast, as before', async () => {

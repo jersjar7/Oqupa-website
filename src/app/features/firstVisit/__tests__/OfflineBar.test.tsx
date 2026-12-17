@@ -46,6 +46,7 @@ describe('the offline bar (w-offline)', () => {
 
 describe('what could not be done', () => {
   it('is kept only while the computer is offline (online, the page says it itself)', () => {
+    render(<OfflineBar onRetry={vi.fn()} />)
     reportOfflineFailure('No se pudo pausar: las 3 siguen marcadas.')
     expect(useOfflineNotice.getState().failure).toBeNull()
     goOffline()
@@ -53,8 +54,15 @@ describe('what could not be done', () => {
     expect(useOfflineNotice.getState().failure).toBe('No se pudo pausar: las 3 siguen marcadas.')
   })
 
+  it('no bar on the screen (offline before the page opened, or a page without one): the page keeps saying it', () => {
+    goOffline()
+    expect(reportOfflineFailure('No se pudo pausar: las 3 siguen marcadas.')).toBe(false)
+    expect(useOfflineNotice.getState().failure).toBeNull()
+  })
+
   it('a phone-width screen has no bar: the page keeps saying it', () => {
     goOffline()
+    render(<OfflineBar onRetry={vi.fn()} />)
     const mm = window.matchMedia
     window.matchMedia = ((q: string) => ({ matches: !q.includes('min-width'), media: q, addEventListener() {}, removeEventListener() {} })) as never
     try {

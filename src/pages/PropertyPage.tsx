@@ -237,8 +237,10 @@ export default function PropertyPage() {
   // Full-screen photos (DISC-04, w-x-gallery), opened from the page's photos.
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [galleryStart, setGalleryStart] = useState(0)
-  // GAP-01 (w-x-photogrid): «Ver las N fotos» opens every photo as a grid first.
-  const [gridOpen, setGridOpen] = useState(false)
+  // GAP-01 (w-x-photogrid): «Ver las N fotos» opens every photo as a grid first —
+  // for this listing only (another listing's page opens without it).
+  const [gridFor, setGridFor] = useState<string | null>(null)
+  const gridOpen = gridFor !== null && gridFor === id
   // Arrived straight from publishing (ADR-043): offer to share, once.
   const { justPublished, dismiss: dismissPublished } = useJustPublished()
   // MUST stay up here with the other hooks. This lived further down, next to
@@ -760,7 +762,7 @@ export default function PropertyPage() {
 
         {offerClosed && sharedRows && <OfferClosedLine others={sharedRows.length} />}
 
-        <ListingPhotos images={images} refs={photoRefs} phoneShell={phoneShell} onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }} onAll={firstVisitOn ? () => setGridOpen(true) : undefined} boosted={isBoostLive(listing)} />
+        <ListingPhotos images={images} refs={photoRefs} phoneShell={phoneShell} onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }} onAll={firstVisitOn ? () => setGridFor(id ?? null) : undefined} boosted={isBoostLive(listing)} />
 
         <div className="mt-5 grid grid-cols-1 gap-6 lg:mt-6 lg:grid-cols-[1fr_400px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-6">
           {/* Left column, top — the home at a glance */}
@@ -972,8 +974,9 @@ export default function PropertyPage() {
           images={images}
           title={title}
           paused={galleryOpen}
+          credit={offerer.name}
           onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }}
-          onClose={() => setGridOpen(false)}
+          onClose={() => setGridFor(null)}
           actions={<>
             {view !== 'owner-only' && shareButton()}
             {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 min-w-11 justify-center bg-white max-sm:px-0 max-sm:[&>span]:sr-only" />}

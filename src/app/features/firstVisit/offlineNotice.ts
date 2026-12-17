@@ -6,11 +6,14 @@ import { fmt } from '@/app/features/analytics/words'
 
 interface OfflineNotice {
   failure: string | null
+  /** How many offline bars are on the screen (the bar counts itself in and out). */
+  bars: number
   clear: () => void
 }
 
 export const useOfflineNotice = create<OfflineNotice>((set) => ({
   failure: null,
+  bars: 0,
   clear: () => set({ failure: null }),
 }))
 
@@ -25,12 +28,13 @@ const wide = () => {
 }
 
 /**
- * Puts what failed into the offline bar — only while the browser is offline
- * and the screen is a computer's (otherwise the page says it in its own
- * words). True when the bar took it, so the page need not say it again.
+ * Puts what failed into the offline bar — only while the browser is offline,
+ * a bar is on the screen and the screen is a computer's (otherwise the page
+ * says it in its own words). True when the bar took it, so the page need not
+ * say it again.
  */
 export function reportOfflineFailure(message: string): boolean {
-  if (!offline() || !wide()) return false
+  if (!offline() || !wide() || useOfflineNotice.getState().bars < 1) return false
   useOfflineNotice.setState({ failure: message })
   return true
 }
