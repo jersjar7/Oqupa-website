@@ -96,7 +96,10 @@ function newAccountAttribution(credential: UserCredential, door: SignupDoor) {
     : {}
 }
 
-function newEmailProfile(email: string | null, attribution?: ReturnType<typeof signupAttribution>) {
+/** ONB-03: the name typed on Crear cuenta's step 2, kept for «Reintentar» after a failed save. */
+let pendingNewEmailName = ''
+
+function newEmailProfile(email: string | null, attribution?: ReturnType<typeof signupAttribution>, name = '') {
   const now = new Date()
   const claimMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   return {
@@ -110,6 +113,7 @@ function newEmailProfile(email: string | null, attribution?: ReturnType<typeof s
     claimsThisMonth: 0,
     claimMonth,
     authProvider: 'password',
+    ...(name ? { name } : {}),
     // Where this account came from — write-once in the rules (A12b).
     ...(attribution ? { signupAttribution: attribution } : {}),
   }
@@ -197,7 +201,7 @@ export const authService = {
   async registerWithEmailAndPassword(
     email: string,
     password: string,
-    { termsAccepted = false }: { termsAccepted?: boolean } = {},
+    { termsAccepted = false, name }: { termsAccepted?: boolean; name?: string } = {},
   ) {
     // Clickwrap (2026-12-12): no account without the ticked box — refused
     // before anything is created.
@@ -209,15 +213,21 @@ export const authService = {
     )
     const user = credential.user
 
+    // ONB-03: the website's Crear cuenta asks the name before creating the
+    // account, so the profile is written once with it, capitalized (ADR-060).
+    const saved = normalizePersonName(name)
+    pendingNewEmailName = saved
+
     // Create Firestore user document. A failure here leaves an account with
     // no profile; it is marked so the page can stay and retry
     // (saveNewEmailProfile), hostile review 2026-11-02 item 1a.
     const attribution = signupAttribution('email')
     try {
-      await createUserDocument(user.uid, { ...newEmailProfile(user.email, attribution), ...termsAcceptanceFields() })
+      await createUserDocument(user.uid, { ...newEmailProfile(user.email, attribution, saved), ...termsAcceptanceFields() })
     } catch (error) {
       throw Object.assign(error as object, { profileSaveFailed: true })
     }
+    await syncAuthDisplayName(user, saved)
 
     AnalyticsLogger.registrationCompleted({
       campaign: attribution.lastCampaign ?? attribution.firstCampaign ?? null,
@@ -463,7 +473,7 @@ export const authService = {
     // ticked box: the retry records the same acceptance.
     await createProfileIfAbsent(
       user.uid,
-      { ...newEmailProfile(user.email), ...termsAcceptanceFields() },
+      { ...newEmailProfile(user.email, undefined, pendingNewEmailName), ...termsAcceptanceFields() },
       signupAttribution('email'),
     )
   },

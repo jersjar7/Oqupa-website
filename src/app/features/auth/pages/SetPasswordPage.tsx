@@ -9,9 +9,11 @@ import PasswordRequirements from '@/app/components/ui/PasswordRequirements'
 import { EMAIL_CHANGE_COPY, loginUrlAfterEmailChange } from '@/lib/emailChange'
 import { getEmailChangeLinkError } from '@/lib/authErrors'
 import { useEmailSignIn } from '@/app/features/entrar/emailSignIn'
+import { useEmailSignUp } from '@/app/features/entrar/emailSignUp'
 // Loaded only when the switch is on: it reads the auth store, which the
 // link page's other kinds never need.
 const NewPasswordFlow = lazy(() => import('./NewPasswordFlow'))
+const EmailConfirmedFlow = lazy(() => import('./EmailConfirmedFlow'))
 
 type ActionMode = 'resetPassword' | 'verifyEmail' | 'verifyAndChangeEmail' | 'recoverEmail' | 'unknown'
 
@@ -46,6 +48,16 @@ export default function SetPasswordPage({ mode: fixedMode }: { mode?: ActionMode
   // ONB-02 (switch webEmailSignIn): the password link's page as batch A draws
   // it. Every other kind of link stays on the page below.
   const drawn = useEmailSignIn()
+  // ONB-03 (switch webEmailSignUp): the confirmation link's page as batch A
+  // draws it (w-emailok, w-emailok-expired).
+  const drawnConfirm = useEmailSignUp()
+  if (drawnConfirm && mode === 'verifyEmail') {
+    return (
+      <Suspense fallback={<div className="flex flex-1 items-center justify-center px-4 py-12"><p className="text-base text-text-secondary">Verificando tu correo...</p></div>}>
+        <EmailConfirmedFlow oobCode={searchParams.get('oobCode')} />
+      </Suspense>
+    )
+  }
   if (drawn && mode !== 'verifyEmail' && mode !== 'verifyAndChangeEmail' && mode !== 'recoverEmail') {
     return (
       <Suspense fallback={<div className="flex flex-1 items-center justify-center px-4 py-12"><p className="text-base text-text-secondary">Verificando enlace...</p></div>}>

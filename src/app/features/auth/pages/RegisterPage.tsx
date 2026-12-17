@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -13,8 +13,40 @@ import { createEmailAccount, isProfileSaveFailure, refreshStoredProfile } from '
 import ProfileSaveRetry from '../components/ProfileSaveRetry'
 import TermsCheckbox from '../components/TermsCheckbox'
 import { accountCreation } from '@/lib/accountCreation'
+import { consumeReturnUrl } from '@/lib/utils'
+import { useEmailSignUp } from '@/app/features/entrar/emailSignUp'
+import { useEntrarStore } from '@/app/features/entrar/entrarStore'
 
+/**
+ * ONB-03 (switch webEmailSignUp): this address no longer has a page of its
+ * own. It opens the drawn three steps (w-signup …) in the Entrar window over
+ * the page she came from, or the map — the old page said whether an address
+ * had an account (ONB-02 review #5); the window never does (ADR-026). Off, the
+ * old page, exactly as before.
+ */
 export default function RegisterPage() {
+  // Off until the switches are read, like every switched screen: the old page
+  // shows meanwhile, and gives way as soon as the switch says on.
+  return useEmailSignUp() ? <RegisterInWindow /> : <LegacyRegisterPage />
+}
+
+function RegisterInWindow() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const done = useRef(false)
+  useEffect(() => {
+    if (done.current) return
+    done.current = true
+    // The address travels in the page state (ONB-02), or an old ?email= link.
+    const handed = (location.state as { email?: unknown } | null)?.email
+    const email = new URLSearchParams(location.search).get('email') ?? (typeof handed === 'string' ? handed : undefined)
+    navigate(consumeReturnUrl() ?? '/explorar', { replace: true })
+    useEntrarStore.getState().openEntrarAt({ view: 'signup', email })
+  }, [location, navigate])
+  return null
+}
+
+function LegacyRegisterPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [error, setError] = useState<string | null>(null)

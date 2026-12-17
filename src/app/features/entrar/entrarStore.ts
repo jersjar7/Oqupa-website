@@ -23,17 +23,31 @@ export interface EntrarContact {
  *  staying, or signed in and sent through the account steps. */
 export type EntrarClose = 'dismissed' | 'left' | 'signed-in' | 'steps'
 
+/**
+ * ONB-03: the window opened straight on Crear cuenta — step 1 (the old Crear
+ * cuenta page's address, with the address handed over) or step 3, «Revisa tu
+ * correo» (the expired confirmation link's ENTRAR, signed in).
+ */
+export interface EntrarStart {
+  view: 'signup' | 'verify-email'
+  email?: string
+}
+
 /** DISC-11: whether the Entrar window is open over the current page. */
 export const useEntrarStore = create<{
   isOpen: boolean
   contact: EntrarContact | null
+  start: EntrarStart | null
   lastClose: EntrarClose | null
   openEntrar: (contact?: EntrarContact) => void
+  openEntrarAt: (start: EntrarStart) => void
   closeEntrar: (how?: EntrarClose) => void
 }>((set) => ({
   isOpen: false,
   contact: null,
+  start: null,
   lastClose: null,
-  openEntrar: (contact) => set({ isOpen: true, contact: contact ?? null, lastClose: null }),
-  closeEntrar: (how = 'dismissed') => set({ isOpen: false, contact: null, lastClose: how }),
+  openEntrar: (contact) => set({ isOpen: true, contact: contact ?? null, start: null, lastClose: null }),
+  openEntrarAt: (start) => set({ isOpen: true, contact: null, start, lastClose: null }),
+  closeEntrar: (how = 'dismissed') => set({ isOpen: false, contact: null, start: null, lastClose: how }),
 }))

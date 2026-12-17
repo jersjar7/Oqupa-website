@@ -37,13 +37,14 @@ async function afterProfileSaved(): Promise<void> {
 export async function createEmailAccount(
   email: string,
   password: string,
-  { termsAccepted = false }: { termsAccepted?: boolean } = {},
+  { termsAccepted = false, name }: { termsAccepted?: boolean; name?: string } = {},
 ): Promise<void> {
   const errand = pendingContactErrand()
   accountCreation.begin()
   try {
     // Clickwrap (2026-12-12): refused, creating nothing, unless the box was ticked.
-    await authService.registerWithEmailAndPassword(email, password, { termsAccepted })
+    // ONB-03: the website's Crear cuenta hands over the name typed on its step 2.
+    await authService.registerWithEmailAndPassword(email, password, name === undefined ? { termsAccepted } : { termsAccepted, name })
   } catch (err) {
     if (!isProfileSaveFailure(err)) accountCreation.end()
     throw err
