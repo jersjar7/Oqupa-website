@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
     sendEmailVerificationToCurrentUser: vi.fn(),
     requestEmailChange: vi.fn(),
     refreshSession: vi.fn(),
+    updateUserName: vi.fn(),
   },
   create: vi.fn(),
   toast: vi.fn(),
@@ -172,7 +173,7 @@ describe('step 2 · w-signup-name', () => {
     expect(h.create).not.toHaveBeenCalled()
   })
 
-  it('creates the account with the terms accepted and the four parts as the name, then shows step 3', async () => {
+  it('creates the account with the terms accepted — the name is not written before the email is confirmed (hostile r1 #1)', async () => {
     accountCreated()
     const { onStepChange } = renderPanel()
     step1(` ${EMAIL} `)
@@ -180,7 +181,8 @@ describe('step 2 · w-signup-name', () => {
     fireEvent.click(screen.getByRole('checkbox'))
     click('Crear mi cuenta')
     await screen.findByRole('heading', { name: 'Revisa tu correo' })
-    expect(h.create).toHaveBeenCalledWith(EMAIL, GOOD_PW, { termsAccepted: true, name: 'Carmen Rosa Silva Paredes' })
+    expect(h.create).toHaveBeenCalledWith(EMAIL, GOOD_PW, { termsAccepted: true })
+    expect(h.svc.updateUserName).not.toHaveBeenCalled()
     expect(onStepChange).toHaveBeenLastCalledWith('verify')
   })
 
@@ -293,6 +295,27 @@ describe('step 3 · w-verifyemail', () => {
     expect(h.svc.refreshSession).toHaveBeenCalled()
   })
 
+  it('writes the four parts as the name only once the email is confirmed, before moving on (hostile r1 #1)', async () => {
+    const order: string[] = []
+    h.svc.updateUserName.mockImplementation(async () => { order.push('name') })
+    const { onConfirmed } = await toStep3()
+    onConfirmed.mockImplementation(() => order.push('confirmed'))
+    expect(h.svc.updateUserName).not.toHaveBeenCalled()
+    h.auth.firebaseUser = { uid: 'u1', email: EMAIL, emailVerified: true }
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    await waitFor(() => expect(onConfirmed).toHaveBeenCalledWith('u1'))
+    expect(h.svc.updateUserName).toHaveBeenCalledWith('u1', 'Carmen Rosa Silva Paredes')
+    expect(order).toEqual(['name', 'confirmed'])
+  })
+
+  it('a name that fails to save does not hold her back', async () => {
+    h.svc.updateUserName.mockRejectedValue(fail('unavailable'))
+    const { onConfirmed } = await toStep3()
+    h.auth.firebaseUser = { uid: 'u1', email: EMAIL, emailVerified: true }
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    await waitFor(() => expect(onConfirmed).toHaveBeenCalledWith('u1'))
+  })
+
   it('Ahora no keeps the account and hands back', async () => {
     const { onNotNow } = await toStep3()
     click('Ahora no')
@@ -391,6 +414,20 @@ describe('w-verifyemail-change — «Cámbialo»', () => {
     expect(h.svc.sendEmailVerificationToCurrentUser).not.toHaveBeenCalled()
   })
 
+  it('with a change pending, the old address confirmed by its old link does not move on (hostile r1 #2)', async () => {
+    h.svc.requestEmailChange.mockResolvedValue(undefined)
+    const { onConfirmed } = await toChange()
+    type('Correo', 'carmen.silva@gmail.com')
+    click('Enviar enlace')
+    await screen.findByRole('heading', { name: 'Revisa tu correo' })
+    h.auth.firebaseUser = { uid: 'u1', email: EMAIL, emailVerified: true }
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    await waitFor(() => expect(h.auth.refreshFirebaseUser).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 30))
+    expect(onConfirmed).not.toHaveBeenCalled()
+    expect(h.svc.updateUserName).not.toHaveBeenCalled()
+  })
+
   it('opening the change link ends the session: hands over the new address to sign in with', async () => {
     h.svc.requestEmailChange.mockResolvedValue(undefined)
     const { onSessionEnded, rerender } = await toChange()
@@ -400,5 +437,28 @@ describe('w-verifyemail-change — «Cámbialo»', () => {
     h.auth.firebaseUser = null
     rerender(<MemoryRouter><SignUpPanel onSignIn={vi.fn()} onForgot={vi.fn()} onConfirmed={vi.fn()} onNotNow={vi.fn()} onSessionEnded={onSessionEnded} /></MemoryRouter>)
     await waitFor(() => expect(onSessionEnded).toHaveBeenCalledWith('carmen.silva@gmail.com'))
+  })
+})
+
+describe('the resent toast inside the window (design review r1 #1)', () => {
+  it('is drawn in the window\'s own layer, not under its backdrop', async () => {
+    accountCreated()
+    const dialog = document.createElement('dialog')
+    dialog.setAttribute('open', '')
+    document.body.appendChild(dialog)
+    const cb = { onSignIn: vi.fn(), onForgot: vi.fn(), onConfirmed: vi.fn(), onNotNow: vi.fn() }
+    render(<MemoryRouter><SignUpPanel {...cb} /></MemoryRouter>, { container: dialog })
+    step1()
+    fillNames()
+    fireEvent.click(screen.getByRole('checkbox'))
+    click('Crear mi cuenta')
+    await screen.findByRole('heading', { name: 'Revisa tu correo' })
+    h.svc.sendEmailVerificationToCurrentUser.mockResolvedValue(undefined)
+    click('Reenviar correo')
+    const status = await screen.findByRole('status')
+    expect(status.textContent).toBe('Te enviamos otro enlace.')
+    expect(status.parentElement).toBe(dialog)
+    expect(h.toast).not.toHaveBeenCalled()
+    dialog.remove()
   })
 })

@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { ChevronRight, CircleAlert, KeyRound, LogIn, MailCheck } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Check, ChevronRight, CircleAlert, KeyRound, LogIn, MailCheck } from 'lucide-react'
 import { authService } from '@/services/authService'
 import { useAuthStore } from '@/stores/authStore'
 import { Input } from '@/app/components/ui'
@@ -160,6 +161,14 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
   const confirmedRef = useRef(false)
   const onConfirmedRef = useRef(onConfirmed)
   onConfirmedRef.current = onConfirmed
+  // Hostile review r1: the name is written only once the email is confirmed
+  // (whoever typed an address has not proved it is hers before that), and a
+  // pending change waits for the new address — the old address's own link
+  // still confirms the old address.
+  const nameRef = useRef('')
+  nameRef.current = fullNameFrom(parts)
+  const changedToRef = useRef<string | null>(null)
+  changedToRef.current = changedTo
   const waiting = created && (view === 'verify' || view === 'change')
   useEffect(() => {
     if (!waiting) return
@@ -169,7 +178,16 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
       try {
         const fresh = await refreshFirebaseUser()
         if (cancelled || confirmedRef.current || !fresh?.emailVerified) return
+        const pending = changedToRef.current
+        if (pending && (fresh.email ?? '').toLowerCase() !== pending.toLowerCase()) return
         confirmedRef.current = true
+        if (nameRef.current) {
+          try {
+            await authService.updateUserName(fresh.uid, nameRef.current)
+          } catch {
+            // Not a reason to hold her: the name is asked again where it is needed.
+          }
+        }
         // The security rules read the token's claim: make it current now.
         try {
           await authService.refreshSession()
@@ -230,11 +248,16 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
     setPartErrors(errs)
     setTermsError(accepted ? null : C.termsMissing)
     setCreateError(null)
-    if (Object.keys(errs).length > 0 || !accepted) return
+    if (Object.keys(errs).length > 0 || !accepted) {
+      // The first field in error takes the focus (design review r1 #2).
+      const first = (['first', 'others', 'paternal', 'maternal'] as const).find((k) => errs[k])
+      if (first) document.getElementById(`signup-${first}`)?.focus()
+      return
+    }
     const address = email.trim()
     setCreating(true)
     try {
-      await createEmailAccount(address, password, { termsAccepted: true, name: fullNameFrom(parts) })
+      await createEmailAccount(address, password, { termsAccepted: true })
       setCreated(true)
       setSentTo(address)
       setView('verify')
@@ -264,6 +287,21 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
   }
 
   // ---------- Step 3 ----------
+  // «Te enviamos otro enlace.» (w-verifyemail-resent): the page's toasts sit
+  // under an open window's backdrop, so inside the window the toast is drawn
+  // in the window's own layer, bottom-centre as drawn (design review r1 #1).
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [resentShown, setResentShown] = useState(false)
+  useEffect(() => {
+    if (!resentShown) return
+    const t = setTimeout(() => setResentShown(false), 3500)
+    return () => clearTimeout(t)
+  }, [resentShown])
+  function showResent() {
+    if (rootRef.current?.closest('dialog')) setResentShown(true)
+    else accountToast(C.resent)
+  }
+
   const shownAddress = changedTo ?? sentTo
   const ownPassword = changePassword || password
 
@@ -282,7 +320,7 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
       } else {
         await authService.sendEmailVerificationToCurrentUser()
       }
-      accountToast(C.resent)
+      showResent()
       setCooldown(RESEND_COOLDOWN_SECONDS)
     } catch (err) {
       setResendError(getEmailResendError(err).message)
@@ -347,6 +385,21 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
   }, [])
 
   // ---------- Views ----------
+  const dialog = rootRef.current?.closest('dialog') ?? null
+  return (
+    <div ref={rootRef}>
+      {renderView()}
+      {resentShown && dialog && createPortal(
+        <div role="status" className="fixed bottom-8 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-[14px] bg-ink px-[22px] py-3.5 font-sans text-[15px] text-white shadow-large">
+          <Check className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+          {C.resent}
+        </div>,
+        dialog,
+      )}
+    </div>
+  )
+
+  function renderView() {
   if (view === 'change') {
     return (
       <form onSubmit={onSendChange} noValidate>
@@ -551,6 +604,7 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
       )}
     </form>
   )
+  }
 })
 
 export default SignUpPanel

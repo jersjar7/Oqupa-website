@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-// ONB-03 — the website's Crear cuenta asks the name (four fields, batch A)
-// before the account is created, so the profile is written once with it:
-// capitalized (ADR-060), with the terms acceptance, and the sign-in profile's
-// copy follows. Without a name the profile is written exactly as before.
+// ONB-03 hostile review r1 #1 — whoever types an address on Crear cuenta has
+// not proved it is hers yet, so creating the account writes no name: a name
+// written then would stay on the real owner's account after she takes it back
+// with «¿Olvidaste tu contraseña?». The name typed on step 2 is saved once
+// the email is confirmed (SignUpPanel), through updateUserName.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const m = vi.hoisted(() => ({
@@ -60,37 +61,29 @@ beforeEach(() => {
   m.currentUser = null
 })
 
-describe('registerWithEmailAndPassword with the name step\'s name', () => {
-  it('writes the profile once, with the name capitalized and the terms accepted', async () => {
-    await authService.registerWithEmailAndPassword('carmen@example.com', 'Secreta1!', { termsAccepted: true, name: 'carmen rosa silva paredes' })
+describe('registerWithEmailAndPassword writes no name', () => {
+  it('the profile has the terms acceptance and no name key; the sign-in profile is not renamed', async () => {
+    await authService.registerWithEmailAndPassword('carmen@example.com', 'Secreta1!', { termsAccepted: true })
     expect(m.setDoc).toHaveBeenCalledTimes(1)
     const data = m.setDoc.mock.calls[0]![1]
-    expect(data.name).toBe('Carmen Rosa Silva Paredes')
+    expect('name' in data).toBe(false)
     expect(data.termsAcceptedAt).toBeDefined()
-    expect(m.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u1' }), { displayName: 'Carmen Rosa Silva Paredes' })
-  })
-
-  it('without a name, the profile has no name key, as before', async () => {
-    await authService.registerWithEmailAndPassword('carmen@example.com', 'Secreta1!', { termsAccepted: true })
-    expect('name' in m.setDoc.mock.calls[0]![1]).toBe(false)
     expect(m.updateProfile).not.toHaveBeenCalled()
   })
 
-  it('a blank name is no name', async () => {
-    await authService.registerWithEmailAndPassword('carmen@example.com', 'Secreta1!', { termsAccepted: true, name: '   ' })
-    expect('name' in m.setDoc.mock.calls[0]![1]).toBe(false)
-  })
-
-  it('still refuses without the ticked box, creating nothing', async () => {
-    await expect(authService.registerWithEmailAndPassword('carmen@example.com', 'Secreta1!', { name: 'Carmen Silva Paredes' })).rejects.toBeTruthy()
-    expect(m.createUser).not.toHaveBeenCalled()
-  })
-
-  it('«Reintentar» after a failed save writes the same name', async () => {
-    m.setDoc.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'unavailable' }))
-    await expect(authService.registerWithEmailAndPassword('carmen@example.com', 'Secreta1!', { termsAccepted: true, name: 'Carmen Silva Paredes' })).rejects.toMatchObject({ profileSaveFailed: true })
+  it('«Reintentar» after a failed save writes no name either', async () => {
     m.currentUser = { uid: 'u1', displayName: null }
     await authService.saveNewEmailProfile()
-    expect(m.createProfileIfAbsent.mock.calls[0]![1].name).toBe('Carmen Silva Paredes')
+    expect('name' in m.createProfileIfAbsent.mock.calls[0]![1]).toBe(false)
+  })
+})
+
+describe('updateUserName — the name once the email is confirmed', () => {
+  it('saves it capitalized and renames the sign-in profile', async () => {
+    m.updateDoc.mockReset().mockResolvedValue(undefined)
+    m.currentUser = { uid: 'u1', displayName: null }
+    await expect(authService.updateUserName('u1', 'carmen rosa silva paredes')).resolves.toBe('Carmen Rosa Silva Paredes')
+    expect(m.updateDoc.mock.calls[0]![1].name).toBe('Carmen Rosa Silva Paredes')
+    expect(m.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u1' }), { displayName: 'Carmen Rosa Silva Paredes' })
   })
 })

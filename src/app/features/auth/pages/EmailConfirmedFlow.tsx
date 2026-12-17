@@ -96,11 +96,11 @@ export default function EmailConfirmedFlow({ oobCode }: { oobCode: string | null
                 <CircleCheck className="h-10 w-10 text-secondary" strokeWidth={1.8} aria-hidden="true" />
               </div>
               <h1 className="font-serif text-[32px] font-normal leading-tight text-ink">{C.okTitle}</h1>
-              <p className="font-sans text-base text-ink-secondary">{C.okBody(mine ? firstNameOf(user?.name) : null)}</p>
+              <p className="text-pretty font-sans text-base text-ink-secondary">{C.okBody(mine ? firstNameOf(user?.name) : null)}</p>
             </div>
             <Button type="button" variant="main" className="mt-6 w-full" onClick={() => navigate(MAP)}>{C.toMap}</Button>
-            <p className="mt-4 text-center font-sans text-sm text-ink-secondary">{C.okApp}</p>
-            <p className="mt-1.5 text-center font-sans text-sm text-ink-secondary">{C.okPhone}</p>
+            <p className="mt-4 text-pretty text-center font-sans text-sm text-ink-secondary">{C.okApp}</p>
+            <p className="mt-1.5 text-pretty text-center font-sans text-sm text-ink-secondary">{C.okPhone}</p>
           </div>
         ) : (
           <div>
@@ -109,7 +109,7 @@ export default function EmailConfirmedFlow({ oobCode }: { oobCode: string | null
                 <Link2Off className="h-[38px] w-[38px] text-ink-secondary" strokeWidth={1.8} aria-hidden="true" />
               </div>
               <h1 className="font-serif text-[32px] font-normal leading-tight text-ink">{C.expiredTitle}</h1>
-              <p className="font-sans text-base text-ink-secondary">{C.expiredBody}</p>
+              <p className="text-pretty font-sans text-base text-ink-secondary">{C.expiredBody}</p>
             </div>
             <Button type="button" variant="main" className="mt-6 w-full" onClick={onEnter}>{C.expiredEnter}</Button>
           </div>
