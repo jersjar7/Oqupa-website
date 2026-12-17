@@ -121,12 +121,13 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
   // the next two weeks too (one more read, the most visit.agenda gives) — none
   // yet. The answer stays while a refresh is out, so the card never flickers.
   const freeOn = useCapabilitySwitchState(NEGOCIO_FREE_SWITCH) === true
-  const [noneAhead, setNoneAhead] = useState(false)
+  const [ahead, setAhead] = useState<'unknown' | 'none' | 'some'>('unknown')
   const emptyWeek = freeOn && view.kind === 'ready' && view.monday === thisMonday && items.length === 0
   useEffect(() => {
-    if (!emptyWeek) { setNoneAhead(false); return }
+    if (!emptyWeek) { setAhead('unknown'); return }
     let live = true
-    void getAgenda(uid, today, 14).then((out) => { if (live) setNoneAhead(out.ok && out.agenda.visits.length === 0) })
+    // A failed read is "some": the week as before, never a wrong «Aún no tienes visitas».
+    void getAgenda(uid, today, 14).then((out) => { if (live) setAhead(out.ok && out.agenda.visits.length === 0 ? 'none' : 'some') })
     return () => { live = false }
   }, [emptyWeek, view, uid, today])
 
@@ -238,7 +239,9 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
   }
 
   if (view.kind === 'not_available') return null
-  if (emptyWeek && noneAhead && view.kind === 'ready') return <VisitasEmpty hours={view.agenda.hours} />
+  if (emptyWeek && ahead === 'none' && view.kind === 'ready') return <VisitasEmpty hours={view.agenda.hours} />
+  // The first look ahead: a moment of grey, not an empty week that then turns into the card.
+  if (emptyWeek && ahead === 'unknown') return <section aria-label="Tu semana" className="mb-10"><PageSkeleton rows={3} /></section>
 
   const lastWeek = mondayOf(addDays(today, HORIZON_DAYS))
   const drawerNotice = drawerVisit ? notices[drawerVisit.visitId] ?? null : null
