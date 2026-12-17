@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 
 interface ModalProps {
   isOpen: boolean
@@ -23,6 +23,8 @@ interface ModalProps {
   size?: 'md' | 'lg' | 'wide'
   /** A small grey line left of the (x) when there is no title — e.g. «Le escribiste hace 2 días» (ALN-03). */
   kicker?: string
+  /** An Atrás arrow at the left of the header, for a window with steps (ONB-02: Entrar → «Usar mi correo»). */
+  onBack?: () => void
 }
 
 export default function Modal({
@@ -36,6 +38,7 @@ export default function Modal({
   dataAttributes,
   size = 'md',
   kicker,
+  onBack,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -101,6 +104,16 @@ export default function Modal({
             <div className={sheet ? 'p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-6' : 'p-6'}>
               {/* Header */}
               <div className="flex items-center justify-between">
+                {onBack && (
+                  <button
+                    type="button"
+                    onClick={onBack}
+                    className="-ml-1.5 flex h-8 w-8 items-center justify-center rounded-lg text-ink transition-colors hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                    aria-label="Atrás"
+                  >
+                    <ArrowLeft className="h-6 w-6" />
+                  </button>
+                )}
                 {!title && kicker && (
                   <p data-modal-kicker="" className="min-w-0 truncate font-sans text-[15px] leading-5 text-ink-secondary">{kicker}</p>
                 )}

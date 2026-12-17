@@ -13,6 +13,8 @@ import TermsLine from '@/app/features/auth/components/TermsLine'
 import NewAccountTermsSheet from '@/app/features/auth/components/NewAccountTermsSheet'
 import { useEntrarStore } from './entrarStore'
 import { landingAfterEntrar } from './webAccount'
+import { useEmailSignIn } from './emailSignIn'
+import EmailSignInPanel, { type EmailSignInPanelHandle } from './EmailSignInPanel'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 
 type Provider = 'google' | 'apple'
@@ -59,6 +61,11 @@ export default function EntrarModal() {
   const [declining, setDeclining] = useState(false)
   // The uid just signed in here, until the store has read its profile.
   const [signedIn, setSignedIn] = useState<string | null>(null)
+  // ONB-02 (switch webEmailSignIn): «Usar mi correo» opens the email step in
+  // this same window (w-email) instead of leaving for the sign-in page.
+  const emailInWindow = useEmailSignIn()
+  const [view, setView] = useState<'providers' | 'email'>('providers')
+  const emailPanel = useRef<EmailSignInPanelHandle>(null)
 
   // Leaving (closing the page, navigating away) with a sign-in held for the
   // terms is a "no": undone, never left half made — as the sign-in page.
@@ -71,9 +78,12 @@ export default function EntrarModal() {
     void authService.abandonNewSocialAccount().catch(() => {}).finally(() => accountCreation.end())
   }, [])
 
-  // Every opening starts clean.
+  // Every opening starts clean, on Google and Apple.
   useEffect(() => {
-    if (isOpen) setError(null)
+    if (isOpen) {
+      setError(null)
+      setView('providers')
+    }
   }, [isOpen])
 
   // Decide once the store has this account's profile (or knows it has none).
@@ -155,7 +165,29 @@ export default function EntrarModal() {
     }
   }
 
+  // ONB-02: signed in with email and password in this window — the same
+  // landing as Google and Apple (an unfinished account goes through the steps).
+  function onEmailSignedIn(uid: string) {
+    const errand = contact ? { at: Date.now() } : publishing ? null : pendingContactErrand()
+    logContactMilestone(CONTACT_GATE_STEPS.signedIn, errand)
+    setSignedIn(uid)
+  }
+
+  // ONB-02: «Crear cuenta» leaves for creating an account, with this page as
+  // the way back. The address typed travels in the page state, never in the
+  // address bar.
+  function onCreateAccount(email: string | null) {
+    setReturnUrl(here)
+    closeEntrar('left')
+    navigate('/app/register', email ? { state: { email } } : undefined)
+  }
+
   function onEmail() {
+    if (emailInWindow) {
+      setError(null)
+      setView('email')
+      return
+    }
     setReturnUrl(here)
     closeEntrar('left')
     navigate('/app/login?correo=1')
@@ -166,10 +198,20 @@ export default function EntrarModal() {
       <Modal
         isOpen={isOpen}
         onClose={() => { if (!busy && !finishing && !declining) closeEntrar() }}
-        ariaLabel={opener?.title ?? 'Entra a Oqupa'}
+        ariaLabel={view === 'email' ? 'Entra con tu correo' : opener?.title ?? 'Entra a Oqupa'}
+        onBack={view === 'email' ? () => emailPanel.current?.back() : undefined}
         placement="sheet"
         dataAttributes={{ 'data-sheet': 'entrar' }}
       >
+        {view === 'email' ? (
+          <EmailSignInPanel
+            ref={emailPanel}
+            onSignedIn={onEmailSignedIn}
+            onCreateAccount={onCreateAccount}
+            onBack={() => setView('providers')}
+          />
+        ) : (
+        <>
         {/* Concept C1: the multicolour logo heads the window. */}
         <img src={logo} alt="Oqupa" className="mb-3 h-7 w-auto" />
         <h2 className="font-serif text-[28px] font-normal leading-tight text-text-primary">{opener?.title ?? 'Entra a Oqupa'}</h2>
@@ -206,12 +248,14 @@ export default function EntrarModal() {
             disabled={busy !== null || declining}
             className="flex min-h-12 w-full items-center justify-center font-sans text-base font-medium text-secondary hover:text-secondary-hover focus:outline-none focus-visible:underline disabled:opacity-60"
           >
-            Continuar con correo
+            {emailInWindow ? 'Usar mi correo' : 'Continuar con correo'}
           </button>
         </div>
         {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
         {/* D16 draws the publishing gate with no terms line. */}
         {!publishing && <TermsLine />}
+        </>
+        )}
       </Modal>
       <NewAccountTermsSheet
         open={termsFor !== null}

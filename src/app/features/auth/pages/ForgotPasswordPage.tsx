@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -10,8 +10,30 @@ import { toast } from 'sonner'
 import { authService } from '@/services/authService'
 import { getForgotPasswordAuthError } from '@/lib/authErrors'
 import { Button, Input } from '@/app/components/ui'
+import { useEmailSignIn } from '@/app/features/entrar/emailSignIn'
+import ForgotPanel from '@/app/features/entrar/ForgotPanel'
 
 export default function ForgotPasswordPage() {
+  // ONB-02 (switch webEmailSignIn): Olvidé mi contraseña as drawn (w-forgot,
+  // w-forgot-sent) — the same reply for any address.
+  const drawn = useEmailSignIn()
+  if (drawn) return <DrawnForgot />
+  return <LegacyForgotPasswordPage />
+}
+
+function DrawnForgot() {
+  const navigate = useNavigate()
+  return (
+    <div className="flex flex-1 justify-center px-4 py-8 sm:items-center sm:py-12">
+      <div className="w-full max-w-[460px] sm:rounded-2xl sm:bg-white sm:p-8 sm:shadow-large">
+        {/* The typed address stays here: never handed on in the address bar. */}
+        <ForgotPanel headingLevel="h1" onBackToSignIn={() => navigate('/app/login?correo=1')} />
+      </div>
+    </div>
+  )
+}
+
+function LegacyForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
 
