@@ -53,7 +53,7 @@ export default function AssignDialog({
       )}
       {error && <p role="alert" className="mt-3 text-[15px] text-error-strong">{error}</p>}
       <DialogActions>
-        <Button variant="text" onClick={onCancel} disabled={saving}>Cancelar</Button>
+        <Button variant="ghost" onClick={onCancel} disabled={saving}>Cancelar</Button>
         <Button
           variant="main"
           disabled={!chosen || chosen.uid === current}

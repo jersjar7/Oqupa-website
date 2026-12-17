@@ -31,7 +31,7 @@ export function NegocioHome() {
 
 /** /app/listings: Propiedades for a member, else Mis propiedades. */
 export function NegocioListings() {
-  return <Pick before={<ListingsPage />} negocio={(n) => <PropiedadesPage inmId={n.inmId} inmName={n.inmName} role={n.role} />} />
+  return <Pick before={<ListingsPage />} negocio={(n) => <PropiedadesPage inmId={n.inmId} inmName={n.inmName} role={n.role} groups={n.groups} />} />
 }
 
 /**
