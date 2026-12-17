@@ -166,10 +166,11 @@ describe('¿De quién es la casa? — a member declares (PUB-21, LST-04, concept
     expect(asksWhoseHouse({ ...seated, role: 'admin' }, true)).toBe(true)
     expect(asksWhoseHouse(seated, false)).toBe(false)
     expect(asksWhoseHouse(person, true)).toBe(false)
-    // An asesor without a seat cannot publish; an administradora who does not
-    // attend has her own Paso 4 (D8), not drawn with the authorisation yet.
+    // An asesor without a seat cannot publish. PUB-21b (D14): an administradora
+    // who does not attend is asked too, beside «Quién atiende».
     expect(asksWhoseHouse(unseatedAsesor, true)).toBe(false)
-    expect(asksWhoseHouse(unseatedAdmin, true)).toBe(false)
+    expect(asksWhoseHouse(unseatedAdmin, true)).toBe(true)
+    expect(asksWhoseHouse(unseatedAdmin, false)).toBe(false)
   })
   it('the line under the choice names the inmobiliaria twice, as drawn', () => {
     expect(companyInChargeLine(seated)).toBe('Se publica como Norte Inmobiliaria, contigo a cargo, y se queda con Norte Inmobiliaria si te vas.')

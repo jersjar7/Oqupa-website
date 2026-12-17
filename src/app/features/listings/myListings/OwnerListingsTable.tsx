@@ -17,6 +17,9 @@
 // «Confirmada hace N días» under the chip, the menu's «Solo tu oferta…» lines,
 // choosing Disponible again answers «sigue disponible», and the
 // «¿Sigue disponible?» email's SÍ / NO links land here (lib sharedLines.ts).
+//
+// PUB-21b — the question as a card above the table (E18 w-stillavail), and
+// «Lo ofrecen 2 · Miguel y tú», which opens «Quiénes la ofrecen» (E19).
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -53,8 +56,10 @@ import {
   asksFirst, boostUntilLine, chipStatusOf, genderOf, NUMBERS_STATUSES, statusOptions, stepsFor, type ChipStatus,
 } from './ownerTable'
 import { newIdempotencyKey, runStatusSteps } from './listingStatusService'
-import { confirmedAtOf, confirmedLine, emailLinkOf, offersOnSide, ESTADO_PARAM, SIGUE_PARAM, type EmailLink } from './sharedLines'
+import { confirmedAtOf, confirmedLine, emailLinkOf, offeredByLine, offersOnSide, othersOn, yourLine, ESTADO_PARAM, SIGUE_PARAM, type EmailLink } from './sharedLines'
 import { useSharedHouses, type HouseSummary } from './useSharedHouses'
+import { usePendingCheck } from './usePendingCheck'
+import { SharedWhoDialog, StillAvailableCard } from './SharedHouseBits'
 import { answerSharedCheck } from './sharedCheckService'
 
 const ShareWindow = lazy(() => import('@/app/features/share/ShareWindow'))
@@ -124,7 +129,9 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
   const loadingNumbers = analytics.status === 'loading'
   const missing = !loadingNumbers && items.some(({ listing }) => !numbersOf(byId.get(listing.id), period))
   const houses = useSharedHouses(items.map((i) => i.listing))
-  const openMenu = useEmailLink(items)
+  const emailMenu = useEmailLink(items)
+  const ask = useStillAvailable(items, houses)
+  const openMenu = ask.menu ?? emailMenu
 
   const rows = items.map((item) => (
     <OwnerRow
@@ -141,6 +148,7 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
 
   return (
     <div className="mt-6">
+      {ask.card}
       {wide ? (
         <div className="w-full rounded-card bg-white shadow-card inset-ring-1 inset-ring-border/70" data-testid="owner-table">
           <table aria-label="Mis propiedades" className="w-full border-collapse font-sans text-[14.5px] text-ink">
@@ -169,6 +177,56 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
       </p>
     </div>
   )
+}
+
+/**
+ * PUB-21b (E18) — the «¿Sigue disponible?» card: the offer whose question waits
+ * for her. SÍ answers it (as the email's SÍ, without a link); NO opens that
+ * row's status menu. Answered here, the card goes at once.
+ */
+function useStillAvailable(items: Item[], houses: Map<string, HouseSummary>): { card: ReactNode; menu: { listingId: string; n: number } | null } {
+  const uid = useAuthStore().user?.id
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const pending = usePendingCheck(uid, items.map((i) => i.listing))
+  const [answered, setAnswered] = useState<Set<string>>(() => new Set())
+  const [saving, setSaving] = useState(false)
+  const [menu, setMenu] = useState<{ listingId: string; n: number } | null>(null)
+  const it = pending && !answered.has(pending) ? items.find((i) => i.listing.id === pending) : undefined
+  if (!it || !uid) return { card: null, menu }
+  const { listing, property } = it
+  const type = PROPERTY_TYPE_LABELS[property.propertyType] ?? 'Propiedad'
+  const offers = offersOnSide(listing.houseId ? houses.get(listing.houseId) : undefined, property.operationType)
+  const summary = [
+    property.location.distrito ? `${type} en ${property.location.distrito}` : type,
+    formatPrice(listing, property),
+    offers >= 2 ? `Lo\u00a0ofrecen\u00a0${offers}` : null,
+  ].filter(Boolean).join(' · ')
+  const yes = async () => {
+    if (saving) return
+    setSaving(true)
+    const out = await answerSharedCheck({ listingId: listing.id, uid, accountKey: accountKeyOf(listing, uid) })
+    setSaving(false)
+    void invalidateListingQueries(queryClient, listing.id)
+    if (out.ok) {
+      setAnswered((a) => new Set(a).add(listing.id))
+      toast.show({ kind: 'done', message: confirmedLine(new Date(), genderOf(property.propertyType))! })
+    } else {
+      toast.show({ kind: 'error', message: out.message })
+    }
+  }
+  return {
+    card: (
+      <StillAvailableCard
+        photo={photoOf(property)}
+        summary={summary}
+        saving={saving}
+        onYes={() => void yes()}
+        onNo={() => setMenu((m) => ({ listingId: listing.id, n: (m?.n ?? 0) + 1 }))}
+      />
+    ),
+    menu,
+  }
 }
 
 /**
@@ -262,6 +320,7 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
   const [quitar, setQuitar] = useState(false)
   const [oldDelete, setOldDelete] = useState(false)
   const [help, setHelp] = useState<null | 'on' | 'off'>(null)
+  const [who, setWho] = useState(false)
   // One request key per change until it is answered: a retry after a lost
   // answer is the same request, never a second change.
   const keys = useRef(new Map<string, string[]>())
@@ -364,15 +423,41 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
     />
   ) : null
 
+  // PUB-21b: «· Miguel y tú» opens «Quiénes la ofrecen» (E18, E19).
+  const others = shared ? othersOn(house, listing.id, property.operationType) : []
+  const byLine = offeredByLine(others.map((o) => o.short))
   // Always stacked, under the chip (concept w-misprops), at every width.
   const sharedLines = shared ? (
     <span className="flex flex-col items-start gap-1">
       {confirmedWords && <span className="text-[12.5px] text-ink-secondary">{confirmedWords}</span>}
-      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+      <span className="inline-flex flex-wrap items-center gap-x-1.5 text-sm font-medium text-ink">
         <Users aria-hidden="true" className="h-4 w-4 text-secondary" strokeWidth={2} />
         {`Lo ofrecen ${offers}`}
+        {byLine && (
+          <>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setWho(true) }}
+              aria-haspopup="dialog"
+              className={`-my-1.5 inline-flex min-h-11 cursor-pointer items-center rounded-sm text-left text-secondary underline underline-offset-[3px] hover:text-green-d ${FOCUS_RING}`}
+            >
+              {byLine}
+            </button>
+          </>
+        )}
       </span>
     </span>
+  ) : null
+  const whoDialog = byLine ? (
+    <SharedWhoDialog
+      open={who}
+      onClose={() => setWho(false)}
+      count={offers}
+      place={property.location.distrito ? `Tu ${(PROPERTY_TYPE_LABELS[property.propertyType] ?? 'propiedad').toLowerCase()} en ${property.location.distrito}` : `Tu ${(PROPERTY_TYPE_LABELS[property.propertyType] ?? 'propiedad').toLowerCase()}`}
+      you={yourLine({ role: listing.role, price: listing.price, operationType: property.operationType })}
+      others={others}
+    />
   ) : null
 
   const badge = boostLive && listing.boostedUntil ? (
@@ -486,6 +571,7 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
       shared={shared}
     />
   )
+  const windowsAll = <>{windows}{whoDialog}</>
 
   if (wide) {
     return (
@@ -513,7 +599,7 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
         ))}
         <td className="w-[1%]">
           {actions}
-          {windows}
+          {windowsAll}
         </td>
       </DataRow>
     )
@@ -543,7 +629,7 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
         ))}
       </dl>
       <div className="mt-3 flex items-center gap-2 [&>div]:w-full [&_a]:flex-1">{actions}</div>
-      {windows}
+      {windowsAll}
     </li>
   )
 }

@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   call: vi.fn(),
   upload: vi.fn(),
   publishListing: vi.fn(),
+  readTeam: vi.fn(),
 }))
 
 vi.mock('@/lib/capabilitySwitches', () => ({
@@ -31,7 +32,7 @@ vi.mock('../publishAs', async (orig) => ({
   ...(await orig<typeof import('../publishAs')>()),
   readPublishAs: vi.fn(async () => h.publishAs),
 }))
-vi.mock('@/app/features/inmobiliaria/services/membershipService', () => ({ call: h.call, readTeam: vi.fn() }))
+vi.mock('@/app/features/inmobiliaria/services/membershipService', () => ({ call: h.call, readTeam: h.readTeam }))
 vi.mock('@/services/publishService', async (orig) => ({
   ...(await orig<typeof import('@/services/publishService')>()),
   publishListing: h.publishListing,
@@ -207,5 +208,46 @@ describe('Paso 4 · un asesor publica: la autorización (PUB-21, D6)', () => {
     expect(await screen.findByRole('heading', { name: 'Precio y ayuda' })).toBeTruthy()
     expect(screen.queryByRole('radiogroup', { name: '¿De quién es la casa?' })).toBeNull()
     expect((publicar() as HTMLButtonElement).disabled).toBe(false)
+  })
+})
+
+describe('Paso 4 · la administradora que no atiende (PUB-21b, D14)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    useListingFormStore.getState().reset()
+    h.switches = { publishWizard: true, listingAuthorisation: true }
+    h.publishAs = { kind: 'company', inmId: 'norte', inmName: 'Norte Inmobiliaria', role: 'admin', seated: false }
+    h.call.mockReset()
+    h.readTeam.mockReset().mockResolvedValue({ ok: true, team: { members: [
+      { uid: 'ana', name: 'Ana Torres', photoKey: null, role: 'asesor', attends: true, titular: false, defaultAssignee: true },
+    ] } })
+    h.upload.mockReset()
+    h.publishListing.mockReset()
+    h.publishListing.mockImplementation(() => new Promise(() => {}))
+  })
+
+  it('asks «¿De quién es la casa?» too, and listing.create carries her choice', async () => {
+    fullDraft()
+    open()
+    const group = await screen.findByRole('radiogroup', { name: '¿De quién es la casa?' })
+    expect(within(group).getByRole('radio', { name: 'De un cliente' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText('Se publica a nombre de Norte Inmobiliaria.')).toBeTruthy()
+    await screen.findByRole('radiogroup', { name: 'Quién atiende' })
+    fireEvent.click(screen.getByRole('checkbox', { name: TICK }))
+    fireEvent.click(publicar())
+    const sent = await runSave()
+    expect(sent.command).toBe('listing.create')
+    expect(sent.args.ownership).toBe('client')
+    expect(sent.args.authorisation).toEqual({ declared: true })
+    expect(sent.args.asesorUid).toBe('ana')
+  })
+
+  it('switch off: not asked', async () => {
+    h.switches = { publishWizard: true }
+    fullDraft()
+    open()
+    await screen.findByRole('heading', { name: 'Precio y ayuda' })
+    expect(screen.queryByRole('radiogroup', { name: '¿De quién es la casa?' })).toBeNull()
   })
 })

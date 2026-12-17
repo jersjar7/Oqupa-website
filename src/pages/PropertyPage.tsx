@@ -84,8 +84,8 @@ import ContactPhoneWindow from '@/app/features/contact/ContactPhoneWindow'
 import ContactVerifyGate from '@/app/features/contact/ContactVerifyGate'
 import { canShowVerifyGate, opensVerifyGate, useContactStates } from '@/app/features/contact/contactPathStates'
 import ContactWindow from '@/app/features/contact/ContactWindow'
-import { useHouseOffers } from '@/app/features/sharedHouses/useSharedHouses'
-import { HouseOfferersPanel, HouseOffersRow, HouseOffersSheet, OfferClosedLine, offerRowsOf } from '@/app/features/sharedHouses/HouseOfferers'
+import { useHouseRead } from '@/app/features/sharedHouses/useSharedHouses'
+import { HouseOfferersPanel, HouseOffersRow, HouseOffersSheet, OfferClosedLine, SoldClaimLine, offerRowsOf } from '@/app/features/sharedHouses/HouseOfferers'
 import { offerAgo, offersPriceRange } from '@/app/features/sharedHouses/sharedHouse'
 
 /** A phone opens WhatsApp in place: a new tab opened after the server call is
@@ -219,7 +219,8 @@ export default function PropertyPage() {
   const back = companyBack(routerState, listing)
   // DISC-37: the house this offer is on, when it is shared (switch webSharedHouses,
   // rules flag sharedHousesRead). Null: the page as before.
-  const houseOffers = useHouseOffers(listing)
+  // PUB-21b: the same read gives a «se vendió» claim running on the house (A17).
+  const { offers: houseOffers, soldClaim } = useHouseRead(listing)
   const [offersSheetOpen, setOffersSheetOpen] = useState(false)
   // Which offer the person is contacting: the page's own, or one of the house's
   // others. A ref as well, so the automatic carry-on after signing in or the
@@ -805,6 +806,7 @@ export default function PropertyPage() {
         </p>
 
         {offerClosed && sharedRows && <OfferClosedLine others={sharedRows.length} />}
+        {!offerClosed && soldClaim && <SoldClaimLine text={soldClaim} />}
 
         <ListingPhotos images={images} refs={photoRefs} phoneShell={phoneShell} onOpen={(i) => { setGalleryStart(i); setGalleryOpen(true) }} onAll={firstVisitOn ? () => setGridFor(id ?? null) : undefined} boosted={isBoostLive(listing)} />
 

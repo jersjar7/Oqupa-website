@@ -3,10 +3,9 @@
 // says the house is already on Oqupa and some of her photos are already in
 // it: joining needs her own photos.
 //
-// Not drawn on the web, so left out (build-plan missing-designs.md): the link
-// «Cómo funciona una casa compartida» (the app's `sharedhelp` has no web page)
-// and «Soy el dueño» (the owner check, LST-10 / idcheck-owner, has no web
-// screen).
+// PUB-21b: the link «Cómo funciona una casa compartida» (C39, its own page
+// now), and the card shared with D9 (HouseMatchCard). «Soy el dueño» waits on
+// the owner check (PUB-34).
 import { useEffect, useState } from 'react'
 import { House, Images, Users } from 'lucide-react'
 import { Avatar, Button, PhotoOverlayBadge } from '@/app/components/ui'
@@ -14,6 +13,7 @@ import { FOCUS_RING } from '@/app/components/ui/states'
 import { card as cardUrl, thumbnail } from '@/lib/imageUrl'
 import type { Deal } from '../wizardModel'
 import { priceLine, reasonsLine, sideShown, type HouseMatch, type HouseView, type OfferRow } from './houseMatch'
+import { SHARED_HELP_PATH } from '@/app/features/sharedHouses/sharedHelp'
 
 const LABEL = 'font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary'
 
@@ -38,14 +38,68 @@ export interface CasaYaEnOqupaProps {
   deal: Deal | null
 }
 
-/** The left column (and, on a phone, the whole page). */
-export function CasaYaEnOqupa({ match, view, matchingFiles, typeWord, deal }: CasaYaEnOqupaProps) {
-  const urls = usePhotoUrls(matchingFiles)
+/** The house the server matched: its photo, «Desde …», the facts, the side and why it matched (D4, D9). */
+export function HouseMatchCard({ match, view, typeWord, deal, why }: {
+  match: HouseMatch
+  view: HouseView | null
+  typeWord: string
+  deal: Deal | null
+  why: string
+}) {
   const side = sideShown(match, deal)
   const price = side ? priceLine(side) : null
   // A number never wraps away from its unit. The phone leaves the metres out (m-w-pubdup).
   const facts = [typeWord, match.distrito, view?.bedrooms ? `${view.bedrooms}\u00a0hab.` : null].filter(Boolean).join(' · ')
   const area = view?.areaM2 ? `${view.areaM2.toLocaleString('en-US')}\u00a0m²` : null
+  return (
+    <article className="mt-3.5 flex max-w-[560px] overflow-hidden rounded-card bg-white shadow-card lg:mt-5">
+      <div className="relative h-[118px] w-[118px] flex-none bg-surface-muted lg:h-[170px] lg:w-[220px]">
+        {match.leadPhoto && <img src={cardUrl(match.leadPhoto)} alt="" className="h-full w-full object-cover" />}
+        {side && side.count > 1 && (
+          // The phone's smaller photo leaves it out (m-w-pubdup).
+          <span className="absolute bottom-2.5 left-2.5 hidden lg:block">
+            <PhotoOverlayBadge>
+              <Users aria-hidden="true" className="h-[13px] w-[13px]" strokeWidth={2} />
+              Lo ofrecen {side.count}
+            </PhotoOverlayBadge>
+          </span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1 px-3.5 py-3 lg:px-[18px] lg:py-4">
+        {price && <p className="font-sans text-base font-bold text-ink lg:text-[19px]">{price}</p>}
+        {(facts || area) && (
+          <p className="text-sm leading-5 text-ink">
+            {facts}
+            {area && <span className="hidden lg:inline">{facts ? ' · ' : ''}{area}</span>}
+          </p>
+        )}
+        {side && <p className={`${LABEL} mt-1.5 hidden text-xs lg:block`}>{side.deal === 'venta' ? 'Venta' : 'Alquiler'}</p>}
+        <p className="mt-2 flex items-start gap-1.5 text-sm leading-5 text-ink lg:mt-3">
+          <Images aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none text-secondary" strokeWidth={2} />
+          <span>{why}</span>
+        </p>
+      </div>
+    </article>
+  )
+}
+
+/** «Cómo funciona una casa compartida» (C39), in a new tab so the draft screen stays as it is. */
+export function SharedHelpLink() {
+  return (
+    <a
+      href={SHARED_HELP_PATH}
+      target="_blank"
+      rel="noopener"
+      className={`mt-4 inline-flex min-h-11 items-center rounded-md font-sans text-[15px] font-medium text-secondary underline underline-offset-[3px] hover:text-green-d lg:mt-5 ${FOCUS_RING}`}
+    >
+      Cómo funciona una casa compartida
+    </a>
+  )
+}
+
+/** The left column (and, on a phone, the whole page). */
+export function CasaYaEnOqupa({ match, view, matchingFiles, typeWord, deal }: CasaYaEnOqupaProps) {
+  const urls = usePhotoUrls(matchingFiles)
   const why = reasonsLine(match.reasons, matchingFiles.length)
 
   return (
@@ -58,34 +112,7 @@ export function CasaYaEnOqupa({ match, view, matchingFiles, typeWord, deal }: Ca
         <span className="hidden lg:inline"> y la ofreces junto a ellos</span>.
       </p>
 
-      <article className="mt-3.5 flex max-w-[560px] overflow-hidden rounded-card bg-white shadow-card lg:mt-5">
-        <div className="relative h-[118px] w-[118px] flex-none bg-surface-muted lg:h-[170px] lg:w-[220px]">
-          {match.leadPhoto && <img src={cardUrl(match.leadPhoto)} alt="" className="h-full w-full object-cover" />}
-          {side && side.count > 1 && (
-            // The phone's smaller photo leaves it out (m-w-pubdup).
-            <span className="absolute bottom-2.5 left-2.5 hidden lg:block">
-              <PhotoOverlayBadge>
-                <Users aria-hidden="true" className="h-[13px] w-[13px]" strokeWidth={2} />
-                Lo ofrecen {side.count}
-              </PhotoOverlayBadge>
-            </span>
-          )}
-        </div>
-        <div className="min-w-0 flex-1 px-3.5 py-3 lg:px-[18px] lg:py-4">
-          {price && <p className="font-sans text-base font-bold text-ink lg:text-[19px]">{price}</p>}
-          {(facts || area) && (
-            <p className="text-sm leading-5 text-ink">
-              {facts}
-              {area && <span className="hidden lg:inline">{facts ? ' · ' : ''}{area}</span>}
-            </p>
-          )}
-          {side && <p className={`${LABEL} mt-1.5 hidden text-xs lg:block`}>{side.deal === 'venta' ? 'Venta' : 'Alquiler'}</p>}
-          <p className="mt-2 flex items-start gap-1.5 text-sm leading-5 text-ink lg:mt-3">
-            <Images aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none text-secondary" strokeWidth={2} />
-            <span>{why}</span>
-          </p>
-        </div>
-      </article>
+      <HouseMatchCard match={match} view={view} typeWord={typeWord} deal={deal} why={why} />
 
       {urls.length > 0 && (
         <>
@@ -100,6 +127,7 @@ export function CasaYaEnOqupa({ match, view, matchingFiles, typeWord, deal }: Ca
           </ul>
         </>
       )}
+      <div><SharedHelpLink /></div>
     </section>
   )
 }

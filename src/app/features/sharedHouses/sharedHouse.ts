@@ -45,6 +45,8 @@ export interface HouseSideSummary {
 export interface HouseDoc {
   id: string
   status: 'open' | 'closed'
+  /** PUB-21b: a «se vendió» claim running (LST-03): when it ends and its side — never who made it. */
+  soldClaim?: { deadline: number; side: HouseSide }
   leadListingId: string | null
   offers: Record<string, HouseOffer>
   summary: { venta: HouseSideSummary | null; alquiler: HouseSideSummary | null }
@@ -89,13 +91,41 @@ export function parseHouse(id: string, data: unknown): HouseDoc | null {
     }
   }
   const summary = data['summary']
+  const claim = claimOf(data['soldClaim'])
   return {
     id,
     status,
+    ...(claim ? { soldClaim: claim } : {}),
     leadListingId: typeof data['leadListingId'] === 'string' ? data['leadListingId'] : null,
     offers,
     summary: { venta: summaryOf(summary['venta']), alquiler: summaryOf(summary['alquiler']) },
   }
+}
+
+function millisOf(v: unknown): number | null {
+  if (isNum(v)) return v
+  if (isObj(v) && typeof v['toMillis'] === 'function') {
+    const ms = (v['toMillis'] as () => unknown)()
+    return isNum(ms) ? ms : null
+  }
+  return null
+}
+
+function claimOf(v: unknown): HouseDoc['soldClaim'] | null {
+  if (!isObj(v)) return null
+  const deadline = millisOf(v['deadline'])
+  return deadline === null ? null : { deadline, side: sideOf(v['operationType'] as string | undefined) }
+}
+
+/**
+ * PUB-21b (A17 w-listing-soldclaim, spec 02 §4.3 #3): while one offerer's
+ * «se vendió» waits for the others, buyers read this line above the photos;
+ * contact stays. Its own side only; gone at the deadline or once answered.
+ */
+export function soldClaimLine(house: HouseDoc | null | undefined, side: HouseSide, now: number = Date.now()): string | null {
+  const c = house?.status === 'open' ? house.soldClaim : undefined
+  if (!c || c.side !== side || now >= c.deadline) return null
+  return side === 'alquiler' ? 'Un anunciante indica que ya se alquiló' : 'Un anunciante indica que ya se vendió'
 }
 
 /** The side's offers on the pin, newest first; the same time in id order (the server's rule). */

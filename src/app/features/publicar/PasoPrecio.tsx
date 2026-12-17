@@ -50,7 +50,7 @@ function QuienAtiende({ who, attends }: { who: WhoAttends; attends: Attends | nu
   const NONE = '_none'
   const choices = [
     ...who.options.map((o) => ({ value: o.uid, title: o.name, ...(o.isDefault ? { description: 'Predeterminado' } : {}) })),
-    { value: NONE, title: 'Sin asesor', description: 'Nadie atiende por ahora.' },
+    { value: NONE, title: 'Sin asesor', description: 'Nadie atiende por ahora. Los compradores no podrán escribir hasta que pongas a alguien.' },
   ]
   const value = attends?.kind === 'asesor' ? attends.uid : attends?.kind === 'none' ? NONE : ''
   return (

@@ -118,6 +118,7 @@ import InterestedAgentsPage from '@/app/features/leads/pages/InterestedAgentsPag
 import GuidelinesPage from '@/app/features/realtor/pages/GuidelinesPage'
 import HelpPage from '@/app/features/help/HelpPage'
 import HelpCentrePage from '@/app/features/help/HelpCentrePage'
+const SharedHelpPage = lazy(() => import('@/app/features/sharedHouses/SharedHelpPage'))
 import LibroPage from '@/pages/LibroPage'
 import PaymentHistoryPage from '@/app/features/boost/pages/PaymentHistoryPage'
 import AccountGuardadosPage from '@/app/features/guardados/pages/AccountGuardadosPage'
@@ -180,6 +181,8 @@ export default function App() {
           <Route path="/libro-de-reclamaciones" element={<LibroPage />} />
           {/* DISC-12: Ayuda, the help centre — open to anyone, behind the helpCentre switch (the page checks it). */}
           <Route path="/ayuda" element={<HelpCentrePage />} />
+          {/* PUB-21b: «Cómo funciona una casa compartida» (C39), behind helpCentre + sharedHouses. */}
+          <Route path="/ayuda/casas-compartidas" element={<Suspense fallback={null}><SharedHelpPage /></Suspense>} />
           <Route path="/property/:id" element={<PropertyPage />} />
           <Route path="/explorar" element={<ExplorePage />} />
           <Route path="/guardados" element={<GuardadosPage />} />

@@ -27,6 +27,7 @@ vi.mock('../listingStatusService', () => ({
 }))
 // PUB-23's houses (no shared house here) and its answer service.
 vi.mock('../useSharedHouses', () => ({ useSharedHouses: () => new Map() }))
+vi.mock('../usePendingCheck', () => ({ usePendingCheck: () => null }))
 vi.mock('../sharedCheckService', () => ({ answerSharedCheck: vi.fn() }))
 const boost = vi.hoisted(() => ({ open: vi.fn() }))
 vi.mock('@/app/features/boost/components/BoostPurchaseFlow', () => ({

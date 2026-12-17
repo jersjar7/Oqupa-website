@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   SHARED_HOUSES_SWITCH, matchingPhotos, nextAfterUbicacion, parseMatches, priceLine, reasonsLine, sideShown,
-  houseViewFrom, safeImageKey, type HouseMatch,
+  houseViewFrom, safeImageKey, yourOfferId, sinceLine, joinRefusedLine, type HouseMatch,
 } from '../houseMatch'
 
 // The reference BlurHash examples the server's own test uses
@@ -92,34 +92,86 @@ describe('the server\'s answer, read defensively', () => {
   })
 })
 
-describe('after Ubicación: show D4, or go on to Paso 4', () => {
+describe('after Ubicación: which screen, or go on to Paso 4', () => {
+  const team = { placeJoin: true }
   it('no match: Paso 4, no choice kept', () => {
-    expect(nextAfterUbicacion([], { houseId: 'h1', choice: 'join' })).toEqual({ show: null, choice: null })
+    expect(nextAfterUbicacion([], { houseId: 'h1', choice: 'join' })).toEqual({ show: null, kind: null, choice: null })
   })
   it('a match with her photos and no choice yet: D4', () => {
-    expect(nextAfterUbicacion([match()], null)).toEqual({ show: match(), choice: null })
+    expect(nextAfterUbicacion([match()], null)).toEqual({ show: match(), kind: 'photos', choice: null })
   })
-  it('a match without photos is not drawn on the website: Paso 4, as today', () => {
-    expect(nextAfterUbicacion([match({ reasons: ['lugar', 'metros'] })], null)).toEqual({ show: null, choice: null })
+  it('PUB-21b D9: the place and the metres only, for an inmobiliaria member: «Esta casa ya está en Oqupa»', () => {
+    const m = match({ reasons: ['lugar', 'metros'] })
+    expect(nextAfterUbicacion([m], null, team)).toEqual({ show: m, kind: 'place', choice: null })
   })
-  it('a house her account already offers is never shown (VER LA PUBLICACIÓN is not drawn on the web)', () => {
-    expect(nextAfterUbicacion([match({ yours: true })], null)).toEqual({ show: null, choice: null })
+  it('a place-only match for a Dueño directo: Paso 4 as today (her screen is «¿Eres el dueño?», PUB-34)', () => {
+    expect(nextAfterUbicacion([match({ reasons: ['lugar', 'metros'] })], null)).toEqual({ show: null, kind: null, choice: null })
+  })
+  it('PUB-21b D10/D11: a house her account already offers: «Ya la ofreces», before any other match', () => {
+    const mine = match({ houseId: 'h2', yours: true })
+    expect(nextAfterUbicacion([match(), mine], null, team)).toEqual({ show: mine, kind: 'yours', choice: null })
+  })
+  it('«Es otra casa» on her own house: never asked again, on to Paso 4', () => {
+    const choice = { houseId: 'h1', choice: 'notSame' as const }
+    expect(nextAfterUbicacion([match({ yours: true })], choice)).toEqual({ show: null, kind: null, choice })
+  })
+  it('SÍ, OFRECERLA TAMBIÉN (no photo in common): on to Paso 4 with the choice kept', () => {
+    const choice = { houseId: 'h1', choice: 'join' as const }
+    expect(nextAfterUbicacion([match({ reasons: ['lugar', 'metros'] })], choice, team)).toEqual({ show: null, kind: null, choice })
   })
   it('"Es la misma": once her photos are her own, on to Paso 4 with the choice kept', () => {
     const choice = { houseId: 'h1', choice: 'join' as const }
-    expect(nextAfterUbicacion([match({ reasons: ['lugar', 'metros'] })], choice)).toEqual({ show: null, choice })
+    expect(nextAfterUbicacion([match({ reasons: ['lugar', 'metros'] })], choice)).toEqual({ show: null, kind: null, choice })
   })
   it('"Es la misma" but a photo still matches: D4 again', () => {
     const choice = { houseId: 'h1', choice: 'join' as const }
-    expect(nextAfterUbicacion([match()], choice)).toEqual({ show: match(), choice })
+    expect(nextAfterUbicacion([match()], choice)).toEqual({ show: match(), kind: 'photos', choice })
   })
   it('"Es otra casa": on to Paso 4 with the choice kept', () => {
     const choice = { houseId: 'h1', choice: 'notSame' as const }
-    expect(nextAfterUbicacion([match()], choice)).toEqual({ show: null, choice })
+    expect(nextAfterUbicacion([match()], choice)).toEqual({ show: null, kind: null, choice })
   })
   it('the chosen house no longer matches (she moved the pin): the choice goes, another match is asked', () => {
     const choice = { houseId: 'gone', choice: 'join' as const }
-    expect(nextAfterUbicacion([match()], choice)).toEqual({ show: match(), choice: null })
+    expect(nextAfterUbicacion([match()], choice)).toEqual({ show: match(), kind: 'photos', choice: null })
+  })
+})
+
+describe('PUB-21b: her own offer on the house (D10, D11)', () => {
+  const house = {
+    offers: {
+      a: { accountKey: 'other', status: 'active', publishedAt: 5 },
+      b: { accountKey: 'inm_norte', status: 'sold', publishedAt: 9 },
+      c: { accountKey: 'inm_norte', status: 'active', publishedAt: 7 },
+      d: { accountKey: 'inm_norte', status: 'deactivated', publishedAt: 8 },
+    },
+  }
+  it('the newest offer of her account that is not closed', () => {
+    expect(yourOfferId(house, 'inm_norte')).toEqual({ listingId: 'd', publishedAt: 8 })
+  })
+  it('none of hers, or a malformed house: null', () => {
+    expect(yourOfferId(house, 'u9')).toBeNull()
+    expect(yourOfferId(null, 'u9')).toBeNull()
+    expect(yourOfferId({ offers: { 'bad id!': { accountKey: 'u9', status: 'active', publishedAt: 1 } } }, 'u9')).toBeNull()
+  })
+  it('«desde el 14 dic» in Lima', () => {
+    expect(sinceLine(Date.UTC(2026, 11, 14, 15))).toBe('desde el 14 dic')
+    // 2 a.m. UTC on the 15th is still the 14th in Lima.
+    expect(sinceLine(Date.UTC(2026, 11, 15, 2))).toBe('desde el 14 dic')
+    expect(sinceLine(null)).toBeNull()
+  })
+})
+
+describe('PUB-21b: a join refused after publishing (D15)', () => {
+  it('the server\'s reason, one per case; «no coincide» as drawn', () => {
+    expect(joinRefusedLine('Tu publicación no coincide con esa casa. Revisa la ubicación, los metros o las fotos.'))
+      .toBe('Tu publicación está activa, sola. No coincide con esa casa: revisa la ubicación, los metros o las fotos.')
+    expect(joinRefusedLine('Esa casa ya no está disponible en Oqupa.')).toBe('Tu publicación está activa, sola. Esa casa ya no está disponible en Oqupa.')
+    expect(joinRefusedLine('Tu cuenta ya ofrece esta casa.')).toBe('Tu publicación está activa, sola. Tu cuenta ya ofrece esta casa.')
+  })
+  it('anything else the server says is never shown as it is', () => {
+    expect(joinRefusedLine('Internal error <b>x</b>')).toBe('Tu publicación está activa, sola.')
+    expect(joinRefusedLine('')).toBe('Tu publicación está activa, sola.')
   })
 })
 
