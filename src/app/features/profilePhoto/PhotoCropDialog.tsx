@@ -29,6 +29,8 @@ export interface PhotoCropDialogProps {
   warning?: ReactNode
   /** PRO-14: this photo cannot be used — the main button becomes ELEGIR OTRA, the other Cancelar. */
   refuse?: boolean
+  /** The most it may zoom (a cover keeps enough of the photo to stay sharp); MAX_ZOOM by default. */
+  maxZoom?: number
 }
 
 export type CropShape = 'circle' | 'logo' | 'cover'
@@ -39,7 +41,7 @@ export const COVER_RATIO = 3
 
 const DESK = { w: 560, h: 340, circle: 260 }
 
-export default function PhotoCropDialog({ photo, onUse, onOther, onClose, shape = 'circle', words, warning, refuse = false }: PhotoCropDialogProps) {
+export default function PhotoCropDialog({ photo, onUse, onOther, onClose, shape = 'circle', words, warning, refuse = false, maxZoom = MAX_ZOOM }: PhotoCropDialogProps) {
   const phone = useMediaQuery('(max-width: 639px)')
   const ref = useRef<HTMLDialogElement>(null)
   const open = photo !== null
@@ -73,12 +75,13 @@ export default function PhotoCropDialog({ photo, onUse, onOther, onClose, shape 
 
   return (
     <dialog ref={ref} className={cls} aria-label={words?.title ?? W.cropTitle} data-photo-crop={phone ? 'phone' : 'computer'}>
-      {photo && <CropBody key={photo.url} photo={photo} phone={phone} onUse={onUse} onOther={onOther} onClose={onClose} shape={shape} words={words} warning={warning} refuse={refuse} />}
+      {photo && <CropBody key={photo.url} photo={photo} phone={phone} onUse={onUse} onOther={onOther} onClose={onClose} shape={shape} words={words} warning={warning} refuse={refuse} maxZoom={Math.max(1, Math.min(MAX_ZOOM, maxZoom))} />}
     </dialog>
   )
 }
 
-function CropBody({ photo, phone, onUse, onOther, onClose, shape, words, warning, refuse }: Required<Pick<PhotoCropDialogProps, 'onUse' | 'onOther' | 'onClose'>> & Pick<PhotoCropDialogProps, 'words' | 'warning'> & { photo: NonNullable<PhotoCropDialogProps['photo']>; phone: boolean; shape: CropShape; refuse: boolean }) {
+function CropBody({ photo, phone, onUse, onOther, onClose, shape, words, warning, refuse, maxZoom }: Required<Pick<PhotoCropDialogProps, 'onUse' | 'onOther' | 'onClose'>> & Pick<PhotoCropDialogProps, 'words' | 'warning'> & { photo: NonNullable<PhotoCropDialogProps['photo']>; phone: boolean; shape: CropShape; refuse: boolean; maxZoom: number }) {
+  const capZoom = (z: number) => Math.min(maxZoom, clampZoom(z))
   const title = words?.title ?? W.cropTitle
   const hint = words?.hint ?? W.cropHintComputer
   const useLabel = words?.use ?? W.use
@@ -115,14 +118,14 @@ function CropBody({ photo, phone, onUse, onOther, onClose, shape, words, warning
     if (fitted.current || !areaRef.current?.getBoundingClientRect().width) return
     fitted.current = true
     const s0 = baseScale(photo.size, frame)
-    setZoom(clampZoom(Math.min(2, Math.max(box.w / (photo.size.w * s0), box.h / (photo.size.h * s0)))))
+    setZoom(capZoom(Math.min(2, Math.max(box.w / (photo.size.w * s0), box.h / (photo.size.h * s0)))))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the frame is a new object each render; its size follows `box`
   }, [box, frame.w, frame.h, photo.size])
   const scale = baseScale(photo.size, frame) * zoom
   const o = clampOffset(offset, photo.size, frame, zoom)
 
   const setZoomAround = (next: number, focal: Point) => {
-    const z = clampZoom(next)
+    const z = capZoom(next)
     setOffset((prev) => clampOffset(zoomAround(clampOffset(prev, photo.size, frame, zoom), zoom, z, focal), photo.size, frame, z))
     setZoom(z)
   }
@@ -269,13 +272,13 @@ function CropBody({ photo, phone, onUse, onOther, onClose, shape, words, warning
         <input
           type="range"
           min={1}
-          max={MAX_ZOOM}
+          max={maxZoom}
           step={0.01}
           value={zoom}
           aria-label={W.zoom}
           onChange={(e) => setZoomAround(Number(e.target.value), { x: 0, y: 0 })}
           className="h-6 flex-1 cursor-pointer appearance-none rounded bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-secondary [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:-mt-[9px] [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgba(0,0,0,.25),inset_0_0_0_2px_var(--color-secondary)] [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-surface-strong [&::-moz-range-progress]:h-1.5 [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-secondary [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-[0_1px_4px_rgba(0,0,0,.25),inset_0_0_0_2px_var(--color-secondary)]"
-          style={{ background: `linear-gradient(to right, var(--color-secondary) ${((zoom - 1) / (MAX_ZOOM - 1)) * 100}%, var(--color-surface-strong) 0) center / 100% 6px no-repeat` }}
+          style={{ background: `linear-gradient(to right, var(--color-secondary) ${maxZoom > 1 ? ((zoom - 1) / (maxZoom - 1)) * 100 : 0}%, var(--color-surface-strong) 0) center / 100% 6px no-repeat` }}
         />
         <ImageIcon aria-hidden="true" className="h-[22px] w-[22px] shrink-0 text-ink-secondary" />
       </div>

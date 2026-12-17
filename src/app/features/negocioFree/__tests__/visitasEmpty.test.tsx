@@ -4,7 +4,7 @@
 // `webNegocioFree` is on, only on this week, and only when two weeks ahead are
 // empty too; a failed look ahead keeps the week as before.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const state = vi.hoisted(() => ({ switches: { leads: true } as Record<string, boolean> }))
@@ -82,6 +82,24 @@ describe('Visitas with none yet', () => {
     expect(await screen.findByText('Esta semana · Sin visitas')).toBeTruthy()
     await waitFor(() => expect(svc.getAgenda).toHaveBeenCalledTimes(2))
     expect(screen.queryByText('Aún no tienes visitas')).toBeNull()
+  })
+
+  it('the look ahead throws: the week as before, never stuck', async () => {
+    svc.getAgenda.mockImplementation((_u: string, _f: string, days?: number) => (days === 14 ? Promise.reject(new Error('net')) : Promise.resolve(empty())))
+    renderPage()
+    expect(await screen.findByText('Esta semana · Sin visitas')).toBeTruthy()
+  })
+
+  it('a return to the window reads the week again, not the two weeks ahead', async () => {
+    renderPage()
+    await screen.findByRole('heading', { name: 'Aún no tienes visitas' })
+    const ahead = () => svc.getAgenda.mock.calls.filter((c) => c[2] === 14).length
+    expect(ahead()).toBe(1)
+    await act(async () => { window.dispatchEvent(new Event('focus')) })
+    await act(async () => { window.dispatchEvent(new Event('focus')) })
+    await waitFor(() => expect(svc.getAgenda.mock.calls.filter((c) => c[2] === undefined).length).toBeGreaterThanOrEqual(2))
+    expect(ahead()).toBe(1)
+    expect(screen.getByRole('heading', { name: 'Aún no tienes visitas' })).toBeTruthy()
   })
 
   it('switch off (production): the week as before, and no extra read', async () => {

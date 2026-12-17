@@ -145,6 +145,7 @@ export function EditarForm({
 
   const choose = async (file: File | undefined, slot: Slot) => {
     if (!file) return
+    if (cropOn) toast.dismiss()
     if (!cropOn) { void pick(file, slot === 'cover' ? setCover : setLogo, slot === 'cover' ? cover : logo, slot === 'cover'); return }
     try {
       setCropping({ slot, photo: await openPhoto(file) })
@@ -157,19 +158,42 @@ export function EditarForm({
     if (cropping) URL.revokeObjectURL(cropping.photo.url)
     setCropping(null)
   }
+  // The switch turned off with the window open: close it and let the photo go.
+  useEffect(() => { if (!cropOn && cropping) closeCrop() })
+
+  // Each send to a slot is numbered; a Reintentar from an older send does nothing.
+  const sends = useRef<Record<Slot, number>>({ logo: 0, cover: 0 })
+  // The local pictures this page made, let go when no longer shown or when it closes.
+  const locals = useRef(new Set<string>())
+  useEffect(() => () => { locals.current.forEach((u) => URL.revokeObjectURL(u)); locals.current.clear() }, [])
+  const letGo = (url: string | null) => {
+    if (url && locals.current.delete(url)) URL.revokeObjectURL(url)
+  }
 
   /** One cropped image up; on failure the page stays as it was (F59: the cover's toast offers REINTENTAR). */
-  const send = async (file: File, slot: Slot, before: Picked) => {
+  const send = async (file: File, slot: Slot, given: Picked) => {
     const set = slot === 'cover' ? setCover : setLogo
+    const before: Picked = { ...given, uploading: false }
+    const mine = ++sends.current[slot]
     const local = URL.createObjectURL(file)
+    locals.current.add(local)
     set({ key: before.key, shown: local, uploading: true })
     try {
       const key = await uploadPageImage(inmId, file)
+      if (sends.current[slot] !== mine) { letGo(local); return }
       set({ key, shown: local, uploading: false })
+      letGo(before.shown)
     } catch {
+      letGo(local)
+      if (sends.current[slot] !== mine) return
       set(before)
       toast.show(slot === 'cover'
-        ? { kind: 'error', message: FREE.coverFailed, action: { label: FREE.retry, onClick: () => void send(file, slot, before) } }
+        ? {
+            kind: 'error',
+            message: FREE.coverFailed,
+            // Again on what the slot shows now, and only if nothing newer was sent to it.
+            action: { label: FREE.retry, onClick: () => { if (sends.current[slot] === mine) void send(file, slot, latest.current[slot]) } },
+          }
         : { kind: 'error', message: 'No se pudo subir el logo. Prueba con otra imagen.' })
     }
   }
@@ -197,7 +221,11 @@ export function EditarForm({
     ;(slot === 'cover' ? coverInput : logoInput).current?.click()
   }
 
-  const small = cropping?.slot === 'cover' && cropping.photo.size.w < COVER_MIN_WIDTH
+  // The widest 3:1 band the photo gives; under 1200 px it is refused (F58), and the zoom
+  // never cuts the band below 1200 px of the photo.
+  const band = cropping ? Math.min(cropping.photo.size.w, cropping.photo.size.h * COVER_RATIO) : 0
+  const small = cropping?.slot === 'cover' && band < COVER_MIN_WIDTH
+  const coverZoom = cropping?.slot === 'cover' && !small ? band / COVER_MIN_WIDTH : undefined
 
   const save = async () => {
     setSubmitted((n) => n + 1)
@@ -319,6 +347,7 @@ export function EditarForm({
             ? { title: FREE.coverTitle, hint: FREE.coverHint, use: FREE.coverUse }
             : { title: FREE.logoTitle, hint: FREE.logoHint, use: FREE.logoUse }}
           refuse={small}
+          maxZoom={coverZoom}
           warning={small ? <SmallPhoto /> : undefined}
           onUse={useCrop}
           onOther={otherPhoto}

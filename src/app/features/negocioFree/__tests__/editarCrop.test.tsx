@@ -91,6 +91,34 @@ describe('the cover', () => {
     await waitFor(() => expect(svc.uploadPageImage).toHaveBeenCalledTimes(2))
     expect(svc.uploadPageImage.mock.calls[1]![1]).toBe(first)
   })
+
+  it('wide but too short for a 1200 px band: small too', async () => {
+    crop.openPhoto.mockResolvedValue(opened(3000, 300))
+    editar()
+    choose('Cambiar portada')
+    expect(await screen.findByText('Esta foto es pequeña')).toBeTruthy()
+  })
+
+  it('the zoom never cuts the cover below 1200 px of the photo', async () => {
+    crop.openPhoto.mockResolvedValue(opened(1500, 1000))
+    editar()
+    choose('Cambiar portada')
+    await screen.findByRole('heading', { name: 'Tu portada' })
+    expect(Number(screen.getByRole('slider').getAttribute('max'))).toBeCloseTo(1.25, 2)
+  })
+
+  it('a failed upload lets its picture go; choosing again closes the old Reintentar', async () => {
+    crop.openPhoto.mockResolvedValue(opened(2400, 1600))
+    svc.uploadPageImage.mockRejectedValueOnce(new Error('offline'))
+    editar()
+    choose('Cambiar portada')
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar esta portada' }))
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:local-1')
+    choose('Cambiar portada')
+    await screen.findByRole('heading', { name: 'Tu portada' })
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
 })
 
 describe('the logo', () => {
