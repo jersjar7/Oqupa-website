@@ -189,7 +189,6 @@ export function listingFromDoc(id: string, data: Record<string, unknown>): Listi
     availability: data['availability'] === 'reserved' ? 'reserved' : undefined,
     reservedAt: data['reservedAt'] ? toDate(data['reservedAt']) : undefined,
     reservedConfirmedAt: data['reservedConfirmedAt'] ? toDate(data['reservedConfirmedAt']) : undefined,
-    houseId: typeof data['houseId'] === 'string' && data['houseId'] ? (data['houseId'] as string) : undefined,
     availabilityConfirmedAt: data['availabilityConfirmedAt'] ? toDate(data['availabilityConfirmedAt']) : undefined,
     asesorMvcs: typeof data['asesorMvcs'] === 'string' ? data['asesorMvcs'] : undefined,
     houseId: typeof data['houseId'] === 'string' && data['houseId'] ? data['houseId'] : undefined,

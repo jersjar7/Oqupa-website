@@ -90,11 +90,6 @@ export interface Listing {
   reservedAt?: Date
   reservedConfirmedAt?: Date
   /**
-   * LST-02: the house this listing is an offer on (one pin for every offer of
-   * the same house). Server-written only.
-   */
-  houseId?: string
-  /**
    * PUB-23: the last time the publisher answered «¿Sigue disponible?» on a
    * shared house (app, website or the email's SÍ). Server-written only.
    */
