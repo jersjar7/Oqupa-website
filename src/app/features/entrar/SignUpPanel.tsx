@@ -390,7 +390,7 @@ const SignUpPanel = forwardRef<SignUpPanelHandle, Props>(function SignUpPanel(
     <div ref={rootRef}>
       {renderView()}
       {resentShown && dialog && createPortal(
-        <div role="status" className="fixed bottom-8 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-[14px] bg-ink px-[22px] py-3.5 font-sans text-[15px] text-white shadow-large">
+        <div role="status" className="fixed left-1/2 top-6 z-[60] sm:bottom-8 sm:top-auto flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-[14px] bg-ink px-[22px] py-3.5 font-sans text-[15px] text-white shadow-large">
           <Check className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
           {C.resent}
         </div>,
