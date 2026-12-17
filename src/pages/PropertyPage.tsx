@@ -539,7 +539,12 @@ export default function PropertyPage() {
       // Someone asked for an owner's number: the strongest intent signal the
       // site produces. Reported after the call succeeds, so a denial is not
       // counted as interest.
-      AnalyticsLogger.contactRevealed(listingIdForContact, segmentParams)
+      // The chosen offer's own price band (a shared house's offers differ in price).
+      AnalyticsLogger.contactRevealed(listingIdForContact, {
+        ...segmentParams,
+        priceBand: chosen.price ? priceBandFor(chosen.price.amount) : undefined,
+        priceCurrency: chosen.price?.currency,
+      })
       const greeting = whatsappGreeting({
         displayName: contact.displayName,
         propertyTypeLabel,
@@ -651,7 +656,9 @@ export default function PropertyPage() {
   const offerClosed = !!houseOffers?.view.offerClosed
   const housePanel = !!sharedRows && sharedRows.length >= 2
   const soleOther = offerClosed && sharedRows?.length === 1 ? sharedRows[0]! : null
-  const minPrice = housePanel ? houseOffers!.view.minPrice : null
+  // «Desde» only when an offer on the page really asks that price (a stale summary never shows a price nobody offers).
+  const summaryMin = housePanel ? houseOffers!.view.minPrice : null
+  const minPrice = summaryMin && sharedRows!.some((r) => r.listing.price?.amount === summaryMin.amount && r.listing.price?.currency === summaryMin.currency) ? summaryMin : null
   const headPrice = minPrice ?? soleOther?.listing.price ?? listing.price
   const headBase = `${minPrice ? 'Desde ' : ''}${priceInItsCurrency(headPrice)}`
   const headPeriod = priceWithPeriod(headPrice, listing.operationType, property.rentalDurationType).slice(priceInItsCurrency(headPrice).length).trim()

@@ -126,6 +126,14 @@ describe('a shared house', () => {
     expect(screen.queryByRole('region', { name: 'Lo ofrece' })).toBeNull()
   })
 
+  it('a summary price no offer on the page asks: no «Desde», the page\'s own price', () => {
+    const s0 = shared()
+    houseOffers.value = { ...s0, view: { ...s0.view, minPrice: { amount: 99000, currency: 'USD' } } }
+    renderPage()
+    expect(document.body.textContent).not.toContain('Desde US$ 99,000')
+    expect(document.body.textContent).not.toContain('Desde')
+  })
+
   it('each row contacts its own offer', async () => {
     getListingContactMock.mockResolvedValue({ phone: '+51900000000', displayName: null, contactRole: 'owner', counted: true })
     renderPage()

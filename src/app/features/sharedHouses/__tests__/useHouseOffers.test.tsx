@@ -69,4 +69,21 @@ describe('useHouseOffers', () => {
     expect(result.current).toBeNull()
     expect(readHouse).not.toHaveBeenCalled()
   })
+
+  it('an offer that is not on this house (or the other side) is left out', async () => {
+    getListingById.mockResolvedValue({ ...other, houseId: 'h9' })
+    const { result } = renderHook(() => useHouseOffers(page))
+    await waitFor(() => expect(getListingById).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 10))
+    expect(result.current).toBeNull()
+  })
+
+  it('never reads more than 10 offers, whatever the house says', async () => {
+    const offers: Record<string, unknown> = {}
+    for (let i = 0; i < 40; i++) offers[`x${i}`] = { operationType: 'venta', price: null, publishedAt: 100 + i, onPin: true }
+    readHouse.mockResolvedValue({ ...HOUSE, offers: { ...HOUSE.offers, ...offers } })
+    const { result } = renderHook(() => useHouseOffers(page))
+    await waitFor(() => expect(result.current).not.toBeNull())
+    expect(getListingById.mock.calls.length).toBeLessThanOrEqual(10)
+  })
 })

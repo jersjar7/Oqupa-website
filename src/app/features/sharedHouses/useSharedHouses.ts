@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import type { Listing } from '@/types/listing'
 import type { ListingWithProperty } from '@/types/explore'
-import { collapseSharedHouses, houseIdsWorthReading, sharedViewOf, SHARED_HOUSES_SWITCH, type HouseDoc, type SharedView } from './sharedHouse'
+import { collapseSharedHouses, houseIdsWorthReading, sharedViewOf, sideOf, SHARED_HOUSES_SWITCH, type HouseDoc, type SharedView } from './sharedHouse'
 
 const EMPTY = new Map<string, HouseDoc>()
 
@@ -45,6 +45,9 @@ export interface HouseOffers {
  * Plain state rather than a query: the page renders in places with no query
  * client, and with the switch off this reads nothing at all.
  */
+/** Readers of a house never fetch more offers than this. */
+export const MAX_OFFER_READS = 10
+
 export function useHouseOffers(listing: Listing | null): HouseOffers | null {
   const on = useCapabilitySwitch(SHARED_HOUSES_SWITCH)
   const houseId = on ? listing?.houseId : undefined
@@ -62,10 +65,15 @@ export function useHouseOffers(listing: Listing | null): HouseOffers | null {
         const view = house ? sharedViewOf(listing, house) : null
         if (house && view) {
           const read = await Promise.all(
-            view.cardIds.map((id) => (id === listing.id ? Promise.resolve(listing) : firestoreService.getListingById(id).catch(() => null))),
+            // At most MAX_OFFER_READS reads, whatever the house doc says (the page's own offer always kept).
+            view.cardIds
+              .filter((id, i) => id === listing.id || i < MAX_OFFER_READS)
+              .map((id) => (id === listing.id ? Promise.resolve(listing) : firestoreService.getListingById(id).catch(() => null))),
           )
-          // Only offers still open to buyers; the order is the cards' own.
-          const offers = read.filter((l): l is Listing => !!l && l.status === 'active')
+          // Only offers still open to buyers, that say they are on this house and this side; the cards' own order.
+          const offers = read.filter(
+            (l): l is Listing => !!l && l.houseId === house.id && sideOf(l.operationType) === view.side && l.status === 'active',
+          )
           if (view.offerClosed ? offers.length >= 1 : offers.length >= 2) value = { house, view, offers }
         }
       } catch {
