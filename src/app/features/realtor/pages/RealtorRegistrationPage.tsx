@@ -18,6 +18,8 @@ import SoyAsesorForm from '../components/SoyAsesorForm'
 import MvcsCorrectionForm from '../components/MvcsCorrectionForm'
 import { useSoyAsesorState } from '../soyAsesor'
 import { checkCorrection, type CorrectionState } from '../mvcsCorrection'
+import { useAsesorStatesState } from '../asesorStates'
+import AsesorHome from '../components/AsesorHome'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 
 type PageStatus = 'loading' | 'form' | 'already-verified' | 'pending' | 'incomplete-profile'
@@ -27,6 +29,9 @@ export default function RealtorRegistrationPage() {
   const { user, refreshUser } = useAuthStore()
   // DISC-23: with `soyAsesor` on, the form is "Soy asesor", step 1.
   const soyAsesor = useSoyAsesorState()
+  // PRO-13: with `webAsesorStates` on too, an approved asesor gets «Ya eres
+  // asesor en Oqupa» or his request's state (concept C74–C76).
+  const asesorStates = useAsesorStatesState()
   const [pageStatus, setPageStatus] = useState<PageStatus>('loading')
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [showSuccessModal, setShowSuccessModal] = useState(false)
@@ -180,7 +185,16 @@ export default function RealtorRegistrationPage() {
     )
   }
 
-  return (
+  const asesorHome = soyAsesor === true && pageStatus === 'already-verified'
+  if (asesorHome && asesorStates === 'loading') {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Spinner size="lg" />
+      </div>
+    )
+  }
+
+  const page = (
     <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
       <h1 className="font-serif text-[28px] font-normal text-text-primary">
         Regístrate como agente
@@ -506,6 +520,9 @@ export default function RealtorRegistrationPage() {
       </Modal>
     </div>
   )
+
+  if (asesorHome && asesorStates === true) return <AsesorHome uid={user.id} fallback={page} />
+  return page
 }
 
 /** PUB-31: the correction, as its own screen (the email's button lands here). */

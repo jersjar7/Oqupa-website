@@ -4,14 +4,19 @@
 // with its expiry, RETIRAR, and the server's Spanish refusal shown as it is.
 // Behind commandGateway + inmobiliarias + membershipJoin.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render as rtlRender, screen, fireEvent, waitFor } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const state = vi.hoisted(() => ({ switches: {} as Record<string, boolean | 'loading'> }))
 vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitchState: (name: string) => state.switches[name] ?? false,
   useCapabilitySwitch: (name: string) => state.switches[name] === true,
 }))
-vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'me' } }) }))
+const auth = vi.hoisted(() => ({ verified: false }))
+vi.mock('@/stores/authStore', () => ({
+  useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'me' }, user: { isVerifiedRealtor: auth.verified } }),
+}))
 const svc = vi.hoisted(() => ({ request: vi.fn(), withdraw: vi.fn(), mine: vi.fn(), keys: 0 }))
 vi.mock('../../services/membershipService', async (orig) => ({
   ...(await orig<typeof import('../../services/membershipService')>()),
@@ -23,11 +28,22 @@ vi.mock('../../services/membershipService', async (orig) => ({
 
 import JoinRequest from '../JoinRequest'
 
+// JoinRequest may open Soy asesor (PRO-13), so it renders inside a router.
+const render = (ui: ReactElement) => rtlRender(
+  <MemoryRouter initialEntries={['/app/inmobiliaria/crear']}>
+    <Routes>
+      <Route path="/app/inmobiliaria/crear" element={ui} />
+      <Route path="/app/realtor-registration" element={<p>SOY ASESOR</p>} />
+    </Routes>
+  </MemoryRouter>,
+)
+
 const ON = { commandGateway: true, inmobiliarias: true, membershipJoin: true }
 const DEC21 = Date.parse('2026-12-21T17:00:00Z')
 
 beforeEach(() => {
   state.switches = { ...ON }
+  auth.verified = false
   svc.request.mockReset(); svc.withdraw.mockReset(); svc.mine.mockReset()
   svc.mine.mockResolvedValue({ ok: true, mine: { member: null, request: null } })
 })
@@ -76,5 +92,53 @@ describe('JoinRequest', () => {
     fireEvent.click(screen.getByRole('button', { name: /pedir entrar/i }))
     await screen.findByText(/falta que sol del norte confirme/i)
     expect(svc.request.mock.calls[0]![2]).toBe(svc.request.mock.calls[1]![2])
+  })
+
+  // PRO-13 (C75): an approved asesor who asked a Gratis inmobiliaria with no
+  // free place goes to Soy asesor, which shows «… aún no tiene un lugar libre».
+  describe('no free place (PRO-13, behind webAsesorStates)', () => {
+    const noPlace = { ok: true, mine: { member: null, request: { inmName: 'Tangarará', expiresAt: DEC21, noPlace: true }, closed: null } }
+
+    it('an approved asesor is taken to Soy asesor', async () => {
+      state.switches = { ...ON, webAsesorStates: true }
+      auth.verified = true
+      svc.request.mockResolvedValue({ ok: true, inmName: 'Tangarará', expiresAt: DEC21 })
+      render(<JoinRequest ruc="20999999957" name="Tangarará" />)
+      svc.mine.mockResolvedValue(noPlace)
+      fireEvent.click(await screen.findByRole('button', { name: /pedir entrar/i }))
+      await screen.findByText('SOY ASESOR')
+    })
+
+    it('arriving with an open no-place request: Soy asesor, not the waiting card', async () => {
+      state.switches = { ...ON, webAsesorStates: true }
+      auth.verified = true
+      svc.mine.mockResolvedValue(noPlace)
+      render(<JoinRequest ruc="20999999957" name="Tangarará" />)
+      await screen.findByText('SOY ASESOR')
+    })
+
+    it('a place is free: the waiting card, as before', async () => {
+      state.switches = { ...ON, webAsesorStates: true }
+      auth.verified = true
+      svc.request.mockResolvedValue({ ok: true, inmName: 'Tangarará', expiresAt: DEC21 })
+      render(<JoinRequest ruc="20999999957" name="Tangarará" />)
+      svc.mine.mockResolvedValue({ ok: true, mine: { member: null, request: { inmName: 'Tangarará', expiresAt: DEC21, noPlace: false }, closed: null } })
+      fireEvent.click(await screen.findByRole('button', { name: /pedir entrar/i }))
+      await screen.findByText(/falta que tangarará confirme/i)
+    })
+
+    it('switch off, or not an approved asesor: the waiting card, never a second read', async () => {
+      for (const [sw, verified] of [[false, true], [true, false]] as const) {
+        state.switches = { ...ON, webAsesorStates: sw }
+        auth.verified = verified
+        svc.mine.mockReset().mockResolvedValue({ ok: true, mine: { member: null, request: null, closed: null } })
+        svc.request.mockReset().mockResolvedValue({ ok: true, inmName: 'Tangarará', expiresAt: DEC21 })
+        const { unmount } = render(<JoinRequest ruc="20999999957" name="Tangarará" />)
+        fireEvent.click(await screen.findByRole('button', { name: /pedir entrar/i }))
+        await screen.findByText(/falta que tangarará confirme/i)
+        expect(svc.mine).toHaveBeenCalledTimes(1)
+        unmount()
+      }
+    })
   })
 })
