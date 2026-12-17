@@ -2,7 +2,7 @@
 // LST-04 — the owner's written authorisation on the Precio step, personal
 // publish (the website has no company publish yet). Contract:
 // switch off = today exactly; the box only for realtor/relative on a new
-// listing; PUBLICAR grey with "Marca la autorización para publicar" until
+// listing; PUBLICAR grey with "Marca la casilla para publicar" until
 // ticked; the copy uploaded before publishing (a failed upload publishes
 // nothing); declareListingAuthorisation after the listing is written.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -55,8 +55,8 @@ import WizardStep5 from '../WizardStep5'
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { useAuthStore } from '@/stores/authStore'
 
-const HINT = 'Marca la autorización para publicar'
-const TICK = 'Tengo la autorización escrita del dueño'
+const HINT = 'Marca la casilla para publicar'
+const TICK = 'Declaro que tengo la autorización escrita del dueño para publicar esta propiedad'
 
 const renderStep = () =>
   render(
@@ -133,7 +133,7 @@ describe('LST-04 — who sees the box', () => {
     draft(role)
     renderStep()
     expect(tick().getAttribute('aria-checked')).toBe('false')
-    expect(screen.getByText('La mostrarás si el dueño u Oqupa la piden.')).toBeTruthy()
+    expect(screen.getByText('Oqupa no la revisa ni la publica. La muestras si el dueño u Oqupa la piden.')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Adjuntarla \(opcional\)/ })).toBeTruthy()
     expect(screen.queryByText(/Pedir la autorización/)).toBeNull()
   })

@@ -19,13 +19,13 @@ export const AUTHORISATION_MAX_BYTES = 10 * 1024 * 1024
 
 /** The words of the box (concept web w2 `w-pub4-agent`; the app says the same). */
 export const AUTHORISATION_WORDS = {
-  tick: 'Tengo la autorización escrita del dueño',
-  under: 'La mostrarás si el dueño u Oqupa la piden.',
+  tick: 'Declaro que tengo la autorización escrita del dueño para publicar esta propiedad',
+  under: 'Oqupa no la revisa ni la publica. La muestras si el dueño u Oqupa la piden.',
   attach: 'Adjuntarla',
   optional: '(opcional)',
   remove: 'Quitar',
   badFile: 'Adjunta un PDF o una foto de hasta 10 MB.',
-  hint: 'Marca la autorización para publicar',
+  hint: 'Marca la casilla para publicar',
   uploadFailed: 'No pudimos adjuntar la autorización. Súbela otra vez.',
 } as const
 

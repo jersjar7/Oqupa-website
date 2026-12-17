@@ -19,13 +19,13 @@ describe('LST-04 — the owner\'s written authorisation (website, personal publi
 
   it('uses the concept\'s words exactly', () => {
     expect(AUTHORISATION_WORDS).toEqual({
-      tick: 'Tengo la autorización escrita del dueño',
-      under: 'La mostrarás si el dueño u Oqupa la piden.',
+      tick: 'Declaro que tengo la autorización escrita del dueño para publicar esta propiedad',
+      under: 'Oqupa no la revisa ni la publica. La muestras si el dueño u Oqupa la piden.',
       attach: 'Adjuntarla',
       optional: '(opcional)',
       remove: 'Quitar',
       badFile: 'Adjunta un PDF o una foto de hasta 10 MB.',
-      hint: 'Marca la autorización para publicar',
+      hint: 'Marca la casilla para publicar',
       uploadFailed: 'No pudimos adjuntar la autorización. Súbela otra vez.',
     })
   })
