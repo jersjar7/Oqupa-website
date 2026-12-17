@@ -125,7 +125,7 @@ type RowsView = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; rows:
 /** «Tus propiedades · últimos 30 días»: three of his available listings, most shown first. */
 function OwnListings({ uid }: { uid: string }) {
   const listings = useUserListingsWithProperties(uid)
-  const all = listings.data ?? []
+  const all = useMemo(() => listings.data ?? [], [listings.data])
   const available = useMemo(
     () => all.filter(({ listing }) => isRowStatus(listing.status) && listing.status === 'active').slice(0, MAX_READ)
       .map(({ listing }) => ({ id: listing.id, status: 'active' as const, aTuCargo: true })),
