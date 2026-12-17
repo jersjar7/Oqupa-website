@@ -12,6 +12,7 @@ import NotFoundPage from '@/pages/NotFoundPage'
 import ExplorePage from '@/pages/ExplorePage'
 import AjustesPage from '@/app/features/ajustes/AjustesPage'
 import CuentaEliminadaPage from '@/app/features/ajustes/CuentaEliminadaPage'
+import AiPrivacyPage from '@/app/features/aiHelp/AiPrivacyPage'
 // MetricsPage is lazy-loaded — it pulls in recharts (~120KB gzipped) and is
 // only used by the team-internal /app/numbers dashboard tab. No reason to
 // ship it in the main bundle for every visitor.
@@ -183,6 +184,8 @@ export default function App() {
           {/* DISC-11: Ajustes with its left menu, and Cuenta eliminada (webAccount switch; off, Mi perfil / the map). */}
           <Route path="/ajustes" element={<AjustesPage />} />
           <Route path="/cuenta-eliminada" element={<CuentaEliminadaPage />} />
+          {/* IA-26: Ajustes → Conexiones de IA → Privacidad y ayuda, behind aiConnections (off: Página no encontrada). */}
+          <Route path="/ajustes/conexiones-ia/privacidad" element={<AiPrivacyPage />} />
           {/* Legacy public /numbers URL — moved into the gated dashboard tab
               at /app/numbers. Redirect old bookmarks through AuthGuard +
               MetricsGuard so only allowlisted teammates can reach it. */}
