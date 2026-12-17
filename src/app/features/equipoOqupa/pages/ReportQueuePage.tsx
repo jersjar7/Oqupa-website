@@ -48,7 +48,7 @@ const EMPTY: Record<ReportTab, string> = {
 }
 
 function ReportQueue() {
-  useSetPageMeta({ title: 'Reportes y retiros', subtitle: 'Reportes: 2 días hábiles desde el primero. Retiros por el dueño: 3. Quien reporta nunca se nombra.' })
+  useSetPageMeta({ title: 'Reportes y retiros', subtitle: 'Reportes: 2 días hábiles. Retiros por el dueño: 3.' })
   const now = useNow()
   const toast = useToast()
   const { states, reload } = useOpsQueues(AREAS)
@@ -85,7 +85,7 @@ function ReportQueue() {
 
   return (
     <Page>
-      <div role="tablist" aria-label="Reportes y retiros" className="mb-4 flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Reportes y retiros" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         <TabButton on={tab === 'review'} onClick={() => setTab('review')}>Por revisar · {count('review')}</TabButton>
         <TabButton on={tab === 'owner'} onClick={() => setTab('owner')}>Esperando al que publicó · {count('owner')}</TabButton>
         <TabButton on={tab === 'reopened'} onClick={() => setTab('reopened')}>Reabiertos · {count('reopened')}</TabButton>
@@ -130,10 +130,10 @@ function ReportQueue() {
         )}
       </Panel>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
+      <div className="mt-4 grid items-start gap-3 md:grid-cols-2">
         <p className="flex gap-2.5 rounded-[14px] bg-green-soft px-4 py-3 text-[14px] leading-5 text-ink">
           <Info aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-green-d" strokeWidth={2.2} />
-          <span>Los reportes no son votos: ninguna cantidad retira una publicación. Solo una persona del equipo decide.</span>
+          <span>Quien reporta nunca se nombra. Los reportes no son votos: ninguna cantidad retira una publicación; solo una persona del equipo decide.</span>
         </p>
         <OpenByListing />
       </div>
@@ -194,7 +194,7 @@ function TabButton({ on, onClick, children }: { on: boolean; onClick: () => void
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      className={`inline-flex min-h-10 items-center rounded-full px-4 font-sans text-sm font-medium transition-colors [font-variant-numeric:lining-nums_tabular-nums] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary ${
+      className={`inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-4 font-sans text-sm font-medium transition-colors [font-variant-numeric:lining-nums_tabular-nums] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary ${
         on ? 'bg-secondary text-white' : 'bg-white text-ink inset-ring-1 inset-ring-border hover:bg-cream-strong'
       }`}
     >
@@ -257,7 +257,7 @@ function Listing({ row }: { row: QueueRow }) {
     <Link to={reportCaseHref(row.caseId)} className="group flex min-w-0 items-center gap-2.5 rounded-[10px] outline-offset-4">
       <KindIcon kind={row.kind} />
       <span className="min-w-0">
-        <span className="block truncate font-sans text-[15px] font-medium text-ink group-hover:underline">{nameOf(row)}</span>
+        <span className="line-clamp-2 block font-sans text-[15px] font-medium leading-5 text-ink [overflow-wrap:anywhere] group-hover:underline">{nameOf(row)}</span>
         {row.report?.exists === false
           ? <span className="block text-[13px] text-ink-secondary">Quien la publicó la borró</span>
           : row.report?.price && <span className="block text-[13px] text-ink-secondary [font-variant-numeric:lining-nums_tabular-nums]">{row.report.price}</span>}

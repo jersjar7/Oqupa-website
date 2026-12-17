@@ -7,7 +7,7 @@ import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { OpsError, opsApi } from '../opsApi'
 import { dueLabel } from '../opsWords'
 import { takeResult } from '../takeWords'
-import { DuePill, HeldByOther, Label, NoAccess, Panel, ServerError, SignInAgain, SomeoneWasFirst, ToolsOff, EmptyQueue } from '../components/QueueStates'
+import { DuePill, HeldByOther, Label, NoAccess, Panel, ServerError, SignInAgain, SomeoneWasFirst, ToolsOff } from '../components/QueueStates'
 import { AuditNote, KindIcon } from '../components/TeamHomeBits'
 import { MessagePreview } from '../ruc/RucDialogs'
 import { whenLabel } from '../ruc/rucWords'
@@ -180,6 +180,12 @@ function CaseBody({ c, busy, first, onTake, onTakeOver, onRelease, onDecide }: {
         )}
         {!open ? (
           <ClosedLine c={c} />
+        ) : c.ownCase ? (
+          mine ? (
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" isLoading={busy} onClick={onRelease}>Devolver</Button>
+            </div>
+          ) : null
         ) : mine ? (
           <div className="flex flex-col gap-3 rounded-[14px] bg-green-soft px-4 py-3 sm:flex-row sm:items-center">
             <span className="min-w-0 flex-1 text-[14.5px] text-ink"><strong className="font-medium">Lo tienes tú.</strong> Nadie más lo decide mientras lo tengas.</span>
@@ -195,12 +201,13 @@ function CaseBody({ c, busy, first, onTake, onTakeOver, onRelease, onDecide }: {
         )}
       </div>
 
-      <div className={`mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 ${c.decisions.length > 0 ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'lg:grid-cols-2'}`}>
-        <div className="flex flex-col gap-5">
-          <ListingCard c={c} />
-          <ReportsCard c={c} now={now} />
-        </div>
-        {c.decisions.length > 0 && <DecisionCard c={c} mine={mine} busy={busy} onDecide={onDecide} />}
+      {/* Phone: the listing, then the decision, then the reports. Computer: the decision on the right. */}
+      <div className={`mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 ${c.decisions.length > 0 ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]' : 'lg:grid-cols-2'}`}>
+        <div className="lg:col-start-1 lg:row-start-1"><ListingCard c={c} /></div>
+        {c.decisions.length > 0 && (
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1"><DecisionCard c={c} mine={mine} busy={busy} onDecide={onDecide} /></div>
+        )}
+        <div className={c.decisions.length > 0 ? 'lg:col-start-1 lg:row-start-2' : ''}><ReportsCard c={c} now={now} /></div>
       </div>
     </>
   )
@@ -313,7 +320,9 @@ function ClosedLine({ c }: { c: ReportCase }) {
       </p>
     )
   }
-  return <Panel><EmptyQueue line={text} /></Panel>
+  return (
+    <p role="status" className="rounded-[14px] bg-surface-muted px-4 py-3 text-[14.5px] leading-5 text-ink">{text}</p>
+  )
 }
 
 // ── Right: the decision and what each side receives ─────────────────────────
@@ -383,9 +392,11 @@ function DecisionCard({ c, mine, busy, onDecide }: {
       )}
 
       <div className="mt-5 flex flex-col gap-4">
-        <Label as="p">Lo que recibe cada uno</Label>
         {publisher ? (
-          <Preview who="quien la publicó" message={publisher} />
+          <>
+            <Preview who="quien la publicó" message={publisher} />
+            <Nothing>Solo si su correo está verificado.</Nothing>
+          </>
         ) : choice === 'kept' ? (
           <Nothing>Quien la publicó no recibe nada: su publicación no cambia.</Nothing>
         ) : isRestore && m?.restore?.otherHold ? (
@@ -394,7 +405,7 @@ function DecisionCard({ c, mine, busy, onDecide }: {
         {reporters ? (
           <>
             <Preview who="cada persona que reportó" message={reporters} />
-            <Nothing>{c.reports.guests > 0 ? 'Quienes reportaron sin cuenta no reciben nada.' : 'Solo a correos verificados.'}</Nothing>
+            <Nothing>{c.reports.guests > 0 ? 'Solo a correos verificados. Quienes reportaron sin cuenta no reciben nada.' : 'Solo a correos verificados.'}</Nothing>
           </>
         ) : isRestore ? (
           <Nothing>Quienes reportaron no reciben nada.</Nothing>
