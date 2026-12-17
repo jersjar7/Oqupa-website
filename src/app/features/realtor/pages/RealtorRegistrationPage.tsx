@@ -15,7 +15,10 @@ import { AnalyticsLogger } from '@/lib/analytics'
 import { Button, Card, Modal, Spinner } from '@/app/components/ui'
 import { Check, CheckCircle, Clock, Search, X, XCircle } from 'lucide-react'
 import SoyAsesorForm from '../components/SoyAsesorForm'
+import MvcsCorrectionForm from '../components/MvcsCorrectionForm'
 import { useSoyAsesorState } from '../soyAsesor'
+import { checkCorrection, type CorrectionState } from '../mvcsCorrection'
+import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 
 type PageStatus = 'loading' | 'form' | 'already-verified' | 'pending' | 'incomplete-profile'
 
@@ -84,6 +87,19 @@ export default function RealtorRegistrationPage() {
     setPageStatus('form')
   }, [user])
 
+  // PUB-31: «CORREGIR EL NÚMERO» opens this page. With `soyAsesor` on, an
+  // applicant (pending or approved) whose number the team could not confirm
+  // sees why and writes it again. The server answers about HIS uid only.
+  const asksCorrection = soyAsesor === true && (pageStatus === 'pending' || pageStatus === 'already-verified')
+  const [correction, setCorrection] = useState<CorrectionState | 'loading'>('loading')
+  useEffect(() => {
+    if (!asksCorrection) return
+    let alive = true
+    setCorrection('loading')
+    void checkCorrection().then((s) => { if (alive) setCorrection(s) })
+    return () => { alive = false }
+  }, [asksCorrection, user?.id])
+
   async function onSubmit(data: RealtorApplicationFormData) {
     if (!user) return
     setSubmitError(null)
@@ -136,6 +152,18 @@ export default function RealtorRegistrationPage() {
         <Spinner size="lg" />
       </div>
     )
+  }
+
+  if (asksCorrection && correction === 'loading') {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Spinner size="lg" />
+      </div>
+    )
+  }
+
+  if (asksCorrection && correction !== 'loading' && correction.status === 'correctable') {
+    return <CorrectionScreen state={correction} />
   }
 
   if (pageStatus === 'form' && soyAsesor === true) {
@@ -476,6 +504,22 @@ export default function RealtorRegistrationPage() {
           </div>
         </div>
       </Modal>
+    </div>
+  )
+}
+
+/** PUB-31: the correction, as its own screen (the email's button lands here). */
+function CorrectionScreen({ state }: { state: Extract<CorrectionState, { status: 'correctable' }> }) {
+  useSetPageMeta({ title: 'Soy asesor' })
+  return (
+    <div className="mx-auto w-full max-w-[600px] px-4 py-8 sm:px-6">
+      <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink sm:text-[34px] sm:leading-[42px]">
+        Tu número de registro
+      </h1>
+      <p className="mt-1 font-sans text-base leading-6 text-ink-secondary">Lo confirmamos en el Ministerio de Vivienda antes de mostrarlo en tu perfil.</p>
+      <div className="mt-6">
+        <MvcsCorrectionForm state={state} />
+      </div>
     </div>
   )
 }
