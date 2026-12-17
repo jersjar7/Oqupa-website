@@ -15,7 +15,12 @@ export type CompanyRoute = { slug: string } | { inmId: string }
 
 export type CompanyPageState =
   | { status: 'loading' }
-  | { status: 'not_found' }
+  /**
+   * `gone` (PRO-11): the address still points at an inmobiliaria whose page
+   * is not public any more (it closed). Only the `oqupa.com/<slug>` form can
+   * tell; the id form cannot.
+   */
+  | { status: 'not_found'; gone?: 'inmobiliaria' }
   | { status: 'error'; retry: () => void }
   /** Go here instead (replace): the current address, or an asesor's profile. */
   | { status: 'redirect'; to: string }
@@ -46,6 +51,9 @@ export function useCompanyPage(route: CompanyRoute, opts: { withTeam?: boolean; 
       let inmId: string
       if ('slug' in route) {
         const rec = await publicPagesService.resolveSlug(route.slug)
+        // A retired address (its person deleted the account) stays "not found"
+        // (spec 03 §1.3/§4.2): it is made from a name, so «ya no está» would
+        // confirm that person had an account.
         if (!rec || !rec.targetId) return { status: 'not_found' } as const
         if (rec.kind === 'asesor') return { status: 'redirect', to: `/a/${route.slug}` } as const
         inmId = rec.targetId
@@ -53,6 +61,7 @@ export function useCompanyPage(route: CompanyRoute, opts: { withTeam?: boolean; 
         inmId = route.inmId
       }
       const [company, feed] = await Promise.all([publicPagesService.getCompany(inmId), publicPagesService.getFeed(inmId)])
+      if (!company && 'slug' in route) return { status: 'not_found', gone: 'inmobiliaria' } as const
       if (!company || !feed) return { status: 'not_found' } as const
       // Always the page's own current address (an old one, or the id form).
       const here = 'slug' in route ? `/${route.slug}` : `/inmobiliaria/${route.inmId}`

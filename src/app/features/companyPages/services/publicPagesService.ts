@@ -100,6 +100,24 @@ export const publicPagesService = {
     return withProperties(listings)
   },
 
+  /**
+   * PRO-11 (w-agent-own) — the asesor's own rating count as last published on
+   * a Monday (RATE-01: `asesorRatingPublished/{uid}`, readable only by him,
+   * behind `ratingsRead`). 0 when nothing was published yet; null when it
+   * cannot be read (switched off, not his, offline) — then nothing is shown.
+   */
+  async getMyRatingCount(uid: string): Promise<number | null> {
+    if (!isListingId(uid)) return null
+    try {
+      const snap = await getDoc(doc(db, 'asesorRatingPublished', uid))
+      if (!snap.exists()) return 0
+      const n = (snap.data() as { count?: unknown } | undefined)?.count
+      return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : 0
+    } catch {
+      return null
+    }
+  },
+
   /** «Reportar esta página»: write-only, like «Reportar anuncio» (rules: reports, page shape). */
   async reportPage(input: { pageKind: 'inmobiliaria' | 'asesor'; pageId: string; reason: PageReportReason }): Promise<void> {
     await addDoc(collection(db, 'reports'), {

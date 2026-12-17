@@ -13,6 +13,7 @@ vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitch: () => false,
 }))
 vi.mock('@/hooks/useDocumentMeta', () => ({ useDocumentMeta: () => {} }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: null, user: null }) }))
 vi.mock('@/hooks/useListingCounts', () => ({ useCountShownWhenVisible: () => () => {} }))
 vi.mock('@/components/lists/SaveButton', () => ({ default: () => <button type="button">Guardar</button> }))
 

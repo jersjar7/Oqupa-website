@@ -5,6 +5,12 @@
 // página». The page, its list, map, link and QR are free forever; the cover,
 // Su equipo and Modo vitrina are the Negocio extras (spec 03 §6.2), so a
 // lapsed plan only hides those. Behind the `companyPages` switch.
+//
+// PRO-11 (behind `webProfileStates` too): no listings yet shows «Aún no publica
+// propiedades» with no map and no zero counts (w-store-empty); a link to an
+// inmobiliaria that closed shows «Esta inmobiliaria ya no está en Oqupa» with
+// VER INMOBILIARIAS (w-gone-agency). A lapsed plan keeps its page, so it never
+// lands there.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { BadgeCheck, Map as MapIcon, Share2 } from 'lucide-react'
@@ -22,7 +28,9 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { profilePhoto, fullSize } from '@/lib/imageUrl'
 import type { ListingWithProperty } from '@/types/explore'
+import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useCompanyPage, type CompanyRoute } from '../hooks/useCompanyPage'
+import { NoListingsYet, PageGone } from '../components/ProfileStates'
 import ShareCompanyDialog from '../components/ShareCompanyDialog'
 import ReportPageButton from '../components/ReportPageButton'
 import { boundsOf } from '../lib/mapBounds'
@@ -53,8 +61,9 @@ export function CompanyByIdPage() {
 
 function CompanyPage({ route }: { route: CompanyRoute }) {
   const page = useCompanyPage(route)
+  const states = useCapabilitySwitchState('webProfileStates') === true
   if (page.status === 'redirect') return <Navigate to={page.to + window.location.search} replace />
-  if (page.status === 'not_found') return <NotFoundPage />
+  if (page.status === 'not_found') return states && page.gone ? <PageGone kind={page.gone} /> : <NotFoundPage />
   if (page.status === 'error') {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-4 pt-20 text-center">
@@ -64,7 +73,7 @@ function CompanyPage({ route }: { route: CompanyRoute }) {
     )
   }
   if (page.status === 'loading') return <CompanySkeleton />
-  return <CompanyView company={page.company} feed={page.feed} items={page.items} team={page.team} />
+  return <CompanyView company={page.company} feed={page.feed} items={page.items} team={page.team} states={states} />
 }
 
 function CompanySkeleton() {
@@ -83,7 +92,9 @@ function CompanySkeleton() {
   )
 }
 
-function CompanyView({ company, feed, items, team }: { company: PublicCompany; feed: CompanyFeed; items: ListingWithProperty[]; team: AsesorProfile[] | null }) {
+function CompanyView({ company, feed, items, team, states }: {
+  company: PublicCompany; feed: CompanyFeed; items: ListingWithProperty[]; team: AsesorProfile[] | null; states: boolean
+}) {
   const origin = siteOrigin()
   const [params, setParams] = useSearchParams()
   const [shareOpen, setShareOpen] = useState(false)
@@ -118,8 +129,10 @@ function CompanyView({ company, feed, items, team }: { company: PublicCompany; f
 
   // A phone has room for the short words only (concept m-w-store-ios).
   const wide = useIsDesktop()
+  // PRO-11: nothing yet reads «Propiedades», never «Propiedades · 0» or «0 propiedades».
+  const noneYet = states && items.length === 0
   const tabs = [
-    { value: 'propiedades' as const, label: wide ? `Propiedades · ${items.length}` : 'Propiedades' },
+    { value: 'propiedades' as const, label: wide && !noneYet ? `Propiedades · ${items.length}` : 'Propiedades' },
     ...(teamShown ? [{ value: 'equipo' as const, label: wide ? `Equipo · ${team!.length}` : 'Equipo' }] : []),
     { value: 'sobre' as const, label: wide ? 'Sobre la inmobiliaria' : 'Sobre' },
   ]
@@ -148,7 +161,9 @@ function CompanyView({ company, feed, items, team }: { company: PublicCompany; f
               </div>
               <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-sans text-sm text-ink-secondary">
                 {places.length > 0 && <span>{placesLine(places)}</span>}
-                <span><strong className="font-medium text-ink">{feed.listingCount}</strong> {feed.listingCount === 1 ? 'propiedad' : 'propiedades'}</span>
+                {!(states && feed.listingCount === 0) && (
+                  <span><strong className="font-medium text-ink">{feed.listingCount}</strong> {feed.listingCount === 1 ? 'propiedad' : 'propiedades'}</span>
+                )}
                 {teamShown && <span><strong className="font-medium text-ink">{team!.length}</strong> {asesoresWord(team!.length).replace(/^\d+ /, '')}</span>}
                 <span className="break-all">{displayAddress(origin, company)}</span>
               </p>
@@ -186,7 +201,7 @@ function CompanyView({ company, feed, items, team }: { company: PublicCompany; f
         />
 
         <div className="mt-5">
-          {tab === 'propiedades' && <CompanyListings company={company} items={items} />}
+          {tab === 'propiedades' && (noneYet ? <NoListingsYet /> : <CompanyListings company={company} items={items} />)}
           {tab === 'equipo' && teamShown && <CompanyTeam team={team!} />}
           {tab === 'sobre' && <CompanyAbout company={company} items={items} places={places} />}
         </div>
