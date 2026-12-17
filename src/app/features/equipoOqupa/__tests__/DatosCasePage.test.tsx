@@ -98,14 +98,14 @@ describe('one data request', () => {
     expect(button('Enviar y cerrar').getAttribute('aria-disabled')).toBe('true')
   })
 
-  it('correction: reads what she wrote; «Enviar y cerrar» waits for «Ya hice la corrección»', async () => {
+  it('correction: reads what she wrote; «Enviar y cerrar» waits for «Confirmo que hice el cambio»', async () => {
     datos.get.mockResolvedValue(correction())
     datos.decide.mockResolvedValue({ status: 'corrected', caseId: 'data.correction_uAna', version: 4 })
     open('data.correction_uAna')
     expect(await screen.findByText('Mi apellido es Ruiz, no Ruis.')).toBeDefined()
     expect(button('Enviar y cerrar').getAttribute('aria-disabled')).toBe('true')
-    expect(screen.getByText('Marca que ya hiciste la corrección.')).toBeDefined()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Ya hice la corrección' }))
+    expect(screen.getByText('Confirma que ya hiciste el cambio.')).toBeDefined()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Confirmo que hice el cambio' }))
     expect(button('Enviar y cerrar').getAttribute('aria-disabled')).toBe(null)
     fireEvent.click(button('Enviar y cerrar'))
     expect(datos.decide).toHaveBeenCalledWith('data.correction_uAna', 3, 'corrected', undefined)
@@ -166,6 +166,28 @@ describe('one data request', () => {
     fireEvent.click(button('Enviar y cerrar'))
     expect(await screen.findByText(/El caso cambió mientras mirabas/)).toBeDefined()
     expect(datos.get).toHaveBeenCalledTimes(2)
+  })
+
+  it('a deletion is confirmed first even when her account is already gone', async () => {
+    datos.get.mockResolvedValue(deletion({ account: { uid: 'uAna', exists: false, name: null } }))
+    open('data.deletion_uAna')
+    await screen.findByText('Nada: su cuenta ya no existe.')
+    fireEvent.click(button('Eliminar la cuenta y cerrar'))
+    expect(datos.decide).not.toHaveBeenCalled()
+    expect(await screen.findByRole('dialog', { hidden: true })).toBeDefined()
+  })
+
+  it('a request with no decision available cannot be sent', async () => {
+    datos.get.mockResolvedValue(dataCase({ decisions: [] }))
+    open('data.access_uAna')
+    await screen.findByText('Ana Lucía Ruiz')
+    expect(button('Enviar y cerrar').getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('an unknown kind from the server is an error, never a crash', async () => {
+    datos.get.mockResolvedValue({ ...dataCase(), type: 'oppose' })
+    open('data.access_uAna')
+    expect(await screen.findByText('No pudimos cargar la cola')).toBeDefined()
   })
 
   it('her account is gone: nothing is sent to her and the case just closes', async () => {

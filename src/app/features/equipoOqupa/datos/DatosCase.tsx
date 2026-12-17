@@ -102,7 +102,7 @@ function DatosCaseView({ caseId }: { caseId: string }) {
   if (load.status === 'denied') return <Panel><NoAccess /></Panel>
   if (load.status === 'signin') return <Panel><SignInAgain /></Panel>
   if (load.status === 'off') return <Panel><ToolsOff /></Panel>
-  if (load.status !== 'ok') return <Panel><ServerError onRetry={() => void reload()} /></Panel>
+  if (load.status !== 'ok' || !TYPE_WORDS[load.c.type]) return <Panel><ServerError onRetry={() => void reload()} /></Panel>
   return (
     <CaseBody
       key={`${load.c.caseId}:${load.c.version}`}
@@ -198,7 +198,7 @@ function AskCard({ c, now }: { c: DataCase; now: number }) {
       <dl className="mt-2">
         <div className={row}><dt className="text-[14px] text-ink-secondary">Solicitud</dt><dd className="text-right text-[15px] text-ink">{words.title}</dd></div>
         <div className={row}><dt className="text-[14px] text-ink-secondary">Plazo de ley</dt><dd className="text-right text-[15px] text-ink">{words.days} días hábiles</dd></div>
-        <div className={row}><dt className="text-[14px] text-ink-secondary">Hay que responder antes de</dt><dd className="text-right text-[15px] text-ink">{due.text === 'Vencido' ? 'Vencido' : due.text}</dd></div>
+        <div className={row}><dt className="text-[14px] text-ink-secondary">Responder antes de</dt><dd className="text-right text-[15px] whitespace-nowrap text-ink">{due.text === 'Vencido' ? 'Vencido' : due.text}</dd></div>
         <div className={row}>
           <dt className="text-[14px] text-ink-secondary">Su cuenta</dt>
           <dd className="text-right text-[15px] text-ink">{c.account.exists === false ? 'Ya no existe' : c.account.exists === null ? 'No pudimos revisarla' : 'Existe'}</dd>
@@ -210,7 +210,7 @@ function AskCard({ c, now }: { c: DataCase; now: number }) {
           <p className="mt-2 whitespace-pre-wrap rounded-[14px] bg-cream px-4 py-3 text-[14.5px] leading-[21px] text-ink inset-ring-1 inset-ring-border [overflow-wrap:anywhere]">
             {c.request.correction ?? 'No escribió el detalle.'}
           </p>
-          <p className="mt-2 text-[13px] leading-[18px] text-ink-secondary">Haz el cambio con las herramientas de siempre y luego marca «Ya corregí».</p>
+          <p className="mt-2 text-[13px] leading-[18px] text-ink-secondary">Haz el cambio con las herramientas de siempre y luego confirma abajo.</p>
         </div>
       )}
       {c.type === 'access' && (
@@ -220,7 +220,7 @@ function AskCard({ c, now }: { c: DataCase; now: number }) {
       )}
       {c.type === 'deletion' && (
         <p className="mt-3 text-[13px] leading-[18px] text-ink-secondary">
-          Se elimina igual que con «Eliminar cuenta» en la app. Si administra una inmobiliaria, primero debe pasarla a otra persona o cerrarla.
+          Si administra una inmobiliaria, primero debe pasarla a otra persona o cerrarla.
         </p>
       )}
       {c.account.exists === false && (
@@ -252,12 +252,13 @@ function DecisionCard({ c, name, mine, busy, onDecide }: {
 
   const why = !mine ? 'Tómalo para decidir.'
     : c.ownCase ? 'Este caso es sobre ti: lo decide otra persona del área.'
-      : declined && !chosenReason ? 'Elige el motivo.'
-        : decision === 'corrected' && !gone && !corrected ? 'Marca que ya hiciste la corrección.'
+      : options.length === 0 ? 'Este pedido no tiene una decisión disponible.'
+        : declined && !chosenReason ? 'Elige el motivo.'
+        : decision === 'corrected' && !gone && !corrected ? 'Confirma que ya hiciste el cambio.'
           : undefined
 
   const send = () => {
-    if (decision === 'deleted' && !gone) return setConfirming(true)
+    if (decision === 'deleted') return setConfirming(true)
     return void onDecide(decision, chosenReason ?? undefined)
   }
 
@@ -277,7 +278,7 @@ function DecisionCard({ c, name, mine, busy, onDecide }: {
         <p className="mt-3 text-[14px] text-ink-secondary">{REASON_WORDS[only].description}</p>
       )}
       {decision === 'corrected' && !gone && (
-        <div className="mt-3"><Checkbox label="Ya hice la corrección" checked={corrected} onChange={setCorrected} /></div>
+        <div className="mt-3"><Checkbox label="Confirmo que hice el cambio" checked={corrected} onChange={setCorrected} /></div>
       )}
       <div className="mt-4">
         <Label as="p">Lo que recibe {first}</Label>

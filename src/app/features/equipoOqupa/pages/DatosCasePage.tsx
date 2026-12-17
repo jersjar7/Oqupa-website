@@ -17,7 +17,7 @@ export default function DatosCasePage() {
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <BackLink to="/app/equipo-oqupa/datos">Pedidos de datos</BackLink>
       <p className="mt-3 text-[14.5px] text-ink-secondary">
-        Una persona pide ver, corregir o eliminar sus datos. La ley da 20 días hábiles para la copia y 10 para corregir o eliminar.
+        Plazos de ley: 20 días hábiles para la copia, 10 para corregir o eliminar.
       </p>
       <div className="mt-4">
         <DatosCase caseId={caseId} />

@@ -123,7 +123,7 @@ function DatosQueue() {
 
       <p className="mt-4 flex gap-2.5 rounded-[14px] bg-green-soft px-4 py-3 text-[14px] leading-5 text-ink">
         <span className="mt-0.5 shrink-0 text-green-d"><Info aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} /></span>
-        <span>Los días hábiles cuentan sin feriados de Perú. Nadie decide su propio pedido. De cada persona ves solo su nombre, nunca su correo ni su teléfono.</span>
+        <span>Los días hábiles cuentan sin feriados de Perú. Nadie decide su propio pedido. De cada persona ves solo su código aquí y su nombre dentro del pedido, nunca su correo ni su teléfono.</span>
       </p>
 
       <AuditNote />
@@ -131,7 +131,7 @@ function DatosQueue() {
   )
 }
 
-const COL = ['', 'w-[22%]', 'w-[120px]', 'w-[170px]', 'w-[164px]', 'w-[92px]']
+const COL = ['', 'w-[22%]', 'w-[120px]', 'w-[210px]', 'w-[164px]', 'w-[116px]']
 
 function Page({ children }: { children: React.ReactNode }) {
   return (
