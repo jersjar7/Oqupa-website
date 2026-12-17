@@ -7,8 +7,9 @@
 //
 // PRO-11 (behind `webProfileStates` too): an asesor with no listings yet reads
 // «Propiedades» and «Aún no publica propiedades» (w-agent-empty); a link to an
-// asesor who left — his address retired with his account, or his profile gone
-// with his approval — shows «Este asesor ya no está en Oqupa» with VER ASESORES
+// asesor who left — his profile gone with his approval, his address kept for
+// his return — shows «Este asesor ya no está en Oqupa» with VER ASESORES. A
+// retired address (account deleted) stays Página no encontrada (spec 03 §4.2)
 // (w-gone-agent); and the asesor himself sees «Así ven tu perfil» and, below 5,
 // how many people rated him (w-agent-own). Nobody else reads that count.
 import { useEffect, useState } from 'react'
@@ -56,8 +57,10 @@ export default function AsesorProfilePage() {
       const rec = await publicPagesService.resolveSlug(slug)
       if (!rec) return { status: 'not_found' }
       if (rec.kind === 'inmobiliaria') return { status: 'redirect', to: `/${slug}` }
-      // A retired address (account deleted) or no profile (approval withdrawn): he left.
-      if (!rec.targetId) return { status: 'not_found', gone: true }
+      // A retired address (account deleted) stays "not found" (spec 03 §1.3/§4.2:
+      // it is made from his name). No profile while the address still points
+      // to him (approval withdrawn, address kept for his return): he left.
+      if (!rec.targetId) return { status: 'not_found' }
       const profile = await publicPagesService.getProfile(rec.targetId)
       if (!profile) return { status: 'not_found', gone: true }
       if (!profile.slug) return { status: 'not_found' }

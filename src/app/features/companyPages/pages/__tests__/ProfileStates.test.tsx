@@ -138,22 +138,20 @@ describe('a link to an inmobiliaria that closed (w-gone-agency)', () => {
 })
 
 describe('a link to an asesor who left (w-gone-agent)', () => {
-  it.each([
-    ['his account was deleted (retired address)', { kind: 'asesor', targetId: null, current: false }, PROFILE],
-    ['his approval was withdrawn (no profile)', { kind: 'asesor', targetId: 'miguel', current: true }, null],
-  ])('%s → «Este asesor ya no está en Oqupa», VER ASESORES', async (_n, rec, profile) => {
-    svc.resolveSlug.mockResolvedValue(rec)
-    svc.getProfile.mockResolvedValue(profile)
+  it('his approval was withdrawn (no profile, address kept) → «Este asesor ya no está en Oqupa», VER ASESORES', async () => {
+    svc.resolveSlug.mockResolvedValue({ kind: 'asesor', targetId: 'miguel', current: true })
+    svc.getProfile.mockResolvedValue(null)
     renderAt('/a/miguel-castro')
     expect(await screen.findByRole('heading', { name: 'Este asesor ya no está en Oqupa' })).toBeTruthy()
     expect(screen.getByText('Hay otros en el directorio de Piura.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ver asesores' }).getAttribute('href')).toBe('/inmobiliarias?ver=asesores')
   })
 
-  it('a retired asesor address at oqupa.com/<slug> says the same', async () => {
-    svc.resolveSlug.mockResolvedValue({ kind: 'asesor', targetId: null, current: false })
-    renderAt('/miguel-castro')
-    expect(await screen.findByRole('heading', { name: 'Este asesor ya no está en Oqupa' })).toBeTruthy()
+  it.each([['/a/miguel-castro'], ['/miguel-castro']])('a retired address (account deleted, made from his name) at %s stays Página no encontrada', async (path) => {
+    svc.resolveSlug.mockResolvedValue({ kind: 'asesor', targetId: null, current: false, retired: true })
+    renderAt(path)
+    expect(await screen.findByText('Página no encontrada')).toBeTruthy()
+    expect(screen.queryByText(/ya no está en Oqupa/)).toBeNull()
   })
 
   it('an unknown address stays Página no encontrada', async () => {
@@ -164,7 +162,8 @@ describe('a link to an asesor who left (w-gone-agent)', () => {
 
   it('switch off: Página no encontrada, as built', async () => {
     sw.webProfileStates = false
-    svc.resolveSlug.mockResolvedValue({ kind: 'asesor', targetId: null, current: false })
+    svc.resolveSlug.mockResolvedValue({ kind: 'asesor', targetId: 'miguel', current: true })
+    svc.getProfile.mockResolvedValue(null)
     renderAt('/a/miguel-castro')
     expect(await screen.findByText('Página no encontrada')).toBeTruthy()
   })
