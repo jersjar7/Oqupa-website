@@ -64,7 +64,13 @@ export async function releaseCollidedPhone(err: unknown, deps: ReleaseDeps): Pro
     const code = codeOf(releaseErr)
     const reason = (releaseErr as { details?: { reason?: unknown } } | null)?.details?.reason
     if (code === 'functions/failed-precondition' && reason === 'held-by-active-account') {
-      throw { code: 'auth/credential-already-in-use' }
+      // ONB-04 (w-phone-taken): the server may name that account by a masked
+      // address, for «la cuenta que entra con c••••••@gmail.com». Shown only
+      // if it IS masked (contactPathStates.maskedEmailOf).
+      const maskedEmail = (releaseErr as { details?: { maskedEmail?: unknown } } | null)?.details?.maskedEmail
+      throw typeof maskedEmail === 'string'
+        ? { code: 'auth/credential-already-in-use', maskedEmail }
+        : { code: 'auth/credential-already-in-use' }
     }
     // Each refusal says what happened (audit 2026-11-02, C §3), in the same
     // words as the app (phone_number_hand_over.dart).
