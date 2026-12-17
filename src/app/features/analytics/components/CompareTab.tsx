@@ -7,27 +7,22 @@ import { fmt, shortDay } from '../words'
 import { token } from '../tokens'
 import { compareLines, compareRows, defaultCompareIds, MAX_COMPARE, per100Text, type ComparePoint } from '../propertyTab'
 import DashedCard from './DashedCard'
+import { useChartPalette } from '../palette'
 
 const CARD = 'min-w-0 rounded-[20px] border border-border bg-white shadow-light'
 
-/**
- * The four series, in a fixed order that follows the slot (never the rank):
- * brand green, ink, brand orange, light green. Each also has its own line
- * pattern, so a colour is never the only way to tell them apart (dataviz:
- * secondary encoding — the brand green and ink sit outside the validator's
- * chroma/lightness band; CVD and normal-vision separation pass).
+/*
+ * The four series (palette.ts `series`), in a fixed order that follows the
+ * slot (never the rank). Each also has its own line pattern, so a colour is
+ * never the only way to tell them apart (dataviz: secondary encoding). As
+ * built: brand green, ink, brand orange, light green; ALN-05 (switch
+ * webConceptAlign): greens and ink only, as the concept draws.
  */
-export const SERIES = [
-  { color: 'secondary', dash: undefined },
-  { color: 'ink', dash: undefined },
-  { color: 'primary', dash: '6 4' },
-  { color: 'map-3', dash: '2 3' },
-] as const
 
 const solesM2 = (v: number | null) => (v === null ? '—' : `S/ ${fmt(v)}`)
 
 function Swatch({ slot }: { slot: number }) {
-  const s = SERIES[slot]!
+  const s = useChartPalette().series[slot]!
   return (
     <svg aria-hidden="true" width="22" height="10" className="shrink-0">
       <line x1="1" y1="5" x2="21" y2="5" stroke={token(s.color)} strokeWidth="2.5" strokeDasharray={s.dash} strokeLinecap="round" />
@@ -46,6 +41,7 @@ export default function CompareTab({ data, period, block, names }: {
   block: Pick<Block, 'from' | 'to'>
   names: Record<string, string>
 }) {
+  const series = useChartPalette().series
   const [picked, setPicked] = useState<string[] | null>(null)
   const ids = (picked ?? defaultCompareIds(data.listings, '30')).filter((id) => data.listings.some((l) => l.id === id))
   // Each home keeps its slot (colour and line) while others are added or removed.
@@ -135,7 +131,7 @@ export default function CompareTab({ data, period, block, names }: {
                     contentStyle={{ borderRadius: 10, borderColor: token('border'), fontSize: 13, color: token('ink') }}
                   />
                   {ids.map((id) => {
-                    const s = SERIES[assigned[id] ?? 0]!
+                    const s = series[assigned[id] ?? 0]!
                     return <Line key={id} type="monotone" dataKey={id} stroke={token(s.color)} strokeWidth={2} strokeDasharray={s.dash} dot={false} connectNulls={false} isAnimationActive={false} />
                   })}
                 </LineChart>

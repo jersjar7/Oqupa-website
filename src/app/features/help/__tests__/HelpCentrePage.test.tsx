@@ -75,6 +75,23 @@ describe('HelpCentrePage', () => {
     expect(screen.getByRole('link', { name: /Libro de Reclamaciones/ }).getAttribute('href')).toBe('/libro-de-reclamaciones')
   })
 
+  // ALN-05 (w-x-help-topics, C35): each topic with the drawn subtitle and icon.
+  it('ALN-05: the topics carry C35\'s lines and icons (Buscar is a map)', () => {
+    page()
+    const topics = within(screen.getByRole('list', { name: 'Temas' })).getAllByRole('link')
+    expect(topics.map((l) => l.textContent)).toEqual([
+      'Buscar propiedadesMapa, filtros y lista', 'Contactar al dueñoWhatsApp y reportes', 'Publicar tu propiedadPublicar y editar',
+      'GuardadosGuardar propiedades', 'PrivacidadTu número y tus datos', 'Tu cuentaCrear, entrar y eliminar',
+    ])
+    const icon = (i: number) => topics[i]!.querySelector('svg')!.getAttribute('class') ?? ''
+    expect(icon(0)).toContain('lucide-map')
+    expect(icon(1)).toContain('lucide-message-circle')
+    expect(icon(2)).toContain('lucide-house-plus')
+    expect(icon(3)).toContain('lucide-heart')
+    expect(icon(4)).toContain('lucide-shield-check')
+    expect(icon(5)).toMatch(/lucide-user/)
+  })
+
   it('hides the Libro card while the Libro is switched off', () => {
     state.switches.libroReclamaciones = false
     page()

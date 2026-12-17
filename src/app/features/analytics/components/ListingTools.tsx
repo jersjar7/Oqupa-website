@@ -6,6 +6,7 @@ import { opensPer100, per100Text, priceChangeRows } from '../propertyTab'
 import { VersusSimilar, ZonePrice } from './Zone'
 import Demand from './Demand'
 import { MoreData } from './Section'
+import { useChartPalette } from '../palette'
 
 const CARD = 'min-w-0 rounded-[20px] border border-border bg-white p-5 shadow-light sm:p-7'
 const TITLE = 'font-serif text-[22px] font-normal leading-tight text-ink'
@@ -107,6 +108,7 @@ const CHANGE_WORDS = { start: '', 'price-down': 'Bajaste el precio', 'price-up':
 
 /** Precio y búsquedas: the price ranges searched in the district, the price changes and what followed, Qué buscan. */
 export function PriceAndSearches({ block, listing, series }: { block: Block; listing: OwnerListing; series: Series | undefined }) {
+  const palette = useChartPalette()
   const demand = block.demand
   const side = listing.operationType === 'alquiler' ? 'alquiler' : 'venta'
   const word = pronoun(listing.propertyType)
@@ -142,7 +144,7 @@ export function PriceAndSearches({ block, listing, series }: { block: Block; lis
                       <span className={x.count === null ? 'text-sm text-ink-secondary' : 'tabular-nums text-ink'}>{countText(x.count)}</span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-strong" aria-hidden="true">
-                      <div className={`h-full rounded-full ${inRange(x.from, x.to) ? 'bg-primary' : 'bg-secondary'}`} style={{ width: `${((x.count ?? 0) / max) * 100}%` }} />
+                      <div className={`h-full rounded-full ${inRange(x.from, x.to) ? palette.mine : palette.others}`} style={{ width: `${((x.count ?? 0) / max) * 100}%` }} />
                     </div>
                   </li>
                 ))}

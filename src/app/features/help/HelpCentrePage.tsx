@@ -7,7 +7,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  BookOpen, ChevronRight, Compass, Heart, HousePlus, MessageCircle, Search, ShieldCheck, UserRound, X,
+  BookOpen, ChevronRight, Compass, Heart, HousePlus, Map as MapIcon, MessageCircle, Search, ShieldCheck, UserRound, X,
   type LucideIcon,
 } from 'lucide-react'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -24,8 +24,9 @@ import {
 } from './helpModel'
 import ContactWindow from './ContactWindow'
 
+// ALN-05: the icons of C35 (w-x-help-topics); Buscar is the map, as the drawing.
 const TOPIC_ICON: Record<string, LucideIcon> = {
-  buscar: Compass,
+  buscar: MapIcon,
   contactar: MessageCircle,
   publicar: HousePlus,
   guardados: Heart,

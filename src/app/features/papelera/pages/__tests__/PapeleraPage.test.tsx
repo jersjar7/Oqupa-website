@@ -89,6 +89,14 @@ describe('PapeleraPage', () => {
     expect(screen.getByRole('link', { name: /Mis propiedades/ })).toBeTruthy()
   })
 
+  // ALN-05 (w-papelera-empty): the page's line stays on top, and the empty
+  // state says what Papelera is for, in the drawn words.
+  it('ALN-05: empty keeps the page\'s line, and says where removed listings come from', () => {
+    renderPage()
+    expect(screen.getByText('Lo que se quitó se puede recuperar durante 30 días.')).toBeTruthy()
+    expect(screen.getByText('Lo que quites de Mis propiedades se puede recuperar aquí durante 30 días.')).toBeTruthy()
+  })
+
   it('rules flag off or index missing: "todavía no está disponible"', () => {
     state.query = { data: undefined, isLoading: false, error: { code: 'permission-denied' }, refetch: vi.fn() }
     renderPage()

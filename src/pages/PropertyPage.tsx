@@ -47,7 +47,9 @@ import { WhatsAppGlyph } from '@/app/features/share/WhatsAppGlyph'
 import OfferersPanel from '@/app/features/listings/detail/OfferersPanel'
 import ShareListingWindow from '@/app/features/listings/detail/ShareListingWindow'
 import ListingClosed from '@/app/features/listings/detail/ListingClosed'
-import { isReserved, listingStatusWord, reservedLine } from '@/lib/listingStatusWord'
+import { isReserved, listingStatusWord, reservedCard, reservedLine } from '@/lib/listingStatusWord'
+import { useConceptAlign } from '@/lib/conceptAlign'
+import { useAsesorName } from '@/app/features/listings/detail/useAsesorName'
 import { useExploreListings } from '@/hooks/useExploreListings'
 import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
@@ -55,6 +57,8 @@ import {
   aboutHeading,
   listingShareLink,
   offererOf,
+  HANDLED_BY_NOTE,
+  answeringAsesorUid,
   choosingLine,
   parkingLabel,
   priceInItsCurrency,
@@ -252,6 +256,13 @@ export default function PropertyPage() {
   // DISC-21: the contact flow over the listing (switch `webContactFlow`, off
   // on production). Off: the gate and hand-off below, unchanged.
   const contactFlowOn = useCapabilitySwitch(CONTACT_FLOW_SWITCH)
+  // ALN-05 (switch webConceptAlign, off on production): a Reservada's contact
+  // is off with the card that says why (w-listing-reserved), and the asesor
+  // who attends is named from his public profile (w-listing-agent).
+  const alignOn = useConceptAlign()
+  const asesorName = useAsesorName(
+    alignOn && listing ? answeringAsesorUid(listing) : null,
+  )
   // The sign-in window, with who was signed in when it opened: only a NEW
   // session carries on by itself (a server that says "sign in" to someone
   // already signed in must not loop).
@@ -513,6 +524,9 @@ export default function PropertyPage() {
     // DISC-37: the offer chosen on a shared house; an automatic carry-on
     // reaches the one chosen before; otherwise this page's own listing.
     const chosen = target ?? (auto ? contactTargetRef.current : null) ?? listing!
+    // ALN-05: this page's Reservada takes no new contacts — not even the
+    // carry-on after signing in (the button is already off).
+    if (alignOn && chosen.id === listing!.id && isReserved(chosen)) return
     if (!auto || target) {
       contactTargetRef.current = chosen
       setContactTarget(chosen)
@@ -645,7 +659,9 @@ export default function PropertyPage() {
         .join(', ')
     : property.location?.distrito ?? ''
 
-  const offerer = offererOf(listing)
+  const offerer = offererOf(listing, { asesorName })
+  // ALN-05: a Reservada takes no new contacts — the button is off, the card says why.
+  const reservedOff = alignOn && isReserved(listing)
   const since = publishedAgo(listing.publishedAt ?? listing.createdAt)
   const priceText = priceWithPeriod(listing.price, listing.operationType, property.rentalDurationType)
   const title = property.location?.distrito ? `${propertyTypeLabel} en ${property.location.distrito}` : propertyTypeLabel
@@ -704,7 +720,7 @@ export default function PropertyPage() {
   )
 
   // The contact bar: at the foot of a phone's screen, inside the panel on a computer.
-  const contactBar = (target: Listing, barPrice: string) => (
+  const contactBar = (target: Listing, barPrice: string, off = false) => (
     // On a phone this bar sits at the foot of the screen; on a computer, in the panel.
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-float lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
       {revealedPhone && revealedFor === target.id && <RevealedContact phone={revealedPhone} whatsappUrl={revealedWhatsAppUrl} onWhatsApp={() => listingCounts.add(target.id, 'whatsapp')} />}
@@ -713,9 +729,11 @@ export default function PropertyPage() {
         <button
           type="button"
           onClick={() => void handleWhatsAppClick(false, target.id === listing.id ? undefined : target)}
-          disabled={contactLoading}
+          disabled={contactLoading || off}
           aria-busy={contactLoading}
-          className={`inline-flex h-[52px] flex-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-secondary px-5 font-sans text-button font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 lg:w-full ${FOCUS_RING}`}
+          className={off
+            ? 'inline-flex h-[52px] flex-none cursor-not-allowed items-center justify-center gap-2 whitespace-nowrap rounded-full bg-surface-strong px-5 font-sans text-button font-bold uppercase tracking-[1px] text-ink-secondary lg:w-full'
+            : `inline-flex h-[52px] flex-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-secondary px-5 font-sans text-button font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 lg:w-full ${FOCUS_RING}`}
         >
           <WhatsAppGlyph size={20} />
           {contactLoading ? 'Abriendo WhatsApp…' : (
@@ -787,7 +805,7 @@ export default function PropertyPage() {
               </div>
             </div>
 
-            {isReserved(listing) && (
+            {isReserved(listing) && !reservedOff && (
               <p role="status" className="mt-3 font-sans text-base text-ink">{reservedLine(property.propertyType)}</p>
             )}
 
@@ -885,9 +903,11 @@ export default function PropertyPage() {
               <OfferersPanel
                 offerer={offerer}
                 since={null}
+                notice={reservedOff && canContact ? reservedCard(property.propertyType) : null}
+                note={alignOn && offerer.handledBy && canContact && !choosing && !reservedOff ? HANDLED_BY_NOTE : null}
                 contact={choosing ? (
                   <p className="font-sans text-[15px] leading-[22px] text-ink-secondary">{choosing}</p>
-                ) : canContact ? contactBar(listing, priceText) : null}
+                ) : canContact ? contactBar(listing, priceText, reservedOff) : null}
               />
             )}
 

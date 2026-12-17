@@ -11,6 +11,7 @@ import { districtNameOf } from '@/lib/districtCodes'
 import { fillExpression, provinceOf } from '../mapRows'
 import { boxesByCode, focusBox, REGION_BOX, type LngLatBox } from '../mapView'
 import { token } from '../tokens'
+import { useChartPalette } from '../palette'
 
 /** The same base map as Explorar (ExploreMap's MAPBOX_STYLE). */
 const MAPBOX_STYLE = 'mapbox://styles/mapbox/standard'
@@ -57,6 +58,8 @@ export default function DistrictMap({ level, shaded, tone = 'green', describe, s
   const boxes = useRef<Map<string, LngLatBox> | null>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(!TOKEN)
+  // ALN-05: the heat ramp in greens when webConceptAlign is on.
+  const heat = useChartPalette().heat
   const latest = useRef({ level, shaded, tone, describe })
   latest.current = { level, shaded, tone, describe }
 
@@ -146,13 +149,13 @@ export default function DistrictMap({ level, shaded, tone = 'green', describe, s
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
-    const ramp = RAMPS[tone].map((t) => token(t))
+    const ramp = (tone === 'heat' ? heat : RAMPS[tone]).map((t) => token(t))
     map.setPaintProperty(FILL, 'fill-color', fillExpression(shaded, ramp, token('map-empty'), level) as mapboxgl.ExpressionSpecification)
     map.setPaintProperty(LINE, 'line-width', level === 'province' ? 0.4 : 0.8)
     const keys = Object.keys(shaded)
     const target = level === 'province' || !boxes.current ? REGION_BOX : focusBox(boxes.current, keys)
     map.fitBounds(target, { padding: still ? 12 : 40, maxZoom: 10.5, duration: 0 })
-  }, [ready, shaded, tone, level, still])
+  }, [ready, shaded, tone, level, still, heat])
 
   return (
     <div className={`relative overflow-hidden rounded-[16px] bg-surface-muted ${className}`}>

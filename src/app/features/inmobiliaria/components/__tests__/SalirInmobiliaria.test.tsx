@@ -87,6 +87,28 @@ describe('SalirInmobiliaria', () => {
     expect(screen.getByText('Eres el titular de Sol del Norte: no puedes salir mientras lo seas.')).toBeTruthy()
   })
 
+  // ALN-05 (w-profile-leave, builder note 10): one wording before and after —
+  // «Vuelves a ser asesor independiente», never «Sigues siendo».
+  it('ALN-05: after leaving, the same words as the window: «Vuelves a ser asesor independiente»', async () => {
+    svc.leave.mockResolvedValue({ ok: true, moved: 5, assignedTo: 'andrea' })
+    const d = await open()
+    await within(d).findByText(/Las atenderá Andrea/)
+    fireEvent.click(within(d).getByRole('button', { name: /^salir$/i }))
+    const line = await screen.findByText(/Vuelves a ser asesor independiente: tu perfil y tus calificaciones siguen contigo\./)
+    expect(line.textContent).toBe('Tus publicaciones y sus próximas visitas se quedan con Sol del Norte. Vuelves a ser asesor independiente: tu perfil y tus calificaciones siguen contigo. Los dueños de las propiedades que te eligieron deciden si siguen contigo.')
+    expect(document.body.textContent).not.toMatch(/Sigues siendo/)
+  })
+
+  it('ALN-05: each line of the window has its icon, as drawn (house, handshake, id card)', async () => {
+    const d = await open()
+    const first = await within(d).findByText(/Las atenderá Andrea/)
+    const rows = [first, within(d).getByText(/Los dueños de las propiedades/), within(d).getByText(/Vuelves a ser asesor/)]
+    const icons = rows.map((r) => r.closest('li')?.querySelector('svg')?.getAttribute('class') ?? '')
+    expect(icons[0]).toMatch(/lucide-house/)
+    expect(icons[1]).toMatch(/lucide-handshake/)
+    expect(icons[2]).toMatch(/lucide-id-card/)
+  })
+
   it('the success line uses the server\'s answer, never a guessed name', async () => {
     svc.leave.mockResolvedValue({ ok: true, moved: 5, assignedTo: null })
     const d = await open()

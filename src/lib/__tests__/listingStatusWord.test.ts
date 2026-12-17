@@ -42,3 +42,13 @@ describe('listingStatusWord', () => {
     expect(reservedLine('departamento')).toBe('Está reservado: por ahora no recibe contactos nuevos.')
   })
 })
+
+// ALN-05 (w-listing-reserved): the card in «Lo ofrece» — two lines, in agreement.
+describe('reservedCard', () => {
+  it('says what Reservada means, agreeing with the type', async () => {
+    const { reservedCard } = await import('../listingStatusWord')
+    expect(reservedCard('casa')).toEqual({ title: 'Está reservada', line: 'Por ahora no recibe contactos nuevos.' })
+    expect(reservedCard('departamento')).toEqual({ title: 'Está reservado', line: 'Por ahora no recibe contactos nuevos.' })
+    expect(reservedCard(undefined).title).toBe('Está reservada')
+  })
+})
