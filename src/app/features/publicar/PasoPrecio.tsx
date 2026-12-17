@@ -3,14 +3,38 @@
 // (ADR-071 #7, PUB-00; on at the start, as drawn), and the name it is
 // published under — nobody chooses it (ADR-082).
 import { AlertCircle, Building2, Handshake, User } from 'lucide-react'
-import { Button, ChoiceGroup, Switch, TextField } from '@/app/components/ui'
+import { Button, ChoiceGroup, SegmentedControl, Switch, TextField } from '@/app/components/ui'
+import WizardAuthorisation from '@/app/features/listings/components/WizardAuthorisation'
+import { AUTHORISATION_WORDS } from '@/app/features/listings/authorisation/listingAuthorisation'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { parseLocaleNumber } from '@/lib/localeNumber'
 import { formatLocaleNumberText, formatSavedNumber, useGroupedNumberBox } from '@/lib/groupedNumber'
 import type { Currency } from '@/types/enums'
 import { CURRENCY_WORD, priceLabel, type StepErrors } from './wizardModel'
-import { publisherCard, type AsesorOption, type Attends, type PublishAs } from './publishAs'
+import { publisherCard, type AsesorOption, type Attends, type HouseOwnership, type PublishAs } from './publishAs'
+
+/**
+ * PUB-21 (concept D6 w-pub4-agent, LST-04): a member publishing says whose
+ * house it is; «De un cliente» needs the owner's written authorisation.
+ */
+export interface WhoseHouse {
+  /** «Se publica como {inmobiliaria}, contigo a cargo, y se queda con {inmobiliaria} si te vas.» */
+  line: string
+  ownership: HouseOwnership
+  onOwnership: (o: HouseOwnership) => void
+  ticked: boolean
+  onTick: (next: boolean) => void
+  file: File | null
+  onFile: (file: File | null) => void
+  /** While publishing, nothing here changes. */
+  locked: boolean
+}
+
+const OWNERSHIP_OPTIONS: Array<{ value: HouseOwnership; label: string }> = [
+  { value: 'client', label: 'De un cliente' },
+  { value: 'own', label: 'Mía' },
+]
 
 export interface WhoAttends {
   state: 'loading' | 'error' | 'ready'
@@ -86,7 +110,7 @@ function CurrencyChoice({ value, onChange, narrow = false }: { value: Currency; 
   )
 }
 
-export default function PasoPrecio({ errors, showErrors, publishAs, personName, preview, section = false, attends = null, whoAttends }: {
+export default function PasoPrecio({ errors, showErrors, publishAs, personName, preview, section = false, attends = null, whoAttends, whoseHouse }: {
   errors: StepErrors
   showErrors: boolean
   publishAs: PublishAs | null
@@ -94,6 +118,8 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
   /** PUB-19: who she put in charge (an administradora who does not attend). */
   attends?: Attends | null
   whoAttends?: WhoAttends
+  /** PUB-21: «¿De quién es la casa?» and the authorisation (switch `listingAuthorisation`). */
+  whoseHouse?: WhoseHouse
   /**
    * `section` (PUB-04b): inside Editar's "Precio" card — the price only. Agent
    * help is its own card there, and who it is published as never changes.
@@ -114,7 +140,11 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
 
   return (
     <div>
-      {!section && <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">Precio y ayuda</h1>}
+      {!section && (
+        <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">
+          {whoseHouse ? 'Precio y autorización' : 'Precio y ayuda'}
+        </h1>
+      )}
 
       <div className={`${section ? '' : 'mt-5'} flex flex-col gap-2.5`}>
         <span id="precio-label" className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">{priceLabel(data)}</span>
@@ -151,7 +181,43 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
         </div>
       )}
 
-      {card && !section && (
+      {whoseHouse && !section && (
+        <>
+          <div className="mt-5 flex flex-col gap-2.5">
+            <span aria-hidden="true" className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">¿De quién es la casa?</span>
+            <div aria-disabled={whoseHouse.locked || undefined} className={whoseHouse.locked ? 'pointer-events-none opacity-60' : ''}>
+              <SegmentedControl
+                label="¿De quién es la casa?"
+                options={OWNERSHIP_OPTIONS}
+                value={whoseHouse.ownership}
+                onChange={(o) => { if (!whoseHouse.locked) whoseHouse.onOwnership(o) }}
+                className="h-[52px] w-full max-w-[490px]"
+              />
+            </div>
+          </div>
+          <p className="mt-2.5 flex items-start gap-2 text-[15px] leading-5 text-ink">
+            <Building2 aria-hidden="true" className="mt-0.5 h-[17px] w-[17px] flex-none text-secondary" strokeWidth={1.9} />
+            <span>{whoseHouse.line}</span>
+          </p>
+          {whoseHouse.ownership === 'client' && (
+            <div className="mt-3.5 max-w-[600px]">
+              <WizardAuthorisation
+                ticked={whoseHouse.ticked}
+                onTick={whoseHouse.onTick}
+                file={whoseHouse.file}
+                onFile={whoseHouse.onFile}
+                locked={whoseHouse.locked}
+              />
+              {!whoseHouse.ticked && (
+                // The computer says it at the foot, beside PUBLICAR (D6).
+                <p id="authorisation-hint-phone" className="mt-3 font-sans text-[15px] leading-5 text-ink lg:hidden">{AUTHORISATION_WORDS.hint}</p>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {card && !section && !whoseHouse && (
         <div className={`mt-3 items-center gap-3 rounded-card bg-white p-4 shadow-card sm:p-5 ${company ? 'flex' : 'hidden lg:flex'}`}>
           <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-green-soft text-green-d">
             {company ? <Building2 className="h-[22px] w-[22px]" strokeWidth={1.9} /> : <User className="h-[22px] w-[22px]" strokeWidth={1.9} />}

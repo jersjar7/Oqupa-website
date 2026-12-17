@@ -20,16 +20,18 @@ const PENDING_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
  * Uploads the chosen copy and returns its full Storage path (the `fileKey`).
  * Throws when it could not be stored in time: the wizard then does not publish.
  */
-export async function uploadAuthorisation({ uid, file, now = Date.now, timeoutMs = UPLOAD_TIMEOUT_MS }: {
+export async function uploadAuthorisation({ uid, file, now = Date.now, timeoutMs = UPLOAD_TIMEOUT_MS, account }: {
   uid: string
   file: File
   now?: () => number
   timeoutMs?: number
+  /** PUB-21: a member's inmobiliaria id; left out, the personal folder. */
+  account?: string
 }): Promise<string> {
   const contentType = authorisationContentType(file)
   if (!contentType) throw new Error('authorisation: not a PDF or a photo')
   const [{ ref, uploadBytesResumable }, { storage }] = await Promise.all([import('firebase/storage'), import('@/lib/firebase')])
-  const path = authorisationPath({ uid, name: file.name, now: now() })
+  const path = authorisationPath({ uid, name: file.name, now: now(), ...(account ? { account } : {}) })
   const task = uploadBytesResumable(ref(storage, path), file, { contentType })
   let timer: ReturnType<typeof setTimeout> | undefined
   try {

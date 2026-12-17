@@ -68,6 +68,12 @@ describe('uploading the copy (Firebase Storage, never R2)', () => {
     expect(fb.uploads).toEqual([{ path: key, file, meta: { contentType: 'application/pdf' } }])
   })
 
+  it('PUB-21: a member uploads into her inmobiliaria\'s folder', async () => {
+    const file = new File(['x'], 'carta.pdf', { type: 'application/pdf' })
+    const key = await uploadAuthorisation({ uid: 'u1', file, now: () => 7, account: 'norte' })
+    expect(key).toBe('listingAuthorisations/norte/u1/7-carta.pdf')
+  })
+
   it('a HEIC with no browser type is sent as image/heic; an x-pdf label as application/pdf', async () => {
     await uploadAuthorisation({ uid: 'u1', file: new File(['x'], 'foto.heic', { type: '' }), now: () => 1 })
     await uploadAuthorisation({ uid: 'u1', file: new File(['x'], 'carta.pdf', { type: 'application/x-pdf' }), now: () => 2 })

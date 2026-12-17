@@ -4,6 +4,7 @@ import type { PhotoUploadResult } from '@/services/storageService'
 import { newPublishId } from '@/lib/publishIdentity'
 import { clearDraftPhotos, loadDraftPhotos, saveDraftPhotos, DRAFT_MAX_AGE_MS } from './draftPhotos'
 import type { EditExpected } from '@/app/features/listings/editListingSave'
+import type { SharedHouseChoice } from '@/app/features/publicar/sharedHouse/houseMatch'
 
 export interface ListingFormData {
   // Step 1: Basics
@@ -48,6 +49,12 @@ export interface ListingFormData {
   currency: Currency
   wantsRealtorHelp: boolean
   maxRealtors: number
+
+  /**
+   * PUB-21: her answer on «La casa ya está en Oqupa» (/publicar), sent once
+   * the listing is published. Kept with the draft, so a refresh keeps it.
+   */
+  sharedHouse: SharedHouseChoice | null
 }
 
 export interface HiddenAddress {
@@ -180,6 +187,7 @@ export const INITIAL_DATA: ListingFormData = {
   currency: 'PEN',
   wantsRealtorHelp: false,
   maxRealtors: 3,
+  sharedHouse: null,
 }
 
 const STORAGE_KEY = 'oqupa-listing-form'
