@@ -19,6 +19,8 @@ vi.mock('@/stores/authStore', () => ({ useAuthStore: () => auth.state }))
 const returnUrl = vi.hoisted(() => ({ set: vi.fn() }))
 vi.mock('@/lib/utils', async (orig) => ({ ...(await orig<typeof import('@/lib/utils')>()), setReturnUrl: returnUrl.set }))
 vi.mock('../mcpSpike', () => ({ mcpSpikeBaseUrl: () => 'https://mcp.test' }))
+const authSvc = vi.hoisted(() => ({ logout: vi.fn(async () => {}) }))
+vi.mock('@/services/authService', () => ({ authService: authSvc }))
 
 import ConectarIaPage from '../ConectarIaPage'
 
@@ -166,6 +168,32 @@ describe('ConectarIaPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'VERIFICAR MI TELÉFONO' }))
     expect(returnUrl.set).toHaveBeenCalledWith('/app/conectar-ia')
     expect(await screen.findByText('verificar teléfono otra vez')).toBeTruthy()
+  })
+
+  it('AI-01: PERMITIR on an old sign-in signs out and goes to sign-in, keeping the request and this page', async () => {
+    signedInVerified()
+    authSvc.logout.mockClear()
+    fetchMock
+      .mockReturnValueOnce(answer(200, { clientName: 'Claude', provider: 'claude', redirectHost: 'claude.ai', scopes: ['explorar'] }))
+      .mockReturnValueOnce(answer(401, { error: 'reauth_required' }))
+    renderAt(`/app/conectar-ia?req=${REQ}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'PERMITIR' }))
+    expect(await screen.findByText('pantalla de ingreso')).toBeTruthy()
+    expect(authSvc.logout).toHaveBeenCalledTimes(1)
+    expect(returnUrl.set).toHaveBeenCalledWith('/app/conectar-ia')
+    expect(assign).not.toHaveBeenCalled()
+    const { aiConnectRequest } = await import('@/lib/privatePaths')
+    expect(aiConnectRequest()).toBe(REQ)
+  })
+
+  it('AI-01: the server sends PERMITIR on to its finish address (the same browser); the page follows it', async () => {
+    signedInVerified()
+    fetchMock
+      .mockReturnValueOnce(answer(200, { clientName: 'Claude', provider: 'claude', redirectHost: 'claude.ai', scopes: ['explorar'] }))
+      .mockReturnValueOnce(answer(200, { redirectTo: `https://mcp.test/oauth/finish?req=${REQ}` }))
+    renderAt(`/app/conectar-ia?req=${REQ}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'PERMITIR' }))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(`https://mcp.test/oauth/finish?req=${REQ}`))
   })
 
   it('the request id is read from where start-up kept it when the address no longer has it', async () => {
