@@ -204,3 +204,24 @@ describe('Propiedades — groups and bulk actions (LST-05)', () => {
     expect(svc.groups).not.toHaveBeenCalled()
   })
 })
+
+// NEG-37: a group's «Agregar propiedades» opens Propiedades on «Sin grupo».
+describe('?grupo=none (from a group\'s numbers)', () => {
+  it('opens on the listings without a group', async () => {
+    render(
+      <MemoryRouter initialEntries={['/app/listings?grupo=none']}>
+        <PropiedadesPage inmId="inmA" inmName="Sol del Norte" role="admin" groups />
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(bodyRows()).toHaveLength(ROWS.filter((r) => !r.groupId).length))
+    expect(screen.getByRole('button', { name: 'Grupo: Sin grupo' })).toBeTruthy()
+  })
+  it('the switch off: the address changes nothing', async () => {
+    render(
+      <MemoryRouter initialEntries={['/app/listings?grupo=none']}>
+        <PropiedadesPage inmId="inmA" inmName="Sol del Norte" role="admin" groups={false} />
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(bodyRows()).toHaveLength(ROWS.length))
+  })
+})

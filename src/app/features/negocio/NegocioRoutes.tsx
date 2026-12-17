@@ -3,13 +3,15 @@
 // "extends today's Dashboard and ListingsPage"). Everyone else, and everyone
 // while the switches are off (production), gets exactly the page they had.
 import { lazy, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { PageSkeleton } from '@/app/components/ui/EmptyState'
 import DashboardPage from '@/app/features/dashboard/pages/DashboardPage'
 import ListingsPage from '@/app/features/listings/pages/ListingsPage'
 import { useNegocioPages } from './negocioSwitches'
 import ResumenPage from './pages/ResumenPage'
 import PropiedadesPage from './pages/PropiedadesPage'
+import GruposPage from './pages/GruposPage'
+import GrupoPage from './pages/GrupoPage'
 
 // Analítica stays out of the first download (charts, maps): App.tsx wraps the route in Suspense.
 const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/AnalyticsPage'))
@@ -46,6 +48,25 @@ export function NegocioAnalytics() {
     <Pick
       before={<AnalyticsPage />}
       negocio={(n) => (n.teamNumbers && !personal ? <AnaliticaNegocioPage inmId={n.inmId} inmName={n.inmName} role={n.role} /> : null)}
+    />
+  )
+}
+
+/**
+ * /app/grupos and /app/grupos/:groupId (NEG-37): Grupos and a group's numbers,
+ * for an inmobiliaria's admin while `listingGroups` is on. Everyone else, and
+ * everyone while it is off, goes to /app — the address did not exist before.
+ */
+export function NegocioGroups() {
+  return <Pick before={<Navigate to="/app" replace />} negocio={(n) => (n.groups && n.role === 'admin' ? <GruposPage inmId={n.inmId} /> : null)} />
+}
+
+export function NegocioGroup() {
+  const { groupId = '' } = useParams()
+  return (
+    <Pick
+      before={<Navigate to="/app" replace />}
+      negocio={(n) => (n.groups && n.role === 'admin' && /^[A-Za-z0-9_-]{1,128}$/.test(groupId) ? <GrupoPage key={groupId} inmId={n.inmId} groupId={groupId} /> : null)}
     />
   )
 }

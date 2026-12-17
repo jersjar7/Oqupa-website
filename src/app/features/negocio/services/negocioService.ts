@@ -21,6 +21,7 @@ import { call, newIdempotencyKey, type Refusal, type Result } from '@/app/featur
 import { isRowStatus, listingPeriod30, teamNumbersFrom, type PeriodCounts, type RowStatus, type TeamNumbers } from '../lib/negocioNumbers'
 import { memberAnalyticsFrom, sumSources, teamAnalyticsFrom, type MemberAnalytics, type TeamAnalytics } from '../lib/teamAnalytics'
 import type { PeriodKey, Sources } from '@/app/features/analytics/types'
+import { listingRecordFrom, type ListingRecord } from '../lib/groupNumbers'
 
 export { newIdempotencyKey }
 export type { Refusal }
@@ -225,4 +226,17 @@ export async function hasPersonalPage(uid: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+// ── NEG-37: a group's numbers ───────────────────────────────────────────────
+
+/**
+ * Each listing's whole record (ownerListingAnalytics — the admins read every
+ * one, behind `companyListingsRead`): its daily opens and its three periods.
+ * A listing with no record yet is null. A refused read (the plan lapsed, the
+ * rules) throws like any failed read — never «numbers tomorrow».
+ */
+export async function readListingRecords(ids: string[]): Promise<Map<string, ListingRecord | null>> {
+  const out = await Promise.all(ids.map(async (id) => [id, listingRecordFrom(id, await readDoc('ownerListingAnalytics', id, false))] as const))
+  return new Map(out)
 }

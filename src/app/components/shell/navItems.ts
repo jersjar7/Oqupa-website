@@ -14,6 +14,7 @@ import {
   BookOpen,
   QrCode,
   Sun,
+  Folder,
   type LucideIcon,
 } from 'lucide-react'
 import type { Capabilities } from './capabilities'
@@ -57,6 +58,8 @@ const ITEMS = {
   // NEG-20: a member's business pages, at the same addresses as Mi panel and Mis propiedades.
   resumen:            { id: 'resumen',            label: 'Resumen',       to: '/app',                          icon: Home } as NavItem,
   propiedades:        { id: 'propiedades',        label: 'Propiedades',   to: '/app/listings',                 icon: Briefcase } as NavItem,
+  // NEG-37: an admin's groups, after Propiedades (concept sidebar), while listingGroups is on.
+  grupos:             { id: 'grupos',             label: 'Grupos',        to: '/app/grupos',                   icon: Folder } as NavItem,
   // NEG-17: an inmobiliaria's admin manages her team here.
   equipoInm:          { id: 'equipoInm',          label: 'Equipo',        to: '/app/inmobiliaria/equipo',      icon: Users } as NavItem,
   // NEG-22: an inmobiliaria's admin — her page's link and QR, Modo vitrina, Editar página.
@@ -111,7 +114,7 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
     let placed = false
     groups = groups.map((g) => {
       if (placed) return g
-      const at = ['actividad', 'propiedades', 'dashboard'].map((id) => g.items.findIndex((it) => it.id === id)).find((i) => i !== -1)
+      const at = ['actividad', 'grupos', 'propiedades', 'dashboard'].map((id) => g.items.findIndex((it) => it.id === id)).find((i) => i !== -1)
       if (at === undefined) return g
       placed = true
       return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.equipoInm, ...g.items.slice(at + 1)] }
@@ -122,7 +125,7 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
     let placed = false
     groups = groups.map((g) => {
       if (placed) return g
-      const at = ['oportunidades', 'equipoInm', 'actividad', 'propiedades', 'dashboard'].map((id) => g.items.findIndex((it) => it.id === id)).find((i) => i !== -1)
+      const at = ['oportunidades', 'equipoInm', 'actividad', 'grupos', 'propiedades', 'dashboard'].map((id) => g.items.findIndex((it) => it.id === id)).find((i) => i !== -1)
       if (at === undefined) return g
       placed = true
       return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.tuPagina, ...g.items.slice(at + 1)] }
@@ -142,9 +145,10 @@ function withoutOwnListingsForMember(groups: NavGroup[], caps: Capabilities): Na
 }
 
 /** One nav item as a member sees it: Mis propiedades gone or Propiedades, Mi panel or Resumen. */
-function negocioSwap(it: NavItem, caps: Capabilities): NavItem[] {
+function negocioSwap(it: NavItem, caps: Capabilities, withGroups = true): NavItem[] {
   const biz = caps.isMember ? caps.negocioPages : null
-  if (it.id === 'misAnuncios') return biz ? [ITEMS.propiedades] : caps.isMember ? [] : [it]
+  // NEG-37: Grupos follows Propiedades in the sidebar; the five phone tabs keep their slots.
+  if (it.id === 'misAnuncios') return biz ? (biz.groups && withGroups ? [ITEMS.propiedades, ITEMS.grupos] : [ITEMS.propiedades]) : caps.isMember ? [] : [it]
   if (it.id === 'dashboard' && biz?.resumen) return [ITEMS.resumen]
   return [it]
 }
@@ -195,7 +199,7 @@ export function getMobileNavItems(caps: Capabilities): NavItem[] {
   // NEG-13: a member has no Mis propiedades; Guardados, else Pagos, else Analítica takes its tab.
   // NEG-20: with her business pages on, Propiedades takes it (and Resumen Mi panel's, for an admin).
   const roleTabs = caps.isMember && caps.negocioPages
-    ? base.flatMap((t) => negocioSwap(t, caps))
+    ? base.flatMap((t) => negocioSwap(t, caps, false))
     : caps.isMember
     ? (() => {
         const kept = base.filter((t) => t.id !== 'misAnuncios')

@@ -67,7 +67,7 @@ export type Capabilities = {
    * with team numbers on, Resumen takes Mi panel's. Read in DashboardShell
    * (useNegocioPages: server switches, all off on production). Not a permission.
    */
-  negocioPages?: { resumen: boolean } | null
+  negocioPages?: { resumen: boolean; groups?: boolean } | null
   /**
    * NEG-17: Equipo is shown — an active admin of an inmobiliaria while the
    * membershipJoin switches are on. Read in DashboardShell. Not a permission:
