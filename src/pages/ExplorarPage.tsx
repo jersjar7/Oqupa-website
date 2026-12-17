@@ -23,6 +23,7 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useExploreInteraction } from '@/hooks/useExploreInteraction'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { useFilterAnalytics } from '@/hooks/useFilterAnalytics'
+import { useOneHouseOnePin, useSharedHouseMap } from '@/app/features/sharedHouses/useSharedHouses'
 import type { MapCamera } from '@/components/explore/ExploreMap'
 import MobileListingSheet from '@/components/explore/MobileListingSheet'
 import FiltrosPanel from '@/components/explore/explorar/FiltrosPanel'
@@ -99,7 +100,16 @@ export default function ExplorarPage() {
   const {
     data: items, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage, hitPageCeiling, refetch,
   } = useExploreListings(filters.operationType)
-  const { filtered, visible } = useMapFilters(items, filters, mapBounds, penPerUsd)
+  const { filtered: offersFiltered, visible: offersVisible } = useMapFilters(items, filters, mapBounds, penPerUsd)
+  // DISC-37: one pin and one card per shared house (switch webSharedHouses);
+  // off, these are the filtered offers exactly as before.
+  const houses = useSharedHouseMap(items)
+  const filtered = useOneHouseOnePin(offersFiltered, houses)
+  // The list shows the same item for a house as the map (so a chosen pin rings its card).
+  const visible = useMemo(
+    () => (houses.size === 0 ? offersVisible : mapBounds ? listingsInsideBounds(filtered, mapBounds) : filtered),
+    [houses, offersVisible, filtered, mapBounds],
+  )
   useMapSearchReport(filters, mapBounds, penPerUsd, (s) => firestoreService.recordMapSearch(s))
   useFilterAnalytics(filters, filtered.length, !isLoading && !error && !isFetchingNextPage && (!hasNextPage || hitPageCeiling))
   const isVenta = filters.operationType !== 'alquiler'

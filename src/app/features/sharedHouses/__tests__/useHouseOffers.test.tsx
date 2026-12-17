@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+// DISC-37 — the listing page reads the house only with the switch on; a
+// refused read (rules flag off) or a house that is not shared leaves the page
+// as before.
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { renderHook, waitFor } from '@testing-library/react'
+import { mapListing } from '@/lib/map/__tests__/mapListingFixture'
+
+const { switchOn, readHouse, getListingById } = vi.hoisted(() => ({ switchOn: { value: true }, readHouse: vi.fn(), getListingById: vi.fn() }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (n: string) => n === 'webSharedHouses' && switchOn.value }))
+vi.mock('../houseService', () => ({ houseService: { readHouse, readHouses: vi.fn() } }))
+vi.mock('@/services/firestoreService', () => ({ firestoreService: { getListingById } }))
+
+import { useHouseOffers } from '../useSharedHouses'
+
+const page = { ...mapListing({ id: 'a' }).listing, houseId: 'h1' }
+const other = { ...mapListing({ id: 'b' }).listing, houseId: 'h1' }
+const HOUSE = {
+  id: 'h1', status: 'open', leadListingId: 'a',
+  offers: {
+    a: { operationType: 'venta', price: null, publishedAt: 1, onPin: true },
+    b: { operationType: 'venta', price: null, publishedAt: 2, onPin: true },
+  },
+  summary: { venta: { onPinCount: 2, minPrice: null, anyBoosted: false, newestPublishedAt: 2 }, alquiler: null },
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  switchOn.value = true
+  readHouse.mockResolvedValue(HOUSE)
+  getListingById.mockResolvedValue(other)
+})
+
+describe('useHouseOffers', () => {
+  it('a shared house: its offers, newest first', async () => {
+    const { result } = renderHook(() => useHouseOffers(page))
+    await waitFor(() => expect(result.current).not.toBeNull())
+    expect(result.current!.offers.map((l) => l.id)).toEqual(['b', 'a'])
+    expect(getListingById).toHaveBeenCalledWith('b')
+  })
+
+  it('switch off: reads nothing', async () => {
+    switchOn.value = false
+    const { result } = renderHook(() => useHouseOffers(page))
+    await new Promise((r) => setTimeout(r, 10))
+    expect(result.current).toBeNull()
+    expect(readHouse).not.toHaveBeenCalled()
+  })
+
+  it('a refused read (rules flag off): the page as before', async () => {
+    readHouse.mockRejectedValue(Object.assign(new Error('denied'), { code: 'permission-denied' }))
+    const { result } = renderHook(() => useHouseOffers(page))
+    await waitFor(() => expect(readHouse).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 10))
+    expect(result.current).toBeNull()
+  })
+
+  it('the other offer is gone or paused: not shared any more', async () => {
+    getListingById.mockResolvedValue({ ...other, status: 'paused' })
+    const { result } = renderHook(() => useHouseOffers(page))
+    await waitFor(() => expect(getListingById).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 10))
+    expect(result.current).toBeNull()
+  })
+
+  it('a listing with no house: reads nothing', async () => {
+    const { result } = renderHook(() => useHouseOffers(mapListing({ id: 'z' }).listing))
+    await new Promise((r) => setTimeout(r, 10))
+    expect(result.current).toBeNull()
+    expect(readHouse).not.toHaveBeenCalled()
+  })
+})

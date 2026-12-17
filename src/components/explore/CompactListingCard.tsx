@@ -8,7 +8,7 @@
 // on the right says there is more to see, without words (Jerson, 2026-10-25:
 // "well designed UI/UX does not need text explaining it").
 import { useMemo } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Users } from 'lucide-react'
 import { blurHashToDataUrl } from '@/lib/blurhash'
 import { thumbnail } from '@/lib/imageUrl'
 import { pinLabelFor, pinKindWord } from '@/lib/map/pinLabel'
@@ -57,13 +57,20 @@ export default function CompactListingCard({ item, className = '' }: { item: Lis
         {isBoostLive(listing) && (
           <DestacadoBadge size="sm" className="self-start" />
         )}
-        <span className="truncate text-lg font-bold leading-tight text-text-primary">{label.priceLine}</span>
+        <span className="truncate text-lg font-bold leading-tight text-text-primary">{item.house?.minPrice ? `Desde ${label.priceLine}` : label.priceLine}</span>
         <span className="flex items-center gap-1.5 text-xs font-bold tracking-wide" style={{ color }}>
           <span className="shrink-0" dangerouslySetInnerHTML={{ __html: drawingSvg(label.kind, 14, color).replace(/fill="#fff"/g, `fill="${color}"`).replace(/fill="currentColor"/g, 'fill="#fff"') }} />
           <span className="truncate">{pinKindWord(label.kind)}</span>
         </span>
         {details && <span className="truncate text-[13px] leading-snug text-text-secondary">{details}</span>}
         <span className="truncate text-xs leading-snug text-text-tertiary">{listingLocationLine(item)}</span>
+        {/* DISC-37 (w-pinsel, m-w-pinsel): a shared house says who offers it, in a soft green pill. */}
+        {item.house && item.house.count > 1 && (
+          <span className="mt-1 inline-flex h-7 items-center gap-1.5 self-start rounded-full bg-green-soft px-2.5 font-sans text-[13px] font-medium text-green-d">
+            <Users aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+            Lo ofrecen {item.house.count}
+          </span>
+        )}
       </div>
       <ChevronRight data-role="more-arrow" aria-hidden="true" className="mt-6 h-6 w-6 shrink-0 text-text-tertiary" strokeWidth={2.25} />
       <SaveButton listingId={listing.id} variant="plain" className="absolute right-1.5 top-1.5 z-10" />

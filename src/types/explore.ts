@@ -1,4 +1,4 @@
-import type { Listing } from './listing'
+import type { Listing, Price } from './listing'
 import type { Property } from './property'
 import type { RentalDurationType } from './enums'
 import type { QueryDocumentSnapshot } from 'firebase/firestore'
@@ -6,6 +6,22 @@ import type { QueryDocumentSnapshot } from 'firebase/firestore'
 export interface ListingWithProperty {
   listing: Listing
   property: Property
+  /**
+   * DISC-37: set only on the one item that stands for a shared house on
+   * Explorar (switch `webSharedHouses`): «Lo ofrecen N» and «Desde …».
+   */
+  house?: HouseOnPin
+}
+
+/** A shared house as one pin shows it (houses/{id}.summary, one side). */
+export interface HouseOnPin {
+  id: string
+  /** «Lo ofrecen N»: the side's offers on the pin. */
+  count: number
+  /** «Desde …»: the cheapest offer in its own currency (never a bait price); null when none is priced. */
+  minPrice: Price | null
+  /** Server ms of the newest offer. */
+  newestAt: number | null
 }
 
 export interface ExploreListingsPage {

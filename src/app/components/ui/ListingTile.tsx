@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Building2, Heart, House, ImageOff } from 'lucide-react'
+import { Building2, Heart, House, ImageOff, Users } from 'lucide-react'
 import DestacadoBadge from './DestacadoBadge'
 import { FOCUS_RING, type DemoState } from './states'
 
@@ -18,6 +18,8 @@ export interface ListingTileData {
   areaM2?: number
   address: string
   destacado?: boolean
+  /** DISC-37: «Lo ofrecen N» on the photo — a shared house (concept wcard). */
+  offeredBy?: number
 }
 
 /** "Casa · 3 hab. · 160 m²". Bedrooms show exactly what was entered, 0 included (ADR-053). */
@@ -118,10 +120,17 @@ export default function ListingTile({
               </span>
             )}
           </div>
+          {!!l.offeredBy && l.offeredBy > 1 && !closed && (
+            <span className="absolute bottom-2.5 left-2.5 inline-flex h-6 items-center gap-1 rounded-full bg-white px-[9px] font-sans text-[12.5px] font-medium leading-none text-ink shadow-card">
+              <Users aria-hidden="true" className="h-[13px] w-[13px]" strokeWidth={2} />
+              Lo ofrecen {l.offeredBy}
+            </span>
+          )}
         </div>
         <div className="flex flex-col gap-0.5 px-3.5 pb-3 pt-2.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className={`font-sans text-[18px] font-bold leading-[23px] ${closed ? 'text-ink-secondary' : 'text-ink'}`}>{l.price}</span>
+            {/* A long price («Desde US$ 182,000») steps down a size and never wraps (concept wcard). */}
+            <span className={`min-w-0 truncate font-sans font-bold leading-[23px] ${l.price.length > 14 ? 'text-[16.5px]' : 'text-[18px]'} ${closed ? 'text-ink-secondary' : 'text-ink'}`}>{l.price}</span>
             {l.operation && (
               <span className="shrink-0 font-sans text-label font-medium uppercase tracking-[0.6px] text-ink-secondary">
                 {l.operation === 'venta' ? 'Venta' : 'Alquiler'}

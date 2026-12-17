@@ -188,6 +188,8 @@ export function listingFromDoc(id: string, data: Record<string, unknown>): Listi
     contactNotes: typeof data['contactNotes'] === 'string' ? data['contactNotes'] : undefined,
     availability: data['availability'] === 'reserved' ? 'reserved' : undefined,
     asesorMvcs: typeof data['asesorMvcs'] === 'string' ? data['asesorMvcs'] : undefined,
+    houseId: typeof data['houseId'] === 'string' && data['houseId'] ? data['houseId'] : undefined,
+    onSharedPin: data['onSharedPin'] === false ? false : undefined,
   }
 }
 

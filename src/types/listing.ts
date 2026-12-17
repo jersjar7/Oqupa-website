@@ -94,6 +94,13 @@ export interface Listing {
    * and the publish path's ListingDoc leaves it out.
    */
   asesorMvcs?: string
+  /**
+   * LST-02: the house this offer is on (server-written; ADR-094). Several
+   * offers on one house show as one pin with «Lo ofrecen N» (DISC-37).
+   */
+  houseId?: string
+  /** LST-03: false once the offer was taken off its shared pin (02 §4.2). */
+  onSharedPin?: boolean
 }
 
 // Firestore document shape

@@ -15,23 +15,31 @@ interface Props {
   contact: ReactNode
 }
 
+/** The offerer's face: an asesor's photo or initial; a private owner, a house mark (never a photo). */
+export function OffererAvatar({ offerer, size = 48 }: { offerer: Offerer; size?: number }) {
+  const box = { width: size, height: size }
+  if (offerer.photoKey) return <img src={thumbnail(offerer.photoKey)} alt="" style={box} className="flex-none rounded-full object-cover" />
+  if (offerer.kind === 'asesor') {
+    return (
+      <div aria-hidden="true" data-testid="offerer-initial" style={{ ...box, fontSize: Math.round(size * 0.38) }} className="flex flex-none items-center justify-center rounded-full bg-green-soft font-serif text-green-d">
+        {offerer.name.charAt(0).toUpperCase()}
+      </div>
+    )
+  }
+  return (
+    <div aria-hidden="true" style={box} className="flex flex-none items-center justify-center rounded-full bg-green-soft text-secondary">
+      <House style={{ width: Math.round(size * 0.46), height: Math.round(size * 0.46) }} strokeWidth={1.9} />
+    </div>
+  )
+}
+
 export default function OfferersPanel({ offerer, since, contact }: Props) {
   const lines = [offerer.kind === 'asesor' ? 'Asesor' : null, offerer.handledBy, since].filter(Boolean) as string[]
   return (
     <section aria-labelledby="offerers-title" className="rounded-card bg-white p-5 shadow-card inset-ring-1 inset-ring-border/70">
       <h2 id="offerers-title" className="font-serif text-[22px] font-normal leading-snug text-ink">Lo ofrece</h2>
       <div className="mt-3 flex items-center gap-3">
-        {offerer.photoKey ? (
-          <img src={thumbnail(offerer.photoKey)} alt="" className="h-12 w-12 flex-none rounded-full object-cover" />
-        ) : offerer.kind === 'asesor' ? (
-          <div aria-hidden="true" data-testid="offerer-initial" className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-green-soft font-serif text-lg text-green-d">
-            {offerer.name.charAt(0).toUpperCase()}
-          </div>
-        ) : (
-          <div aria-hidden="true" className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-green-soft text-secondary">
-            <House className="h-[22px] w-[22px]" strokeWidth={1.9} />
-          </div>
-        )}
+        <OffererAvatar offerer={offerer} />
         <div className="min-w-0">
           <p className="truncate font-sans text-base font-medium text-ink">{offerer.name}</p>
           {lines.map((l) => (
