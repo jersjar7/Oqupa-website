@@ -13,6 +13,7 @@ import Modal from '@/app/components/ui/Modal'
 import { useAuthStore } from '@/stores/authStore'
 import { listCompanyListings } from '@/app/features/negocio/services/negocioService'
 import { leaveInmobiliaria, newIdempotencyKey, readTeam, readTeamList, type ListedMember } from '../services/membershipService'
+import CerrarInmobiliaria from '@/app/features/inmobiliariaClose/CerrarInmobiliaria'
 import { fallbackAssignee, forgetInviteLinks, leaveListingsLine } from '../lib/teamWords'
 
 interface Props {
@@ -34,7 +35,11 @@ export default function SalirInmobiliaria({ inmId, inmName, titular, admin, clas
     <div className={`flex flex-col items-start gap-1 ${className}`}>
       <p className="font-sans text-sm font-medium uppercase text-ink">Tu lugar en {inmName}</p>
       {titular ? (
-        <p className="text-[15px] text-ink-secondary">Eres el titular de {inmName}: no puedes salir mientras lo seas.</p>
+        <>
+          <p className="text-[15px] text-ink-secondary">Eres el titular de {inmName}: no puedes salir mientras lo seas.</p>
+          {/* PLN-03: closing it (F69/F70), behind inmobiliariaClose. */}
+          <CerrarInmobiliaria inmId={inmId} inmName={inmName} titular={titular} />
+        </>
       ) : (
         <Button variant="destructive" size="sm" className="mt-2" onClick={() => setOpen(true)}>
           Salir de {inmName}
