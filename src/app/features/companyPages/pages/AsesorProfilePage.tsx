@@ -4,6 +4,13 @@
 // phone and no email: buyers write from a listing, through its contact window.
 // No stars line until RATE-02/RATE-03 (ADR-084: only once 5 different people
 // rated). Behind the `asesorProfiles` switch.
+//
+// PRO-11 (behind `webProfileStates` too): an asesor with no listings yet reads
+// «Propiedades» and «Aún no publica propiedades» (w-agent-empty); a link to an
+// asesor who left — his address retired with his account, or his profile gone
+// with his approval — shows «Este asesor ya no está en Oqupa» with VER ASESORES
+// (w-gone-agent); and the asesor himself sees «Así ven tu perfil» and, below 5,
+// how many people rated him (w-agent-own). Nobody else reads that count.
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { BadgeCheck } from 'lucide-react'
@@ -15,10 +22,12 @@ import { FOCUS_RING } from '@/app/components/ui/states'
 import ExplorarListCard from '@/components/explore/explorar/ExplorarListCard'
 import { namesOf } from '@/app/features/inmobiliaria/lib/officialDistricts'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { useAuthStore } from '@/stores/authStore'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { profilePhoto } from '@/lib/imageUrl'
 import type { ListingWithProperty } from '@/types/explore'
 import ReportPageButton from '../components/ReportPageButton'
+import { NoListingsYet, OwnProfileBanner, OwnRatingCount, PageGone, RATERS_TO_SHOW } from '../components/ProfileStates'
 import { asesorPath, propertiesWord, siteOrigin, type AsesorProfile } from '../lib/publicPages'
 import { publicPagesService } from '../services/publicPagesService'
 
@@ -26,7 +35,7 @@ const FIRST = 6
 
 type State =
   | { status: 'loading' }
-  | { status: 'not_found' }
+  | { status: 'not_found'; gone?: boolean }
   | { status: 'error' }
   | { status: 'redirect'; to: string }
   | { status: 'ready'; profile: AsesorProfile }
@@ -34,6 +43,7 @@ type State =
 export default function AsesorProfilePage() {
   const { slug = '' } = useParams()
   const on = useCapabilitySwitchState('asesorProfiles')
+  const states = useCapabilitySwitchState('webProfileStates') === true
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
@@ -44,10 +54,13 @@ export default function AsesorProfilePage() {
     setState({ status: 'loading' })
     ;(async (): Promise<State> => {
       const rec = await publicPagesService.resolveSlug(slug)
-      if (!rec || !rec.targetId) return { status: 'not_found' }
+      if (!rec) return { status: 'not_found' }
       if (rec.kind === 'inmobiliaria') return { status: 'redirect', to: `/${slug}` }
+      // A retired address (account deleted) or no profile (approval withdrawn): he left.
+      if (!rec.targetId) return { status: 'not_found', gone: true }
       const profile = await publicPagesService.getProfile(rec.targetId)
-      if (!profile || !profile.slug) return { status: 'not_found' }
+      if (!profile) return { status: 'not_found', gone: true }
+      if (!profile.slug) return { status: 'not_found' }
       // Always his current address (an old one keeps working).
       if (profile.slug !== slug) return { status: 'redirect', to: asesorPath(profile.slug) }
       return { status: 'ready', profile }
@@ -58,7 +71,7 @@ export default function AsesorProfilePage() {
   }, [on, slug, attempt])
 
   if (state.status === 'redirect') return <Navigate to={state.to} replace />
-  if (state.status === 'not_found') return <NotFoundPage />
+  if (state.status === 'not_found') return states && state.gone ? <PageGone kind="asesor" /> : <NotFoundPage />
   if (state.status === 'error') {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-4 pt-20 text-center">
@@ -77,15 +90,19 @@ export default function AsesorProfilePage() {
       </div>
     )
   }
-  return <AsesorView profile={state.profile} />
+  return <AsesorView profile={state.profile} states={states} />
 }
 
-function AsesorView({ profile }: { profile: AsesorProfile }) {
+function AsesorView({ profile, states }: { profile: AsesorProfile; states: boolean }) {
   const origin = siteOrigin()
   const companiesOn = useCapabilitySwitchState('companyPages') === true
   const [items, setItems] = useState<ListingWithProperty[] | null>(null)
   const [all, setAll] = useState(false)
   const places = namesOf(profile.districts)
+  const myUid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
+  const own = states && !!myUid && myUid === profile.uid
+  // His own count, as last published (undefined while it loads, null when not readable).
+  const [rated, setRated] = useState<number | null | undefined>(undefined)
   const placesWords = places.length > 1 ? `${places.slice(0, -1).join(', ')} y ${places[places.length - 1]}` : places[0]
 
   useDocumentMeta({
@@ -102,12 +119,23 @@ function AsesorView({ profile }: { profile: AsesorProfile }) {
     return () => { live = false }
   }, [profile.listingIds])
 
+  useEffect(() => {
+    if (!own) return
+    let live = true
+    publicPagesService.getMyRatingCount(profile.uid)
+      .then((n) => { if (live) setRated(n) })
+      .catch(() => { if (live) setRated(null) })
+    return () => { live = false }
+  }, [own, profile.uid])
+
   const count = items ? items.length : profile.listingCount
   const shown = items ? (all ? items : items.slice(0, FIRST)) : null
+  const noneYet = states && count === 0
 
   return (
     <div className="min-h-screen bg-background pb-16 pt-20" data-testid="asesor-profile">
-      <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 sm:px-6 md:grid-cols-[300px_minmax(0,1fr)] md:py-8">
+      {own && <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 md:pt-8"><OwnProfileBanner /></div>}
+      <div className={`mx-auto grid max-w-6xl items-start gap-6 px-4 sm:px-6 md:grid-cols-[300px_minmax(0,1fr)] ${own ? 'pb-6 md:pb-8' : 'py-6 md:py-8'}`}>
         <section className="flex flex-col items-center rounded-card bg-white px-5 py-6 text-center shadow-card md:sticky md:top-24">
           <Avatar name={profile.name} photoUrl={profile.photoKey ? profilePhoto(profile.photoKey) : undefined} size={112} />
           <h1 className="mt-4 font-serif text-[28px] font-normal leading-tight text-ink">{profile.name}</h1>
@@ -126,16 +154,20 @@ function AsesorView({ profile }: { profile: AsesorProfile }) {
               <BadgeCheck aria-hidden="true" className="h-4 w-4 text-secondary" /> Registro MVCS N.º {profile.mvcsNumber}
             </p>
           )}
-          <p className="mt-3 font-sans text-sm text-ink"><strong className="font-medium">{propertiesWord(count)}</strong> en Oqupa</p>
+          {!noneYet && <p className="mt-3 font-sans text-sm text-ink"><strong className="font-medium">{propertiesWord(count)}</strong> en Oqupa</p>}
+          {own && typeof rated === 'number' && rated < RATERS_TO_SHOW && <div className="mt-4 w-full"><OwnRatingCount count={rated} /></div>}
           <p className="mt-4 break-all font-sans text-sm text-ink-secondary">{`${origin.replace(/^https?:\/\//, '')}${asesorPath(profile.slug!)}`}</p>
-          <div className="mt-3 w-full border-t border-border pt-2">
-            <ReportPageButton pageKind="asesor" pageId={profile.uid} />
-          </div>
+          {!own && (
+            <div className="mt-3 w-full border-t border-border pt-2">
+              <ReportPageButton pageKind="asesor" pageId={profile.uid} />
+            </div>
+          )}
         </section>
         <section aria-labelledby="sus-propiedades">
-          <h2 id="sus-propiedades" className="font-serif text-[22px] font-normal text-ink">Sus propiedades · {count}</h2>
+          <h2 id="sus-propiedades" className="font-serif text-[22px] font-normal text-ink">{noneYet ? 'Propiedades' : `Sus propiedades · ${count}`}</h2>
           {!shown && <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <ListingTileSkeleton key={i} />)}</div>}
-          {shown && shown.length === 0 && (
+          {shown && shown.length === 0 && noneYet && <div className="mt-4"><NoListingsYet /></div>}
+          {shown && shown.length === 0 && !noneYet && (
             <p className="mt-4 rounded-card bg-white p-6 font-sans text-base text-ink-secondary shadow-card">{profile.name} no tiene propiedades publicadas ahora.</p>
           )}
           {shown && shown.length > 0 && (
