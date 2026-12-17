@@ -303,6 +303,17 @@ describe('firestoreService', () => {
       await expect(firestoreService.getListingById('listing-1')).rejects.toThrow('offline')
     })
 
+    // LST-04: the asesor's MVCS number, written by the server only once Oqupa
+    // confirmed it. Read as text; anything else is treated as absent.
+    it('reads asesorMvcs when it is text, and only then', async () => {
+      getDocMock.mockResolvedValue(makeDocSnap('listing-1', { ...makeListingData(), asesorMvcs: '04821' }))
+      expect((await firestoreService.getListingById('listing-1'))!.asesorMvcs).toBe('04821')
+      getDocMock.mockResolvedValue(makeDocSnap('listing-1', { ...makeListingData(), asesorMvcs: 4821 }))
+      expect((await firestoreService.getListingById('listing-1'))!.asesorMvcs).toBeUndefined()
+      getDocMock.mockResolvedValue(makeDocSnap('listing-1', makeListingData()))
+      expect((await firestoreService.getListingById('listing-1'))!.asesorMvcs).toBeUndefined()
+    })
+
     it('applies defaults for missing fields', async () => {
       getDocMock.mockResolvedValue(makeDocSnap('listing-1', {
         ownerId: 'u1',

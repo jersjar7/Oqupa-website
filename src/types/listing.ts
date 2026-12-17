@@ -88,6 +88,12 @@ export interface Listing {
   availability?: 'available' | 'reserved'
   /** The seller's contact note, kept by the server when it strips `contactInfo` (ADR-015 Phase 5). */
   contactNotes?: string
+  /**
+   * LST-04: the asesor's MVCS registry number, copied on by the server only
+   * once Oqupa confirmed it. Read-only: the rules refuse it from any client,
+   * and the publish path's ListingDoc leaves it out.
+   */
+  asesorMvcs?: string
 }
 
 // Firestore document shape

@@ -84,7 +84,11 @@ export default function FillingButton({
     : busy
     ? 'cursor-default border-secondary bg-secondary-pale text-secondary'
     : off
-      ? 'pointer-events-none border-border text-text-tertiary'
+      ? solid
+        // The page's main action, not ready yet: a muted solid fill, never
+        // an outline that reads as a lesser button than ATRÁS (LST-04 review).
+        ? 'pointer-events-none border-transparent bg-ink/10 text-ink-secondary'
+        : 'pointer-events-none border-border text-text-tertiary'
       : solid
         ? 'border-secondary bg-secondary text-white hover:border-secondary-hover hover:bg-secondary-hover active:scale-[0.97]'
         : 'border-secondary text-secondary hover:border-secondary-hover hover:text-secondary-hover active:scale-[0.97]'

@@ -30,6 +30,14 @@ import { authService } from '@/services/authService'
 import { buildPublishDocs } from '../publishDocs'
 import { invalidateListingQueries } from '@/lib/listingQueries'
 import { saveListingEdit, type DescriptionKeyRef } from '../saveListingEdit'
+import { isSwitchOn, readCapabilitySwitches, useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import WizardAuthorisation from './WizardAuthorisation'
+import {
+  AUTHORISATION_WORDS,
+  LISTING_AUTHORISATION_SWITCH,
+  needsAuthorisation,
+} from '../authorisation/listingAuthorisation'
+import { declareAuthorisationAfterPublish, uploadAuthorisation } from '../authorisation/authorisationService'
 
 /** Shown when the draft was changed after an earlier attempt had already landed. */
 export const ALREADY_PUBLISHED_NOTICE = 'Tu anuncio ya se había publicado. Puedes editarlo aquí.'
@@ -69,6 +77,16 @@ export default function WizardStep5() {
   // while the same request may be sent again (a lost answer), so the server
   // never applies it twice; a different request gets a new key.
   const descriptionKey: DescriptionKeyRef = useRef<{ key: string; request: string } | null>(null)
+
+  // LST-04: someone publishing a house that is not hers declares the owner's
+  // written authorisation (switch `listingAuthorisation`; off = today). The
+  // copy, once uploaded, is kept for a retry of the same publish.
+  const authorisationOn = useCapabilitySwitch(LISTING_AUTHORISATION_SWITCH)
+  const askAuthorisation = needsAuthorisation({ switchOn: authorisationOn, isEditMode, role: data.role })
+  const [authorisationTicked, setAuthorisationTicked] = useState(false)
+  const [authorisationFile, setAuthorisationFile] = useState<File | null>(null)
+  const uploadedAuthorisation = useRef<{ file: File; key: string } | null>(null)
+  const waitingForTick = askAuthorisation && !authorisationTicked
 
   // Leaving while photos and the listing are on their way would lose them.
   //
@@ -234,10 +252,42 @@ export default function WizardStep5() {
   // targets the same two documents, so a retry can never duplicate.
   async function publishNew(formData: Step4Data) {
     if (!user || publishingRef.current || useListingFormStore.getState().publishedListingId) return
+    // PUBLICAR is grey until the box is ticked; Enter in the price box too.
+    if (waitingForTick) return
     publishingRef.current = true
     setSubmitError(null)
     setPublishProgress(0)
     setPublishStatus('filling')
+
+    // LST-04: the chosen copy goes to Storage before anything is published.
+    // If it cannot, nothing is published.
+    const declaring = askAuthorisation
+    let authorisationKey: string | undefined
+    if (declaring && authorisationFile) {
+      if (uploadedAuthorisation.current?.file === authorisationFile) {
+        authorisationKey = uploadedAuthorisation.current.key
+      } else {
+        try {
+          authorisationKey = await uploadAuthorisation({ uid: user.id, file: authorisationFile })
+          uploadedAuthorisation.current = { file: authorisationFile, key: authorisationKey }
+        } catch (err) {
+          console.error('Authorisation upload error:', err)
+          publishingRef.current = false
+          setSubmitError(AUTHORISATION_WORDS.uploadFailed)
+          setPublishStatus('error')
+          return
+        }
+      }
+    }
+    // After the listing is written. Never fails the publish (it is live).
+    const declare = async (listingId: string) => {
+      if (!declaring) return
+      const outcome = await declareAuthorisationAfterPublish({
+        uid: user.id, listingId, ...(authorisationKey ? { fileKey: authorisationKey } : {}),
+      })
+      // The server could not read the copy: the next PUBLICAR uploads it fresh.
+      if (outcome === 'bad-file') uploadedAuthorisation.current = null
+    }
     // The identity, claimed for this account (a draft another account left
     // in this browser gets a fresh one), stored with the draft before
     // anything is sent.
@@ -283,6 +333,7 @@ export default function WizardStep5() {
         // take the person to the listing that exists, where they can edit.
         const listingId = outcome.listingId
         markPublished(listingId)
+        await declare(listingId)
         void invalidateListingQueries(queryClient, listingId)
         toast(ALREADY_PUBLISHED_NOTICE, {
           duration: 10000,
@@ -296,6 +347,7 @@ export default function WizardStep5() {
       // Saved. The draft goes now — not when some dialog closes — so a
       // refresh, a back button or a second tab cannot publish it again.
       markPublished(outcome.listingId)
+      await declare(outcome.listingId)
       if (!outcome.alreadyPublished) {
         AnalyticsLogger.listingCreated(data.operationType, {
           publisherRole: data.role,
@@ -371,6 +423,16 @@ export default function WizardStep5() {
         </div>
       </section>
 
+      {askAuthorisation && (
+        <WizardAuthorisation
+          ticked={authorisationTicked}
+          onTick={setAuthorisationTicked}
+          file={authorisationFile}
+          onFile={setAuthorisationFile}
+          locked={busy}
+        />
+      )}
+
       <div className="space-y-4">
         {submitError && (
           <p role="alert" data-wizard-error className="text-sm text-error">{submitError}</p>
@@ -390,6 +452,17 @@ export default function WizardStep5() {
           <p className="text-sm text-secondary">{uploadProgress}</p>
         )}
 
+        {askAuthorisation && (
+          // Kept in place once ticked (invisible), so the buttons never jump.
+          <p
+            id="authorisation-hint"
+            aria-hidden={waitingForTick ? undefined : 'true'}
+            className={`text-center font-sans text-sm text-ink ${waitingForTick ? '' : 'invisible'}`}
+          >
+            {AUTHORISATION_WORDS.hint}
+          </p>
+        )}
+
         <WizardNav onBack={prevStep} backDisabled={busy}>
           {isEditMode ? (
             <button
@@ -405,6 +478,8 @@ export default function WizardStep5() {
               status={publishStatus}
               progress={publishProgress}
               onDone={handlePublishedShown}
+              disabled={waitingForTick}
+              aria-describedby={waitingForTick ? 'authorisation-hint' : undefined}
               solid
               className="h-14 flex-[2]"
             >

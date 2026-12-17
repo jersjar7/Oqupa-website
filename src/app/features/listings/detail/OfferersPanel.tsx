@@ -4,7 +4,7 @@
 // no photo, no profile (concept rule 4). The contact button is the page's
 // own (contact gate, lead recording), passed in.
 import type { ReactNode } from 'react'
-import { House } from 'lucide-react'
+import { BadgeCheck, House } from 'lucide-react'
 import { thumbnail } from '@/lib/imageUrl'
 import type { Offerer } from './listingPageWords'
 
@@ -37,6 +37,12 @@ export default function OfferersPanel({ offerer, since, contact }: Props) {
           {lines.map((l) => (
             <p key={l} className="font-sans text-sm text-ink-secondary">{l}</p>
           ))}
+          {offerer.mvcs && (
+            <p className="mt-0.5 flex items-center gap-1.5 font-sans text-sm leading-5 text-ink-secondary">
+              <BadgeCheck aria-hidden="true" className="h-4 w-4 flex-none text-secondary" strokeWidth={2} />
+              <span className="min-w-0 break-words">Registro MVCS N.º{'\u00a0'}{offerer.mvcs}</span>
+            </p>
+          )}
         </div>
       </div>
       {/* On a phone the contact bar is fixed to the screen's foot, so it takes no room here. */}
