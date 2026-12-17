@@ -60,7 +60,8 @@ describe('Todas las notificaciones', () => {
     renderPage()
     act(() => feed.push([]))
     expect(screen.getByRole('heading', { name: 'Sin notificaciones' })).toBeTruthy()
-    expect(screen.getByText('Te avisaremos cuando haya actualizaciones importantes sobre tus propiedades.')).toBeTruthy()
+    // Every switch is on here, webConceptAlign too: the drawn line (ALN-03, batch B note 1).
+    expect(screen.getByText('Aquí te avisamos si baja de precio algo que guardaste y cuando publican quienes sigues.')).toBeTruthy()
   })
   it('the list cannot be read: says so', () => {
     renderPage()

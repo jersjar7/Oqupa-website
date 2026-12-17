@@ -34,7 +34,7 @@ export const ALLOWED_FOLLOW_UP_ANSWERS: Record<FollowUpCardName, readonly Follow
   reason: ['found_other', 'price', 'not_convinced', 'other', 'skipped'],
 }
 
-/** Who the revealed number reached. The card says "dueño" or "agente". */
+/** Who the revealed number reached. The card says "dueño", or "agente" ("asesor" as drawn, ALN-03). */
 export type FollowUpContactRole = 'owner' | 'agent'
 
 /** One due card and the listing it is about — listing contents only. */
@@ -55,9 +55,16 @@ export interface DueFollowUpCard {
   /** longTerm (/mes) or shortTerm (/noche); rentals only. */
   rentalDurationType: string | null
   contactRole: FollowUpContactRole
+  /**
+   * When the person last wrote by WhatsApp (the server's ISO `contactedAt`);
+   * the drawn card says «Le escribiste hace 2 días» (ALN-03). Null when absent
+   * or not a date.
+   */
+  contactedAt?: string | null
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null)
+const isoDate = (v: unknown): string | null => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null)
 
 /** Null when there is no card, or one this build does not know. */
 export function parseDueFollowUpCard(data: unknown): DueFollowUpCard | null {
@@ -78,6 +85,7 @@ export function parseDueFollowUpCard(data: unknown): DueFollowUpCard | null {
     photoKey: str(d.photoKey),
     rentalDurationType: str(d.rentalDurationType),
     contactRole: d.contactRole === 'agent' ? 'agent' : 'owner',
+    contactedAt: isoDate(d.contactedAt),
   }
 }
 

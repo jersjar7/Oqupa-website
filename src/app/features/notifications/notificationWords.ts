@@ -2,6 +2,14 @@
 // app's list (notifications_page.dart: _formatTimestamp, _groupFor). Both use
 // the device's own calendar day.
 
+/**
+ * ALN-03 (concept w-notifs-empty, w-notifs-empty-menu; batch B note 1): what
+ * an empty Notificaciones says, as drawn — the app's ALN-02 words. Shown while
+ * the webConceptAlign switch is on.
+ */
+export const NOTIFS_EMPTY_TITLE = 'Sin notificaciones'
+export const NOTIFS_EMPTY_LINE = 'Aquí te avisamos si baja de precio algo que guardaste y cuando publican quienes sigues.'
+
 export type NotificationGroupLabel = 'Hoy' | 'Esta semana' | 'Anteriores'
 
 const MIN = 60_000

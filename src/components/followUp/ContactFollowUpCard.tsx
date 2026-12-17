@@ -15,16 +15,46 @@ import { Modal } from '@/app/components/ui'
 import { thumbnail } from '@/lib/imageUrl'
 import { getPriceSuffix } from '@/lib/formatters'
 import { FOLLOW_UP_CARD_ATTR } from '@/lib/followUpScreen'
+import { useConceptAlign } from '@/lib/conceptAlign'
 import type { FollowUpSession } from '@/lib/contactFollowUpCoordinator'
 import type { DueFollowUpCard, FollowUpAnswer, FollowUpCardName, FollowUpContactRole } from '@/services/contactFollowUpService'
 import { CURRENCY_SYMBOLS, PROPERTY_TYPE_LABELS, type Currency, type PropertyType, type RentalDurationType } from '@/types/enums'
 
-const who = (role: FollowUpContactRole) => (role === 'agent' ? 'agente' : 'dueño')
+// ALN-03 (concept w-followup…m-w-followup, batch B note 2), behind the
+// webConceptAlign switch: «asesor» where the number was the asesor's, a small
+// line left of the (x) saying when they wrote, «Ya no te interesa» above
+// «¿Por qué?», and a white window — the app's ALN-02 words, letter for letter.
+const who = (role: FollowUpContactRole, drawn: boolean) => (role === 'agent' ? (drawn ? 'asesor' : 'agente') : 'dueño')
+
+const LIMA_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' })
+const limaDayMs = (d: Date) => {
+  const [y, m, day] = LIMA_DAY.format(d).split('-').map(Number)
+  return Date.UTC(y!, m! - 1, day!)
+}
 
 /** Identical to the app's ContactFollowUpCopy. */
 export const CONTACT_FOLLOW_UP_COPY = {
-  wrote: (role: FollowUpContactRole) => `¿Pudiste contactar al ${who(role)}?`,
-  reply: (role: FollowUpContactRole) => `¿El ${who(role)} te respondió?`,
+  wrote: (role: FollowUpContactRole, drawn = false) => `¿Pudiste contactar al ${who(role, drawn)}?`,
+  reply: (role: FollowUpContactRole, drawn = false) => `¿El ${who(role, drawn)} te respondió?`,
+  /**
+   * «Le escribiste hace 2 días», counted in Lima days; «hoy» and «ayer» first.
+   * A date ahead of now reads as today. Null for a date that cannot be
+   * counted (no line rather than «hace NaN días»).
+   */
+  wroteAgo: (contactedAt: Date, now: Date): string | null => {
+    let days: number
+    try {
+      days = Math.round((limaDayMs(now) - limaDayMs(contactedAt)) / 86_400_000)
+    } catch {
+      return null
+    }
+    if (!Number.isFinite(days)) return null
+    if (days <= 0) return 'Le escribiste hoy'
+    if (days === 1) return 'Le escribiste ayer'
+    return `Le escribiste hace ${days} días`
+  },
+  /** Above «¿Por qué?». */
+  notInterestedKicker: 'Ya no te interesa',
   reason: '¿Por qué?',
   yes: 'SÍ',
   notYet: 'TODAVÍA NO',
@@ -63,9 +93,12 @@ interface ContactFollowUpCardProps {
   session: FollowUpSession
   /** Called once the card is answered or closed. */
   onDone: () => void
+  /** The clock, for «Le escribiste hace…» (tests). */
+  now?: () => Date
 }
 
-export default function ContactFollowUpCard({ card, session, onDone }: ContactFollowUpCardProps) {
+export default function ContactFollowUpCard({ card, session, onDone, now = () => new Date() }: ContactFollowUpCardProps) {
+  const drawn = useConceptAlign()
   const [step, setStep] = useState<FollowUpCardName>(card.card)
   const [open, setOpen] = useState(true)
   /** Set once the card is answered or closed, so nothing is sent twice. */
@@ -128,6 +161,16 @@ export default function ContactFollowUpCard({ card, session, onDone }: ContactFo
     <h2 className="mb-4 font-serif text-[22px] font-normal leading-snug text-text-primary">{text}</h2>
   )
 
+  const kicker = !drawn
+    ? undefined
+    : step === 'reason'
+      ? CONTACT_FOLLOW_UP_COPY.notInterestedKicker
+      : card.contactedAt
+        ? CONTACT_FOLLOW_UP_COPY.wroteAgo(new Date(card.contactedAt), now()) ?? undefined
+        : undefined
+  const wroteQ = CONTACT_FOLLOW_UP_COPY.wrote(card.contactRole, drawn)
+  const replyQ = CONTACT_FOLLOW_UP_COPY.reply(card.contactRole, drawn)
+
   const line = [typeLabel(card.propertyType), card.district].filter(Boolean).join(' · ')
   const price = priceLabel(card)
 
@@ -136,8 +179,9 @@ export default function ContactFollowUpCard({ card, session, onDone }: ContactFo
       isOpen={open}
       onClose={close}
       placement="sheet"
-      surface="cream"
-      ariaLabel={step === 'wrote' ? CONTACT_FOLLOW_UP_COPY.wrote(card.contactRole) : step === 'reply' ? CONTACT_FOLLOW_UP_COPY.reply(card.contactRole) : CONTACT_FOLLOW_UP_COPY.reason}
+      surface={drawn ? 'white' : 'cream'}
+      kicker={kicker}
+      ariaLabel={step === 'wrote' ? wroteQ : step === 'reply' ? replyQ : CONTACT_FOLLOW_UP_COPY.reason}
       dataAttributes={{ [FOLLOW_UP_CARD_ATTR]: '' }}
     >
       <a
@@ -169,14 +213,14 @@ export default function ContactFollowUpCard({ card, session, onDone }: ContactFo
       <div className="mt-[18px] flex flex-col gap-2.5">
         {step === 'wrote' && (
           <>
-            {title(CONTACT_FOLLOW_UP_COPY.wrote(card.contactRole))}
+            {title(wroteQ)}
             <button type="button" className={PRIMARY} onClick={() => finish('wrote', 'yes')}>{CONTACT_FOLLOW_UP_COPY.yes}</button>
             <button type="button" className={SECONDARY} onClick={() => finish('wrote', 'not_yet')}>{CONTACT_FOLLOW_UP_COPY.notYet}</button>
           </>
         )}
         {step === 'reply' && (
           <>
-            {title(CONTACT_FOLLOW_UP_COPY.reply(card.contactRole))}
+            {title(replyQ)}
             <button type="button" className={PRIMARY} onClick={() => finish('reply', 'yes')}>{CONTACT_FOLLOW_UP_COPY.yes}</button>
             <button type="button" className={SECONDARY} onClick={() => finish('reply', 'not_yet')}>{CONTACT_FOLLOW_UP_COPY.notYet}</button>
             <button type="button" className={SECONDARY} onClick={notInterested}>{CONTACT_FOLLOW_UP_COPY.notInterested}</button>

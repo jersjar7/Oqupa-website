@@ -52,7 +52,14 @@ describe('parseDueFollowUpCard', () => {
       photoKey: 'property-photos/p1/1-0.webp',
       rentalDurationType: 'shortTerm',
       contactRole: 'agent',
+      contactedAt: '2026-10-30T10:00:00.000Z',
     })
+  })
+
+  it('ALN-03: when they wrote is kept only when it is a date', () => {
+    expect(parseDueFollowUpCard({ ...SERVER_CARD, contactedAt: null })!.contactedAt).toBeNull()
+    expect(parseDueFollowUpCard({ ...SERVER_CARD, contactedAt: 'ayer' })!.contactedAt).toBeNull()
+    expect(parseDueFollowUpCard({ ...SERVER_CARD, contactedAt: 12 })!.contactedAt).toBeNull()
   })
 
   it('no card, or one this build does not know, is null', () => {
@@ -77,6 +84,7 @@ describe('parseDueFollowUpCard', () => {
       photoKey: null,
       rentalDurationType: null,
       contactRole: 'owner',
+      contactedAt: null,
     })
   })
 })

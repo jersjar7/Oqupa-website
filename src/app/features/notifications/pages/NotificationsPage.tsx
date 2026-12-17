@@ -8,7 +8,7 @@
 // or "Marcar todo como leído" is pressed (concept w-x-notifs).
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BellOff, Settings } from 'lucide-react'
+import { Bell, BellOff, Settings } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { NotificationRow } from '@/app/components/ui/Notifications'
 import EmptyState from '@/app/components/ui/EmptyState'
@@ -16,7 +16,8 @@ import { FOCUS_RING } from '@/app/components/ui/states'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { NOTIFICATIONS_PAGE_PATH } from '@/lib/notificationPath'
 import { useNotificationFeed } from '../useNotificationFeed'
-import { groupNotifications } from '../notificationWords'
+import { groupNotifications, NOTIFS_EMPTY_LINE, NOTIFS_EMPTY_TITLE } from '../notificationWords'
+import { useConceptAlign } from '@/lib/conceptAlign'
 import { toRowItem } from '../notificationView'
 import { MARK_ALL_ERROR } from '../components/NotificationBell'
 import { NOTIFICATION_PREFS_SWITCH, NOTIFICATION_SETTINGS_PATH } from '../notificationPrefsSwitch'
@@ -27,6 +28,9 @@ export default function NotificationsPage() {
   useSetPageMeta({ title: 'Notificaciones' })
   const { status, items, unread, markRead, markAllRead } = useNotificationFeed()
   const prefsOn = useCapabilitySwitch(NOTIFICATION_PREFS_SWITCH)
+  // ALN-03: empty as drawn (w-notifs-empty) — a bell, the line on what will
+  // arrive here, in a white card.
+  const drawn = useConceptAlign()
   const navigate = useNavigate()
   const [failed, setFailed] = useState(false)
 
@@ -61,7 +65,16 @@ export default function NotificationsPage() {
       )}
       {failed && <p role="alert" className="mb-3 text-[15px] leading-5 text-error-strong">{MARK_ALL_ERROR}</p>}
 
-      {status === 'ready' && items.length === 0 ? (
+      {status === 'ready' && items.length === 0 && drawn ? (
+        <div data-empty-card="" className="rounded-[18px] bg-white px-5 py-12 shadow-card inset-ring-1 inset-ring-border sm:py-14">
+          <EmptyState
+            icon={<Bell className="h-[26px] w-[26px]" strokeWidth={2} />}
+            title={NOTIFS_EMPTY_TITLE}
+            line={NOTIFS_EMPTY_LINE}
+            className="mx-auto max-w-[440px] [&>p]:max-w-[340px]"
+          />
+        </div>
+      ) : status === 'ready' && items.length === 0 ? (
         <EmptyState
           icon={<BellOff className="h-[26px] w-[26px]" strokeWidth={2} />}
           title="Sin notificaciones"

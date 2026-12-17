@@ -79,13 +79,15 @@ export interface NotificationGroupView {
  * "Anteriores") when given as groups — and an optional footer ("Ver todas").
  * When every one is read, the bell's dot clears (the caller owns the bell).
  */
-export function NotificationPanel({ items, groups, status = 'ready', onOpen, onMarkAllRead, footer, className = '', bodyClassName = '', style }: {
+export function NotificationPanel({ items, groups, status = 'ready', onOpen, onMarkAllRead, footer, empty, className = '', bodyClassName = '', style }: {
   items?: NotificationItem[]
   groups?: NotificationGroupView[]
   status?: 'loading' | 'error' | 'ready'
   onOpen: (id: string) => void
   onMarkAllRead: () => void
   footer?: ReactNode
+  /** Shown in place of the one-line "No tienes notificaciones" when there are none (ALN-03, the drawn empty window). */
+  empty?: ReactNode
   className?: string
   /** The rows' box: the bell makes it scroll so the footer stays in sight. */
   bodyClassName?: string
@@ -111,7 +113,9 @@ export function NotificationPanel({ items, groups, status = 'ready', onOpen, onM
         )}
       </div>
       <div className={bodyClassName}>
-      {message ? (
+      {status === 'ready' && all.length === 0 && empty ? (
+        empty
+      ) : message ? (
         <p className="px-3 py-4 text-[15px] leading-5 text-ink-secondary">{message}</p>
       ) : groups ? (
         groups.map((g) => (
