@@ -10,11 +10,10 @@
 // listing is published (`house.join` / `house.notSame`); the server checks
 // everything again on the stored listing.
 //
-// Only what the website concept draws is built: a match WITHOUT her photos
-// (the app's «Esta casa ya está en Oqupa», Sí, ofrecerla también), a house
-// her account already offers, «Soy el dueño» and «Cómo funciona una casa
-// compartida» have no web screen yet (build-plan missing-designs.md), so
-// those cases publish exactly as today.
+// PUB-21b adds the rest of batch 3: a match WITHOUT her photos («Esta casa ya
+// está en Oqupa», D9), a house her account already offers («Ya la ofreces»,
+// D10, and her inmobiliaria's, D11), and a join refused after publishing
+// (D15). «Soy el dueño» waits on the owner check (PUB-34).
 import type { Currency } from '@/types/enums'
 import { formatSavedNumber } from '@/lib/groupedNumber'
 import { CURRENCY_WORD, type Deal } from '../wizardModel'
@@ -83,25 +82,94 @@ export function parseMatches(raw: unknown): HouseMatch[] {
   return out
 }
 
+/** Which screen follows Ubicación (PUB-21 D4; PUB-21b D9, D10/D11). */
+export type MatchScreen = 'photos' | 'place' | 'yours'
+
 /**
- * After Ubicación: the match D4 shows, or null to go on to Paso 4; and the
- * choice to keep with the draft.
+ * After Ubicación: the match to show and which screen, or null to go on to
+ * Paso 4; and the choice to keep with the draft.
+ *   yours   her account already offers it: «Ya la ofreces» / «{inmobiliaria}
+ *           ya la ofrece» (D10, D11) — first, so nobody offers a house twice;
+ *   photos  some of her photos are already in it: «Usa tus propias fotos» (D4);
+ *   place   only the place and the metres: «Esta casa ya está en Oqupa» (D9),
+ *           only where a plain join is allowed (`placeJoin`: an inmobiliaria
+ *           member). A Dueño directo gets «¿Eres el dueño?» there (spec 02
+ *           §2.3), which waits on the owner check (PUB-34): Paso 4, as today.
+ * An answer already given for a house is never asked again.
  */
 export function nextAfterUbicacion(
   matches: HouseMatch[],
   choice: SharedHouseChoice | null,
-): { show: HouseMatch | null; choice: SharedHouseChoice | null } {
-  const usable = matches.filter((m) => !m.yours)
+  { placeJoin = false }: { placeJoin?: boolean } = {},
+): { show: HouseMatch | null; kind: MatchScreen | null; choice: SharedHouseChoice | null } {
   if (choice) {
-    const m = usable.find((x) => x.houseId === choice.houseId)
+    const m = matches.find((x) => x.houseId === choice.houseId)
     if (m) {
       // "Es la misma" needs her own photos: while one still matches, D4 again.
-      if (choice.choice === 'join' && m.reasons.includes('fotos')) return { show: m, choice }
-      return { show: null, choice }
+      if (choice.choice === 'join' && !m.yours && m.reasons.includes('fotos')) return { show: m, kind: 'photos', choice }
+      return { show: null, kind: null, choice }
     }
   }
-  const withPhotos = usable.find((m) => m.reasons.includes('fotos'))
-  return { show: withPhotos ?? null, choice: null }
+  const yours = matches.find((m) => m.yours)
+  if (yours) return { show: yours, kind: 'yours', choice: null }
+  const withPhotos = matches.find((m) => m.reasons.includes('fotos'))
+  if (withPhotos) return { show: withPhotos, kind: 'photos', choice: null }
+  const place = placeJoin ? matches[0] : undefined
+  return place ? { show: place, kind: 'place', choice: null } : { show: null, kind: null, choice: null }
+}
+
+// --- PUB-21b: her own offer on the house (D10, D11) --------------------------
+
+const CLOSED_STATUSES = ['sold', 'rented']
+
+/**
+ * The newest offer of her account on a house that is not closed — what the
+ * server's `yours` means (functions house-run.js). Read from the house's
+ * public `offers` (accountKey is there); null when none or malformed.
+ */
+export function yourOfferId(house: unknown, accountKey: string): { listingId: string; publishedAt: number | null } | null {
+  if (!isPlain(house) || !isPlain(house.offers) || !accountKey) return null
+  let best: { listingId: string; publishedAt: number | null } | null = null
+  for (const [id, o] of Object.entries(house.offers)) {
+    if (!ID_RE.test(id) || !isPlain(o) || o.accountKey !== accountKey) continue
+    if (typeof o.status === 'string' && CLOSED_STATUSES.includes(o.status)) continue
+    const at = typeof o.publishedAt === 'number' && Number.isFinite(o.publishedAt) ? o.publishedAt : null
+    if (!best || (at ?? 0) > (best.publishedAt ?? 0)) best = { listingId: id, publishedAt: at }
+  }
+  return best
+}
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+/** «desde el 14 dic» — the day it reached the house, in Lima (UTC−5, no summer time). */
+export function sinceLine(ms: number | null | undefined): string | null {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return null
+  const d = new Date(ms - 5 * 3600 * 1000)
+  return `desde el ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`
+}
+
+// --- PUB-21b: a join refused after publishing (D15) --------------------------
+
+/** The house.join refusals (functions gateway/commands/house.js MESSAGES) as Publicada says them. */
+const JOIN_REASONS: Record<string, string> = {
+  'Tu publicación no coincide con esa casa. Revisa la ubicación, los metros o las fotos.':
+    'No coincide con esa casa: revisa la ubicación, los metros o las fotos.',
+  'Esa casa ya no está disponible en Oqupa.': 'Esa casa ya no está disponible en Oqupa.',
+  'Tu cuenta ya ofrece esta casa.': 'Tu cuenta ya ofrece esta casa.',
+  'Solo una publicación nueva puede sumarse a una casa que ya está en Oqupa.':
+    'Solo una publicación nueva puede sumarse a una casa que ya está en Oqupa.',
+  'Por ahora, una publicación con la dirección oculta se muestra sola en el mapa.':
+    'Por ahora, una publicación con la dirección oculta se muestra sola en el mapa.',
+  'Esta publicación ya está en una casa con otras ofertas.': 'Esta publicación ya está en una casa con otras ofertas.',
+  'Activa tu publicación para ofrecerla en esta casa.': 'Activa tu publicación para ofrecerla en esta casa.',
+}
+
+export const JOIN_REFUSED_TITLE = 'No pudimos sumarla a esa casa'
+
+/** «Tu publicación está activa, sola.» and the server's reason — only a reason we know. */
+export function joinRefusedLine(serverMessage: string): string {
+  const why = JOIN_REASONS[serverMessage.trim()]
+  return why ? `Tu publicación está activa, sola. ${why}` : 'Tu publicación está activa, sola.'
 }
 
 // --- Photos: the server's own rule (functions/lib/houses.js), so D4 can mark

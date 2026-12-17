@@ -105,14 +105,14 @@ function ArticleBody({ blocks }: { blocks: Block[] }) {
   )
 }
 
-/** «¿No la encuentras?» — the green card that opens Escríbenos. */
-function ContactCard({ onOpen, supportOn }: { onOpen: () => void; supportOn: boolean }) {
+/** «¿No la encuentras?» — the green card that opens Escríbenos. PUB-21b: «¿Tienes otra pregunta?» on C39. */
+export function ContactCard({ onOpen, supportOn, title = '¿No la encuentras?' }: { onOpen: () => void; supportOn: boolean; title?: string }) {
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-green-soft px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-[22px]">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <MessageCircle aria-hidden="true" className="h-[22px] w-[22px] shrink-0 text-green-d" strokeWidth={2} />
         <div className="min-w-0">
-          <p className="font-sans text-base font-medium leading-[22px] text-green-d">¿No la encuentras?</p>
+          <p className="font-sans text-base font-medium leading-[22px] text-green-d">{title}</p>
           <p className="font-sans text-[15px] leading-5 text-green-d">Te respondemos por correo.</p>
         </div>
       </div>
@@ -178,7 +178,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (v: string)
   )
 }
 
-function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children }: { children: ReactNode }) {
   return <div className="mx-auto w-full max-w-[880px] px-4 pt-24 pb-16 sm:px-6 sm:pt-32">{children}</div>
 }
 

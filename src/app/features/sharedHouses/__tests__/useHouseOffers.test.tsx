@@ -11,7 +11,7 @@ vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (n: string) =>
 vi.mock('../houseService', () => ({ houseService: { readHouse, readHouses: vi.fn() } }))
 vi.mock('@/services/firestoreService', () => ({ firestoreService: { getListingById } }))
 
-import { useHouseOffers } from '../useSharedHouses'
+import { useHouseOffers, useHouseRead } from '../useSharedHouses'
 
 const page = { ...mapListing({ id: 'a' }).listing, houseId: 'h1' }
 const other = { ...mapListing({ id: 'b' }).listing, houseId: 'h1' }
@@ -85,5 +85,22 @@ describe('useHouseOffers', () => {
     const { result } = renderHook(() => useHouseOffers(page))
     await waitFor(() => expect(result.current).not.toBeNull())
     expect(getListingById.mock.calls.length).toBeLessThanOrEqual(10)
+  })
+})
+
+describe('PUB-21b: useHouseRead — a «se vendió» claim running', () => {
+  const claimed = { ...HOUSE, soldClaim: { deadline: Date.now() + 3_600_000, side: 'venta' } }
+  it('the line on an active offer of the claim\'s side, even when the house shows as one offer', async () => {
+    readHouse.mockResolvedValue({ ...claimed, offers: { a: HOUSE.offers.a }, summary: { venta: { onPinCount: 1, minPrice: null, anyBoosted: false, newestPublishedAt: 1 }, alquiler: null } })
+    const { result } = renderHook(() => useHouseRead(page))
+    await waitFor(() => expect(result.current.soldClaim).toBe('Un anunciante indica que ya se vendió'))
+    expect(result.current.offers).toBeNull()
+  })
+  it('never on the claimant\'s own closed offer', async () => {
+    readHouse.mockResolvedValue(claimed)
+    const { result } = renderHook(() => useHouseRead({ ...page, status: 'sold' }))
+    await waitFor(() => expect(readHouse).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 10))
+    expect(result.current.soldClaim).toBeNull()
   })
 })

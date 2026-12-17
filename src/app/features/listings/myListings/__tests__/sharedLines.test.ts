@@ -2,7 +2,7 @@
 // «Confirmada hace 3 días» under the status chip; the app's «Lo ofrecen 2»),
 // and the two links of the «¿Sigue disponible?» email.
 import { describe, it, expect } from 'vitest'
-import { confirmedAtOf, confirmedLine, emailLinkOf, offersOnSide, SIGUE_PARAM, ESTADO_PARAM } from '../sharedLines'
+import { confirmedAtOf, confirmedLine, emailLinkOf, offersOnSide, SIGUE_PARAM, ESTADO_PARAM, offererOf, offeredByLine, yourLine, pendingCheck, othersOn } from '../sharedLines'
 
 const day = (s: string) => new Date(s)
 const NOW = day('2026-12-16T15:00:00Z') // 10:00 in Lima
@@ -67,5 +67,84 @@ describe('emailLinkOf', () => {
     expect(emailLinkOf(new URLSearchParams(`${ESTADO_PARAM}=AbC123xyz`))).toEqual({ kind: 'no', listingId: 'AbC123xyz' })
     expect(emailLinkOf(new URLSearchParams(`${ESTADO_PARAM}=../x`))).toBeNull()
     expect(emailLinkOf(new URLSearchParams(''))).toBeNull()
+  })
+})
+
+describe('PUB-21b: who else offers it (E18 «Lo ofrecen 2 · Miguel y tú», E19 «Quiénes la ofrecen»)', () => {
+  const price = { amount: 99000, currency: 'USD' as const }
+  it('an independent asesor: his name, «Asesor independiente», his first name in the line', () => {
+    expect(offererOf({ role: 'realtor', ownerDisplayName: ' Miguel  Castro ', ownerId: 'm1', price, operationType: 'venta' })).toEqual({
+      kind: 'asesor', name: 'Miguel Castro', short: 'Miguel', line: 'Asesor independiente · US$ 99,000', uid: 'm1', inmId: null,
+    })
+  })
+  it('an inmobiliaria: its name, in full', () => {
+    expect(offererOf({ role: 'owner', inmId: 'norte', ownerDisplayName: 'Sol del Norte', ownerId: 'x', price, operationType: 'venta' })).toEqual({
+      kind: 'company', name: 'Sol del Norte', short: 'Sol del Norte', line: 'Inmobiliaria · US$ 99,000', uid: null, inmId: 'norte',
+    })
+  })
+  it('a private owner is only «Dueño directo» — never a name', () => {
+    expect(offererOf({ role: 'owner', ownerDisplayName: 'Rosa Pérez', ownerId: 'r1', price: { amount: 950, currency: 'PEN' }, operationType: 'alquiler' })).toEqual({
+      kind: 'owner', name: 'Dueño directo', short: 'el dueño', line: 'Dueño directo · S/ 950 al mes', uid: null, inmId: null,
+    })
+  })
+  it('«Miguel y tú», «Miguel, Rosa y tú», «Miguel, Rosa, tú y 1 más»', () => {
+    expect(offeredByLine([])).toBeNull()
+    expect(offeredByLine(['Miguel'])).toBe('Miguel y tú')
+    expect(offeredByLine(['Miguel', 'Sol del Norte'])).toBe('Miguel, Sol del Norte y tú')
+    expect(offeredByLine(['Miguel', 'Rosa', 'el dueño'])).toBe('Miguel, Rosa, tú y 1 más')
+  })
+  it('her own row: «Dueño directo · US$ 96,000», or «Asesor independiente · …» for an asesor', () => {
+    expect(yourLine({ role: 'owner', price: { amount: 96000, currency: 'USD' }, operationType: 'venta' })).toBe('Dueño directo · US$ 96,000')
+    expect(yourLine({ role: 'realtor', price: { amount: 96000, currency: 'USD' }, operationType: 'venta' })).toBe('Asesor independiente · US$ 96,000')
+  })
+})
+
+describe('PUB-21b: «¿Sigue disponible?» waiting for an answer (E18 w-stillavail)', () => {
+  const at = (s: string) => new Date(s)
+  const n = (listingId: string, createdAt: Date, kind = 'check') => ({ type: 'sharedHouseCheck', createdAt, data: { listingId, kind } })
+  const l = (id: string, o: Record<string, unknown> = {}) => ({ id, status: 'active', operationType: 'venta', ...o }) as never
+  it('the newest question not answered since, on an available offer', () => {
+    const out = pendingCheck(
+      [l('a', { availabilityConfirmedAt: at('2026-12-10T12:00:00Z') }), l('b')],
+      [n('a', at('2026-12-09T12:00:00Z')), n('b', at('2026-12-12T12:00:00Z')), n('a', at('2026-12-14T12:00:00Z'))],
+      NOW,
+    )
+    expect(out).toBe('a')
+  })
+  it('answered after the question (any channel): nothing', () => {
+    expect(pendingCheck([l('a', { availabilityConfirmedAt: at('2026-12-15T12:00:00Z') })], [n('a', at('2026-12-14T12:00:00Z'))], NOW)).toBeNull()
+  })
+  it('a closed, paused or reserved offer, or someone else\'s listing: nothing', () => {
+    const q = [n('a', at('2026-12-14T12:00:00Z'))]
+    expect(pendingCheck([l('a', { status: 'sold' })], q, NOW)).toBeNull()
+    expect(pendingCheck([l('a', { status: 'deactivated' })], q, NOW)).toBeNull()
+    expect(pendingCheck([l('a', { availability: 'reserved' })], q, NOW)).toBeNull()
+    expect(pendingCheck([l('z')], q, NOW)).toBeNull()
+  })
+  it('a question older than its period (30 days a sale, 14 a rent) is stale: the next one asks again', () => {
+    expect(pendingCheck([l('a')], [n('a', at('2026-11-10T12:00:00Z'))], NOW)).toBeNull()
+    expect(pendingCheck([l('a', { operationType: 'alquiler' })], [n('a', at('2026-11-30T12:00:00Z'))], NOW)).toBeNull()
+    expect(pendingCheck([l('a', { operationType: 'alquiler' })], [n('a', at('2026-12-06T12:00:00Z'))], NOW)).toBe('a')
+  })
+  it('other notification types are not questions', () => {
+    expect(pendingCheck([l('a')], [{ type: 'sharedHouseNotice', createdAt: at('2026-12-14T12:00:00Z'), data: { listingId: 'a' } }], NOW)).toBeNull()
+  })
+})
+
+describe('PUB-21b: othersOn', () => {
+  const o = (name: string) => ({ kind: 'asesor' as const, name, short: name, line: '', uid: null, inmId: null })
+  it('the others on her side, newest first; her own and those not read are left out', () => {
+    const house = {
+      offers: {
+        mine: { operationType: 'venta' as const, publishedAt: 9 },
+        a: { operationType: 'venta' as const, publishedAt: 1 },
+        b: { operationType: 'venta' as const, publishedAt: 5 },
+        r: { operationType: 'alquiler' as const, publishedAt: 7 },
+        x: { operationType: 'venta' as const, publishedAt: 8 },
+      },
+      offerers: { a: o('A'), b: o('B'), r: o('R'), mine: o('Me') },
+    }
+    expect(othersOn(house, 'mine', 'venta').map((x) => x.name)).toEqual(['B', 'A'])
+    expect(othersOn(undefined, 'mine', 'venta')).toEqual([])
   })
 })

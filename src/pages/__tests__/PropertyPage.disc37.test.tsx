@@ -14,16 +14,17 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
  * exactly as before.
  */
 
-const { getListingContactMock, mockAuth, houseOffers } = vi.hoisted(() => ({
+const { getListingContactMock, mockAuth, houseOffers, soldClaim } = vi.hoisted(() => ({
   getListingContactMock: vi.fn(),
   mockAuth: { firebaseUser: null as unknown, user: null as unknown, isInitialized: true },
   houseOffers: { value: null as unknown },
+  soldClaim: { value: null as string | null },
 }))
 
 const mockProperty = { listing: null as unknown, property: null as unknown, isLoading: false, error: null as unknown }
 
 vi.mock('@/hooks/useProperty', () => ({ useProperty: () => mockProperty }))
-vi.mock('@/app/features/sharedHouses/useSharedHouses', () => ({ useHouseOffers: () => houseOffers.value }))
+vi.mock('@/app/features/sharedHouses/useSharedHouses', () => ({ useHouseRead: () => ({ offers: houseOffers.value, soldClaim: soldClaim.value }) }))
 vi.mock('@/hooks/useListingCounts', () => ({ useCountSeenWhileOpen: () => {}, useCountShownWhenVisible: () => () => {} }))
 vi.mock('@/hooks/useListingApariciones', () => ({ useListingsApariciones: () => ({ byId: {}, total: undefined, isLoading: false, isError: false }) }))
 vi.mock('@/hooks/useDocumentMeta', () => ({ useDocumentMeta: () => {} }))
@@ -184,6 +185,24 @@ describe('a closed offer whose house others still offer', () => {
     expect(panel.textContent).toContain('Dueño directo')
     fireEvent.click(within(panel).getByRole('button', { name: /whatsapp/i }))
     await waitFor(() => expect(getListingContactMock).toHaveBeenCalledWith('owner'))
+  })
+})
+
+describe('PUB-21b (A17): a «se vendió» claim running on the house', () => {
+  it('the line above the photos; every WhatsApp stays', () => {
+    soldClaim.value = 'Un anunciante indica que ya se vendió'
+    houseOffers.value = shared(false, [{ ...OWNER, id: 'o2' }, OWNER])
+    renderPage()
+    expect(screen.getByRole('status').textContent).toBe('Un anunciante indica que ya se vendió')
+    expect(within(screen.getByRole('region', { name: 'Lo ofrecen 2' })).getAllByRole('button', { name: /whatsapp/i }).length).toBe(2)
+    soldClaim.value = null
+  })
+  it('on a house of one left (no panel) the line still shows', () => {
+    soldClaim.value = 'Un anunciante indica que ya se vendió'
+    houseOffers.value = null
+    renderPage()
+    expect(screen.getByRole('status').textContent).toBe('Un anunciante indica que ya se vendió')
+    soldClaim.value = null
   })
 })
 

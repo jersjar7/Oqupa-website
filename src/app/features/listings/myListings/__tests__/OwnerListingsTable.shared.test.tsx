@@ -26,6 +26,10 @@ vi.mock('../listingStatusService', () => ({
 const houses = vi.hoisted(() => ({ map: new Map<string, unknown>() }))
 // The real hook reads houses only while the sharedHouses switch is on (useSharedHouses.ts).
 vi.mock('../useSharedHouses', () => ({ useSharedHouses: () => (sw.on.has('sharedHouses') ? houses.map : new Map()) }))
+const pending = vi.hoisted(() => ({ id: null as string | null }))
+vi.mock('../usePendingCheck', () => ({ usePendingCheck: () => pending.id }))
+const profiles = vi.hoisted(() => ({ get: vi.fn() }))
+vi.mock('@/app/features/companyPages/services/publicPagesService', () => ({ publicPagesService: { getProfiles: (...a: unknown[]) => profiles.get(...a) } }))
 const ans = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../sharedCheckService', () => ({ answerSharedCheck: (...a: unknown[]) => ans.fn(...a) }))
 vi.mock('@/app/features/boost/components/BoostPurchaseFlow', () => ({
@@ -78,10 +82,14 @@ function setup(items: Item[], url = '/app/listings') {
 const shared = (n = 2, side: 'venta' | 'alquiler' = 'venta') => ({ summary: { [side]: { onPinCount: n } } })
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) { this.setAttribute('open', '') }
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) { this.removeAttribute('open') }
   sw.on = new Set(['listingAvailability', 'shareKit', 'papelera', 'sharedHouses'])
   houses.map = new Map([['H1', shared(2)]])
   svc.run.mockReset()
   ans.fn.mockReset()
+  pending.id = null
+  profiles.get.mockReset().mockResolvedValue(new Map([['miguel', { slug: 'miguel-castro' }]]))
   lastSearch = ''
 })
 
@@ -207,5 +215,75 @@ describe('the email\'s links', () => {
     expect(await screen.findByText('Este enlace no es válido. Elige el estado de tu propiedad aquí.')).toBeTruthy()
     expect(ans.fn).not.toHaveBeenCalled()
     expect(await screen.findByRole('menu')).toBeTruthy()
+  })
+})
+
+const MIGUEL = { kind: 'asesor' as const, name: 'Miguel Castro', short: 'Miguel', line: 'Asesor independiente · US$ 99,000', uid: 'miguel', inmId: null }
+const withOthers = () => ({
+  summary: { venta: { onPinCount: 2 } },
+  offers: { A: { operationType: 'venta', onPin: true, publishedAt: 1 }, M: { operationType: 'venta', onPin: true, publishedAt: 2 } },
+  offerers: { M: MIGUEL },
+})
+
+describe('PUB-21b (E18, E19): «Lo ofrecen 2 · Miguel y tú» and «Quiénes la ofrecen»', () => {
+  it('names the others under the chip; the link opens who offers it, each with a price and «Ver perfil»', async () => {
+    houses.map = new Map([['H1', withOthers()]])
+    setup([item('A', { houseId: 'H1', role: 'owner' } as Partial<Listing>)])
+    fireEvent.click(screen.getByRole('button', { name: 'Miguel y tú' }))
+    const d = screen.getByRole('dialog', { name: 'Lo ofrecen 2' })
+    expect(d.textContent).toContain('Tu casa en Castilla')
+    expect(d.textContent).toContain('Dueño directo · US$ 96,000')
+    expect(d.textContent).toContain('Miguel Castro')
+    expect(d.textContent).toContain('Asesor independiente · US$ 99,000')
+    expect(d.textContent).toContain('Cada uno con sus fotos y su precio. El comprador elige con quién hablar.')
+    const link = await within(d).findByRole('link', { name: 'Ver perfil de Miguel Castro' })
+    expect(link.getAttribute('href')).toBe('/a/miguel-castro')
+    // The confirmed owner's word has no server yet: never a dead button.
+    expect(d.textContent).not.toMatch(/no me representa/i)
+  })
+  it('the others not readable: «Lo ofrecen 2» alone, as before', () => {
+    houses.map = new Map([['H1', { ...withOthers(), offerers: {} }]])
+    setup([item('A', { houseId: 'H1' } as Partial<Listing>)])
+    expect(screen.getByText('Lo ofrecen 2')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /y tú/ })).toBeNull()
+  })
+})
+
+describe('PUB-21b (E18): the «¿Sigue disponible?» card', () => {
+  it('above the table for the offer whose question waits: its place, price and «Lo ofrecen 2»', () => {
+    pending.id = 'A'
+    setup([item('A', { houseId: 'H1' } as Partial<Listing>), item('B')])
+    const card = screen.getByRole('region', { name: '¿Sigue disponible?' })
+    expect(card.textContent).toContain('Casa en Castilla · US$ 96,000 · Lo\u00a0ofrecen\u00a02')
+    expect(card.textContent).toContain('Si no respondes dos veces seguidas, tu oferta sale de esta casa. Con NO, eliges el nuevo estado.')
+  })
+  it('SÍ, SIGUE DISPONIBLE answers it for her account; the card goes and «Confirmada hoy»', async () => {
+    pending.id = 'A'
+    ans.fn.mockResolvedValue({ ok: true })
+    setup([item('A', { houseId: 'H1' } as Partial<Listing>)])
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, sigue disponible' }))
+    await waitFor(() => expect(ans.fn).toHaveBeenCalledWith({ listingId: 'A', uid: 'me', accountKey: 'me' }))
+    await waitFor(() => expect(screen.queryByRole('region', { name: '¿Sigue disponible?' })).toBeNull())
+    expect(await screen.findByText('Confirmada hoy')).toBeTruthy()
+  })
+  it('a refused answer: the server\'s words, and the card stays', async () => {
+    pending.id = 'A'
+    ans.fn.mockResolvedValue({ ok: false, message: 'No pudimos guardar tu respuesta. Vuelve a intentarlo.' })
+    setup([item('A', { houseId: 'H1' } as Partial<Listing>)])
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, sigue disponible' }))
+    expect(await screen.findByText('No pudimos guardar tu respuesta. Vuelve a intentarlo.')).toBeTruthy()
+    expect(screen.getByRole('region', { name: '¿Sigue disponible?' })).toBeTruthy()
+  })
+  it('NO, YA NO opens that row\'s status menu; nothing is sent', () => {
+    pending.id = 'A'
+    setup([item('A', { houseId: 'H1' } as Partial<Listing>)])
+    fireEvent.click(screen.getByRole('button', { name: 'No, ya no' }))
+    expect(screen.getByRole('menu')).toBeTruthy()
+    expect(ans.fn).not.toHaveBeenCalled()
+    expect(svc.run).not.toHaveBeenCalled()
+  })
+  it('no question waiting: no card', () => {
+    setup([item('A', { houseId: 'H1' } as Partial<Listing>)])
+    expect(screen.queryByRole('region', { name: '¿Sigue disponible?' })).toBeNull()
   })
 })

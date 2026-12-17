@@ -122,13 +122,14 @@ export interface CompanyDeclaration {
 }
 
 /**
- * Paso 4 asks "¿De quién es la casa?" of a member who is in charge of what
- * she publishes (a seated asesor or administradora), only with the
- * `listingAuthorisation` switch on. An administradora who does not attend has
- * her own Paso 4 (D8), not yet drawn with the authorisation.
+ * Paso 4 asks "¿De quién es la casa?" of every member who can publish, only
+ * with the `listingAuthorisation` switch on: a seated asesor or administradora
+ * (D6), and — PUB-21b, D14 — an administradora who does not attend, whose
+ * Paso 4 then has the authorisation and «Quién atiende» on one page (the
+ * server refuses her listing.create without the choice).
  */
 export function asksWhoseHouse(pa: PublishAs, switchOn: boolean): boolean {
-  return switchOn && pa.kind === 'company' && !cannotPublish(pa) && !choosesWhoAttends(pa)
+  return switchOn && pa.kind === 'company' && !cannotPublish(pa)
 }
 
 /** D6's line under the choice. */

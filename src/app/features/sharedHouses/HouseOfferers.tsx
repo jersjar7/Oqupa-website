@@ -188,3 +188,13 @@ export function OfferClosedLine({ others }: { others: number }) {
     </div>
   )
 }
+
+/** PUB-21b (A17 w-listing-soldclaim): the same soft-yellow line, while a «se vendió» claim runs. Contact stays. */
+export function SoldClaimLine({ text }: { text: string }) {
+  return (
+    <div role="status" className="mb-4 flex items-start gap-2.5 rounded-[14px] bg-yellow-soft px-3.5 py-3">
+      <Info aria-hidden="true" className="mt-0.5 h-5 w-5 flex-none text-ink" strokeWidth={2} />
+      <p className="min-w-0 font-sans text-[15.5px] font-medium text-ink">{text}</p>
+    </div>
+  )
+}

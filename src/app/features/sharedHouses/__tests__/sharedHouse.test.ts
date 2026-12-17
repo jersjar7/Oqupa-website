@@ -8,6 +8,7 @@ import {
   offersPriceRange,
   parseHouse,
   sharedViewOf,
+  soldClaimLine,
   type HouseDoc,
 } from '../sharedHouse'
 import { mapListing } from '@/lib/map/__tests__/mapListingFixture'
@@ -222,5 +223,30 @@ describe('words', () => {
     expect(offersPriceRange([usd(182000), { amount: 700000, currency: 'PEN' }], 'venta')).toBeNull()
     expect(offersPriceRange([{ amount: 1500, currency: 'PEN' }, { amount: 1800, currency: 'PEN' }], 'alquiler', 'longTerm')).toBe('De S/. 1,500 a 1,800 /mes')
     expect(offersPriceRange([], 'venta')).toBeNull()
+  })
+})
+
+describe('PUB-21b: «Un anunciante indica que ya se vendió» (A17 w-listing-soldclaim)', () => {
+  const ts = (ms: number) => ({ toMillis: () => ms })
+  const base = {
+    status: 'open',
+    offers: {},
+    summary: { venta: null, alquiler: null },
+  }
+  it('keeps when the claim ends and its side — never who claimed it', () => {
+    const h = parseHouse('h', { ...base, soldClaim: { at: ts(1), deadline: ts(5000), operationType: 'venta', byListingId: 'x' } })
+    expect(h?.soldClaim).toEqual({ deadline: 5000, side: 'venta' })
+    expect(parseHouse('h', { ...base, soldClaim: null })?.soldClaim).toBeUndefined()
+    expect(parseHouse('h', { ...base, soldClaim: { deadline: 'soon' } })?.soldClaim).toBeUndefined()
+  })
+  it('the line while the claim runs, on its own side only', () => {
+    const h = parseHouse('h', { ...base, soldClaim: { deadline: ts(5000), operationType: 'venta' } })!
+    expect(soldClaimLine(h, 'venta', 4000)).toBe('Un anunciante indica que ya se vendió')
+    expect(soldClaimLine(h, 'alquiler', 4000)).toBeNull()
+    expect(soldClaimLine(h, 'venta', 5000)).toBeNull()
+    const rent = parseHouse('h', { ...base, soldClaim: { deadline: ts(5000), operationType: 'alquiler' } })!
+    expect(soldClaimLine(rent, 'alquiler', 4000)).toBe('Un anunciante indica que ya se alquiló')
+    expect(soldClaimLine({ ...h, status: 'closed' }, 'venta', 4000)).toBeNull()
+    expect(soldClaimLine(null, 'venta', 4000)).toBeNull()
   })
 })

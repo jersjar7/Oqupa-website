@@ -5,9 +5,14 @@
 //
 // Reached right after publishing (the card comes with the navigation) or
 // from a refresh (read again from the listing, which its owner can read).
+//
+// PUB-21b (D15 w-pubjoin-refused): when she chose «Es la misma» / SÍ,
+// OFRECERLA TAMBIÉN and the server did not add her offer to that house, the
+// page says so — «No pudimos sumarla a esa casa», the server's own reason —
+// and REVISAR MI PUBLICACIÓN takes the place of VER EN EL MAPA.
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowRight, Check, Share2 } from 'lucide-react'
+import { ArrowRight, Check, Info, Share2 } from 'lucide-react'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 import { Button, ListingTile } from '@/app/components/ui'
 import { FOCUS_RING } from '@/app/components/ui/states'
@@ -20,6 +25,8 @@ import type { Property } from '@/types/property'
 import type { PropertyType } from '@/types/enums'
 import { previewCard, publishedSentence, type PreviewCard } from './wizardModel'
 import { INITIAL_DATA as INITIAL_FORM_DATA } from '@/stores/listingFormStore'
+import { JOIN_REFUSED_TITLE, joinRefusedLine } from './sharedHouse/houseMatch'
+import { joinAnswerFor } from './sharedHouse/houseService'
 
 const ShareWindow = lazy(() => import('@/app/features/share/ShareWindow'))
 
@@ -74,6 +81,15 @@ export default function PublicadaPage() {
   const [missing, setMissing] = useState(false)
   const [sharing, setSharing] = useState(false)
   const shareKitOn = useCapabilitySwitch('shareKit')
+  // PUB-21b: the server's answer to her join, when one was sent from this tab.
+  const [joinRefused, setJoinRefused] = useState<string | null>(null)
+  useEffect(() => {
+    const answer = joinAnswerFor(id)
+    if (!answer) return
+    let live = true
+    void answer.then((out) => { if (live && out.kind === 'refused') setJoinRefused(joinRefusedLine(out.message)) })
+    return () => { live = false }
+  }, [id])
 
   // The listing itself: for COMPARTIR, and for the card after a refresh.
   useEffect(() => {
@@ -118,8 +134,19 @@ export default function PublicadaPage() {
               </span>
               <h1 className="mt-5 font-serif text-[34px] font-normal leading-10 text-ink lg:text-[40px] lg:leading-[46px]">Publicada</h1>
               <p className="mt-2 text-[17px] leading-[26px] text-ink-secondary">{publishedSentence(state.propertyType, state.wantsHelp)}</p>
-              <div className="order-last mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap lg:order-none">
-                <Button variant="main" onClick={toMap} className="w-full sm:w-auto">Ver en el mapa</Button>
+              {joinRefused && (
+                <div role="status" className="mt-4 flex items-start gap-3 rounded-[14px] bg-yellow-soft px-4 py-3.5">
+                  <Info aria-hidden="true" className="mt-0.5 h-[22px] w-[22px] flex-none text-ink" strokeWidth={2} />
+                  <div className="min-w-0">
+                    <p className="font-sans text-base font-medium text-ink">{JOIN_REFUSED_TITLE}</p>
+                    <p className="font-sans text-[15px] leading-5 text-ink">{joinRefused}</p>
+                  </div>
+                </div>
+              )}
+              <div className={`order-last mt-6 grid gap-2.5 sm:flex sm:flex-wrap lg:order-none ${joinRefused ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                {joinRefused
+                  ? <Button variant="main" onClick={() => navigate(`/app/listings/${id}/edit`)} className="w-full sm:w-auto">Revisar mi publicación</Button>
+                  : <Button variant="main" onClick={toMap} className="w-full sm:w-auto">Ver en el mapa</Button>}
                 <Button variant="outline" onClick={() => setSharing(true)} disabled={!docs} className="w-full sm:w-auto">
                   <Share2 aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} />Compartir
                 </Button>

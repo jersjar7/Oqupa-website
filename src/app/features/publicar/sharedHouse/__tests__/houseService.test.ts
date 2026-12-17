@@ -14,7 +14,7 @@ vi.mock('firebase/firestore', () => ({
   },
 }))
 
-import { findHouseMatches, sendHouseChoice, draftPhotoHashes, readHouseView } from '../houseService'
+import { findHouseMatches, sendHouseChoice, sendHouseChoiceOutcome, draftPhotoHashes, readHouseView, readYourOffer, rememberJoin, joinAnswerFor } from '../houseService'
 
 const draft = { lat: -5.19, lng: -80.63, propertyType: 'casa', totalArea: 240, photoHashes: ['a', 'b'], hidesAddress: false }
 
@@ -126,5 +126,82 @@ describe('reading the house for D4', () => {
     const v = await readHouseView('h1', 'venta')
     expect(v?.rows).toEqual([])
     expect(v?.leadPhotoHashes).toEqual([])
+  })
+})
+
+describe('PUB-21b: the answer to her join, for Publicada (D15)', () => {
+  it('a refusal carries the server\'s own message', async () => {
+    const send = vi.fn().mockResolvedValue({ ok: false, thrown: false, code: 'invalid', message: 'Esa casa ya no está disponible en Oqupa.' })
+    expect(await sendHouseChoiceOutcome({ accountKey: 'u1', listingId: 'l', choice: { houseId: 'h1', choice: 'join' }, send }))
+      .toEqual({ kind: 'refused', message: 'Esa casa ya no está disponible en Oqupa.' })
+  })
+  it('applied and lost', async () => {
+    expect(await sendHouseChoiceOutcome({ accountKey: 'u1', listingId: 'l', choice: { houseId: 'h1', choice: 'join' }, send: vi.fn().mockResolvedValue({ ok: true, data: {} }) }))
+      .toEqual({ kind: 'applied' })
+    expect(await sendHouseChoiceOutcome({ accountKey: 'u1', listingId: 'l', choice: { houseId: 'h1', choice: 'join' }, send: vi.fn().mockRejectedValue(new Error('x')) }))
+      .toEqual({ kind: 'lost' })
+  })
+  it('kept per listing for Publicada, which may open before the answer', async () => {
+    rememberJoin('l_joined', () => Promise.resolve({ kind: 'refused' as const, message: 'x' }))
+    expect(await joinAnswerFor('l_joined')).toEqual({ kind: 'refused', message: 'x' })
+    expect(joinAnswerFor('l_other')).toBeNull()
+  })
+  it('a republish of the same listing never resends a join already applied (no false «No pudimos sumarla»)', async () => {
+    const send = vi.fn().mockResolvedValue({ kind: 'refused', message: 'Tu cuenta ya ofrece esta casa.' })
+    rememberJoin('l_twice', () => Promise.resolve({ kind: 'applied' as const }))
+    rememberJoin('l_twice', send)
+    expect(await joinAnswerFor('l_twice')).toEqual({ kind: 'applied' })
+    expect(send).not.toHaveBeenCalled()
+  })
+  it('… but one that was lost is sent again', async () => {
+    rememberJoin('l_lost', () => Promise.resolve({ kind: 'lost' as const }))
+    rememberJoin('l_lost', () => Promise.resolve({ kind: 'applied' as const }))
+    expect(await joinAnswerFor('l_lost')).toEqual({ kind: 'applied' })
+  })
+})
+
+describe('PUB-21b: her own offer on the house (D10, D11)', () => {
+  beforeEach(() => {
+    fs.docs = {}
+    fs.fail = new Set()
+  })
+  const at = Date.UTC(2026, 11, 14, 15)
+  function seed(listing: Record<string, unknown>) {
+    fs.docs['houses/h1'] = { offers: { other: { accountKey: 'x', status: 'active', publishedAt: 1 }, mine: { accountKey: 'u1', status: 'active', publishedAt: at } } }
+    fs.docs['listings/mine'] = { propertyId: 'p1', propertyType: 'casa', status: 'active', operationType: 'venta', price: { amount: 185000, currency: 'USD' }, media: { photoKeys: ['property-photos/p1/1.webp'] }, ...listing }
+    fs.docs['properties/p1'] = { specs: { bedroomCount: 4, totalAreaInSquareMeters: 240 }, location: { distrito: 'Los Ejidos' } }
+  }
+  it('D10: her card — price, facts, Disponible, «Tu publicación · desde el 14 dic»', async () => {
+    seed({})
+    expect(await readYourOffer('h1', 'u1', { company: false })).toEqual({
+      listingId: 'mine',
+      photoKey: 'property-photos/p1/1.webp',
+      price: 'US$ 185,000',
+      facts: 'Casa · Los Ejidos · 4\u00a0hab. · 240\u00a0m²',
+      status: { word: 'Disponible', tone: 'success' },
+      line: 'Tu publicación · desde el 14 dic',
+      open: true,
+    })
+  })
+  it('D11: «La atiende» the asesor in charge, by the public profile\'s name', async () => {
+    seed({ inmId: 'norte', representationUid: 'lucia' })
+    fs.docs['asesorProfiles/lucia'] = { name: 'Lucía Paredes' }
+    const out = await readYourOffer('h1', 'u1', { company: true })
+    expect(out?.line).toBe('La atiende Lucía Paredes')
+  })
+  it('D11 with nobody in charge, or the profile unreadable: no line', async () => {
+    seed({ inmId: 'norte', representationUid: null })
+    expect((await readYourOffer('h1', 'u1', { company: true }))?.line).toBeNull()
+  })
+  it('a paused offer is shown but not opened from here', async () => {
+    seed({ status: 'deactivated' })
+    expect((await readYourOffer('h1', 'u1', { company: false }))?.open).toBe(false)
+  })
+  it('the house or her listing unreadable: null (Paso 4, as before)', async () => {
+    seed({})
+    fs.fail.add('listings/mine')
+    expect(await readYourOffer('h1', 'u1', { company: false })).toBeNull()
+    fs.fail.add('houses/h1')
+    expect(await readYourOffer('h1', 'u1', { company: false })).toBeNull()
   })
 })
