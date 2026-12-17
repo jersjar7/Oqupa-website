@@ -11,6 +11,12 @@ export interface EntrarContact {
   body: string
   /** "/property/{id}#contactar" */
   returnTo: string
+  /**
+   * GAP-03: 'publish' when PUBLICAR opened it (D16) — no terms line, and a
+   * finished account goes on to `returnTo` (Publicar) instead of staying.
+   * Absent: the contact gate.
+   */
+  purpose?: 'contact' | 'publish'
 }
 
 /** How the window last closed: dismissed, left for the email sign-in page, signed in and

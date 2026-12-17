@@ -288,3 +288,42 @@ describe('DISC-21: opened by the contact gate', () => {
     expect(screen.getByRole('heading', { name: 'Entra a Oqupa' })).toBeTruthy()
   })
 })
+
+describe('GAP-03: opened by PUBLICAR (w-pubgate)', () => {
+  const publish = { title: 'Entra para publicar', body: 'Publicar es gratis. Solo confirma tu celular.', returnTo: '/publicar', purpose: 'publish' as const }
+  function renderPublish() {
+    act(() => useEntrarStore.getState().openEntrar(publish))
+    return render(
+      <MemoryRouter initialEntries={['/explorar']}>
+        <Routes><Route path="*" element={<><EntrarModal /><Where /></>} /></Routes>
+      </MemoryRouter>,
+    )
+  }
+  it('the same window with the publishing words, and no terms line', () => {
+    renderPublish()
+    expect(screen.getByRole('heading', { name: 'Entra para publicar' })).toBeTruthy()
+    expect(screen.getByText('Publicar es gratis. Solo confirma tu celular.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Continuar con Google/ })).toBeTruthy()
+    expect(screen.queryByTestId('terms-line')).toBeNull()
+  })
+  it('a finished account goes straight to Publicar', async () => {
+    signsInAs(h.svc.signInWithGoogle, { emailVerified: true, name: 'Carla', phone: true })
+    renderPublish()
+    fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }))
+    await waitFor(() => expect(where()).toBe('/publicar'))
+    expect(useEntrarStore.getState().isOpen).toBe(false)
+  })
+  it('no confirmed phone: the steps first, then Publicar (the phone is never skipped)', async () => {
+    signsInAs(h.svc.signInWithGoogle, { emailVerified: true, name: 'Carla', phone: false })
+    renderPublish()
+    fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }))
+    await waitFor(() => expect(where()).toBe('/app/verify'))
+    expect(h.returnUrl).toHaveBeenCalledWith('/publicar')
+  })
+  it('email: the sign-in page with Publicar as the way back', () => {
+    renderPublish()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+    expect(h.returnUrl).toHaveBeenCalledWith('/publicar')
+    expect(where()).toBe('/app/login?correo=1')
+  })
+})

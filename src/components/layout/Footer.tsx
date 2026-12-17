@@ -11,6 +11,8 @@ import { HELP_CENTRE_SWITCH, HELP_PATH } from '@/app/features/help/helpModel'
 import Modal from '@/app/components/ui/Modal'
 import HelpOptions from '@/app/features/help/HelpOptions'
 import { FOCUS_RING } from '@/app/components/ui/states'
+import { useAuthStore } from '@/stores/authStore'
+import { usePublishDoor } from '@/app/features/publicar/publishDoor'
 
 const SLIM_LINK = `inline-flex min-h-11 items-center md:min-h-8 rounded-md text-ink-secondary hover:text-ink ${FOCUS_RING}`
 
@@ -56,6 +58,9 @@ export default function Footer() {
   const libroOn = useCapabilitySwitch(LIBRO_SWITCH)
   // DISC-12: Ayuda, the help centre, behind its switch (off on production).
   const helpOn = useCapabilitySwitch(HELP_CENTRE_SWITCH)
+  // GAP-03: the publishing gate for a visitor, «Tienes un borrador» for a draft.
+  const signedIn = Boolean(useAuthStore((s) => s.firebaseUser))
+  const door = usePublishDoor()
   // The bottom padding keeps the last line clear of the cookie banner.
   return (
     <footer id="contacto" className="bg-footer-bg pb-[var(--consent-banner-space,0px)] text-white">
@@ -92,7 +97,7 @@ export default function Footer() {
                 <li>
                   <Link
                     to="/app/listings/new"
-                    onClick={() => setReturnUrl('/app/listings/new')}
+                    onClick={(e) => { if (!door(e, signedIn)) setReturnUrl('/app/listings/new') }}
                     className="text-sm text-white/80 transition-colors duration-200 hover:text-white"
                   >
                     Publicar

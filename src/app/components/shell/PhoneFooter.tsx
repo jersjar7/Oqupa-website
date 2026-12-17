@@ -7,6 +7,8 @@ import { openCookieSettings } from '@/lib/cookieSettings'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { HELP_CENTRE_SWITCH, HELP_PATH } from '@/app/features/help/helpModel'
+import { useAuthStore } from '@/stores/authStore'
+import { usePublishDoor } from '@/app/features/publicar/publishDoor'
 
 /**
  * The Libro de Reclamaciones page (DISC-10 builds it; its spec names this
@@ -29,6 +31,9 @@ export default function PhoneFooter() {
   const libroOn = useCapabilitySwitch(LIBRO_SWITCH_NAME)
   // DISC-12: Ayuda, the help centre, behind its switch (off on production).
   const helpOn = useCapabilitySwitch(HELP_CENTRE_SWITCH)
+  // GAP-03: the publishing gate for a visitor, «Tienes un borrador» for a draft.
+  const signedIn = Boolean(useAuthStore((s) => s.firebaseUser))
+  const door = usePublishDoor()
   return (
     <footer
       data-testid="phone-footer"
@@ -45,7 +50,7 @@ export default function PhoneFooter() {
           </li>
         )}
         <li>
-          <Link to="/app/listings/new" onClick={() => setReturnUrl('/app/listings/new')} className={LINK}>
+          <Link to="/app/listings/new" onClick={(e) => { if (!door(e, signedIn)) setReturnUrl('/app/listings/new') }} className={LINK}>
             Publicar
           </Link>
         </li>
