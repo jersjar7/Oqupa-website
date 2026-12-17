@@ -90,6 +90,8 @@ createRoot(document.getElementById('root')!).render(
       <App />
       <Toaster
         position="bottom-left"
+        // Above the phone's tab bar (VAR-01; --phone-tabbar is 0 without it), as drawn in m-w-locdenied (GAP-01).
+        mobileOffset={{ bottom: 'calc(var(--phone-tabbar, 0px) + 16px)' }}
         toastOptions={{
           style: {
             fontFamily: "'Gotham', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",

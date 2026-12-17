@@ -13,7 +13,7 @@ export default function OfflineBar({ onRetry, className = '' }: { onRetry: () =>
   return (
     <div
       role="status"
-      className={`flex items-center gap-3.5 rounded-[var(--radius-card)] bg-ink px-[18px] py-3.5 text-white shadow-float ${className}`}
+      className={`flex items-center gap-3.5 rounded-[var(--radius-card)] bg-ink px-[18px] py-3.5 text-white ${className}`}
     >
       <WifiOff aria-hidden="true" className="h-[22px] w-[22px] flex-none" strokeWidth={2} />
       <div className="min-w-0 flex-1">

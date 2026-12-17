@@ -89,7 +89,7 @@ export default function Layout() {
 
       {firstVisitOn && lost && (
         <div className="pointer-events-none fixed inset-x-0 top-[88px] z-40 hidden justify-center px-6 md:flex">
-          <OfflineBar className="pointer-events-auto w-full max-w-[960px]" onRetry={retryPage} />
+          <OfflineBar className="pointer-events-auto w-full max-w-[960px] shadow-float" onRetry={retryPage} />
         </div>
       )}
 
