@@ -15,7 +15,9 @@ interface DataTableProps {
  */
 export function DataTable({ columns, children, label, className = '' }: DataTableProps) {
   return (
-    <div className={`w-full overflow-x-auto rounded-card bg-white shadow-card inset-ring-1 inset-ring-border/70 ${className}`}>
+    // `relative`: an sr-only label inside (absolute) must be clipped by this
+    // scroll box, or it widens the whole page on a phone and dialogs open off-screen.
+    <div className={`relative w-full overflow-x-auto rounded-card bg-white shadow-card inset-ring-1 inset-ring-border/70 ${className}`}>
       <table aria-label={label} className="w-full min-w-[640px] border-collapse font-sans text-[14.5px] text-ink">
         <thead>
           <tr>

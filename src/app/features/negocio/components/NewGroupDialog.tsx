@@ -78,7 +78,10 @@ export default function NewGroupDialog({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar por zona o asesor"
           prefix={<Search aria-hidden="true" className="h-[18px] w-[18px]" />}
-          type="search"
+          // A text box, not type=search: the browser's own (blue) clear button is not the brand's.
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
         />
       </div>
       <ul className="mt-1.5 max-h-[38vh] overflow-y-auto" aria-label="Propiedades">
@@ -97,7 +100,7 @@ export default function NewGroupDialog({
       </ul>
       {error && <p role="alert" className="mt-3 text-[15px] text-error-strong">{error}</p>}
       <DialogActions>
-        <Button variant="text" onClick={onCancel} disabled={saving}>Cancelar</Button>
+        <Button variant="ghost" onClick={onCancel} disabled={saving}>Cancelar</Button>
         <Button
           variant="main"
           disabled={!clean || nameError !== null}

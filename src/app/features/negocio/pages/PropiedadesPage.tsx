@@ -432,8 +432,10 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
 
       {admin && selected.size > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[16px] bg-ink py-1.5 pl-4 pr-2 text-white" data-testid="props-bulk">
+          {/* On a phone: the count and ✕ on the first line, the actions under them, from the left. */}
           <span className="font-sans text-[15px] font-medium">{selected.size === 1 ? '1 seleccionada' : `${fmt(selected.size)} seleccionadas`}</span>
-          <span className="flex-1" />
+          <span className="order-2 basis-full sm:order-none sm:basis-auto sm:flex-1" />
+          <div className="order-3 -ml-3 flex flex-wrap items-center sm:order-none sm:ml-0 sm:contents">
           {groupsOn && (
             <button
               type="button"
@@ -460,11 +462,12 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
               <Pause aria-hidden="true" className="h-[18px] w-[18px]" /> Pausar
             </button>
           )}
+          </div>
           <button
             type="button"
             aria-label="Quitar la selección"
             onClick={() => setSelected(new Set())}
-            className={`inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full hover:bg-white/10 ${FOCUS_RING}`}
+            className={`order-1 ml-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full hover:bg-white/10 sm:order-none sm:ml-0 ${FOCUS_RING}`}
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
