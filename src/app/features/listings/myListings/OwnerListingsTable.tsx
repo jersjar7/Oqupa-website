@@ -12,8 +12,13 @@
 //
 // Numbers are only what the server measured (ADR-058): a listing the nightly
 // build has not reached shows «—», and 0 stays 0.
-import { Suspense, lazy, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+//
+// PUB-23 — on a house others offer too (LST-02/03): «Lo ofrecen N» and
+// «Confirmada hace N días» under the chip, the menu's «Solo tu oferta…» lines,
+// choosing Disponible again answers «sigue disponible», and the
+// «¿Sigue disponible?» email's SÍ / NO links land here (lib sharedLines.ts).
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, Ellipsis, Eye, Handshake, Pencil, Share2, Star, Trash2, Users } from 'lucide-react'
 import Menu, { type MenuEntry } from '@/app/components/ui/Menu'
@@ -48,6 +53,9 @@ import {
   asksFirst, boostUntilLine, chipStatusOf, genderOf, NUMBERS_STATUSES, statusOptions, stepsFor, type ChipStatus,
 } from './ownerTable'
 import { newIdempotencyKey, runStatusSteps } from './listingStatusService'
+import { confirmedAtOf, confirmedLine, emailLinkOf, offersOnSide, ESTADO_PARAM, SIGUE_PARAM, type EmailLink } from './sharedLines'
+import { useSharedHouses, type HouseSummary } from './useSharedHouses'
+import { answerSharedCheck } from './sharedCheckService'
 
 const ShareWindow = lazy(() => import('@/app/features/share/ShareWindow'))
 
@@ -61,6 +69,15 @@ const NUMBER_COLUMNS = [
 ] as const
 
 const ic = 'h-[19px] w-[19px]'
+
+/** PUB-23: what the page says when an email's link cannot be used here. */
+export const LINK_WORDS = {
+  bad: 'Este enlace no es válido. Elige el estado de tu propiedad aquí.',
+  notYours: 'Este enlace es de otra cuenta. Entra con la cuenta que recibió el correo.',
+} as const
+
+/** The account a listing's commands are sent for: its inmobiliaria's, else her own. */
+const accountKeyOf = (l: Listing, uid: string) => (l.inmId ? `inm_${l.inmId}` : uid)
 
 /** VER NÚMEROS: the row's main button — green, white, bold, tracked (UI-03). */
 const MAIN_BUTTON =
@@ -106,6 +123,8 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
   const byId = new Map((analytics.status === 'ready' ? analytics.data.listings : []).map((l) => [l.id, l]))
   const loadingNumbers = analytics.status === 'loading'
   const missing = !loadingNumbers && items.some(({ listing }) => !numbersOf(byId.get(listing.id), period))
+  const houses = useSharedHouses(items.map((i) => i.listing))
+  const openMenu = useEmailLink(items)
 
   const rows = items.map((item) => (
     <OwnerRow
@@ -115,6 +134,8 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
       numbers={numbersOf(byId.get(item.listing.id), period)}
       loadingNumbers={loadingNumbers}
       asesorName={asesorNameOf?.(item.listing)}
+      house={item.listing.houseId ? houses.get(item.listing.houseId) : undefined}
+      menuOpenKey={openMenu?.listingId === item.listing.id ? openMenu.n : undefined}
     />
   ))
 
@@ -150,15 +171,78 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
   )
 }
 
+/**
+ * PUB-23 — the «¿Sigue disponible?» email's links (sharedLines.ts emailLinkOf),
+ * read once when the page opens. SÍ answers «sigue disponible» for the
+ * signed-in person, with the link (the server checks it is hers); NO, or a SÍ
+ * that cannot be used, opens that row's status menu. Nothing else is ever sent.
+ * The address is cleaned afterwards, so a reload does not answer again.
+ * Returns which row's menu to open (n changes to open it again).
+ */
+function useEmailLink(items: Item[]): { listingId: string; n: number } | null {
+  const [params, setParams] = useSearchParams()
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const uid = useAuthStore().user?.id
+  const [link] = useState<EmailLink | null>(() => emailLinkOf(params))
+  const mine = (id: string | null) => (id ? items.find((i) => i.listing.id === id) : undefined)
+  const [open, setOpen] = useState<{ listingId: string; n: number } | null>(() => {
+    const it = link && link.kind !== 'si' ? mine(link.listingId) : undefined
+    return it ? { listingId: it.listing.id, n: 0 } : null
+  })
+  const done = useRef(false)
+
+  useEffect(() => {
+    if (done.current || !link || !uid) return
+    done.current = true
+    const clean = () => setParams((p) => {
+      const next = new URLSearchParams(p)
+      next.delete(SIGUE_PARAM)
+      next.delete(ESTADO_PARAM)
+      return next
+    }, { replace: true })
+    const it = mine(link.listingId)
+    if (link.listingId && !it) {
+      toast.show({ kind: 'error', message: LINK_WORDS.notYours })
+      clean()
+      return
+    }
+    if (link.kind === 'bad') {
+      toast.show({ kind: 'error', message: LINK_WORDS.bad })
+      clean()
+      return
+    }
+    if (link.kind === 'no' || !it) { clean(); return }
+    void answerSharedCheck({ listingId: it.listing.id, uid, accountKey: accountKeyOf(it.listing, uid), link: link.link }).then((out) => {
+      void invalidateListingQueries(queryClient, it.listing.id)
+      if (out.ok) {
+        toast.show({ kind: 'done', message: confirmedLine(new Date(), genderOf(it.property.propertyType))! })
+      } else {
+        toast.show({ kind: 'error', message: out.message })
+        setOpen((o) => ({ listingId: it.listing.id, n: (o?.n ?? 0) + 1 }))
+      }
+      clean()
+    })
+  // Once, when the page opens with a link: the items are already loaded here.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [link, uid])
+
+  return open
+}
+
 interface RowProps extends Item {
   wide: boolean
   numbers: Record<'shown' | 'seen' | 'saved', number | null> | null
   loadingNumbers: boolean
   asesorName?: string
+  /** PUB-23: the house this listing is an offer on, when readable. */
+  house?: HouseSummary
+  /** PUB-23: set (and changed) to open this row's status menu — from the email's links. */
+  menuOpenKey?: number
 }
 
 /** One listing: its look at either width, its status chip, its ⋯ and the windows they open. */
-function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName }: RowProps) {
+function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName, house, menuOpenKey }: RowProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const toast = useToast()
@@ -194,6 +278,12 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
   const place = placeLine(property)
   const photo = photoOf(property)
   const canDelete = papeleraOn || listing.status !== 'active'
+  // PUB-23: a house others offer too (two or more on the pin, her side).
+  const offers = offersOnSide(house, property.operationType)
+  const shared = offers >= 2
+  const confirmedWords = shared && (chip === 'available' || chip === 'reserved')
+    ? confirmedLine(confirmedAtOf(listing), gender)
+    : null
 
   type Base = Pick<Listing, 'status' | 'availability'> & { version: number }
 
@@ -249,14 +339,38 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
     if (to === 'sold' || to === 'rented') setSurvey(true)
   }
 
+  /** PUB-23: Disponible chosen again on a shared house = «Sí, sigue disponible». */
+  async function confirmAvailable() {
+    if (!uid || saving) return
+    setSaving(true)
+    const out = await answerSharedCheck({ listingId: listing.id, uid, accountKey: accountKeyOf(listing, uid) })
+    setSaving(false)
+    void invalidateListingQueries(queryClient, listing.id)
+    toast.show(out.ok ? { kind: 'done', message: confirmedLine(new Date(), gender)! } : { kind: 'error', message: out.message })
+  }
+
   const statusChip = chip ? (
     <StatusChip
+      key={menuOpenKey === undefined ? 'chip' : `chip-open-${menuOpenKey}`}
       status={chip}
       gender={gender}
       options={statusOptions(chip, isRental, reservedOn)}
       saving={saving}
       onChange={choose}
+      shared={shared}
+      onConfirmSame={shared && chip === 'available' ? () => void confirmAvailable() : undefined}
+      defaultOpen={menuOpenKey !== undefined}
     />
+  ) : null
+
+  const sharedLines = shared ? (
+    <>
+      {confirmedWords && <span className="text-[12.5px] text-ink-secondary">{confirmedWords}</span>}
+      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+        <Users aria-hidden="true" className="h-4 w-4 text-secondary" strokeWidth={2} />
+        {`Lo ofrecen ${offers}`}
+      </span>
+    </>
   ) : null
 
   const badge = boostLive && listing.boostedUntil ? (
@@ -367,6 +481,7 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
       helpSaving={setRealtorHelp.isPending}
       onHelp={() => setRealtorHelp.mutate({ listingId: listing.id, on: help === 'on' }, { onSuccess: () => setHelp(null) })}
       onHelpCancel={() => setHelp(null)}
+      shared={shared}
     />
   )
 
@@ -386,6 +501,7 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
           {/* One chip width down the column, so the chevrons line up. */}
           <span className="flex flex-col items-start gap-1.5 py-3 [&_button[aria-haspopup=menu]]:min-w-[160px] [&_button[aria-haspopup=menu]]:justify-start [&_button[aria-haspopup=menu]>svg:last-child]:ml-auto">
             {statusChip}
+            {sharedLines}
             {badge}
             {withAsesor}
           </span>
@@ -415,6 +531,7 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
         {badge}
         {withAsesor}
       </div>
+      {sharedLines && <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">{sharedLines}</div>}
       <dl className="mt-3 grid grid-cols-3 border-t border-border pt-2.5">
         {NUMBER_COLUMNS.map((c, i) => (
           <div key={c.key} className={`flex min-w-0 flex-col ${i ? 'border-l border-border pl-2.5' : ''}`}>
@@ -456,6 +573,8 @@ interface WindowsProps {
   helpSaving: boolean
   onHelp: () => void
   onHelpCancel: () => void
+  /** PUB-23: a house others offer too — closing tells them, and can be undone for 3 days. */
+  shared?: boolean
 }
 
 /** Everything a row opens: the one confirmation a status asks, the share window, Eliminar, the help choice. */
@@ -471,9 +590,11 @@ function Windows(p: WindowsProps): ReactNode {
         open={p.confirm !== null}
         title={closing ? `Marcar como ${closedWord}` : `¿Pausar tu ${type}?`}
         body={closing
-          ? (isRental
-            ? `Deja de recibir contactos. Podrás volver a publicar${word} cuando el contrato termine.`
-            : 'Deja de recibir contactos y se cierra su publicación.')
+          ? (p.shared
+            ? `Deja de recibir contactos. Avisamos a los otros que ${word} ofrecen. Puedes deshacerlo aquí durante 3 días.`
+            : isRental
+              ? `Deja de recibir contactos. Podrás volver a publicar${word} cuando el contrato termine.`
+              : 'Deja de recibir contactos y se cierra su publicación.')
           : `Tu destacado se guarda y continúa cuando ${word} vuelvas a poner disponible.`}
         confirmLabel={closing ? `Sí, ${closedWord}` : 'Sí, pausar'}
         tone="main"

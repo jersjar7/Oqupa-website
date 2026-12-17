@@ -86,6 +86,19 @@ export interface Listing {
    * lib/listingStatusWord.ts.
    */
   availability?: 'available' | 'reserved'
+  /** LST-12: when it became Reservada, and when the publisher last said it still is. Server-written only. */
+  reservedAt?: Date
+  reservedConfirmedAt?: Date
+  /**
+   * LST-02: the house this listing is an offer on (one pin for every offer of
+   * the same house). Server-written only.
+   */
+  houseId?: string
+  /**
+   * PUB-23: the last time the publisher answered «¿Sigue disponible?» on a
+   * shared house (app, website or the email's SÍ). Server-written only.
+   */
+  availabilityConfirmedAt?: Date
   /** The seller's contact note, kept by the server when it strips `contactInfo` (ADR-015 Phase 5). */
   contactNotes?: string
   /**

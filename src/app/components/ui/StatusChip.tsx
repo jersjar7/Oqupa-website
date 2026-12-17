@@ -24,6 +24,19 @@ const LINES: Record<ListingStatus, [string, string]> = {
   paused: ['Oculta por ahora', 'Oculto por ahora'],
 }
 
+/**
+ * PUB-23: on a house others offer too (board b-w-status-notif, «Status menu»;
+ * platform spec 02 §4.3 #20): what touches only her offer, and that the others
+ * are told when it closes.
+ */
+const SHARED_LINES: Record<ListingStatus, [string, string]> = {
+  available: ['Recibe contactos', 'Recibe contactos'],
+  reserved: ['Solo tu oferta: sin contactos nuevos', 'Solo tu oferta: sin contactos nuevos'],
+  rented: ['Deja de recibir contactos. Avisamos a los otros que la ofrecen', 'Deja de recibir contactos. Avisamos a los otros que lo ofrecen'],
+  sold: ['Deja de recibir contactos. Avisamos a los otros que la ofrecen', 'Deja de recibir contactos. Avisamos a los otros que lo ofrecen'],
+  paused: ['Solo tu oferta deja de verse', 'Solo tu oferta deja de verse'],
+}
+
 /** Green Disponible, yellow Reservada, grey closed or paused — never red. */
 export const STATUS_DOT: Record<ListingStatus, string> = {
   available: 'bg-secondary',
@@ -47,6 +60,10 @@ interface StatusChipProps {
   options?: ListingStatus[]
   /** While the change is saved: a spinner in place of the dot. */
   saving?: boolean
+  /** PUB-23: a house others offer too — the menu's lines say «Solo tu oferta…». */
+  shared?: boolean
+  /** PUB-23: choosing the status she already has (a shared offer's «sigue disponible»). */
+  onConfirmSame?: () => void
   /** /components page only. */
   demo?: Extract<DemoState, 'hover' | 'focus'>
   defaultOpen?: boolean
@@ -61,9 +78,10 @@ interface StatusChipProps {
  * UI-03 Menu: opens on click, ↑ ↓ move, Enter chooses, Esc closes.
  */
 export default function StatusChip({
-  status, onChange, gender = 'f', options = ALL_STATUSES, saving = false, demo, defaultOpen, inline, demoHoverId,
+  status, onChange, gender = 'f', options = ALL_STATUSES, saving = false, shared = false, onConfirmSame, demo, defaultOpen, inline, demoHoverId,
 }: StatusChipProps) {
   const label = statusLabel(status, gender)
+  const lines = shared ? SHARED_LINES : LINES
   return (
     <Menu
       label="Estado de la propiedad"
@@ -75,10 +93,10 @@ export default function StatusChip({
       entries={options.map((s) => ({
         id: s,
         label: statusLabel(s, gender),
-        description: LINES[s][gender === 'f' ? 0 : 1],
+        description: lines[s][gender === 'f' ? 0 : 1],
         icon: <span className={`block size-2.5 rounded-full ${STATUS_DOT[s]}`} />,
         checked: s === status,
-        onSelect: () => { if (s !== status) onChange(s) },
+        onSelect: () => { if (s !== status) onChange(s); else onConfirmSame?.() },
       }))}
       renderTrigger={({ open: _open, onClick, onKeyDown, ...p }) => (
         <button

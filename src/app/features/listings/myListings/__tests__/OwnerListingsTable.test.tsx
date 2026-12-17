@@ -25,6 +25,9 @@ vi.mock('../listingStatusService', () => ({
   runStatusSteps: (...a: unknown[]) => svc.run(...a),
   newIdempotencyKey: () => `key-${++svc.n}`,
 }))
+// PUB-23's houses (no shared house here) and its answer service.
+vi.mock('../useSharedHouses', () => ({ useSharedHouses: () => new Map() }))
+vi.mock('../sharedCheckService', () => ({ answerSharedCheck: vi.fn() }))
 const boost = vi.hoisted(() => ({ open: vi.fn() }))
 vi.mock('@/app/features/boost/components/BoostPurchaseFlow', () => ({
   default: ({ children }: { children: (open: () => void) => React.ReactNode }) => <>{children(boost.open)}</>,
