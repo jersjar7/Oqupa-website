@@ -94,9 +94,9 @@ const PROPERTY = {
   media: { photoKeys: [] },
 }
 
-function renderPage() {
+function renderPage(entry = '/property/listing_1') {
   return render(
-    <MemoryRouter initialEntries={['/property/listing_1']}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/property/:id" element={<PropertyPage />} />
       </Routes>
@@ -135,6 +135,17 @@ describe('a Reservada, switch on (w-listing-reserved)', () => {
     expect(whatsapp().disabled).toBe(true)
     fireEvent.click(whatsapp())
     expect(getListingContactMock).not.toHaveBeenCalled()
+  })
+  it('back from the sign-up steps (#contactar), a Reservada does not open the contact by itself', () => {
+    align.on = true
+    show({ availability: 'reserved' })
+    renderPage('/property/listing_1#contactar')
+    expect(getListingContactMock).not.toHaveBeenCalled()
+  })
+  it('switch off: the same return still carries on, as before', () => {
+    show({ availability: 'reserved' })
+    renderPage('/property/listing_1#contactar')
+    expect(getListingContactMock).toHaveBeenCalled()
   })
   it('a departamento agrees: «Está reservado»', () => {
     align.on = true
@@ -183,6 +194,12 @@ describe('an owner whose asesor attends (w-listing-agent)', () => {
     expect(asesorNameMock).not.toHaveBeenCalledWith('asesor-1')
     expect(panel().textContent).toContain('Lo atiende un asesor')
     expect(panel().textContent).not.toContain('Tu mensaje le llega')
+  })
+  it('the name asked for is the asesor the server routes buyers to: representation first', () => {
+    align.on = true
+    show({ ...ATTENDED, representationUid: 'asesor-2' })
+    renderPage()
+    expect(asesorNameMock).toHaveBeenLastCalledWith('asesor-2')
   })
   it('a pending invitation reads no profile, even with the switch on', () => {
     align.on = true

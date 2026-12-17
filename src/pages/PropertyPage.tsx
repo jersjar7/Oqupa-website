@@ -58,6 +58,7 @@ import {
   listingShareLink,
   offererOf,
   HANDLED_BY_NOTE,
+  answeringAsesorUid,
   choosingLine,
   parkingLabel,
   priceInItsCurrency,
@@ -260,7 +261,7 @@ export default function PropertyPage() {
   // who attends is named from his public profile (w-listing-agent).
   const alignOn = useConceptAlign()
   const asesorName = useAsesorName(
-    alignOn && listing?.assignmentStatus === 'accepted' ? listing.assignedRealtorId ?? null : null,
+    alignOn && listing ? answeringAsesorUid(listing) : null,
   )
   // The sign-in window, with who was signed in when it opened: only a NEW
   // session carries on by itself (a server that says "sign in" to someone
@@ -523,6 +524,9 @@ export default function PropertyPage() {
     // DISC-37: the offer chosen on a shared house; an automatic carry-on
     // reaches the one chosen before; otherwise this page's own listing.
     const chosen = target ?? (auto ? contactTargetRef.current : null) ?? listing!
+    // ALN-05: this page's Reservada takes no new contacts — not even the
+    // carry-on after signing in (the button is already off).
+    if (alignOn && chosen.id === listing!.id && isReserved(chosen)) return
     if (!auto || target) {
       contactTargetRef.current = chosen
       setContactTarget(chosen)

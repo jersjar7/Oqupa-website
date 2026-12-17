@@ -30,7 +30,8 @@ export function offererOf(
   listing: Pick<Listing, 'role' | 'ownerDisplayName' | 'ownerPhotoKey' | 'assignedRealtorId' | 'assignmentStatus' | 'asesorMvcs'>,
   { asesorName = null }: { asesorName?: string | null } = {},
 ): Offerer {
-  const named = asesorName?.trim()
+  const tidy = asesorName?.replace(/\s+/g, ' ').trim()
+  const named = tidy && tidy.length > 60 ? `${tidy.slice(0, 59)}…` : tidy
   const handledBy = listing.assignmentStatus === 'accepted' && listing.assignedRealtorId
     ? (named ? `Lo atiende ${named}, asesor` : 'Lo atiende un asesor')
     : null
@@ -41,6 +42,18 @@ export function offererOf(
     return { kind: 'asesor', name: name || 'Asesor', photoKey: listing.ownerPhotoKey || null, handledBy, ...mvcs }
   }
   return { kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy, ...mvcs }
+}
+
+/**
+ * ALN-05: the asesor whose name «Lo atiende …» may show — the one the server
+ * routes buyers to (functions `representativeOf`): `representation.uid` when the
+ * listing has one, else the accepted assignment mirror. null = nobody to name.
+ */
+export function answeringAsesorUid(
+  listing: Pick<Listing, 'representationUid' | 'assignedRealtorId' | 'assignmentStatus'>,
+): string | null {
+  if (listing.representationUid !== undefined) return listing.representationUid || null
+  return listing.assignmentStatus === 'accepted' && listing.assignedRealtorId ? listing.assignedRealtorId : null
 }
 
 /** ALN-05 (w-listing-agent): the line above the contact when an asesor attends. */

@@ -8,6 +8,7 @@ import {
   mailtoFor,
   offererOf,
   HANDLED_BY_NOTE,
+  answeringAsesorUid,
   priceWithPeriod,
   publicPlace,
   publishedAgo,
@@ -62,6 +63,22 @@ describe('offererOf — the one offerer the side panel shows', () => {
   it('ALN-05: a name never shows without an accepted asesor', () => {
     const l = { ...base, assignedRealtorId: 'a1', assignmentStatus: 'pending_acceptance' }
     expect(offererOf(l as never, { asesorName: 'Miguel Castro' }).handledBy).toBeNull()
+  })
+
+  it('ALN-05: a long or spaced-out name is tidied and capped at 60 characters', () => {
+    const l = { ...base, assignedRealtorId: 'a1', assignmentStatus: 'accepted' }
+    expect(offererOf(l as never, { asesorName: 'Miguel   \n Castro' }).handledBy).toBe('Lo atiende Miguel Castro, asesor')
+    const long = 'A'.repeat(80)
+    expect(offererOf(l as never, { asesorName: long }).handledBy).toBe(`Lo atiende ${'A'.repeat(59)}…, asesor`)
+  })
+
+  it('ALN-05: the asesor to name is the one the server routes buyers to', () => {
+    // representation decides when present (LST-01b), the accepted mirror otherwise.
+    expect(answeringAsesorUid({ representationUid: 'r1', assignedRealtorId: 'a1', assignmentStatus: 'accepted' })).toBe('r1')
+    expect(answeringAsesorUid({ representationUid: null, assignedRealtorId: 'a1', assignmentStatus: 'accepted' })).toBeNull()
+    expect(answeringAsesorUid({ assignedRealtorId: 'a1', assignmentStatus: 'accepted' })).toBe('a1')
+    expect(answeringAsesorUid({ assignedRealtorId: 'a1', assignmentStatus: 'pending_acceptance' })).toBeNull()
+    expect(answeringAsesorUid({})).toBeNull()
   })
 
   it('ALN-05: the line under the panel says whom the message reaches', () => {
