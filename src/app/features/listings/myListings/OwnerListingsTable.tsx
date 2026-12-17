@@ -213,6 +213,8 @@ function useEmailLink(items: Item[]): { listingId: string; n: number } | null {
       return
     }
     if (link.kind === 'no' || !it) { clean(); return }
+    // The token leaves the address bar before the call (analytics, history).
+    clean()
     void answerSharedCheck({ listingId: it.listing.id, uid, accountKey: accountKeyOf(it.listing, uid), link: link.link }).then((out) => {
       void invalidateListingQueries(queryClient, it.listing.id)
       if (out.ok) {
@@ -221,7 +223,6 @@ function useEmailLink(items: Item[]): { listingId: string; n: number } | null {
         toast.show({ kind: 'error', message: out.message })
         setOpen((o) => ({ listingId: it.listing.id, n: (o?.n ?? 0) + 1 }))
       }
-      clean()
     })
   // Once, when the page opens with a link: the items are already loaded here.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -363,14 +364,15 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
     />
   ) : null
 
+  // Always stacked, under the chip (concept w-misprops), at every width.
   const sharedLines = shared ? (
-    <>
+    <span className="flex flex-col items-start gap-1">
       {confirmedWords && <span className="text-[12.5px] text-ink-secondary">{confirmedWords}</span>}
       <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
         <Users aria-hidden="true" className="h-4 w-4 text-secondary" strokeWidth={2} />
         {`Lo ofrecen ${offers}`}
       </span>
-    </>
+    </span>
   ) : null
 
   const badge = boostLive && listing.boostedUntil ? (

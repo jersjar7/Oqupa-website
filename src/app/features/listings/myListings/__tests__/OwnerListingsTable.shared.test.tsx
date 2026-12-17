@@ -169,6 +169,16 @@ describe('the email\'s links', () => {
     await waitFor(() => expect(lastSearch).toBe(''))
   })
 
+  it('SÍ: the token leaves the address bar before the server answers', async () => {
+    let release: (v: { ok: true }) => void = () => {}
+    ans.fn.mockReturnValue(new Promise((r) => { release = r }))
+    setup([item('A', { houseId: 'H1' } as Partial<Listing>)], `/app/listings?sigue=${LINK}&estado=A`)
+    await waitFor(() => expect(ans.fn).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(lastSearch).toBe(''))
+    release({ ok: true })
+    expect(await screen.findByText('Confirmada hoy', { selector: '[role=status] *, [role=status]' })).toBeTruthy()
+  })
+
   it('SÍ refused (expired): the server\'s sentence, and the status menu opens to choose', async () => {
     ans.fn.mockResolvedValue({ ok: false, message: 'Este enlace venció. Elige el estado de tu propiedad aquí.' })
     setup([item('A', { houseId: 'H1' } as Partial<Listing>)], `/app/listings?sigue=${LINK}&estado=A`)
