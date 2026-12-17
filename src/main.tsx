@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Toaster } from 'sonner'
 import App from './App'
+import SiteToaster from '@/app/features/firstVisit/SiteToaster'
 import './index.css'
 import { AnalyticsLogger } from '@/lib/analytics'
 import { initErrorBuffer } from '@/lib/errorBuffer'
@@ -88,18 +88,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
-      <Toaster
-        position="bottom-left"
-        toastOptions={{
-          style: {
-            fontFamily: "'Gotham', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-            borderRadius: '12px',
-          },
-          className: 'shadow-medium',
-        }}
-        richColors
-        closeButton
-      />
+      <SiteToaster />
     </QueryClientProvider>
   </StrictMode>
 )

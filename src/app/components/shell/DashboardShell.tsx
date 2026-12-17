@@ -1,3 +1,4 @@
+import { Fragment, useState } from 'react'
 import { useLocation, useNavigate, Outlet } from 'react-router-dom'
 import { useSignOutConfirm } from '@/app/components/SignOutConfirm'
 import { useAuthStore } from '@/stores/authStore'
@@ -12,6 +13,10 @@ import { useViewAs, ViewAsProvider } from './viewAsContext'
 import { PageMetaProvider, usePageMeta } from './pageMetaContext'
 import { profilePhoto } from '@/lib/imageUrl'
 import { accountHeader, useAccountContext } from '@/app/features/account/accountContext'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { useLostConnection } from './OfflineScreen'
+import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
+import OfflineBar from '@/app/features/firstVisit/OfflineBar'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -66,6 +71,12 @@ function DashboardShellInner() {
 
   const meta = usePageMeta()
 
+  // GAP-01 (w-offline): offline on a computer, the page stays with the dark
+  // bar on top; REINTENTAR with the connection back draws the page again.
+  const firstVisitOn = useCapabilitySwitch(FIRST_VISIT_SWITCH)
+  const { lost, retry } = useLostConnection()
+  const [attempt, setAttempt] = useState(0)
+
   async function handleLogout() {
     await authService.logout()
     navigate('/app/login')
@@ -110,7 +121,12 @@ function DashboardShellInner() {
           {/* Room for the cookie banner too, so the publish wizard's buttons can
               always scroll clear of it (--consent-banner-space is 0 when it is closed). */}
           <main className="flex-1 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom,0px)+var(--consent-banner-space,0px))] md:pb-[var(--consent-banner-space,0px)] print:overflow-visible print:pb-0">
-            <Outlet />
+            {firstVisitOn && lost && (
+              <div className="hidden px-6 pt-5 md:block lg:px-9">
+                <OfflineBar onRetry={() => { if (retry()) setAttempt((n) => n + 1) }} />
+              </div>
+            )}
+            <Fragment key={attempt}><Outlet /></Fragment>
           </main>
         </div>
       </div>
