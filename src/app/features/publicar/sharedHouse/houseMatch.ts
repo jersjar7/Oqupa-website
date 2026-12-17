@@ -73,7 +73,7 @@ export function parseMatches(raw: unknown): HouseMatch[] {
     const offers = isPlain(m.offers) ? m.offers : {}
     out.push({
       houseId: m.houseId,
-      leadPhoto: typeof m.leadPhoto === 'string' && m.leadPhoto ? m.leadPhoto : null,
+      leadPhoto: safeImageKey(m.leadPhoto),
       distrito: typeof m.distrito === 'string' && m.distrito ? m.distrito : null,
       reasons,
       offers: { venta: side(offers.venta), alquiler: side(offers.alquiler) },
@@ -195,11 +195,23 @@ export function priceLine(s: SideShown): string | null {
   return s.count > 1 ? `Desde ${moneyText(s.minPrice)}` : moneyText(s.minPrice)
 }
 
+const IMAGE_KEY_RE = /^(property-photos|user-photos)\/[A-Za-z0-9._/-]{1,300}$/
+const LEGACY_IMAGE_RE = /^https:\/\/firebasestorage\.googleapis\.com\/[^\s"'<>]{1,1000}$/
+
+/** An image key from a public document, or null: only our own photo keys
+ *  (or a legacy Firebase Storage link) ever reach the image CDN. */
+export function safeImageKey(k: unknown): string | null {
+  if (typeof k !== 'string' || !k) return null
+  if (LEGACY_IMAGE_RE.test(k)) return k
+  if (!IMAGE_KEY_RE.test(k) || k.split('/').includes('..')) return null
+  return k
+}
+
 // --- Así se verá ---------------------------------------------------------------
 
 export interface OfferRow {
   listingId: string
-  /** "Dueño directo" for a private owner (only businesses are public, concept rule 4). */
+  /** The inmobiliaria or the asesor by name (both public, as D4 draws); a private owner only as "Dueño directo". */
   name: string
   company: boolean
   photoKey: string | null
@@ -224,7 +236,7 @@ function offerRow(listingId: string, l: Record<string, unknown>, price: Money | 
     return { listingId, name: shown || 'Inmobiliaria', company: true, photoKey: null, price: priceText }
   }
   if (l.role === 'realtor') {
-    const photo = typeof l.ownerPhotoKey === 'string' && l.ownerPhotoKey ? l.ownerPhotoKey : null
+    const photo = safeImageKey(l.ownerPhotoKey)
     return { listingId, name: shown || 'Asesor', company: false, photoKey: photo, price: priceText }
   }
   return { listingId, name: 'Dueño directo', company: false, photoKey: null, price: priceText }

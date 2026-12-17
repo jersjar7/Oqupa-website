@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   SHARED_HOUSES_SWITCH, matchingPhotos, nextAfterUbicacion, parseMatches, priceLine, reasonsLine, sideShown,
-  houseViewFrom, type HouseMatch,
+  houseViewFrom, safeImageKey, type HouseMatch,
 } from '../houseMatch'
 
 // The reference BlurHash examples the server's own test uses
@@ -80,6 +80,11 @@ describe('the server\'s answer, read defensively', () => {
     expect(out[1]!.reasons).toEqual(['fotos'])
     expect(out[1]!.leadPhoto).toBeNull()
     expect(out[1]!.offers).toEqual({ venta: null, alquiler: null })
+  })
+  it('a photo key that is not an image key is dropped (no other path on the image CDN)', () => {
+    expect(parseMatches({ matches: [match({ leadPhoto: '../admin/x.webp' })] })[0]!.leadPhoto).toBeNull()
+    expect(parseMatches({ matches: [match({ leadPhoto: 'property-photos/l1/1-0.webp' })] })[0]!.leadPhoto)
+      .toBe('property-photos/l1/1-0.webp')
   })
   it('anything else is no match', () => {
     expect(parseMatches(null)).toEqual([])
@@ -160,11 +165,24 @@ describe('Así se verá (the house\'s offers, and hers)', () => {
   it('an asesor offering on her own shows her name; a listing that could not be read is left out', () => {
     const v = houseViewFrom({
       house, lead: null, leadProperty: null,
-      offerListings: { l1: { role: 'realtor', ownerDisplayName: 'Mariana Díaz', ownerPhotoKey: 'm' } },
+      offerListings: { l1: { role: 'realtor', ownerDisplayName: 'Mariana Díaz', ownerPhotoKey: 'user-photos/m/1.webp' } },
       deal: 'venta',
     })
-    expect(v.rows).toEqual([{ listingId: 'l1', name: 'Mariana Díaz', company: false, photoKey: 'm', price: 'US$ 186,000' }])
+    expect(v.rows).toEqual([{ listingId: 'l1', name: 'Mariana Díaz', company: false, photoKey: 'user-photos/m/1.webp', price: 'US$ 186,000' }])
     expect(v.leadPhotoHashes).toEqual([])
     expect(v.bedrooms).toBeNull()
+  })
+})
+
+describe('image keys from public documents', () => {
+  it('accepts property and user photo keys, and legacy Firebase Storage links', () => {
+    expect(safeImageKey('property-photos/abc/17-0.webp')).toBe('property-photos/abc/17-0.webp')
+    expect(safeImageKey('user-photos/u1/17.webp')).toBe('user-photos/u1/17.webp')
+    expect(safeImageKey('https://firebasestorage.googleapis.com/v0/b/x/o/a.jpg')).toBe('https://firebasestorage.googleapis.com/v0/b/x/o/a.jpg')
+  })
+  it('refuses anything else', () => {
+    for (const k of ['', 'property-photos/../x', 'other/x.webp', 'https://evil.example/a.jpg', 'property-photos/a b', 7, null]) {
+      expect(safeImageKey(k)).toBeNull()
+    }
   })
 })

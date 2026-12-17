@@ -152,7 +152,11 @@ export default function PublicarPage() {
   const [ticked, setTicked] = useState(false)
   const [authorisationFile, setAuthorisationFile] = useState<File | null>(null)
   // The copy, once uploaded, is kept for a retry of the same publish.
-  const uploadedCopy = useRef<{ file: File; key: string } | null>(null)
+  // The copy already uploaded, for the account it went to.
+  const uploadedCopy = useRef<{ file: File; key: string; uid: string; inmId: string } | null>(null)
+  // The last answer to «¿ya está en Oqupa?», for the exact draft asked about:
+  // the server counts every ask (20 a day), so the same question is asked once.
+  const lastCheck = useRef<{ sig: string; matches: HouseMatch[] } | null>(null)
   const waitingForTick = asksOwnership && ownership === 'client' && !ticked
 
   // PUB-21 (D4): «La casa ya está en Oqupa» after Ubicación.
@@ -243,7 +247,7 @@ export default function PublicarPage() {
     setChecking(true)
     const pa = publishAs ?? (await readPublishAs(user.id))
     const hashes = await draftPhotoHashes(d.photos)
-    const matches = await findHouseMatches({
+    const ask = {
       accountKey: accountKeyOf(pa, user.id),
       draftId: useListingFormStore.getState().publishId,
       draft: {
@@ -254,8 +258,11 @@ export default function PublicarPage() {
         photoHashes: hashes.filter(Boolean),
         hidesAddress: false,
       },
-    })
+    }
+    const sig = JSON.stringify(ask)
+    const matches = lastCheck.current?.sig === sig ? lastCheck.current.matches : await findHouseMatches(ask)
     if (n !== checkRef.current) return
+    lastCheck.current = { sig, matches }
     const { show, choice } = nextAfterUbicacion(matches, d.sharedHouse)
     useListingFormStore.getState().updateData({ sharedHouse: choice })
     if (!show) {
@@ -328,12 +335,13 @@ export default function PublicarPage() {
     if (declaring && pa.kind === 'company') {
       let fileKey: string | undefined
       if (ownership === 'client' && authorisationFile) {
-        if (uploadedCopy.current?.file === authorisationFile) {
-          fileKey = uploadedCopy.current.key
+        const copy = uploadedCopy.current
+        if (copy && copy.file === authorisationFile && copy.uid === user.id && copy.inmId === pa.inmId) {
+          fileKey = copy.key
         } else {
           try {
             fileKey = await uploadAuthorisation({ uid: user.id, file: authorisationFile, account: pa.inmId })
-            uploadedCopy.current = { file: authorisationFile, key: fileKey }
+            uploadedCopy.current = { file: authorisationFile, key: fileKey, uid: user.id, inmId: pa.inmId }
           } catch (err) {
             console.error('Authorisation upload error:', err)
             publishingRef.current = false
@@ -543,7 +551,8 @@ export default function PublicarPage() {
               whoseHouse={asksOwnership && publishAs?.kind === 'company' ? {
                 line: companyInChargeLine(publishAs),
                 ownership,
-                onOwnership: (o) => { setOwnership(o); setPublishError(null) },
+                // A declaration is never carried over: a new answer asks for the tick again.
+                onOwnership: (o) => { setOwnership(o); setTicked(false); setAuthorisationFile(null); setPublishError(null) },
                 ticked,
                 onTick: (t) => { setTicked(t); setPublishError(null) },
                 file: authorisationFile,

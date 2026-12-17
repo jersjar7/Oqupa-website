@@ -157,6 +157,17 @@ describe('Paso 4 · un asesor publica: la autorización (PUB-21, D6)', () => {
     expect(h.publishListing).not.toHaveBeenCalled()
   })
 
+  it('changing whose house it is asks for the tick again (a declaration is never carried over)', async () => {
+    fullDraft()
+    open()
+    fireEvent.click(await screen.findByRole('checkbox', { name: TICK }))
+    const group = screen.getByRole('radiogroup', { name: '¿De quién es la casa?' })
+    fireEvent.click(within(group).getByRole('radio', { name: 'Mía' }))
+    fireEvent.click(within(group).getByRole('radio', { name: 'De un cliente' }))
+    expect(screen.getByRole('checkbox', { name: TICK }).getAttribute('aria-checked')).toBe('false')
+    expect((publicar() as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('«Mía»: no box, PUBLICAR works, and she declares it hers', async () => {
     fullDraft()
     open()

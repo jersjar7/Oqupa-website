@@ -196,6 +196,18 @@ describe('«La casa ya está en Oqupa» on the website (PUB-21)', () => {
     expect(useListingFormStore.getState().data.sharedHouse).toBeNull()
   })
 
+  it('SIGUIENTE again with nothing changed reuses the answer (the server counts every ask)', async () => {
+    h.find.mockResolvedValue([MATCH])
+    draftAtUbicacion()
+    open()
+    siguiente()
+    await screen.findByRole('heading', { name: 'Usa tus propias fotos' })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Atrás' }).find((b) => b.closest('footer'))!)
+    siguiente()
+    await screen.findByRole('heading', { name: 'Usa tus propias fotos' })
+    expect(h.find).toHaveBeenCalledTimes(1)
+  })
+
   it('ES LA MISMA: back to Fotos; with her own photos, on to Paso 4; published, the listing joins the house', async () => {
     h.find.mockResolvedValueOnce([MATCH]).mockResolvedValueOnce([{ ...MATCH, reasons: ['lugar', 'metros'] }])
     draftAtUbicacion()
@@ -207,6 +219,7 @@ describe('«La casa ya está en Oqupa» on the website (PUB-21)', () => {
     expect(useListingFormStore.getState().data.sharedHouse).toEqual({ houseId: 'h1', choice: 'join' })
 
     // Her own photos now; through Detalles and Ubicación again.
+    h.hashes.mockResolvedValueOnce(['p', 'q', 'r', 's'])
     useListingFormStore.getState().setStep(3)
     await screen.findByRole('button', { name: 'Siguiente' })
     siguiente()
