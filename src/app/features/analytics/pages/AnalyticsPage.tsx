@@ -21,6 +21,7 @@ import MarketTab from '../components/MarketTab'
 import { ListingViews, PriceAndSearches, SimilarHomes, type ListingView } from '../components/ListingTools'
 import WhatItHas from '../components/WhatItHas'
 import SearchDemand from '../components/SearchDemand'
+import { HasCard, SimilarSearchesCard } from '../components/SearchesAndHas'
 import { SEARCH_DEMAND_SWITCH } from '../searchDemand'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import GeneralTab from '../components/GeneralTab'
@@ -359,6 +360,14 @@ export default function AnalyticsPage() {
               </OpensByDay>
               <HowTheyArrived sources={block.sources} opens={block.totals.seen} propertyType={focusListing.propertyType} />
             </div>
+
+            {/* PUB-40 (w-numbers): homes like it in map searches, and what the most-opened similar homes have. */}
+            {demandOn && (
+              <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start print:block print:space-y-5">
+                <SimilarSearchesCard block={block} listing={focusListing} period={period} />
+                <HasCard block={block} listing={focusListing} />
+              </div>
+            )}
 
             {/* NEG-07 (board w-an-new): a part with too little is the dashed card, never a made-up number. */}
             <div className="grid gap-5 lg:grid-cols-3">

@@ -24,10 +24,13 @@ export function featuresMoreData(f: Features | undefined, district: string | nul
   return 'Necesitamos más datos.'
 }
 
-interface Row { title: string; sub?: string; button: string }
+export interface Row { title: string; sub?: string; button: string }
 
-/** Facts only, never a grade (NEG-00, ADR-022): what it is short of beside what half of the most opened have, and what it has. */
-function rowsOf(f: Extract<Features, { status: 'ok' }>): { missing: Row[]; has: string[] } {
+/**
+ * Facts only, never a grade (NEG-00, ADR-022): what it is short of beside what half of the most opened have, and what it has.
+ * PUB-40's card in Resumen has the full words in its title, so it keeps «La mitad tiene» on every line (`fullFirst` false).
+ */
+export function rowsOf(f: Extract<Features, { status: 'ok' }>, fullFirst = true): { missing: Row[]; has: string[] } {
   const missing: Row[] = []
   const has: string[] = []
   const { photos, words, amenities } = f
@@ -47,7 +50,7 @@ function rowsOf(f: Extract<Features, { status: 'ok' }>): { missing: Row[]; has: 
   if (f.has.rooms === true) has.push('Dormitorios y baños')
   else if (f.has.rooms === false) missing.push({ title: 'Dormitorios y baños: no los indica', button: 'Editar' })
   const first = missing.find((m) => m.sub)
-  if (first?.sub) first.sub = first.sub.replace(HALF, HALF_FULL)
+  if (fullFirst && first?.sub) first.sub = first.sub.replace(HALF, HALF_FULL)
   return { missing, has }
 }
 
