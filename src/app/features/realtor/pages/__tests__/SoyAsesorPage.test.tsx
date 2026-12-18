@@ -95,7 +95,7 @@ describe('Soy asesor, step 1', () => {
   it('shows the concept screen, with nothing chosen yet', () => {
     renderPage()
     expect(screen.getByRole('heading', { name: 'Cuéntanos de tu trabajo' })).toBeTruthy()
-    expect(screen.getByText('Tu perfil de asesor en el mapa de Piura.')).toBeTruthy()
+    expect(screen.getByText('Tu perfil de asesor en el mapa.')).toBeTruthy()
     expect(screen.queryByText(/Regístrate como agente/)).toBeNull()
     for (const r of screen.getAllByRole('radio')) expect(r.getAttribute('aria-checked')).toBe('false')
     expect(screen.getByText('Lo confirmamos en el registro del Ministerio de Vivienda y se muestra en tu perfil.')).toBeTruthy()

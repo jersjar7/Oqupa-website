@@ -6,9 +6,10 @@
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
-import { House, Move } from 'lucide-react'
+import { AlertCircle, House, Move } from 'lucide-react'
 import { PIURA_CENTER } from '@/lib/constants'
-import { DepartamentoBorder } from '@/lib/map/departamentoBorder'
+import { OUTSIDE_PIURA, PERU_BORDER_URL, publishBorder } from '@/lib/map/departamentoBorder'
+import { pinVerdict } from '@/lib/map/peruFence'
 import { addDepartamentoBorder } from '@/components/explore/mapbox/mapLayers'
 import { MAPBOX_DEFAULT_ZOOM } from '@/components/explore/mapbox/mapCamera'
 import { currentPointerKind } from '@/lib/pointerWords'
@@ -20,7 +21,14 @@ const TWO_FINGER_LOCALE = {
   'ScrollZoomBlocker.CtrlMessage': 'Usa Ctrl + rueda para acercar el mapa',
   'ScrollZoomBlocker.CmdMessage': 'Usa ⌘ + rueda para acercar el mapa',
 }
-export const OUTSIDE_PIURA = 'Ese punto está fuera del departamento de Piura. Mueve el mapa hasta tu propiedad.'
+export { OUTSIDE_PIURA }
+
+/** PE-01 (D21): Peru's border, drawn green with no tint (the app's F20). */
+function addPeruBorder(map: mapboxgl.Map) {
+  if (map.getSource('oqupa-peru-border')) return
+  map.addSource('oqupa-peru-border', { type: 'geojson', data: PERU_BORDER_URL })
+  map.addLayer({ id: 'oqupa-peru-border-line', type: 'line', source: 'oqupa-peru-border', paint: { 'line-color': '#3A6A55', 'line-width': 3 } })
+}
 
 interface CenterPinMapProps {
   latitude: number | null
@@ -30,12 +38,22 @@ interface CenterPinMapProps {
   /** Fly here (a search result, or where the person is); a new key flies again. */
   focus?: { lat: number; lng: number; key: number } | null
   className?: string
+  /** PE-01: the fence is down (`peruWide`) — Peru's border, not Piura's. */
+  peruWide?: boolean
+  /** PE-01 (D21): the pin is across the border (SIGUIENTE is off meanwhile). */
+  onOutside?: (outside: boolean) => void
 }
 
-export default function CenterPinMap({ latitude, longitude, onChange, focus = null, className = '' }: CenterPinMapProps) {
+export default function CenterPinMap({ latitude, longitude, onChange, focus = null, className = '', peruWide = false, onOutside }: CenterPinMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
-  const [outside, setOutside] = useState(false)
+  const [outside, setOutsideState] = useState<string | null>(null)
+  const reportOutside = useRef(onOutside)
+  reportOutside.current = onOutside
+  const setOutside = (message: string | null) => {
+    setOutsideState(message)
+    reportOutside.current?.(message != null)
+  }
   const latest = useRef(onChange)
   latest.current = onChange
   const lastValid = useRef<[number, number] | null>(null)
@@ -55,7 +73,7 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
     })
     mapRef.current = map
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right')
-    map.on('load', () => addDepartamentoBorder(map))
+    map.on('load', () => (peruWide ? addPeruBorder(map) : addDepartamentoBorder(map)))
     // Only a move the person made sets the point (originalEvent is set for
     // drags, wheel and pinch; flights we start have none).
     map.on('moveend', (e: { originalEvent?: unknown }) => {
@@ -64,16 +82,17 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
       void (async () => {
         let inside = true
         try {
-          inside = (await DepartamentoBorder.load()).contains(c.lat, c.lng)
+          inside = (await publishBorder(peruWide)).contains(c.lat, c.lng)
         } catch {
           // Permissive while the border cannot load, as LocationPicker.
         }
-        if (!inside) {
-          setOutside(true)
-          if (lastValid.current) map.easeTo({ center: lastValid.current })
+        const verdict = pinVerdict({ inside, peruWide })
+        if (!verdict.take) {
+          setOutside(verdict.message)
+          if (verdict.snapBack && lastValid.current) map.easeTo({ center: lastValid.current })
           return
         }
-        setOutside(false)
+        setOutside(null)
         latest.current(c.lat, c.lng)
       })()
     })
@@ -87,7 +106,7 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
   useEffect(() => {
     const map = mapRef.current
     if (!map || !focus) return
-    setOutside(false)
+    setOutside(null)
     map.easeTo({ center: [focus.lng, focus.lat], zoom: Math.max(map.getZoom?.() ?? 0, 16) })
     // A new key is a new request, even to the same place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,7 +138,12 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
           </span>
         </span>
       </div>
-      {outside && <p role="alert" className="mt-2 font-sans text-small text-error-strong">{OUTSIDE_PIURA}</p>}
+      {outside && (
+        <p role="alert" className="mt-2 flex items-start gap-1.5 font-sans text-[14px] leading-[19px] text-error-strong">
+          <AlertCircle aria-hidden="true" className="mt-px h-4 w-4 shrink-0 text-error" />
+          <span>{outside}</span>
+        </p>
+      )}
     </div>
   )
 }

@@ -4,7 +4,8 @@
 //
 // The district, provincia and departamento come from the official outlines
 // under the pin (ADR-031), never typed; a pin outside every outline asks the
-// person to pick from the official list. The map opens where the person is
+// person to pick from the official list. PE-01 (`peruWide` on): anywhere in
+// Peru, Google's names outside Piura's outlines until PE-04. The map opens where the person is
 // when they allow it and are in Piura, but places nothing until they move it
 // or choose an address (ADR-043 D6: no silent pin).
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
@@ -15,12 +16,26 @@ import { useListingFormStore } from '@/stores/listingFormStore'
 import { PIURA_CENTER } from '@/lib/constants'
 import { searchAddresses, MIN_SEARCH_LENGTH, type AddressResult } from '@/lib/map/addressSearch'
 import { DistrictResolver } from '@/lib/map/districtResolver'
-import { DepartamentoBorder } from '@/lib/map/departamentoBorder'
+import { publishBorder } from '@/lib/map/departamentoBorder'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH, districtFromGoogle, placeLine, searchPeruAddresses } from '@/lib/map/peruFence'
+import { usePinOutside } from './pinOutside'
 import type { PeruDistrict } from '@/lib/map/peruGeography'
 import OfficialDistrictPicker from '@/app/features/listings/components/OfficialDistrictPicker'
 import type { StepErrors } from './wizardModel'
 
 const CenterPinMap = lazy(() => import('./CenterPinMap'))
+
+/** PE-01: Google's names for a pin outside Piura's outlines (reverseGeocode). */
+async function googleNames(lat: number, lng: number) {
+  try {
+    const [{ httpsCallable }, { functions }] = await Promise.all([import('firebase/functions'), import('@/lib/firebase')])
+    const res = await httpsCallable(functions, 'reverseGeocode')({ lat, lng })
+    return districtFromGoogle(res.data as { distrito?: string; provincia?: string; departamento?: string })
+  } catch {
+    return null
+  }
+}
 const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?? ''
 
 type Found =
@@ -54,6 +69,10 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
   const [pickerOpen, setPickerOpen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const shown = (k: string) => (showErrors ? errors[k] : undefined)
+  // PE-01 (ADR-096): with the fence down, Peru's border and a search across Peru.
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
+  const setPinOutside = usePinOutside((s) => s.setOutside)
+  useEffect(() => () => setPinOutside(false), [setPinOutside])
 
   const applyDistrict = useCallback((d: PeruDistrict | null) => {
     updateData({ distrito: d?.distrito ?? '', provincia: d?.provincia ?? '', departamento: d?.departamento ?? '' })
@@ -63,10 +82,13 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
     updateData({ latitude: lat, longitude: lng })
     setFindingDistrict(true)
     DistrictResolver.load()
-      .then((r) => applyDistrict(r.districtForPin(lat, lng)))
-      .catch(() => applyDistrict(null))
+      .then((r) => r.districtForPin(lat, lng))
+      .catch(() => null)
+      // PE-01: outside Piura's outlines, Google's three names until PE-04.
+      .then(async (d) => d ?? (peruWide ? await googleNames(lat, lng) : null))
+      .then((d) => applyDistrict(d))
       .finally(() => setFindingDistrict(false))
-  }, [updateData, applyDistrict])
+  }, [updateData, applyDistrict, peruWide])
 
   // D6: with no pin yet, the map opens where the person is (in Piura).
   useEffect(() => {
@@ -78,7 +100,7 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
       geo.getCurrentPosition(
         (pos) => {
           const p = { lat: pos.coords.latitude, lng: pos.coords.longitude }
-          DepartamentoBorder.load()
+          publishBorder(peruWide)
             .then((b) => b.contains(p.lat, p.lng))
             .catch(() => false)
             .then((inside) => {
@@ -107,13 +129,16 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
     const t = setTimeout(() => {
       setFound({ kind: 'searching' })
       const near = pinned ? { lat: data.latitude!, lng: data.longitude! } : PIURA_CENTER
-      searchAddresses(q, { token: TOKEN || 'missing', near, signal: ctrl.signal })
+      const search = peruWide
+        ? searchPeruAddresses(q, { near })
+        : searchAddresses(q, { token: TOKEN || 'missing', near, signal: ctrl.signal })
+      search
         .then((results) => { if (!ctrl.signal.aborted) setFound(results.length ? { kind: 'found', results } : { kind: 'none' }) })
         .catch(() => { if (!ctrl.signal.aborted) setFound({ kind: 'failed' }) })
     }, 300)
     return () => { clearTimeout(t); ctrl.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, chosen, editing])
+  }, [text, chosen, editing, peruWide])
 
   function choose(r: AddressResult) {
     setChosen(r.name)
@@ -134,7 +159,8 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
     if (t && pinned) setEditing(false)
   }
 
-  const area = [data.distrito, data.provincia].filter(Boolean).join(' · ')
+  // D3 (redrawn): distrito, provincia y departamento — «Castilla, Piura, Piura».
+  const area = data.distrito ? placeLine(data) : ''
   const readBack = !editing && !!data.calle
 
   return (
@@ -167,7 +193,7 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
               enterKeyHint="search"
               autoComplete="off"
               aria-label="Dirección: calle y número"
-              placeholder="Busca la calle y el número"
+              placeholder={peruWide ? PERU_FENCE_WORDS.searchPeru : 'Busca la calle y el número'}
               value={text}
               onChange={(e) => { setChosen(null); setText(e.target.value) }}
               onBlur={leaveBox}
@@ -207,6 +233,8 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
             longitude={data.longitude}
             focus={focus}
             onChange={place}
+            peruWide={peruWide}
+            onOutside={setPinOutside}
             className="h-[318px] lg:h-[420px]"
           />
         </Suspense>

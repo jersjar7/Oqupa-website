@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { PIURA_CENTER } from '@/lib/constants'
-import { DepartamentoBorder } from '@/lib/map/departamentoBorder'
+import { publishBorder } from '@/lib/map/departamentoBorder'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 import { addDepartamentoBorder } from '@/components/explore/mapbox/mapLayers'
 import { MAPBOX_DEFAULT_ZOOM } from '@/components/explore/mapbox/mapCamera'
 import { currentPointerKind, pointerWords, usePointerKind } from '@/lib/pointerWords'
@@ -50,6 +52,8 @@ export function LocationPickerMap({ token, latitude, longitude, onChange, provis
   const markerRef = useRef<mapboxgl.Marker | null>(null)
   const provisionalRef = useRef<mapboxgl.Marker | null>(null)
   const [outsideBoundary, setOutsideBoundary] = useState(false)
+  // PE-01 (ADR-096): with the fence down, Peru's border instead of Piura's.
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
   const pointer = usePointerKind()
   const latest = useRef(onChange)
   latest.current = onChange
@@ -62,7 +66,7 @@ export function LocationPickerMap({ token, latitude, longitude, onChange, provis
   const tryPlace = async (lat: number, lng: number) => {
     let inside = true
     try {
-      inside = (await DepartamentoBorder.load()).contains(lat, lng)
+      inside = (await publishBorder(peruWide)).contains(lat, lng)
     } catch {
       // Permissive while the border can't load, as before.
     }
@@ -164,7 +168,7 @@ export function LocationPickerMap({ token, latitude, longitude, onChange, provis
       <div ref={containerRef} className="h-[300px] overflow-hidden rounded-xl border border-border" />
       {outsideBoundary && (
         <p className="mt-2 text-xs text-error">
-          Fuera de zona permitida — selecciona una ubicación dentro del departamento de Piura
+          {peruWide ? PERU_FENCE_WORDS.outsidePeru : 'Fuera de zona permitida — selecciona una ubicación dentro del departamento de Piura'}
         </p>
       )}
       {pointer === 'touch' && (

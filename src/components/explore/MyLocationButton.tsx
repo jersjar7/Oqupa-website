@@ -4,6 +4,19 @@
 import { useState } from 'react'
 import { LocateFixed } from 'lucide-react'
 import { currentPosition, myLocationTarget, type CameraTarget, type LatLng } from '@/lib/map/myLocation'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { publishBorder } from '@/lib/map/departamentoBorder'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
+
+/** PE-01 (L10): with the fence down, anywhere inside Peru's border. */
+async function peruArea(): Promise<((p: LatLng) => boolean) | undefined> {
+  try {
+    const border = await publishBorder(true)
+    return (p) => border.contains(p.lat, p.lng)
+  } catch {
+    return undefined // the border could not be read: the Piura region, as before
+  }
+}
 
 export default function MyLocationButton({
   onTarget,
@@ -16,6 +29,7 @@ export default function MyLocationButton({
   className?: string
 }) {
   const [busy, setBusy] = useState(false)
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
   return (
     <button
       type="button"
@@ -25,7 +39,8 @@ export default function MyLocationButton({
       onClick={async () => {
         setBusy(true)
         try {
-          onTarget(myLocationTarget(await locate()))
+          const [position, area] = await Promise.all([locate(), peruWide ? peruArea() : Promise.resolve(undefined)])
+          onTarget(myLocationTarget(position, area))
         } finally {
           setBusy(false)
         }

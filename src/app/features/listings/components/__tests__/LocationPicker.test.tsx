@@ -36,6 +36,7 @@ vi.mock('mapbox-gl', () => ({
 vi.mock('mapbox-gl/dist/mapbox-gl.css', () => ({}))
 vi.mock('@/lib/map/departamentoBorder', () => ({
   DepartamentoBorder: { load: () => Promise.resolve({ contains: (lat: number) => lat > -6.5 && lat < -3.5 }) },
+  publishBorder: () => Promise.resolve({ contains: (lat: number) => lat > -6.5 && lat < -3.5 }),
 }))
 
 import { LocationPickerMap } from '../LocationPicker'

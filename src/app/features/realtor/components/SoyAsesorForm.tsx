@@ -160,7 +160,7 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
       <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink sm:text-[34px] sm:leading-[42px]">
         Cuéntanos de tu trabajo
       </h1>
-      <p className="mt-1 font-sans text-base leading-6 text-ink-secondary">Tu perfil de asesor en el mapa de Piura.</p>
+      <p className="mt-1 font-sans text-base leading-6 text-ink-secondary">Tu perfil de asesor en el mapa.</p>
 
       <form noValidate onSubmit={(e) => void submit(e)} className="mt-6 flex flex-col gap-6">
         {/* Districts: the official list, through the picker */}

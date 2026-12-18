@@ -42,6 +42,7 @@ import { ALREADY_PUBLISHED_NOTICE } from '@/app/features/listings/components/Wiz
 import PasoFotos, { useCoverUrl } from './PasoFotos'
 import PasoDetalles from './PasoDetalles'
 import PasoUbicacion from './PasoUbicacion'
+import { usePinOutside } from './pinOutside'
 import PasoPrecio from './PasoPrecio'
 import { STEP_COUNT, STEP_NAMES, TYPE_WORD, dealOf, firstIncompleteStep, hasDraft, previewCard, priceText, publishFailedLine, stepErrors, type StepErrors } from './wizardModel'
 import { clearDraftAnswered, draftAnswered, draftSummary, markDraftAnswered } from './publishDoor'
@@ -92,6 +93,8 @@ export default function PublicarPage() {
   const user = useAuthStore((s) => s.user)
   const step = useListingFormStore((s) => s.step)
   const data = useListingFormStore((s) => s.data)
+  // PE-01 (D21): SIGUIENTE is off while the pin is across Peru's border.
+  const pinOutside = usePinOutside((s) => s.outside)
   const { setStep, reset, leaveEdit, persistDraft, recordUploadedPhoto, markPublished, claimPublishIdentity, renewPublishIdentity } =
     useListingFormStore()
 
@@ -682,7 +685,7 @@ export default function PublicarPage() {
             </span>
           )}
           {step < STEP_COUNT ? (
-            <Button variant="main" className="min-w-[160px] lg:min-w-[220px]" onClick={next} disabled={checking} aria-busy={checking || undefined}>Siguiente</Button>
+            <Button variant="main" className="min-w-[160px] lg:min-w-[220px]" onClick={next} disabled={checking || (step === 3 && pinOutside)} aria-busy={checking || undefined}>Siguiente</Button>
           ) : (
             <FillingButton
               type="button"

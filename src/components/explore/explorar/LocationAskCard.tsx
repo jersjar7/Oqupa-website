@@ -1,6 +1,6 @@
 // DISC-02 — our location card (concept w-locask, m-w-locask), shown before the
 // browser's own prompt so the reason always comes first. The browser asks
-// only after "Sí, usar mi ubicación"; "Ahora no, ver Piura" never asks.
+// only after "Sí, usar mi ubicación"; "Ahora no" never asks.
 import { useEffect, useRef } from 'react'
 import { LocateFixed } from 'lucide-react'
 import Button from '@/app/components/ui/Button'
@@ -45,7 +45,7 @@ export default function LocationAskCard({
       </div>
       <div className="mt-4 flex flex-col gap-1.5">
         <Button ref={yesRef} variant="main" size="sm" className="w-full" onClick={onYes}>Sí, usar mi ubicación</Button>
-        <Button variant="ghost" size="sm" className="w-full normal-case! tracking-normal! font-medium!" onClick={onNo}>Ahora no, ver Piura</Button>
+        <Button variant="ghost" size="sm" className="w-full normal-case! tracking-normal! font-medium!" onClick={onNo}>Ahora no</Button>
       </div>
     </div>
   )
