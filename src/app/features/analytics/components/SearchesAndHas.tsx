@@ -64,9 +64,9 @@ export function HasCard({ block, listing }: { block: Block; listing: OwnerListin
               <CirclePlus className="mt-0.5 h-5 w-5 shrink-0 text-ink-secondary" strokeWidth={2.2} aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] font-medium text-ink">{r.title}</p>
-                {r.sub && <p className="text-sm text-ink-secondary">{r.sub}</p>}
+                {r.sub && <p className="text-pretty text-sm text-ink-secondary">{r.sub}</p>}
               </div>
-              <Link to={edit} className={`${LINK} -my-2.5 shrink-0`}>{r.button === 'Agregar fotos' ? 'Agregar' : r.button}</Link>
+              <Link to={edit} className={`${LINK} -mb-2.5 -mt-3 shrink-0`}>{r.button === 'Agregar fotos' ? 'Agregar' : r.button}</Link>
             </li>
           ))}
         </ul>
