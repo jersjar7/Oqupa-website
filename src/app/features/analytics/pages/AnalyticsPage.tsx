@@ -337,6 +337,7 @@ export default function AnalyticsPage() {
                   listing={focusListing}
                   searchSeries={focus.data?.searchSeries}
                   marks={normalizeBlock(focus.data?.periods?.['90'])?.marks?.list}
+                  thirty={period === '90' ? normalizeBlock(focus.data?.periods?.['30'])?.mapSearches : undefined}
                 />
               </div>
             ) : view === 'tiene' ? (

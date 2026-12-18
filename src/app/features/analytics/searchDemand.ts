@@ -4,7 +4,7 @@
 // line the server hid (null, under 3 people) is left out, never shown as 0.
 // No saved searches and no alerts (ADR-085).
 
-import type { AlmostBy, MapSearchesOk, Marks, SearchSeries, UsedFilters } from './types'
+import type { AlmostBy, MapSearches, MapSearchesOk, Marks, SearchSeries, UsedFilters } from './types'
 import { daysBetween } from './selectors'
 import { shortDay } from './words'
 
@@ -32,11 +32,12 @@ function byDay(s: SearchSeries): Map<string, number> {
  * the day it was published (or the series' first day). A short first week is
  * left out: a part-week next to whole ones would read as a drop.
  */
-export function weeklySearches(s: SearchSeries | undefined, publishedDay: string | null | undefined): Week[] {
+export function weeklySearches(s: SearchSeries | undefined, publishedDay: string | null | undefined, since?: string | null): Week[] {
   if (!s || !Array.isArray(s.included) || s.included.length === 0) return []
   const counts = byDay(s)
   const last = shift(s.start, s.included.length - 1)
-  const first = publishedDay && publishedDay > s.start ? publishedDay : s.start
+  // Days before searches were first compared are "not counted", never "nobody searched" (privacy review #2).
+  const first = [s.start, publishedDay, since].filter((d): d is string => !!d).sort().pop()!
   const out: Week[] = []
   for (let end = last; shift(end, -6) >= first; end = shift(end, -7)) {
     const from = shift(end, -6)
@@ -56,7 +57,11 @@ export function priceDrop(s: SearchSeries | undefined, marks: Marks['list'] | un
   const m = drops[drops.length - 1]
   if (!m) return null
   const sum = (from: string, to: string) => daysBetween(from, to).reduce((t, d) => t + (counts.get(d) ?? 0), 0)
-  return { day: m.day, diff: sum(m.day, shift(m.day, 6)) - sum(shift(m.day, -7), shift(m.day, -1)) }
+  const after = sum(m.day, shift(m.day, 6))
+  const before = sum(shift(m.day, -7), shift(m.day, -1))
+  // Two tiny weeks make an exact small difference: said only with 3 searches each (privacy review #3).
+  if (after < 3 || before < 3) return null
+  return { day: m.day, diff: after - before }
 }
 
 /** «El 17 nov bajó de precio: esa semana salió en 11 búsquedas más.» */
@@ -103,4 +108,47 @@ export function almostRows(by: AlmostBy, lacks: MapSearchesOk['lacks']): Row[] {
     ...(beds.length ? beds : shown([['Más dormitorios', by.bedrooms]])),
     ...shown([['Otro plazo', by.rental], ['Publicado por: otro', by.publishedBy]]),
   ]
+}
+
+/**
+ * On the 90 days, a line is said only when the 30 days cannot be subtracted
+ * from it to name 1 or 2 people (each person counts once in 90 days, so 90
+ * minus 30 is the people of days 31 to 90 — privacy review #1): equal to its
+ * 30-day line or 3 or more over it; with the 30-day line hidden (0 to 2),
+ * only from 5.
+ */
+export function guardLongerPeriod(m90: MapSearchesOk, m30: MapSearches | undefined): MapSearchesOk {
+  const thirty = m30 && m30.status === 'ok' ? m30 : null
+  const keep = (v: number | null | undefined, ref: number | null | undefined): number | null => {
+    if (typeof v !== 'number') return null
+    if (typeof ref === 'number') return v - ref === 0 || v - ref >= 3 ? v : null
+    return v >= 5 ? v : null
+  }
+  const u30 = thirty && thirty.used.status === 'ok' ? thirty.used : null
+  const a30 = thirty && thirty.almostBy.status === 'ok' ? thirty.almostBy : null
+  const used = m90.used.status !== 'ok' ? m90.used : {
+    ...m90.used,
+    price: {
+      none: keep(m90.used.price.none, u30?.price.none), near: keep(m90.used.price.near, u30?.price.near),
+      far: keep(m90.used.price.far, u30?.price.far), floor: keep(m90.used.price.floor, u30?.price.floor),
+    },
+    bedrooms: Object.fromEntries(Object.entries(m90.used.bedrooms).map(([k, v]) => [k, keep(v, u30?.bedrooms[k])])),
+    types: { any: keep(m90.used.types.any, u30?.types.any), some: keep(m90.used.types.some, u30?.types.some) },
+    publishedBy: keep(m90.used.publishedBy, u30?.publishedBy),
+    rental: keep(m90.used.rental, u30?.rental),
+  }
+  const a = m90.almostBy
+  const almostBy = a.status !== 'ok' ? a : {
+    ...a,
+    price: keep(a.price, a30?.price), priceMin: keep(a.priceMin, a30?.priceMin), type: keep(a.type, a30?.type),
+    bedrooms: keep(a.bedrooms, a30?.bedrooms), rental: keep(a.rental, a30?.rental), publishedBy: keep(a.publishedBy, a30?.publishedBy),
+    priceGaps: {
+      g5: keep(a.priceGaps.g5, a30?.priceGaps.g5), g10: keep(a.priceGaps.g10, a30?.priceGaps.g10),
+      g20: keep(a.priceGaps.g20, a30?.priceGaps.g20), gMore: keep(a.priceGaps.gMore, a30?.priceGaps.gMore),
+    },
+  }
+  const lacks = m90.lacks
+    .map((x) => ({ ...x, searches: keep(x.searches, thirty?.lacks.find((y) => y.min === x.min)?.searches) }))
+    .filter((x): x is typeof x & { searches: number } => x.searches !== null)
+  return { ...m90, used, almostBy, lacks }
 }

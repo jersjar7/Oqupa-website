@@ -1,9 +1,9 @@
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Search } from 'lucide-react'
-import type { Block, MapSearchesOk, Marks, OwnerListing, SearchSeries } from '../types'
+import type { Block, MapSearches, MapSearchesOk, Marks, OwnerListing, SearchSeries } from '../types'
 import { fmt, pronoun, shortDay } from '../words'
 import { token } from '../tokens'
-import { almostRows, filteredGroups, priceDrop, priceDropLine, weeklySearches, type Row } from '../searchDemand'
+import { almostRows, filteredGroups, guardLongerPeriod, priceDrop, priceDropLine, weeklySearches, type Row } from '../searchDemand'
 import DashedCard from './DashedCard'
 import { MoreData } from './Section'
 
@@ -39,9 +39,10 @@ function Bars({ rows, max }: { rows: Row[]; max: number }) {
   )
 }
 
-function Weekly({ series, marks, listing, w, recorded }: { series: SearchSeries | undefined; marks: Marks['list']; listing: OwnerListing; w: 'la' | 'lo'; recorded: boolean }) {
+function Weekly({ series, marks, listing, w, since }: { series: SearchSeries | undefined; marks: Marks['list']; listing: OwnerListing; w: 'la' | 'lo'; since: string | null }) {
   const title = `Búsquedas del mapa que ${w} incluyeron`
-  const weeks = recorded ? weeklySearches(series, listing.publishedDay) : []
+  const recorded = since !== null
+  const weeks = recorded ? weeklySearches(series, listing.publishedDay, since) : []
   if (weeks.length < 2) {
     return (
       <DashedCard
@@ -68,9 +69,9 @@ function Weekly({ series, marks, listing, w, recorded }: { series: SearchSeries 
         aria-label={`${title}, por semana: ${weeks.map((x) => `semana del ${shortDay(x.from)}, ${fmt(x.searches)}`).join('; ')}.`}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={weeks} margin={{ top: 22, right: 12, bottom: 0, left: -18 }}>
+          <AreaChart data={weeks} margin={{ top: 22, right: 4, bottom: 4, left: -18 }}>
             <CartesianGrid stroke={token('border')} vertical={false} />
-            <XAxis dataKey="from" tickFormatter={shortDay} tick={{ fill: axis, fontSize: 12 }} tickLine={false} axisLine={false} minTickGap={28} />
+            <XAxis dataKey="from" tickFormatter={shortDay} tick={{ fill: axis, fontSize: 12 }} tickLine={false} axisLine={false} minTickGap={28} tickMargin={8} padding={{ left: 12, right: 12 }} />
             <YAxis allowDecimals={false} tick={{ fill: axis, fontSize: 12 }} tickLine={false} axisLine={false} width={44} />
             <Tooltip
               labelFormatter={(d) => `Semana del ${shortDay(String(d))}`}
@@ -83,7 +84,7 @@ function Weekly({ series, marks, listing, w, recorded }: { series: SearchSeries 
                 x={dropWeek.from}
                 stroke={token('ink-secondary')}
                 strokeDasharray="3 3"
-                label={{ value: `Bajó de precio, ${shortDay(drop.day)}`, position: 'top', fill: token('ink'), fontSize: 12 }}
+                label={{ value: `Bajó de precio (${shortDay(drop.day)}) esa semana`, position: 'top', fill: token('ink'), fontSize: 12 }}
               />
             )}
             <Area type="linear" dataKey="searches" stroke={token('secondary')} strokeWidth={2} fill={token('map-2')} fillOpacity={0.6} dot={false} isAnimationActive={false} />
@@ -126,7 +127,7 @@ function Filtered({ m, w }: { m: MapSearchesOk | null; w: 'la' | 'lo' }) {
                 </div>
               ))}
             </div>
-            <p className={`mt-4 ${NOTE}`}>Personas con cuenta cuyas búsquedas {w} incluyeron, cada una una vez. Una opción con menos de 3 no se muestra.</p>
+            <p className={`mt-4 ${NOTE}`}>Personas con cuenta cuyas búsquedas {w} incluyeron, sin repetir. Una opción con menos de 3 no se muestra.</p>
           </>
         )}
       </div>
@@ -137,13 +138,7 @@ function Filtered({ m, w }: { m: MapSearchesOk | null; w: 'la' | 'lo' }) {
 function Almost({ m, w, dropLine }: { m: MapSearchesOk | null; w: 'la' | 'lo'; dropLine: string | null }) {
   const by = m?.almostBy
   const rows = m && by && by.status === 'ok' ? almostRows(by, m.lacks) : []
-  const count = m
-    ? m.almost === 0
-      ? `Ninguna búsqueda ${w} dejó fuera por una sola cosa.`
-      : m.almost === 1
-        ? `1 búsqueda ${w} dejó fuera por una sola cosa.`
-        : `${fmt(m.almost)} búsquedas ${w} dejaron fuera por una sola cosa.`
-    : null
+  const count = m ? (m.almost === 0 ? 'Ninguna en estos días.' : `${fmt(m.almost)} ${m.almost === 1 ? 'búsqueda' : 'búsquedas'} en estos días.`) : null
   return (
     <section className={CARD} data-testid="demand-almost">
       <h2 className={TITLE}>Casi {w} incluyen</h2>
@@ -154,7 +149,7 @@ function Almost({ m, w, dropLine }: { m: MapSearchesOk | null; w: 'la' | 'lo'; d
         ) : rows.length > 0 ? (
           <>
             <Bars rows={rows} max={Math.max(...rows.map((r) => r.n))} />
-            <p className={`mt-4 ${NOTE}`}>Personas con cuenta, cada una una vez. Una razón con menos de 3 no se muestra.</p>
+            <p className={`mt-4 ${NOTE}`}>Personas con cuenta, sin repetir. Una razón con menos de 3 no se muestra.</p>
           </>
         ) : (
           <>
@@ -184,15 +179,18 @@ function Almost({ m, w, dropLine }: { m: MapSearchesOk | null; w: 'la' | 'lo'; d
 }
 
 /** NEG-38 «Qué buscan» — one home's map searches. */
-export default function SearchDemand({ block, listing, searchSeries, marks }: {
+export default function SearchDemand({ block, listing, searchSeries, marks, thirty }: {
   block: Block
+  /** On the 90 days: the 30 days' record, so no line can be subtracted down to 1 or 2 people. */
+  thirty?: MapSearches
   listing: OwnerListing
   searchSeries: SearchSeries | undefined
   /** The longest period's change marks: the line runs from the day it was published. */
   marks: Marks['list'] | undefined
 }) {
   const w = pronoun(listing.propertyType) === 'lo' ? 'lo' : 'la'
-  const m = block.mapSearches && block.mapSearches.status === 'ok' ? block.mapSearches : null
+  const raw = block.mapSearches && block.mapSearches.status === 'ok' ? block.mapSearches : null
+  const m = raw && thirty ? guardLongerPeriod(raw, thirty) : raw
   const cards: Array<{ key: string; value: string; label: string }> = [
     { key: 'included', value: m ? fmt(m.included) : '—', label: m?.included === 1 ? 'vez en búsquedas del mapa' : 'veces en búsquedas del mapa' },
     { key: 'almost', value: m ? fmt(m.almost) : '—', label: m?.almost === 1 ? `búsqueda casi ${w} incluye` : `búsquedas casi ${w} incluyen` },
@@ -220,7 +218,7 @@ export default function SearchDemand({ block, listing, searchSeries, marks }: {
       </div>
       <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_300px_300px] lg:items-start">
         <div className="min-w-0 lg:col-span-2 xl:col-span-1">
-          <Weekly series={searchSeries} marks={marks ?? []} listing={listing} w={w} recorded={!!m} />
+          <Weekly series={searchSeries} marks={marks ?? []} listing={listing} w={w} since={m ? m.since : null} />
         </div>
         <Filtered m={m} w={w} />
         <Almost m={m} w={w} dropLine={dropLine} />

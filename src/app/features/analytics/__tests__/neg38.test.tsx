@@ -78,7 +78,7 @@ const FULL: MapSearches = {
   used: { status: 'ok', price: { none: 9, near: 12, far: 8, floor: null }, bedrooms: { any: null, '3': 18, '4': 7 }, types: { any: null, some: null }, publishedBy: null, rental: null },
   similar: { status: 'ok', searches: 40 },
 }
-const SERIES: SearchSeries = { start: '2026-10-02', included: Array.from({ length: 66 }, (_, k) => (k % 3 === 0 ? 1 : 0)), almost: Array(66).fill(0) }
+const SERIES: SearchSeries = { start: '2026-10-02', included: Array.from({ length: 66 }, (_, k) => (k >= 46 ? 2 : 1)), almost: Array(66).fill(0) }
 const SEVEN: MapSearches = { ...GATE, almostBy: { status: 'longer-period', min: 30 }, used: { status: 'longer-period', min: 30 } }
 
 function record(id: string, by: Partial<Record<'7' | '30' | '90', MapSearches | undefined>>, searchSeries: SearchSeries | undefined = SERIES): ListingAnalytics {
@@ -133,7 +133,7 @@ describe('NEG-38 Qué buscan (w-an-demand)', () => {
     const almost = within(view).getByTestId('demand-almost')
     expect(text(almost)).toContain('Casi la incluyen')
     expect(text(almost)).toContain('Búsquedas que la dejaron fuera por una sola cosa.')
-    expect(text(almost)).toContain('1 búsqueda la dejó fuera por una sola cosa.')
+    expect(text(almost)).toContain('1 búsqueda en estos días.')
   })
 
   it('under 3 people: «Necesitamos más datos», and no breakdown at all', () => {
@@ -194,7 +194,7 @@ describe('NEG-38 Qué buscan (w-an-demand)', () => {
   it('a counted 0 stays 0', () => {
     const view = open(record('L1', { '30': { ...GATE, included: 0, almost: 0 } }))
     expect(within(within(view).getByTestId('demand-totals')).getAllByRole('listitem').map(text).slice(0, 2)).toEqual(['0 veces en búsquedas del mapa', '0 búsquedas casi la incluyen'])
-    expect(text(within(view).getByTestId('demand-almost'))).toContain('Ninguna búsqueda la dejó fuera por una sola cosa.')
+    expect(text(within(view).getByTestId('demand-almost'))).toContain('Ninguna en estos días.')
   })
 
   it('a departamento is «lo»', () => {
@@ -211,6 +211,19 @@ describe('NEG-38 Qué buscan (w-an-demand)', () => {
       const view = open(record('L1', { '30': m }))
       expect(text(view)).not.toMatch(/alerta|av[ií]same|b[uú]squedas? guardadas?|aviso/i)
     }
+  })
+
+  it('90 days: a line that the 30 days would shrink to 1 or 2 people is hidden (privacy review #1)', () => {
+    const NINETY: MapSearches = { ...FULL, used: { ...(FULL.used as object), status: 'ok', price: { none: 11, near: 12, far: 8, floor: null } } as never }
+    hooks.owner = { status: 'ready', data: page([listing('L1'), listing('L2')]), refreshing: false }
+    hooks.records = { L1: record('L1', { '30': FULL, '90': NINETY }) }
+    render(<MemoryRouter><AnalyticsPage /></MemoryRouter>)
+    fireEvent.change(screen.getByLabelText('Propiedad'), { target: { value: 'L1' } })
+    fireEvent.click(screen.getByRole('radio', { name: '90 días' }))
+    fireEvent.click(tab('Qué buscan'))
+    const rows = within(screen.getByTestId('demand-filtered')).getAllByTestId('demand-row').map(text)
+    expect(rows).not.toContain('Sin tope11') // 11 − 9 = 2 people
+    expect(rows).toContain('Hasta 10% sobre tu precio12')
   })
 
   it('says what «included» means: searches in its district whose filters it matched', () => {
