@@ -11,16 +11,23 @@ import { useChartPalette } from '../palette'
 const CARD = 'min-w-0 rounded-[20px] border border-border bg-white p-5 shadow-light sm:p-7'
 const TITLE = 'font-serif text-[22px] font-normal leading-tight text-ink'
 
-export type ListingView = 'resumen' | 'parecidas' | 'precio' | 'tiene'
-const VIEWS: Array<{ value: ListingView; label: string }> = [
+export type ListingView = 'resumen' | 'parecidas' | 'precio' | 'buscan' | 'tiene'
+const ALL_VIEWS: Array<{ value: ListingView; label: string }> = [
   { value: 'resumen', label: 'Resumen' },
   { value: 'parecidas', label: 'Frente a parecidas' },
   { value: 'precio', label: 'Precio y búsquedas' },
+  { value: 'buscan', label: 'Qué buscan' }, // NEG-38 (w-an-demand), behind listingSearchDemand
   { value: 'tiene', label: 'Lo que tiene' }, // NEG-08 (w-an-health)
 ]
 
-/** NEG-07/NEG-08 (boards w-an-listing, w-an-similar, w-an-price, w-an-health) — the views of one home, as underlined tabs. */
-export function ListingViews({ value, onChange }: { value: ListingView; onChange: (v: ListingView) => void }) {
+/** NEG-07/NEG-08/NEG-38 (boards w-an-listing, w-an-similar, w-an-price, w-an-demand, w-an-health) — the views of one home, as underlined tabs. */
+export function ListingViews({ value, onChange, withDemand = false }: {
+  value: ListingView
+  onChange: (v: ListingView) => void
+  /** NEG-38: «Qué buscan», only while the server switch `listingSearchDemand` is on. */
+  withDemand?: boolean
+}) {
+  const VIEWS = withDemand ? ALL_VIEWS : ALL_VIEWS.filter((v) => v.value !== 'buscan')
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0

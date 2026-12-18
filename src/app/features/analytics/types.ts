@@ -118,6 +118,43 @@ export type Market =
       districts: Record<string, { name: string; venta: MarketSide; alquiler: MarketSide }>
     }
 
+/** A line the server hides under 3 people: null («menos de 3»), never shown as 0. */
+type Line = number | null
+
+/**
+ * PUB-38 (spec 04 §4.9) — one listing's map searches over the period.
+ * `included` and `almost` are totals, any value (a counted 0 stays 0). What
+ * people asked for (`almostBy`, `lacks`, `used`) only with 3 people with an
+ * account, each line 3 people, and for the 30 and 90 days only.
+ */
+export type SearchDetail<T> = { status: 'too-few'; min?: number } | { status: 'longer-period'; min?: number } | ({ status: 'ok' } & T)
+export interface AlmostBy {
+  price: Line; priceMin: Line; type: Line; bedrooms: Line; rental: Line; publishedBy: Line
+  priceGaps: { g5: Line; g10: Line; g20: Line; gMore: Line }
+}
+export interface UsedFilters {
+  price: { none: Line; near: Line; far: Line; floor: Line }
+  /** `any` and "1".."10" (bedrooms or more); a number under 3 is left out by the server. */
+  bedrooms: Record<string, Line>
+  types: { any: Line; some: Line }
+  publishedBy: Line
+  rental: Line
+}
+export interface MapSearchesOk {
+  status: 'ok'
+  since: string
+  included: number
+  almost: number
+  almostBy: SearchDetail<AlmostBy>
+  lacks: Array<{ filter: 'bedrooms'; min: number; searches: number }>
+  used: SearchDetail<UsedFilters>
+  similar: { status: 'too-few'; min?: number } | { status: 'ok'; searches: number }
+}
+export type MapSearches = { status: 'not-recorded' } | MapSearchesOk
+
+/** PUB-38: map searches that showed the listing, and that almost did, per day on the series' days. */
+export interface SearchSeries { start: string; included: number[]; almost: number[] }
+
 export interface Block {
   from: string
   to: string
@@ -142,6 +179,8 @@ export interface Block {
   openRate?: OpenRate
   /** NEG-08; missing on records built before it. */
   features?: Features
+  /** PUB-38; missing on records built before it. */
+  mapSearches?: MapSearches
 }
 
 export type NoteKind =
@@ -209,5 +248,7 @@ export interface ListingAnalytics {
   ownerId: string
   today: string
   series: Series
+  /** PUB-38; missing on records built before it. */
+  searchSeries?: SearchSeries
   periods: Record<PeriodKey, Block>
 }
