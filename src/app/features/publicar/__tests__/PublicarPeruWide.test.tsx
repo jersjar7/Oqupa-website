@@ -4,7 +4,7 @@
 // distrito, provincia, departamento, and SIGUIENTE is off while the pin is
 // across the border.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
@@ -118,5 +118,14 @@ describe('Publicar Paso 3, PE-01', () => {
     expect(await screen.findByRole('button', { name: 'Buscar de nuevo' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Elegir el distrito' })).toBeNull()
     expect(useListingFormStore.getState().data.distrito).toBe('')
+  })
+
+  it('a restored draft with a pin in Lima and no district is looked up again (hostile review r2 #3)', async () => {
+    geo.fail = false
+    geo.answer = { distrito: 'Miraflores', provincia: 'Lima', departamento: 'Lima' }
+    useListingFormStore.getState().updateData({ latitude: -12.1255, longitude: -77.0294, distrito: '' })
+    openOnStep3()
+    await waitFor(() => expect(useListingFormStore.getState().data.distrito).toBe('Miraflores'))
+    expect(screen.queryByRole('button', { name: 'Elegir el distrito' })).toBeNull()
   })
 })

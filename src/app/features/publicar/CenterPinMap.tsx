@@ -59,6 +59,7 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
   }
   // Read at each move, not at mount: the switch is read after the page opens
   // (hostile review r1 #1).
+  const styleReady = useRef(false)
   const peruWideRef = useRef(peruWide)
   peruWideRef.current = peruWide
   const latest = useRef(onChange)
@@ -80,7 +81,11 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
     })
     mapRef.current = map
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right')
-    map.on('load', () => (peruWideRef.current ? addPeruBorder(map) : addDepartamentoBorder(map)))
+    map.on('load', () => {
+      styleReady.current = true
+      if (peruWideRef.current) addPeruBorder(map)
+      else addDepartamentoBorder(map)
+    })
     // Only a move the person made sets the point (originalEvent is set for
     // drags, wheel and pinch; flights we start have none).
     map.on('moveend', (e: { originalEvent?: unknown }) => {
@@ -117,7 +122,9 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
   useEffect(() => {
     const map = mapRef.current
     if (!map || !peruWide) return
-    if (map.isStyleLoaded?.()) addPeruBorder(map)
+    // Before 'load', the load handler reads the ref and draws Peru's border
+    // (hostile review r2 #1: isStyleLoaded is false while tiles load).
+    if (styleReady.current) addPeruBorder(map)
   }, [peruWide])
 
   useEffect(() => {

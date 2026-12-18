@@ -81,6 +81,9 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
   // PE-01: the pin is outside Piura's official outlines (Google names it).
   // Then Piura's list of districts is never offered (hostile review r1 #2).
   const [outsidePiura, setOutsidePiura] = useState(false)
+  // A restored draft (pin set, no district) is looked up again, so a pin in
+  // Lima never gets Piura's list (hostile review r2 #3).
+  const restoredLookup = useRef(false)
   // Only the latest pin's answer counts (hostile review r1 #4).
   const lookup = useRef(0)
   const place = useCallback((lat: number, lng: number) => {
@@ -98,6 +101,12 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
       .then((d) => { if (mine === lookup.current) applyDistrict(d) })
       .finally(() => { if (mine === lookup.current) setFindingDistrict(false) })
   }, [updateData, applyDistrict, peruWide])
+  useEffect(() => {
+    if (!peruWide || restoredLookup.current) return
+    restoredLookup.current = true
+    if (data.latitude != null && data.longitude != null && !data.distrito) place(data.latitude, data.longitude)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peruWide])
 
   // D6: with no pin yet, the map opens where the person is (in Piura).
   useEffect(() => {
