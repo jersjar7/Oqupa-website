@@ -33,6 +33,12 @@ vi.mock('@/app/features/share/shareKit', () => ({
   whatsAppShareUrl: (t: string) => `https://wa.me/?text=${encodeURIComponent(t)}`,
 }))
 vi.mock('@/lib/imageUrl', () => ({ thumbnail: (k: string) => `https://img/${k}` }))
+// REP-01: the PDF window is tested on its own (ReportPdfDialog.test.tsx).
+vi.mock('../ReportPdfDialog', () => ({
+  default: ({ reportId, title, ownerName, initialPeriod }: { reportId: string; title: string; ownerName: string | null; initialPeriod: number }) => (
+    <div data-testid="pdf-dialog">{`${reportId}|${title}|${ownerName}|${initialPeriod}`}</div>
+  ),
+}))
 
 import OwnerReportsPage from '../OwnerReportsPage'
 
@@ -414,6 +420,19 @@ describe('Tus informes', () => {
     fireEvent.click(within(rows[1]!).getByRole('button', { name: 'Más acciones' }))
     expect(screen.queryByRole('menuitem', { name: 'Copiar enlace' })).toBeNull()
     expect(screen.getByRole('menuitem', { name: 'Ver informe' })).toBeTruthy()
+  })
+
+  it('REP-01: «Informe en PDF» in the menu opens the PDF window for that report, on its own period', () => {
+    state.reports.data = [report({ id: 'R1', period: 90 }), report({ id: 'R3', listingId: 'GONE' })]
+    renderPage()
+    const rows = within(screen.getByRole('list', { name: 'Tus informes' })).getAllByRole('listitem')
+    expect(screen.queryByTestId('pdf-dialog')).toBeNull()
+    fireEvent.click(within(rows[0]!).getByRole('button', { name: 'Más acciones' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Informe en PDF' }))
+    expect(screen.getByTestId('pdf-dialog').textContent).toBe('R1|Casa en Los Ejidos|Carlos Ruiz|90')
+    // A property no longer among mine: no PDF (the server would refuse it).
+    fireEvent.click(within(rows[1]!).getByRole('button', { name: 'Más acciones' }))
+    expect(screen.queryByRole('menuitem', { name: 'Informe en PDF' })).toBeNull()
   })
 
   it('a listing no longer among mine still lists its report', () => {

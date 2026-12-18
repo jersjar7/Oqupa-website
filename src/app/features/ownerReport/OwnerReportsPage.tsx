@@ -15,7 +15,7 @@
 // company reports come with the membership-based reads.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
-import { Copy, Ellipsis, ExternalLink, Home, ShieldCheck, User } from 'lucide-react'
+import { Copy, Ellipsis, ExternalLink, FileDown, Home, ShieldCheck, User } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
@@ -41,6 +41,7 @@ import {
 } from './sender'
 import { createOwnerReport, newIdempotencyKey, setOwnerReportEnabled } from './senderService'
 import { useMyOwnerReports } from './useMyOwnerReports'
+import ReportPdfDialog from './ReportPdfDialog'
 
 /** The statuses the owner screen has numbers for (functions/lib/owner-analytics.js OWNER_STATUSES). */
 const REPORTABLE = new Set<string>(['active', 'deactivated', 'expired', 'sold', 'rented'])
@@ -106,6 +107,8 @@ function ReportsBody() {
   const listingsQuery = useUserListingsWithProperties(uid ?? undefined)
   const reports = useMyOwnerReports(uid, true)
   const { show } = useToast()
+  // REP-01: the report whose «Informe en PDF» window is open.
+  const [pdfFor, setPdfFor] = useState<SentReport | null>(null)
 
   const picks = useMemo(
     () => ((listingsQuery.data ?? []) as ListingWithProperty[])
@@ -216,6 +219,7 @@ function ReportsBody() {
                     uid={uid}
                     onChanged={() => reports.refetch()}
                     onSendAgain={() => sendAgain(r)}
+                    onPdf={() => setPdfFor(r)}
                     say={show}
                   />
                 ))}
@@ -228,6 +232,19 @@ function ReportsBody() {
           </p>
         </div>
       </div>
+      {pdfFor && (
+        <ReportPdfDialog
+          key={pdfFor.id}
+          open
+          onClose={() => setPdfFor(null)}
+          reportId={pdfFor.id}
+          title={byId.get(pdfFor.listingId)?.title ?? 'Tu propiedad'}
+          ownerName={pdfFor.ownerName}
+          propertyType={byId.get(pdfFor.listingId)?.propertyType ?? null}
+          initialPeriod={pdfFor.period}
+          say={show}
+        />
+      )}
     </div>
   )
 }
@@ -484,12 +501,14 @@ async function copyWhenReady(text: Promise<string | null>): Promise<boolean> {
   }
 }
 
-function ReportRow({ report, pick, uid, onChanged, onSendAgain, say }: {
+function ReportRow({ report, pick, uid, onChanged, onSendAgain, onPdf, say }: {
   report: SentReport
   pick: Pick | null
   uid: string | null
   onChanged: () => Promise<unknown>
   onSendAgain: () => void
+  /** REP-01: opens «Informe en PDF» for this report. */
+  onPdf: () => void
   say: Say
 }) {
   const now = new Date()
@@ -518,6 +537,13 @@ function ReportRow({ report, pick, uid, onChanged, onSendAgain, say }: {
   }
 
   const entries = [
+    // REP-01: the designed A4 document — only while the property is still one of the person's.
+    ...(pick ? [{
+      id: 'pdf',
+      label: 'Informe en PDF',
+      icon: <FileDown className="h-[19px] w-[19px]" />,
+      onSelect: onPdf,
+    }] : []),
     ...(report.senderKey ? [{
       id: 'preview',
       label: 'Ver informe',
