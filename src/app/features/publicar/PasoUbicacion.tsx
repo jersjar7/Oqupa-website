@@ -78,16 +78,25 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
     updateData({ distrito: d?.distrito ?? '', provincia: d?.provincia ?? '', departamento: d?.departamento ?? '' })
   }, [updateData])
 
+  // PE-01: the pin is outside Piura's official outlines (Google names it).
+  // Then Piura's list of districts is never offered (hostile review r1 #2).
+  const [outsidePiura, setOutsidePiura] = useState(false)
+  // Only the latest pin's answer counts (hostile review r1 #4).
+  const lookup = useRef(0)
   const place = useCallback((lat: number, lng: number) => {
     updateData({ latitude: lat, longitude: lng })
     setFindingDistrict(true)
+    const mine = ++lookup.current
     DistrictResolver.load()
       .then((r) => r.districtForPin(lat, lng))
       .catch(() => null)
       // PE-01: outside Piura's outlines, Google's three names until PE-04.
-      .then(async (d) => d ?? (peruWide ? await googleNames(lat, lng) : null))
-      .then((d) => applyDistrict(d))
-      .finally(() => setFindingDistrict(false))
+      .then(async (d) => {
+        if (mine === lookup.current) setOutsidePiura(peruWide && d == null)
+        return d ?? (peruWide ? await googleNames(lat, lng) : null)
+      })
+      .then((d) => { if (mine === lookup.current) applyDistrict(d) })
+      .finally(() => { if (mine === lookup.current) setFindingDistrict(false) })
   }, [updateData, applyDistrict, peruWide])
 
   // D6: with no pin yet, the map opens where the person is (in Piura).
@@ -242,9 +251,15 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
         {pinned && !findingDistrict && !data.distrito && (
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-sans text-[14px] text-error-strong">No sabemos en qué distrito está ese punto.</span>
-            <button type="button" onClick={() => setPickerOpen(true)} className={`min-h-11 cursor-pointer font-sans text-base font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>
-              Elegir el distrito
-            </button>
+            {outsidePiura ? (
+              <button type="button" onClick={() => place(data.latitude!, data.longitude!)} className={`min-h-11 cursor-pointer font-sans text-base font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>
+                Buscar de nuevo
+              </button>
+            ) : (
+              <button type="button" onClick={() => setPickerOpen(true)} className={`min-h-11 cursor-pointer font-sans text-base font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>
+                Elegir el distrito
+              </button>
+            )}
           </div>
         )}
         {pinned && !!data.distrito && !readBack && (

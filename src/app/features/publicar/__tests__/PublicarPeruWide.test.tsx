@@ -26,10 +26,21 @@ vi.mock('@/stores/authStore', () => ({
 }))
 vi.mock('@/lib/firebase', () => ({ db: {}, functions: {}, storage: {}, auth: { currentUser: { uid: 'u1' } }, app: {} }))
 vi.mock('@/lib/analytics', () => ({ AnalyticsLogger: new Proxy({}, { get: () => () => {} }) }))
+const geo = vi.hoisted(() => ({ answer: null as unknown, fail: false }))
+vi.mock('firebase/functions', () => ({
+  httpsCallable: () => async () => {
+    if (geo.fail) throw new Error('timeout')
+    return { data: geo.answer }
+  },
+}))
+vi.mock('@/lib/map/districtResolver', () => ({
+  DistrictResolver: { load: async () => ({ districtForPin: (lat: number) => (lat > -6.5 && lat < -4 ? { distrito: 'Castilla', provincia: 'Piura', departamento: 'Piura' } : null) }) },
+}))
 vi.mock('../CenterPinMap', () => ({
-  default: ({ onOutside }: { onOutside?: (v: boolean) => void }) => (
+  default: ({ onOutside, onChange }: { onOutside?: (v: boolean) => void; onChange: (lat: number, lng: number) => void }) => (
     <div>
       mapa
+      <button type="button" onClick={() => onChange(-12.1255, -77.0294)}>pin en Lima</button>
       <button type="button" onClick={() => onOutside?.(true)}>pin en Ecuador</button>
       <button type="button" onClick={() => onOutside?.(false)}>pin en Perú</button>
     </div>
@@ -88,5 +99,24 @@ describe('Publicar Paso 3, PE-01', () => {
     })
     openOnStep3()
     expect(await screen.findByText('Castilla, Piura, Piura')).toBeTruthy()
+  })
+
+  it('a pin in Lima takes Google\'s three names (D3)', async () => {
+    geo.fail = false
+    geo.answer = { distrito: 'Miraflores', provincia: 'Lima', departamento: 'Provincia de Lima' }
+    openOnStep3()
+    act(() => { (screen.getByText('pin en Lima') as HTMLButtonElement).click() })
+    expect(await screen.findByText('Miraflores, Lima, Lima')).toBeTruthy()
+    expect(useListingFormStore.getState().data.departamento).toBe('Lima')
+  })
+
+  it('Google does not answer for a pin in Lima: never Piura\'s list of districts (hostile review r1 #2)', async () => {
+    geo.fail = true
+    openOnStep3()
+    await screen.findByText('pin en Lima')
+    act(() => { (screen.getByText('pin en Lima') as HTMLButtonElement).click() })
+    expect(await screen.findByRole('button', { name: 'Buscar de nuevo' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Elegir el distrito' })).toBeNull()
+    expect(useListingFormStore.getState().data.distrito).toBe('')
   })
 })

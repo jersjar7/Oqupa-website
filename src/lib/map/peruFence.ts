@@ -68,6 +68,15 @@ export function showEmptyPlace(s: {
     s.inView === 0 && s.activeFilters === 0 && !s.otherOperationOffer
 }
 
+/**
+ * Peru's outer box, for when Peru's border cannot be read: never wide open
+ * (hostile review r1 #3). Coarser than the border near Ecuador, Bolivia and
+ * Chile, so used only as a fallback.
+ */
+export function insidePeruBox(lat: number, lng: number): boolean {
+  return lat >= -18.36 && lat <= -0.03 && lng >= -81.33 && lng <= -68.65
+}
+
 /** What happens to a point the person stopped the map on. */
 export function pinVerdict({ inside, peruWide }: { inside: boolean; peruWide: boolean }): { take: boolean; snapBack: boolean; message: string | null } {
   if (inside) return { take: true, snapBack: false, message: null }

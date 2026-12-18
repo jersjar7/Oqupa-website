@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { DepartamentoBorder, PERU_BORDER_URL } from '../departamentoBorder'
 import {
-  PERU_WIDE_SWITCH, PERU_FENCE_WORDS, cleanPlaceName, placeLine, districtFromGoogle, searchPeruAddresses, pinVerdict, showEmptyPlace,
+  PERU_WIDE_SWITCH, PERU_FENCE_WORDS, cleanPlaceName, placeLine, districtFromGoogle, searchPeruAddresses, pinVerdict, showEmptyPlace, insidePeruBox,
 } from '../peruFence'
 import { myLocationTarget, HOME_DEFAULT_VIEW } from '../myLocation'
 
@@ -124,5 +124,12 @@ describe('PE-01 the Peru fence', () => {
       expect(showEmptyPlace({ ...base, activeFilters: 1 })).toBe(false)
       expect(showEmptyPlace({ ...base, otherOperationOffer: true })).toBe(false)
     })
+  })
+
+  it("Peru's box, only when the border cannot be read: Lima in, Quito and Arica's south out", () => {
+    expect(insidePeruBox(-12.12, -77.03)).toBe(true)
+    expect(insidePeruBox(0.5, -78.47)).toBe(false)
+    expect(insidePeruBox(-18.6, -70.3)).toBe(false)
+    expect(insidePeruBox(-12, -66)).toBe(false)
   })
 })

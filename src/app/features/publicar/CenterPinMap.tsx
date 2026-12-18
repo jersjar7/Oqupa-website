@@ -9,7 +9,7 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import { AlertCircle, House, Move } from 'lucide-react'
 import { PIURA_CENTER } from '@/lib/constants'
 import { OUTSIDE_PIURA, PERU_BORDER_URL, publishBorder } from '@/lib/map/departamentoBorder'
-import { pinVerdict } from '@/lib/map/peruFence'
+import { insidePeruBox, pinVerdict } from '@/lib/map/peruFence'
 import { addDepartamentoBorder } from '@/components/explore/mapbox/mapLayers'
 import { MAPBOX_DEFAULT_ZOOM } from '@/components/explore/mapbox/mapCamera'
 import { currentPointerKind } from '@/lib/pointerWords'
@@ -25,6 +25,9 @@ export { OUTSIDE_PIURA }
 
 /** PE-01 (D21): Peru's border, drawn green with no tint (the app's F20). */
 function addPeruBorder(map: mapboxgl.Map) {
+  // The switch can arrive after the map: Piura's border goes.
+  for (const id of ['departamento-border-fill', 'departamento-border-line']) if (map.getLayer(id)) map.removeLayer(id)
+  if (map.getSource('departamento-border')) map.removeSource('departamento-border')
   if (map.getSource('oqupa-peru-border')) return
   map.addSource('oqupa-peru-border', { type: 'geojson', data: PERU_BORDER_URL })
   map.addLayer({ id: 'oqupa-peru-border-line', type: 'line', source: 'oqupa-peru-border', paint: { 'line-color': '#3A6A55', 'line-width': 3 } })
@@ -54,6 +57,10 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
     setOutsideState(message)
     reportOutside.current?.(message != null)
   }
+  // Read at each move, not at mount: the switch is read after the page opens
+  // (hostile review r1 #1).
+  const peruWideRef = useRef(peruWide)
+  peruWideRef.current = peruWide
   const latest = useRef(onChange)
   latest.current = onChange
   const lastValid = useRef<[number, number] | null>(null)
@@ -73,20 +80,23 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
     })
     mapRef.current = map
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right')
-    map.on('load', () => (peruWide ? addPeruBorder(map) : addDepartamentoBorder(map)))
+    map.on('load', () => (peruWideRef.current ? addPeruBorder(map) : addDepartamentoBorder(map)))
     // Only a move the person made sets the point (originalEvent is set for
     // drags, wheel and pinch; flights we start have none).
     map.on('moveend', (e: { originalEvent?: unknown }) => {
       if (!e.originalEvent) return
       const c = map.getCenter()
       void (async () => {
+        const wide = peruWideRef.current
         let inside = true
         try {
-          inside = (await publishBorder(peruWide)).contains(c.lat, c.lng)
+          inside = (await publishBorder(wide)).contains(c.lat, c.lng)
         } catch {
-          // Permissive while the border cannot load, as LocationPicker.
+          // Piura: permissive while the border cannot load, as LocationPicker.
+          // Peru: never wide open — Peru's box at least (hostile review r1 #3).
+          if (wide) inside = insidePeruBox(c.lat, c.lng)
         }
-        const verdict = pinVerdict({ inside, peruWide })
+        const verdict = pinVerdict({ inside, peruWide: wide })
         if (!verdict.take) {
           setOutside(verdict.message)
           if (verdict.snapBack && lastValid.current) map.easeTo({ center: lastValid.current })
@@ -102,6 +112,13 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // The switch arrived after the map was drawn: draw Peru's border instead.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !peruWide) return
+    if (map.isStyleLoaded?.()) addPeruBorder(map)
+  }, [peruWide])
 
   useEffect(() => {
     const map = mapRef.current

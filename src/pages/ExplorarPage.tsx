@@ -524,7 +524,7 @@ export default function ExplorarPage() {
           data-consent-avoid
           role="status"
           className="fixed inset-x-3 z-40 flex items-center gap-3 rounded-3xl bg-white px-5 py-4 shadow-float"
-          style={{ bottom: 'calc(var(--phone-tabbar, 0px) + env(safe-area-inset-bottom, 0px) + 12px)' }}
+          style={{ bottom: 'calc(var(--phone-tabbar, 0px) + env(safe-area-inset-bottom, 0px) + 40px)' }}
         >
           <MapPin aria-hidden="true" className="h-6 w-6 shrink-0 text-secondary" />
           <p className="font-sans text-[16px] leading-[22px] text-ink">{PERU_FENCE_WORDS.emptyPlace}</p>
