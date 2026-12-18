@@ -7,12 +7,29 @@
 // server adds it up per district per day and keeps nothing about the person.
 
 import { useEffect, useRef } from 'react'
+import type { PublishedBy } from '@/types/explore'
 
 interface Filters {
   operationType: string | null
   priceMin: number | null
   priceMax: number | null
   priceCurrency: 'USD' | 'PEN'
+  propertyTypes?: string[]
+  rentalDurationType?: string | null
+  bedroomsMin?: number | null
+  publishedBy?: PublishedBy | null
+}
+
+/**
+ * PUB-38: the map's other filters, as stored values. The server adds them up
+ * per listing as daily totals only (did the map show it, or leave it out for
+ * one thing only), behind its own switch, and keeps no search.
+ */
+export interface SearchFilters {
+  types: string[]
+  rental: string | null
+  bedroomsMin: number | null
+  publishedBy: PublishedBy | null
 }
 export interface ViewBounds { south: number; west: number; north: number; east: number }
 
@@ -26,6 +43,7 @@ export interface MapSearch {
   priceMax: number | null
   /** A 4×4 grid of the screen; the server finds the districts under them (round 9 #2). */
   points: Array<{ lat: number; lng: number }>
+  filters?: SearchFilters
 }
 
 /** A view wider than about 20 km is a look around, not a search of a place. */
@@ -46,7 +64,18 @@ export function searchFrom(filters: Filters, bounds: ViewBounds | null, penPerUs
     }
   }
   const soles = (v: number | null) => (v === null ? null : Math.round(filters.priceCurrency === 'USD' ? v * penPerUsd : v))
-  return { side, priceMin: soles(filters.priceMin), priceMax: soles(filters.priceMax), points }
+  return {
+    side,
+    priceMin: soles(filters.priceMin),
+    priceMax: soles(filters.priceMax),
+    points,
+    filters: {
+      types: [...(filters.propertyTypes ?? [])].sort(),
+      rental: filters.rentalDurationType ?? null,
+      bedroomsMin: filters.bedroomsMin ?? null,
+      publishedBy: filters.publishedBy ?? null,
+    },
+  }
 }
 
 const GAP_KEY = 'oqupa_search_sent_at_v1'
