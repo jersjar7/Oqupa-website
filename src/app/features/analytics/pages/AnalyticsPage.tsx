@@ -20,6 +20,8 @@ import CompareTab from '../components/CompareTab'
 import MarketTab from '../components/MarketTab'
 import { ListingViews, PriceAndSearches, SimilarHomes, type ListingView } from '../components/ListingTools'
 import WhatItHas from '../components/WhatItHas'
+import SearchDemand from '../components/SearchDemand'
+import { SEARCH_DEMAND_SWITCH } from '../searchDemand'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import GeneralTab from '../components/GeneralTab'
 import MapTab, { type MapMode } from '../components/MapTab'
@@ -110,6 +112,8 @@ export default function AnalyticsPage() {
   const state = useOwnerAnalytics(user?.id)
   // NEG-05: "Informe para el dueño" is reached from here, behind its server switch (off on production).
   const ownerReportsOn = useCapabilitySwitch(OWNER_REPORTS_SWITCH)
+  // NEG-38: «Qué buscan» reads PUB-38's map searches, behind the same server switch (off).
+  const demandOn = useCapabilitySwitch(SEARCH_DEMAND_SWITCH)
   const [period, setPeriod] = useState<PeriodKey>('30')
   const [scope, setScope] = useState<string>('all')
   const [tab, setTab] = useState<AnalyticsTab>('general')
@@ -271,6 +275,8 @@ export default function AnalyticsPage() {
     const shownFrom = block ? liveFrom(series, block, focusListing.publishedDay) : undefined
     // Published after the last counted day (periods end yesterday): its 0s would mean "unknown" (review 3 #2).
     const notYet = !!block && !!focusListing.publishedDay && focusListing.publishedDay > block.to
+    // «Qué buscan» while its switch is off (or just turned off) is the Resumen.
+    const view: ListingView = listingView === 'buscan' && !demandOn ? 'resumen' : listingView
     return (
       <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:px-0">
         {routeId && <div className="print:hidden"><BackLink to="/app/listings">Mis propiedades</BackLink></div>}
@@ -319,12 +325,21 @@ export default function AnalyticsPage() {
           <Section title={listingNames[focusListing.id] ?? 'Analítica'}><MoreData text={`Si ${pronoun(focusListing.propertyType)} publicaste hoy, sus números aparecen mañana.`} /></Section>
         ) : (
           <>
-            <ListingViews value={listingView} onChange={setListingView} />
-            {listingView === 'parecidas' ? (
+            <ListingViews value={view} onChange={setListingView} withDemand={demandOn} />
+            {view === 'parecidas' ? (
               <div role="tabpanel" aria-labelledby="listing-view-parecidas"><SimilarHomes block={block} listing={focusListing} /></div>
-            ) : listingView === 'precio' ? (
+            ) : view === 'precio' ? (
               <div role="tabpanel" aria-labelledby="listing-view-precio"><PriceAndSearches block={block} listing={focusListing} series={series} /></div>
-            ) : listingView === 'tiene' ? (
+            ) : view === 'buscan' ? (
+              <div role="tabpanel" aria-labelledby="listing-view-buscan">
+                <SearchDemand
+                  block={block}
+                  listing={focusListing}
+                  searchSeries={focus.data?.searchSeries}
+                  marks={normalizeBlock(focus.data?.periods?.['90'])?.marks?.list}
+                />
+              </div>
+            ) : view === 'tiene' ? (
               <div role="tabpanel" aria-labelledby="listing-view-tiene"><WhatItHas features={block.features} listing={focusListing} from={block.from} to={block.to} /></div>
             ) : (
             <div role="tabpanel" aria-labelledby="listing-view-resumen" className="space-y-5">
