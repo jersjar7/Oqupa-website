@@ -26,7 +26,6 @@ import MapTab, { type MapMode } from '../components/MapTab'
 import AnalyticsTabs, { type AnalyticsTab } from '../components/AnalyticsTabs'
 import AnalyticsSkeleton from '../components/AnalyticsSkeleton'
 import Section, { MoreData } from '../components/Section'
-import BetaNotice from '../components/BetaNotice'
 import { HowTheyArrived, NumbersHeader, OpensByDay, TotalsCards } from '../components/ListingNumbers'
 import { liveFrom, periodOptions } from '../numbers'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
@@ -160,17 +159,9 @@ export default function AnalyticsPage() {
 
   // NEG-06: while it loads, the page's shape in grey — never a number, never a spinner in the middle.
   if (state.status === 'loading') return <AnalyticsSkeleton />
-  // The beta notice heads the page whatever it is showing (Jerson 2026-11-14).
-  const noticeAbove = (
-    // No padding of its own, so nothing is left behind once the notice is closed.
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-      <BetaNotice className="mt-6" />
-    </div>
-  )
   if (state.status === 'error') {
     return (
       <>
-      {noticeAbove}
       {routeId && <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"><BackLink to="/app/listings">Mis propiedades</BackLink></div>}
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <p className="font-serif text-[22px] text-text-primary">No pudimos abrir tu analítica.</p>
@@ -190,7 +181,6 @@ export default function AnalyticsPage() {
   if (state.status === 'none' || !data || data.listings.length === 0) {
     return (
       <>
-      {noticeAbove}
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <p className="font-serif text-[22px] text-text-primary">Cuando publiques una propiedad, aquí verás cómo le va.</p>
         <Link
@@ -283,7 +273,6 @@ export default function AnalyticsPage() {
     const notYet = !!block && !!focusListing.publishedDay && focusListing.publishedDay > block.to
     return (
       <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:px-0">
-        <BetaNotice />
         {routeId && <div className="print:hidden"><BackLink to="/app/listings">Mis propiedades</BackLink></div>}
         {/* NEG-07: opened from Analítica → Propiedad, the way back to the list of homes. */}
         {!routeId && data.listings.length > 1 && (
@@ -385,8 +374,6 @@ export default function AnalyticsPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:px-0">
-      <BetaNotice />
-
       {/* NEG-06: the tabs, the period and the actions. */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <AnalyticsTabs value={tab} onChange={setTab} />

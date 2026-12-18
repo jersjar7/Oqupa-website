@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-// The beta notice heads the Analítica page in every state it can show (break-it #2).
+// AN-BETA-OFF (Jerson, 2026-12-18): «remove my note from all interfaces» but keep the beta
+// subscript. The «Analítica está en beta…» card is gone from every state the page can show;
+// the raised BETA beside Analítica in the menu stays.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -19,6 +21,8 @@ vi.mock('../useOwnerAnalytics', () => ({
 }))
 
 import AnalyticsPage from '../pages/AnalyticsPage'
+import Sidebar from '@/app/components/shell/Sidebar'
+import type { Capabilities } from '@/app/components/shell/capabilities'
 
 const block = (): Block => ({
   from: '2026-11-05', to: '2026-11-14',
@@ -45,28 +49,46 @@ const ready = (): OwnerAnalytics => ({
   periods: { '7': block(), '30': block(), '90': block() },
 } as unknown as OwnerAnalytics)
 
-/** The notice is the first piece of content in the page. */
-function expectNoticeFirst(container: HTMLElement) {
-  const notice = screen.getByRole('region', { name: /analítica está en beta/i })
-  const first = container.querySelector('section, p, h2, select, button, a')
-  expect(notice.contains(first)).toBe(true)
+const owner: Capabilities = { isAdmin: false, isRealtor: false, isMetricsViewer: false, isTeamMember: false, isMarketingMember: false }
+
+/** The menu and the page together, as the signed-in shell shows them. */
+function renderShell() {
+  return render(
+    <MemoryRouter initialEntries={['/app/analitica']}>
+      <Sidebar caps={owner} userName="Ana Pérez" roleLabel="Propietario" onLogout={() => {}} />
+      <AnalyticsPage />
+    </MemoryRouter>,
+  )
 }
 
-describe('Analítica page — the beta notice comes first', () => {
+function expectBadgeAndNoNote() {
+  expect(screen.queryByRole('region', { name: /en beta/i })).toBeNull()
+  expect(screen.queryByText(/seguimos aprendiendo/i)).toBeNull()
+  expect(screen.queryByText(/está en beta/i)).toBeNull()
+  const link = screen.getByRole('link', { name: 'Analítica (beta)' })
+  expect(link.querySelector('sup')?.textContent).toBe('BETA')
+}
+
+describe('Analítica — no beta note, BETA badge kept', () => {
   beforeEach(() => { localStorage.clear() })
 
   it('with numbers', () => {
     hooks.owner = { status: 'ready', data: ready(), refreshing: false }
-    expectNoticeFirst(render(<MemoryRouter><AnalyticsPage /></MemoryRouter>).container)
+    renderShell()
+    expectBadgeAndNoNote()
   })
 
-  it('with no listings yet', () => {
+  it('with no listings yet (the invitation)', () => {
     hooks.owner = { status: 'none' }
-    expectNoticeFirst(render(<MemoryRouter><AnalyticsPage /></MemoryRouter>).container)
+    renderShell()
+    expectBadgeAndNoNote()
+    expect(screen.getByText(/Cuando publiques una propiedad/)).toBeTruthy()
   })
 
   it('when the numbers could not load', () => {
     hooks.owner = { status: 'error' }
-    expectNoticeFirst(render(<MemoryRouter><AnalyticsPage /></MemoryRouter>).container)
+    renderShell()
+    expectBadgeAndNoNote()
+    expect(screen.getByText('No pudimos abrir tu analítica.')).toBeTruthy()
   })
 })
