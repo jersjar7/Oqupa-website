@@ -7,7 +7,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import type { Block, ListingAnalytics, MapSearches, OwnerAnalytics, OwnerListing, SearchSeries } from '../types'
+import type { Block, ListingAnalytics, MapSearches, OwnerAnalytics, OwnerListing } from '../types'
 
 vi.mock('recharts', async (orig) => {
   const actual = await orig<typeof import('recharts')>()
@@ -32,6 +32,7 @@ vi.mock('../useOwnerAnalytics', () => ({
 }))
 
 import AnalyticsPage from '../pages/AnalyticsPage'
+import { guardLongerPeriod } from '../searchDemand'
 
 const block = (over: Partial<Block> = {}): Block => ({
   from: '2026-11-07', to: '2026-12-06',
@@ -138,9 +139,9 @@ describe('PUB-40 — map searches and what the most-opened similar homes have, i
     expect(within(card).getByRole('heading').textContent).toBe('Lo que tienen las parecidas que más se abren')
     const rows = within(card).getAllByTestId('numbers-has-row')
     expect(rows.map((r) => text(r))).toEqual([
-      'Fotos: tiene 3 La mitad tiene 12 o más. Agregar',
-      'Descripción: 18 palabras La mitad tiene 100 palabras o más. Editar',
-      'Metros: no los indica Editar',
+      'Fotos: tiene 3La mitad tiene 12 o más.Agregar',
+      'Descripción: 18 palabrasLa mitad tiene 100 palabras o más.Editar',
+      'Metros: no los indicaEditar',
     ])
     for (const r of rows) expect(within(r).getByRole('link').getAttribute('href')).toBe('/app/listings/L1/edit')
     const fix = within(card).getByRole('link', { name: 'Corrígelo' })
@@ -167,5 +168,16 @@ describe('PUB-40 — map searches and what the most-opened similar homes have, i
     open(record('L1', { '30': { mapSearches: SIM(210), features: FEATURES } }))
     const both = text(screen.getByTestId('numbers-searches')) + text(screen.getByTestId('numbers-has'))
     expect(both).not.toMatch(/avísame|avisame|alerta|guardad[ao]s? búsqueda|búsquedas? guardad/i)
+  })
+})
+
+describe('PUB-40 — the server now guards the 90 days; the page guard stays as a backstop', () => {
+  it('changes nothing on a record the server already guarded (equal, 3+ over, or 5+ beside a hidden line)', () => {
+    const base = { status: 'ok' as const, since: '2026-10-01', included: 9, almost: 0, lacks: [], similar: { status: 'too-few' as const, min: 3 } }
+    const used = (none: number | null, near: number | null, any: number | null) => ({ status: 'ok' as const, price: { none, near, far: null, floor: null }, bedrooms: { any }, types: { any: null, some: null }, publishedBy: null, rental: null })
+    const by = { status: 'too-few' as const, min: 3 }
+    const m30 = { ...base, used: used(4, null, 3), almostBy: by }
+    const m90 = { ...base, used: used(4, 5, 6), almostBy: by } // equal; 5 beside a hidden line; 3 over
+    expect(guardLongerPeriod(m90, m30)).toEqual(m90)
   })
 })

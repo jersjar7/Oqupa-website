@@ -4,9 +4,9 @@
 // line the server hid (null, under 3 people) is left out, never shown as 0.
 // No saved searches and no alerts (ADR-085).
 
-import type { AlmostBy, MapSearches, MapSearchesOk, Marks, SearchSeries, UsedFilters } from './types'
+import type { AlmostBy, MapSearches, MapSearchesOk, Marks, PeriodKey, SearchSeries, UsedFilters } from './types'
 import { daysBetween } from './selectors'
-import { shortDay } from './words'
+import { fmt, pronoun, shortDay, TYPE_PLURAL } from './words'
 
 /** PUB-38's server switch (F-07, off): the map searches per listing are only counted while it is on. */
 export const SEARCH_DEMAND_SWITCH = 'listingSearchDemand'
@@ -152,3 +152,26 @@ export function guardLongerPeriod(m90: MapSearchesOk, m30: MapSearches | undefin
     .filter((x): x is typeof x & { searches: number } => x.searches !== null)
   return { ...m90, used, almostBy, lacks }
 }
+
+/**
+ * PUB-40 (board w-numbers): «Salieron 210 veces en búsquedas» / «Casas como la
+ * tuya, en búsquedas del mapa este mes.» — PUB-38's `similar`: map searches
+ * that showed a home of its district, side and type. Searches, not people; the
+ * server sends it from 3. Anything else is «Necesitamos más datos», never a 0.
+ */
+export function similarSearches(
+  m: MapSearches | undefined,
+  propertyType: string | null | undefined,
+  period: PeriodKey,
+): { title: string; sub: string } | { moreData: string } {
+  const plural = (propertyType && TYPE_PLURAL[propertyType]) || 'propiedades'
+  const like = `${plural[0]!.toUpperCase()}${plural.slice(1)} como ${pronoun(propertyType) === 'lo' && propertyType ? 'el tuyo' : 'la tuya'}`
+  const when = SIMILAR_WHEN[period]
+  if (!m || m.status !== 'ok' || !m.similar || m.similar.status !== 'ok') {
+    return { moreData: `Necesitamos más datos: aún hay pocas búsquedas del mapa de ${like.toLowerCase()} ${when}.` }
+  }
+  const n = m.similar.searches
+  return { title: `Salieron ${fmt(n)} ${n === 1 ? 'vez' : 'veces'} en búsquedas`, sub: `${like}, en búsquedas del mapa ${when}.` }
+}
+
+const SIMILAR_WHEN: Record<PeriodKey, string> = { '7': 'esta semana', '30': 'este mes', '90': 'en estos días' }
