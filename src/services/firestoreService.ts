@@ -21,6 +21,7 @@ import {
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from '@/lib/firebase'
 import { getOrCreateClientId } from '@/lib/clientId'
+import type { SearchFilters } from '@/hooks/useMapSearchReport'
 import { callableErrorMessage } from '@/lib/friendlyErrors'
 import { AnalyticsLogger, type ClaimAttemptResult } from '@/lib/analytics'
 import type { Listing } from '@/types/listing'
@@ -576,7 +577,8 @@ export const firestoreService = {
   },
 
   // ADR-058 R6: one map search — the side, the price filter in soles, the districts on screen.
-  async recordMapSearch(search: { side: 'venta' | 'alquiler'; priceMin: number | null; priceMax: number | null; points: Array<{ lat: number; lng: number }> }): Promise<void> {
+  // PUB-38: `filters` (the map's other filters) ride along unchanged in both forms.
+  async recordMapSearch(search: { side: 'venta' | 'alquiler'; priceMin: number | null; priceMax: number | null; points: Array<{ lat: number; lng: number }>; filters?: SearchFilters }): Promise<void> {
     if (search.points.length === 0) return
     const callable = httpsCallable(functions, 'recordListingCounts')
     if (await explorarSwitchOn()) {
@@ -586,7 +588,7 @@ export const firestoreService = {
       const { loadDistricts, districtsOfPoints } = await import('@/lib/map/browserDistrict')
       const districts = districtsOfPoints(await loadDistricts(), search.points)
       if (districts.length === 0) return
-      await callable({ deviceId: getOrCreateClientId(), platform: 'web', events: [], search: { side: search.side, priceMin: search.priceMin, priceMax: search.priceMax, districts } })
+      await callable({ deviceId: getOrCreateClientId(), platform: 'web', events: [], search: { side: search.side, priceMin: search.priceMin, priceMax: search.priceMax, districts, ...(search.filters ? { filters: search.filters } : {}) } })
       return
     }
     await callable({ deviceId: getOrCreateClientId(), platform: 'web', events: [], search })

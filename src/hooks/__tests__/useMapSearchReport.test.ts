@@ -29,6 +29,27 @@ describe('searchFrom (ADR-058 R6)', () => {
   })
 })
 
+// PUB-38: the map's other filters ride along (stored values), so the server can
+// tell whether the map showed a listing or left it out for one thing only.
+describe('searchFrom — the other filters (PUB-38)', () => {
+  it('none set: every field empty', () => {
+    expect(searchFrom(filters(), castilla, 3.44)?.filters).toEqual({ types: [], rental: null, bedroomsMin: null, publishedBy: null })
+  })
+
+  it('types, rental, bedrooms and who published it, as the map holds them', () => {
+    const s = searchFrom(filters({
+      propertyTypes: ['departamento', 'casa'], rentalDurationType: 'longTerm', bedroomsMin: 3, publishedBy: 'inmobiliarias',
+    }), castilla, 3.44)
+    expect(s?.filters).toEqual({ types: ['casa', 'departamento'], rental: 'longTerm', bedroomsMin: 3, publishedBy: 'inmobiliarias' })
+  })
+
+  it('a new filter changes the search, so a settled map with it is reported', () => {
+    const a = searchFrom(filters(), castilla, 3.44)
+    const b = searchFrom(filters({ bedroomsMin: 2 }), castilla, 3.44)
+    expect(JSON.stringify(a)).not.toEqual(JSON.stringify(b))
+  })
+})
+
 describe('useMapSearchReport', () => {
   beforeEach(() => { vi.useFakeTimers(); resetMapSearchReport() })
   afterEach(() => vi.useRealTimers())

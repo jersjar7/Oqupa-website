@@ -43,6 +43,12 @@ describe('with newExplorar on', () => {
     expect(callableMock.mock.calls[0]![0]).toMatchObject({ search: { side: 'venta', priceMin: null, priceMax: 400000, districts: ['PE200104'] } })
     expect(sent()).not.toMatch(/"points"|"lat"|"lng"/)
   })
+  it('a map search carries its other filters (PUB-38), and still no point', async () => {
+    const f = { types: ['casa'], rental: null, bedroomsMin: 3, publishedBy: null }
+    await firestoreService.recordMapSearch({ side: 'venta', priceMin: null, priceMax: 400000, points, filters: f })
+    expect(callableMock.mock.calls[0]![0]).toMatchObject({ search: { districts: ['PE200104'], filters: f } })
+    expect(sent()).not.toMatch(/"points"|"lat"|"lng"/)
+  })
   it('a search over no district sends nothing', async () => {
     await firestoreService.recordMapSearch({ side: 'venta', priceMin: null, priceMax: null, points: [{ lat: -12, lng: -77 }] })
     expect(callableMock).not.toHaveBeenCalled()
@@ -60,5 +66,10 @@ describe('with newExplorar off: as before (ADR-058)', () => {
     expect(callableMock.mock.calls[0]![0]).toMatchObject({ place: { lat: -5.191, lng: -80.622 } })
     await firestoreService.recordMapSearch({ side: 'venta', priceMin: null, priceMax: null, points })
     expect(callableMock.mock.calls[1]![0]).toMatchObject({ search: { points } })
+  })
+  it('the other filters ride along here too (PUB-38)', async () => {
+    const f = { types: [], rental: null, bedroomsMin: null, publishedBy: 'dueno' as const }
+    await firestoreService.recordMapSearch({ side: 'venta', priceMin: null, priceMax: null, points, filters: f })
+    expect(callableMock.mock.calls[0]![0]).toMatchObject({ search: { points, filters: f } })
   })
 })
