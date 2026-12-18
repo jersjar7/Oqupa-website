@@ -84,17 +84,19 @@ export default function ReportPdfDialog({
 
   return (
     <Modal isOpen={open} onClose={onClose} ariaLabel="Informe en PDF" size="wide" dataAttributes={{ 'data-report-pdf': '' }}>
-      <div className="flex flex-col gap-5 md:-mb-6 md:-ml-6 md:-mt-[72px] md:flex-row md:items-stretch md:gap-0">
-        <div className="flex flex-col items-center gap-2.5 rounded-xl bg-surface-muted px-5 py-5 md:rounded-none md:rounded-l-2xl md:px-[26px] md:py-[26px]">
-          <div className="hidden md:block"><PdfFirstPage blob={ready?.blob ?? null} width={300} /></div>
-          <div className="md:hidden"><PdfFirstPage blob={ready?.blob ?? null} width={170} /></div>
+      {/* On a phone the window scrolls inside its panel, so the (x) stays on screen (as Compartir). */}
+      <div className="-mx-6 max-h-[calc(100dvh-8rem)] overflow-y-auto px-6 lg:mx-0 lg:max-h-none lg:overflow-visible lg:px-0">
+      <div className="flex flex-col gap-5 lg:-mb-6 lg:-ml-6 lg:-mt-[72px] lg:flex-row lg:items-stretch lg:gap-0">
+        <div className="flex flex-col items-center gap-2.5 rounded-xl bg-surface-muted px-5 py-5 lg:rounded-none lg:rounded-l-2xl lg:px-[26px] lg:py-[26px]">
+          <div className="hidden lg:block"><PdfFirstPage blob={ready?.blob ?? null} width={300} /></div>
+          <div className="lg:hidden"><PdfFirstPage blob={ready?.blob ?? null} width={150} /></div>
           <p className="text-center font-sans text-[15px] leading-5 text-ink-secondary">
             3 páginas A4{ready?.brandName ? ` · con el nombre de ${ready.brandName}` : ''}
           </p>
         </div>
 
-        <div className="flex min-w-0 grow flex-col justify-center md:py-7 md:pl-[30px] md:pr-1">
-          <h2 className="font-serif text-[28px] font-normal leading-tight text-ink md:pr-10">Informe en PDF</h2>
+        <div className="flex min-w-0 grow flex-col justify-center lg:py-7 lg:pl-[30px] lg:pr-1">
+          <h2 className="font-serif text-[28px] font-normal leading-tight text-ink lg:pr-10">Informe en PDF</h2>
           <p className="mt-1 font-sans text-base text-ink-secondary">{ownerName ? `${title} · para ${ownerName}` : title}</p>
 
           <p id="report-pdf-period" className="mt-6 font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">Periodo</p>
@@ -149,6 +151,7 @@ export default function ReportPdfDialog({
             </Button>
           </div>
         </div>
+      </div>
       </div>
     </Modal>
   )
