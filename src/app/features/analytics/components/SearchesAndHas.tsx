@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Plus, Search } from 'lucide-react'
+import { CirclePlus, Search } from 'lucide-react'
 import type { Block, OwnerListing, PeriodKey } from '../types'
 import { similarSearches } from '../searchDemand'
 import { featuresMoreData, rowsOf } from './WhatItHas'
@@ -24,7 +24,7 @@ export function SimilarSearchesCard({ block, listing, period }: { block: Block; 
         <Search className="mt-1 h-5 w-5 shrink-0 text-secondary" strokeWidth={2.2} aria-hidden="true" />
         {'title' in s ? (
           <div className="min-w-0">
-            <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">{s.title}</h2>
+            <h2 className="text-balance font-serif text-[22px] font-normal leading-tight text-ink">{s.title}</h2>
             <p className="mt-1.5 text-[15px] leading-snug text-ink-secondary">{s.sub}</p>
           </div>
         ) : (
@@ -47,7 +47,7 @@ export function HasCard({ block, listing }: { block: Block; listing: OwnerListin
   return (
     <section className={CARD} data-testid="numbers-has">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Lo que tienen las parecidas que más se abren</h2>
+        <h2 className="text-balance font-serif text-[22px] font-normal leading-tight text-ink">Lo que tienen las parecidas que más se abren</h2>
         <p className="text-[15px] text-ink-secondary">
           ¿Algo no es así? <Link to={edit} className={LINK}>Corrígelo</Link>
         </p>
@@ -57,10 +57,11 @@ export function HasCard({ block, listing }: { block: Block; listing: OwnerListin
       ) : rows.length === 0 ? (
         <p className="mt-4 border-t border-border pt-4 text-[15px] text-ink">Tiene al menos lo que tiene la mitad de las parecidas que más se abren.</p>
       ) : (
-        <ul className="mt-3 grid gap-x-8 sm:grid-cols-2">
+        // Two columns only where each has room (design review r1 #1: beside the sidebar at 768 they wrapped word by word).
+        <ul className="mt-3 grid gap-x-8 xl:grid-cols-2">
           {rows.map((r) => (
             <li key={r.title} data-testid="numbers-has-row" className="flex items-start gap-3 border-t border-border py-3.5">
-              <Plus className="mt-0.5 h-5 w-5 shrink-0 text-ink-secondary" strokeWidth={2.2} aria-hidden="true" />
+              <CirclePlus className="mt-0.5 h-5 w-5 shrink-0 text-ink-secondary" strokeWidth={2.2} aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] font-medium text-ink">{r.title}</p>
                 {r.sub && <p className="text-sm text-ink-secondary">{r.sub}</p>}
