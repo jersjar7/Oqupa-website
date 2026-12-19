@@ -1,10 +1,13 @@
 // DISC-02: the search on Explorar finds places only — districts and Mapbox
 // places in the departamento de Piura — until DISC-31 adds inmobiliarias and
-// asesores. Never sends where the person is (no proximity).
+// asesores. Never sends where the person is (no proximity). PE-04 (switch
+// `peruWide` on): the districts of all of Peru from the national names index
+// (Mapbox places stay inside Piura).
 import { PIURA_DISTRICTS, type PeruDistrict } from '@/lib/map/piuraDistricts'
 import { normalizePlaceName } from '@/lib/map/peruGeography'
 import { searchAddresses } from '@/lib/map/addressSearch'
 import type { SearchResult } from '@/app/components/ui/SearchBox'
+import type { PeruPlaces } from '@/lib/map/peruPlaces'
 
 export const PLACE_SEARCH_PLACEHOLDER = 'Busca un distrito o una zona'
 
@@ -12,7 +15,8 @@ export const PLACE_SEARCH_PLACEHOLDER = 'Busca un distrito o una zona'
 export const PLACE_TYPES = ['neighborhood', 'locality', 'place', 'district'] as const
 
 export type PlaceHit =
-  | { kind: 'district'; district: PeruDistrict }
+  /** `box` (PE-04): the district's box from the national names index. */
+  | { kind: 'district'; district: PeruDistrict; box?: { south: number; west: number; north: number; east: number } }
   | { kind: 'point'; lat: number; lng: number }
 
 /** Districts whose name has a word starting with the text ("cas" → Castilla). */
@@ -25,17 +29,37 @@ export function matchingDistricts(query: string, limit = 4): PeruDistrict[] {
 
 export const districtSubtitle = (d: PeruDistrict) => `Distrito · ${d.provincia === d.distrito ? `provincia de ${d.provincia}` : d.provincia}`
 
-/** One search: districts first, then up to 4 places from Mapbox. */
+/** PE-04 (concept A7): a zone where nobody has published yet, said as it is. */
+export const NO_LISTINGS_YET = 'Aún no hay propiedades'
+
+/** «Distrito · Arequipa, Arequipa · 3 propiedades» (concept A7, B3). */
+export function nationalDistrictSubtitle(d: PeruDistrict, count?: number): string {
+  const where = `Distrito · ${d.provincia}, ${d.departamento}`
+  if (count == null) return where
+  return `${where} · ${count > 0 ? `${count} ${count === 1 ? 'propiedad' : 'propiedades'}` : NO_LISTINGS_YET}`
+}
+
+/** One search: districts first, then up to 4 places from Mapbox. PE-04: with
+ *  `national` (the `peruWide` switch on), the districts of all of Peru, Piura
+ *  first; `countOf` gives how many listings a district code holds. */
 export async function searchPlaces(
   query: string,
-  { token, fetchFn }: { token: string; fetchFn?: typeof fetch },
+  { token, fetchFn, national, countOf }: { token: string; fetchFn?: typeof fetch; national?: PeruPlaces; countOf?: (code: string) => number },
 ): Promise<{ results: SearchResult[]; hits: Map<string, PlaceHit> }> {
   const hits = new Map<string, PlaceHit>()
   const results: SearchResult[] = []
-  for (const d of matchingDistricts(query)) {
-    const id = `d:${d.provincia}:${d.distrito}`
-    hits.set(id, { kind: 'district', district: d })
-    results.push({ id, kind: 'zone', title: d.distrito, subtitle: districtSubtitle(d) })
+  if (national) {
+    for (const p of national.search(query, 5)) {
+      const id = `d:${p.code}`
+      hits.set(id, { kind: 'district', district: p.district, box: p.box })
+      results.push({ id, kind: 'zone', title: p.district.distrito, subtitle: nationalDistrictSubtitle(p.district, countOf?.(p.code)) })
+    }
+  } else {
+    for (const d of matchingDistricts(query)) {
+      const id = `d:${d.provincia}:${d.distrito}`
+      hits.set(id, { kind: 'district', district: d })
+      results.push({ id, kind: 'zone', title: d.distrito, subtitle: districtSubtitle(d) })
+    }
   }
   let places: Awaited<ReturnType<typeof searchAddresses>> = []
   try {

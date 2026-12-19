@@ -160,7 +160,7 @@ export default function SearchBox({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-sans text-base leading-[21px] text-ink">{showRecents ? r.title : highlightMatch(r.title, q)}</span>
-          {r.subtitle && <span className="block truncate text-[15px] leading-5 text-ink-secondary">{r.subtitle}</span>}
+          {r.subtitle && <span className="line-clamp-2 break-words text-[15px] leading-5 text-ink-secondary">{r.subtitle}</span>}
         </span>
         {on && <span aria-hidden="true" className="text-[15px] text-ink-secondary">↵</span>}
       </li>

@@ -33,14 +33,34 @@ vi.mock('firebase/functions', () => ({
     return { data: geo.answer }
   },
 }))
+// PE-04: the national resolver answers from the official outlines (Lima's
+// Miraflores here); `nat.offline` = the departamento file could not be fetched.
+const nat = vi.hoisted(() => ({ offline: false }))
 vi.mock('@/lib/map/districtResolver', () => ({
   DistrictResolver: { load: async () => ({ districtForPin: (lat: number) => (lat > -6.5 && lat < -4 ? { distrito: 'Castilla', provincia: 'Piura', departamento: 'Piura' } : null) }) },
+  NationalDistrictResolver: {
+    shared: () => ({
+      districtAt: async (lat: number) => {
+        if (lat === -9.5) return new Promise(() => {}) // never answers
+        if (lat === -4.148) return { code: null, district: null, unavailable: false }
+        if (lat > -6.5 && lat < -4) return { code: 'PE200104', district: { distrito: 'Castilla', provincia: 'Piura', departamento: 'Piura' }, unavailable: false }
+        if (nat.offline) return { code: null, district: null, unavailable: true }
+        return { code: 'PE150122', district: { distrito: 'Miraflores', provincia: 'Lima', departamento: 'Lima' }, unavailable: false }
+      },
+    }),
+  },
+}))
+// The names index: the Piura coast pin is in Piura's area only.
+vi.mock('@/lib/map/peruPlaces', () => ({
+  PeruPlaces: { load: async () => ({ departmentsAround: (lat: number) => (lat === -4.148 ? ['PE20'] : ['PE15']) }) },
 }))
 vi.mock('../CenterPinMap', () => ({
   default: ({ onOutside, onChange }: { onOutside?: (v: boolean) => void; onChange: (lat: number, lng: number) => void }) => (
     <div>
       mapa
       <button type="button" onClick={() => onChange(-12.1255, -77.0294)}>pin en Lima</button>
+      <button type="button" onClick={() => onChange(-4.148, -81.062)}>pin en la costa de Piura</button>
+      <button type="button" onClick={() => onChange(-9.5, -77.5)}>pin sin respuesta</button>
       <button type="button" onClick={() => onOutside?.(true)}>pin en Ecuador</button>
       <button type="button" onClick={() => onOutside?.(false)}>pin en Perú</button>
     </div>
@@ -48,6 +68,7 @@ vi.mock('../CenterPinMap', () => ({
 }))
 
 import PublicarPage from '../PublicarPage'
+import { DISTRICT_LOOKUP_TIMEOUT_MS } from '../PasoUbicacion'
 import { useListingFormStore } from '@/stores/listingFormStore'
 
 function openOnStep3() {
@@ -69,6 +90,7 @@ describe('Publicar Paso 3, PE-01', () => {
     sessionStorage.clear()
     useListingFormStore.getState().reset()
     sw.on = true
+    nat.offline = false
   })
 
   it('switch on: «Busca una dirección en Perú»', async () => {
@@ -101,23 +123,48 @@ describe('Publicar Paso 3, PE-01', () => {
     expect(await screen.findByText('Castilla, Piura, Piura')).toBeTruthy()
   })
 
-  it('a pin in Lima takes Google\'s three names (D3)', async () => {
+  it('PE-04: a pin in Lima takes the official outline\'s three names, not Google\'s (D3)', async () => {
     geo.fail = false
-    geo.answer = { distrito: 'Miraflores', provincia: 'Lima', departamento: 'Provincia de Lima' }
+    geo.answer = { distrito: 'Lima', provincia: 'Lima', departamento: 'Provincia de Lima' }
     openOnStep3()
     act(() => { (screen.getByText('pin en Lima') as HTMLButtonElement).click() })
     expect(await screen.findByText('Miraflores, Lima, Lima')).toBeTruthy()
     expect(useListingFormStore.getState().data.departamento).toBe('Lima')
   })
 
-  it('Google does not answer for a pin in Lima: never Piura\'s list of districts (hostile review r1 #2)', async () => {
-    geo.fail = true
+  it('PE-04: no signal for Lima\'s outlines: no district, never Piura\'s list (hostile review r1 #2)', async () => {
+    nat.offline = true
+    geo.fail = false
+    geo.answer = { distrito: 'Miraflores', provincia: 'Lima', departamento: 'Lima' }
     openOnStep3()
     await screen.findByText('pin en Lima')
     act(() => { (screen.getByText('pin en Lima') as HTMLButtonElement).click() })
     expect(await screen.findByRole('button', { name: 'Buscar de nuevo' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Elegir el distrito' })).toBeNull()
     expect(useListingFormStore.getState().data.distrito).toBe('')
+  })
+
+  it('PE-04: a Piura coast pin between the outlines gets Piura\'s list, as before (hostile review r1 #4, #6)', async () => {
+    geo.fail = false
+    openOnStep3()
+    await screen.findByText('pin en la costa de Piura')
+    act(() => { (screen.getByText('pin en la costa de Piura') as HTMLButtonElement).click() })
+    expect(await screen.findByRole('button', { name: 'Elegir el distrito' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Buscar de nuevo' })).toBeNull()
+  })
+
+  it('PE-04: a lookup that never answers gives up after the deadline (hostile review r2 #2)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      openOnStep3()
+      await screen.findByText('pin sin respuesta')
+      act(() => { (screen.getByText('pin sin respuesta') as HTMLButtonElement).click() })
+      await act(async () => { await vi.advanceTimersByTimeAsync(DISTRICT_LOOKUP_TIMEOUT_MS + 100) })
+      expect(await screen.findByRole('button', { name: 'Buscar de nuevo' })).toBeTruthy()
+      expect(useListingFormStore.getState().data.distrito).toBe('')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a restored draft with a pin in Lima and no district is looked up again (hostile review r2 #3)', async () => {

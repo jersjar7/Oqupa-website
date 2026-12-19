@@ -5,7 +5,9 @@
 // The district, provincia and departamento come from the official outlines
 // under the pin (ADR-031), never typed; a pin outside every outline asks the
 // person to pick from the official list. PE-01 (`peruWide` on): anywhere in
-// Peru, Google's names outside Piura's outlines until PE-04. The map opens where the person is
+// Peru. PE-04: the official outline anywhere in Peru (only the pin's
+// departamento file is fetched), named by its code — never Google's names;
+// no answer (no signal) leaves the district empty with «Buscar de nuevo». The map opens where the person is
 // when they allow it and are in Piura, but places nothing until they move it
 // or choose an address (ADR-043 D6: no silent pin).
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
@@ -15,10 +17,11 @@ import { FIELD_FOCUS, FOCUS_RING } from '@/app/components/ui/states'
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { PIURA_CENTER } from '@/lib/constants'
 import { searchAddresses, MIN_SEARCH_LENGTH, type AddressResult } from '@/lib/map/addressSearch'
-import { DistrictResolver } from '@/lib/map/districtResolver'
+import { DistrictResolver, NationalDistrictResolver } from '@/lib/map/districtResolver'
+import { PeruPlaces } from '@/lib/map/peruPlaces'
 import { publishBorder } from '@/lib/map/departamentoBorder'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
-import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH, districtFromGoogle, placeLine, searchPeruAddresses } from '@/lib/map/peruFence'
+import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH, placeLine, searchPeruAddresses } from '@/lib/map/peruFence'
 import { usePinOutside } from './pinOutside'
 import type { PeruDistrict } from '@/lib/map/peruGeography'
 import OfficialDistrictPicker from '@/app/features/listings/components/OfficialDistrictPicker'
@@ -26,14 +29,27 @@ import type { StepErrors } from './wizardModel'
 
 const CenterPinMap = lazy(() => import('./CenterPinMap'))
 
-/** PE-01: Google's names for a pin outside Piura's outlines (reverseGeocode). */
-async function googleNames(lat: number, lng: number) {
+/** PE-04: the official district of a pin anywhere in Peru. With none:
+ *  `retry` when the outlines could not be read (no signal) or the pin is
+ *  outside Piura — the map looks again; a pin in Piura's own area that falls
+ *  between its outlines (its coast) gets Piura's list, as before (hostile
+ *  review r1 #4, #6). */
+/** The most a pin's district may take, every departamento file included
+ *  (hostile review r2 #2); then the map looks again. */
+export const DISTRICT_LOOKUP_TIMEOUT_MS = 30_000
+
+async function nationalDistrict(lat: number, lng: number): Promise<{ district: PeruDistrict | null; retry: boolean }> {
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const [{ httpsCallable }, { functions }] = await Promise.all([import('firebase/functions'), import('@/lib/firebase')])
-    const res = await httpsCallable(functions, 'reverseGeocode')({ lat, lng })
-    return districtFromGoogle(res.data as { distrito?: string; provincia?: string; departamento?: string })
+    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('late')), DISTRICT_LOOKUP_TIMEOUT_MS) })
+    const hit = await Promise.race([NationalDistrictResolver.shared().districtAt(lat, lng), late])
+    if (hit.district || hit.unavailable) return { district: hit.district, retry: hit.unavailable }
+    const around = (await PeruPlaces.load()).departmentsAround(lat, lng)
+    return { district: null, retry: !(around.length > 0 && around.every((d) => d === 'PE20')) }
   } catch {
-    return null
+    return { district: null, retry: true }
+  } finally {
+    clearTimeout(timer)
   }
 }
 const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?? ''
@@ -78,8 +94,8 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
     updateData({ distrito: d?.distrito ?? '', provincia: d?.provincia ?? '', departamento: d?.departamento ?? '' })
   }, [updateData])
 
-  // PE-01: the pin is outside Piura's official outlines (Google names it).
-  // Then Piura's list of districts is never offered (hostile review r1 #2).
+  // PE-01: the pin is outside Piura's official outlines. Then Piura's list of
+  // districts is never offered (hostile review r1 #2).
   const [outsidePiura, setOutsidePiura] = useState(false)
   // A restored draft (pin set, no district) is looked up again, so a pin in
   // Lima never gets Piura's list (hostile review r2 #3).
@@ -90,15 +106,17 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
     updateData({ latitude: lat, longitude: lng })
     setFindingDistrict(true)
     const mine = ++lookup.current
-    DistrictResolver.load()
-      .then((r) => r.districtForPin(lat, lng))
-      .catch(() => null)
-      // PE-01: outside Piura's outlines, Google's three names until PE-04.
-      .then(async (d) => {
-        if (mine === lookup.current) setOutsidePiura(peruWide && d == null)
-        return d ?? (peruWide ? await googleNames(lat, lng) : null)
+    // PE-04: with the switch on, the official outline anywhere in Peru.
+    const lookUp = peruWide
+      ? nationalDistrict(lat, lng)
+      : DistrictResolver.load().then((r) => r.districtForPin(lat, lng)).catch(() => null)
+        .then((district) => ({ district, retry: false }))
+    lookUp
+      .then(({ district: d, retry }) => {
+        if (mine !== lookup.current) return
+        setOutsidePiura(peruWide && d == null && retry)
+        applyDistrict(d)
       })
-      .then((d) => { if (mine === lookup.current) applyDistrict(d) })
       .finally(() => { if (mine === lookup.current) setFindingDistrict(false) })
   }, [updateData, applyDistrict, peruWide])
   useEffect(() => {

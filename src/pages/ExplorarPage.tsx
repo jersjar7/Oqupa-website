@@ -31,6 +31,7 @@ import LayersControl from '@/components/explore/explorar/LayersControl'
 import LocationAskCard from '@/components/explore/explorar/LocationAskCard'
 import ExplorarListCard from '@/components/explore/explorar/ExplorarListCard'
 import { searchPlaces, PLACE_SEARCH_PLACEHOLDER, type PlaceHit } from '@/components/explore/explorar/placeSearch'
+import { PeruPlaces } from '@/lib/map/peruPlaces'
 import { ExplorarFooter } from '@/components/layout/Footer'
 import SearchBox, { type SearchResult } from '@/app/components/ui/SearchBox'
 import Menu from '@/app/components/ui/Menu'
@@ -214,17 +215,36 @@ export default function ExplorarPage() {
   // --- the search: places only until DISC-31 -------------------------------------
   const cameraRef = useRef<MapCamera | null>(null)
   const hitsRef = useRef(new Map<string, PlaceHit>())
+  // PE-04: with `peruWide` on, the districts of all of Peru (the national
+  // names index), each with how many of the loaded listings it holds.
+  const itemsRef = useRef(items)
+  itemsRef.current = items
   const runSearch = useCallback(async (q: string): Promise<SearchResult[]> => {
-    const { results, hits } = await searchPlaces(q, { token: TOKEN })
+    const national = peruWide ? await PeruPlaces.load().catch(() => undefined) : undefined
+    let countOf: ((code: string) => number) | undefined
+    if (national) {
+      const counts = new Map<string, number>()
+      for (const it of itemsRef.current ?? []) {
+        const l = it.property.location
+        const code = national.codeOf(l.distrito, l.provincia, l.departamento)
+        if (code) counts.set(code, (counts.get(code) ?? 0) + 1)
+      }
+      countOf = (code) => counts.get(code) ?? 0
+    }
+    const { results, hits } = await searchPlaces(q, { token: TOKEN, national, countOf })
     hitsRef.current = hits
     return results
-  }, [])
+  }, [peruWide])
   const openPlace = useCallback(async (r: SearchResult) => {
     const hit = hitsRef.current.get(r.id)
     if (!hit) return
     handleDismiss()
     if (hit.kind === 'point') {
       cameraRef.current?.flyTo(hit.lat, hit.lng, 15)
+      return
+    }
+    if (hit.box) {
+      cameraRef.current?.fitBounds(hit.box)
       return
     }
     try {

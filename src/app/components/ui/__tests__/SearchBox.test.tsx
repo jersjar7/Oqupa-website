@@ -33,6 +33,14 @@ describe('SearchBox', () => {
     expect(input.getAttribute('placeholder')).toBe('Zona, inmobiliaria o asesor')
   })
 
+  it('a subtitle may take two lines, so a count is never cut off (PE-04 design r1 #1)', () => {
+    const { input } = setup()
+    fireEvent.focus(input)
+    const sub = screen.getByText('Inmobiliaria')
+    expect(sub.className).toContain('line-clamp-2')
+    expect(sub.className).not.toContain('truncate')
+  })
+
   it('on focus shows the recents', () => {
     const { input } = setup()
     fireEvent.focus(input)
