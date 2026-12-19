@@ -112,7 +112,10 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
             <X aria-hidden="true" className="h-6 w-6" />
           </button>
           <h2 className="font-serif text-[22px] font-normal leading-snug text-ink">Filtros</h2>
-          <div className="justify-self-end">{limpiar}</div>
+          {/* L9: «Limpiar» as a green word, not a capitals button. */}
+          <button type="button" onClick={clear} className={`min-h-11 cursor-pointer justify-self-end rounded-md px-2 font-sans text-[17px] font-medium text-secondary hover:text-green-d ${FOCUS_RING}`}>
+            Limpiar
+          </button>
         </div>
       ) : (
       <div className="flex items-start justify-between px-6 pb-2 pt-5">

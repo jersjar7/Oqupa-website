@@ -79,6 +79,8 @@ describe('FiltrosPanel — Operación (webMapAllDefault)', () => {
     expect(top.getByRole('heading', { name: 'Filtros' })).toBeTruthy()
     expect(top.getByRole('button', { name: 'Limpiar' })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Limpiar' })).toHaveLength(1)
+    // L9 writes it «Limpiar», a green word — not the capitals of a button.
+    expect(top.getByRole('button', { name: 'Limpiar' }).className).not.toMatch(/uppercase/)
   })
   it('fits the narrow window at 768 px: Operación shares three equal columns, Plazo wraps', () => {
     setup({ operationType: 'alquiler' })
