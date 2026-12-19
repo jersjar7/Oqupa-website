@@ -4,6 +4,11 @@
 // how many this part of the map keeps; Limpiar clears the draft. The map's
 // Mapbox logo and ⓘ stay in view: on a computer the window sits over the list,
 // on a phone the sheet leaves them above it.
+//
+// MAP-ALL-w (`allOperations`, switch webMapAllDefault; A2 w-x-filters, L9
+// m-w-filters): «Operación» first — Todas, Comprar, Alquilar — the same state
+// as the map's chips; Limpiar goes back to Todas; the phone sheet has ×,
+// Filtros and Limpiar on top and the count button alone at the bottom.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { FilterChip } from '@/app/components/ui/Chip'
@@ -18,6 +23,7 @@ import {
 } from '@/types/enums'
 import { clearedFilters, priceRangeInvalid } from '@/lib/map/filterCount'
 import { BEDROOM_CHOICES, PUBLISHED_BY_CHOICES, showResultsLabel } from '@/lib/map/explorar'
+import { MAP_ALL_WORDS, typesForOperation } from '@/lib/map/mapAll'
 import type { MapFilters } from '@/types/explore'
 
 interface FiltrosPanelProps {
@@ -28,6 +34,8 @@ interface FiltrosPanelProps {
   onClose: () => void
   /** 'window' over the list on a computer; 'sheet' at the bottom of a phone. */
   variant: 'window' | 'sheet'
+  /** MAP-ALL-w: «Operación» in the window, with «Todas» (switch webMapAllDefault). */
+  allOperations?: boolean
 }
 
 const LABEL = 'font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary'
@@ -43,7 +51,7 @@ export function typesFor(f: Pick<MapFilters, 'operationType' | 'rentalDurationTy
   return ALQUILER_ALL_PROPERTY_TYPES
 }
 
-export default function FiltrosPanel({ filters, countFor, onApply, onClose, variant }: FiltrosPanelProps) {
+export default function FiltrosPanel({ filters, countFor, onApply, onClose, variant, allOperations = false }: FiltrosPanelProps) {
   const [draft, setDraft] = useState<MapFilters>(() => ({ bedroomsMin: null, publishedBy: null, ...filters }))
   // The price boxes start again from the draft when Limpiar empties it.
   const [priceKey, setPriceKey] = useState(0)
@@ -61,6 +69,18 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  const typeChoices = allOperations ? typesForOperation(draft) : typesFor(draft)
+  const setOperation = (op: MapFilters['operationType']) =>
+    setDraft((d) => {
+      const rentalDurationType = op === 'alquiler' ? d.rentalDurationType : null
+      const allowed = typesForOperation({ operationType: op, rentalDurationType })
+      return { ...d, operationType: op, rentalDurationType, propertyTypes: d.propertyTypes.filter((t) => allowed.includes(t as PropertyType)) }
+    })
+  const clear = () => {
+    setDraft((d) => ({ ...clearedFilters(d), bedroomsMin: null, publishedBy: null, ...(allOperations ? { operationType: null } : {}) }))
+    setPriceKey((k) => k + 1)
+  }
+
   const toggleType = (t: PropertyType) =>
     setDraft((d) => ({ ...d, propertyTypes: d.propertyTypes.includes(t) ? d.propertyTypes.filter((x) => x !== t) : [...d.propertyTypes, t] }))
   const setDuration = (r: RentalDurationType | null) =>
@@ -70,6 +90,13 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
     })
 
   const sheet = variant === 'sheet'
+  // L9: the phone sheet as drawn — ×, Filtros, Limpiar on top.
+  const sheetTop = sheet && allOperations
+  const limpiar = (
+    <Button variant="ghost" size="sm" onClick={clear}>
+      Limpiar
+    </Button>
+  )
   return (
     <div
       ref={panelRef}
@@ -79,14 +106,41 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
       data-testid="filtros-panel"
       className={`flex max-h-full min-h-0 flex-col bg-white ${sheet ? 'rounded-t-[22px] shadow-[0_-8px_28px_rgba(26,26,26,0.16)]' : 'rounded-[22px] shadow-float inset-ring-1 inset-ring-border'}`}
     >
+      {sheetTop ? (
+        <div data-testid="filtros-sheet-top" className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-border px-4 py-2">
+          <button type="button" onClick={onClose} aria-label="Cerrar filtros" className={`flex size-11 cursor-pointer items-center justify-center justify-self-start rounded-full text-ink hover:bg-surface-muted ${FOCUS_RING}`}>
+            <X aria-hidden="true" className="h-6 w-6" />
+          </button>
+          <h2 className="font-serif text-[22px] font-normal leading-snug text-ink">Filtros</h2>
+          <div className="justify-self-end">{limpiar}</div>
+        </div>
+      ) : (
       <div className="flex items-start justify-between px-6 pb-2 pt-5">
         <h2 className="font-serif text-[22px] font-normal leading-snug text-ink">Filtros</h2>
         <button type="button" onClick={onClose} aria-label="Cerrar filtros" className={`-mr-2 -mt-1 flex size-11 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface-muted ${FOCUS_RING}`}>
           <X aria-hidden="true" className="h-6 w-6" />
         </button>
       </div>
+      )}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-2 pt-2">
+      <div className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-2 ${sheetTop ? 'pt-5' : 'pt-2'}`}>
+        {allOperations && (
+          <section className="flex flex-col gap-2.5">
+            <h3 id="filtros-operacion" className={LABEL}>{MAP_ALL_WORDS.operation}</h3>
+            <div role="group" aria-labelledby="filtros-operacion" className="grid grid-cols-3 gap-2">
+              {([
+                [null, MAP_ALL_WORDS.all],
+                ['venta', MAP_ALL_WORDS.buy],
+                ['alquiler', MAP_ALL_WORDS.rent],
+              ] as const).map(([op, label]) => (
+                <button key={label} type="button" aria-pressed={draft.operationType === op} onClick={() => setOperation(op)} className={CHOICE(draft.operationType === op)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {isAlquiler && (
           <section className="flex flex-col gap-2.5">
             <h3 className={LABEL}>Plazo</h3>
@@ -103,7 +157,7 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
         <section className="flex flex-col gap-2.5">
           <h3 className={LABEL}>Tipo</h3>
           <div className="flex flex-wrap gap-2">
-            {typesFor(draft).map((t) => (
+            {typeChoices.map((t) => (
               <FilterChip key={t} selected={draft.propertyTypes.includes(t)} onToggle={() => toggleType(t)}>
                 {PROPERTY_TYPE_LABELS[t]}
               </FilterChip>
@@ -171,16 +225,7 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
           width, Limpiar under it — the label never runs past the panel. */}
       <div className={`@container border-t border-border px-6 pt-4 ${sheet ? 'pb-[calc(1rem+env(safe-area-inset-bottom,0px))]' : 'pb-5'}`}>
       <div className="flex flex-col-reverse gap-1.5 @min-[340px]:flex-row @min-[340px]:items-center @min-[340px]:gap-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setDraft((d) => ({ ...clearedFilters(d), bedroomsMin: null, publishedBy: null }))
-            setPriceKey((k) => k + 1)
-          }}
-        >
-          Limpiar
-        </Button>
+        {!sheetTop && limpiar}
         <Button variant="main" size="sm" className="min-w-0 flex-1" onClick={() => onApply(draft)}>
           {showResultsLabel(count)}
         </Button>
