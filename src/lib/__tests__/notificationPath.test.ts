@@ -26,7 +26,7 @@ describe('the catalogue copy', () => {
     expect(createHash('sha256').update(raw).digest('hex')).toBe(
       // Changed by design (WA-04 + LEAD-06 / ACC-13 + LST-12 + PRO-00): whatsappIdle, hand-over notices, Reservada check,
       // a join request closed after 7 days, all off.
-      '05653145a5c654331ff251acc5fe890247bb0e5c05fe65ec99d3cb65cae805ad',
+      '33a30d80a431d6791531d7d15360dd707df22e2d7dc7a3101a1f9136f1501ad7',
     )
   })
 
@@ -67,6 +67,8 @@ describe('notificationPath', () => {
     expect(notificationPath('visitInherited', {})).toBe('/app/visitas')
     expect(notificationPath('visitHandedOver', { listingId: 'L1' })).toBe('/property/L1')
     expect(notificationPath('agentLeftInmobiliaria', { listingId: 'L1' })).toBe('/app/listings')
+    // NEG-15b: her asesor joined an inmobiliaria (the question is asked in the app).
+    expect(notificationPath('ownerAsk', { listingId: 'L1' })).toBe('/app/listings')
     expect(notificationPath('memberLeft', {})).toBe('/app/notificaciones')
   })
 
