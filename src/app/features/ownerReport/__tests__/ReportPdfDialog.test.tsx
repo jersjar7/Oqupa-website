@@ -75,8 +75,12 @@ describe('ReportPdfDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /Compartir/ }))
     await waitFor(() => expect(svc.share).toHaveBeenCalledWith(blob, 'Informe.pdf', 'Casa en Los Ejidos'))
     expect(svc.download).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: /Compartir/ }))
-    await waitFor(() => expect(svc.download).toHaveBeenCalledWith(blob, 'Informe.pdf'))
+    // The first share may still be settling (the button ignores clicks while busy;
+    // slower CI machines hit that window), so keep clicking until it is free again.
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole('button', { name: /Compartir/ }))
+      expect(svc.download).toHaveBeenCalledWith(blob, 'Informe.pdf')
+    })
     expect(say).toHaveBeenCalledWith({ kind: 'done', message: 'PDF descargado. Compártelo desde tus archivos.' })
   })
 
