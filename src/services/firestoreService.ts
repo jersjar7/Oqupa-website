@@ -587,7 +587,7 @@ export const firestoreService = {
 
   // ADR-058 R6: one map search — the side, the price filter in soles, the districts on screen.
   // PUB-38: `filters` (the map's other filters) ride along unchanged in both forms.
-  async recordMapSearch(search: { side: 'venta' | 'alquiler'; priceMin: number | null; priceMax: number | null; points: Array<{ lat: number; lng: number }>; filters?: SearchFilters }): Promise<void> {
+  async recordMapSearch(search: { side: 'venta' | 'alquiler' | 'ambos'; priceMin: number | null; priceMax: number | null; points: Array<{ lat: number; lng: number }>; filters?: SearchFilters }): Promise<void> {
     if (search.points.length === 0) return
     const callable = httpsCallable(functions, 'recordListingCounts')
     if (await explorarSwitchOn()) {
