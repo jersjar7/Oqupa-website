@@ -5,6 +5,7 @@ import type { ExploreListingsPage } from '@/types/explore'
 import type { OperationType } from '@/types/enums'
 import type { QueryDocumentSnapshot } from 'firebase/firestore'
 import { listingQueryKeys } from '@/lib/listingQueries'
+import { useBlockedOwnerIds, withoutBlocked } from '@/app/features/blocking/blockedOwnersStore'
 
 const EXPLORE_PAGE_SIZE = 30
 
@@ -86,10 +87,14 @@ export function useExploreListings(
   }, [hasNextPage, isFetchingNextPage, pageCount, fetchNextPage, options.enabled])
 
   // Flatten all pages into a single array for consumers
-  const data = useMemo(
+  const all = useMemo(
     () => infiniteQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [infiniteQuery.data],
   )
+  // BLK-01: the listings of publishers the account blocked (on the app or
+  // here) are not on the map or the list.
+  const blocked = useBlockedOwnerIds()
+  const data = useMemo(() => withoutBlocked(all, blocked), [all, blocked])
 
   return {
     data,

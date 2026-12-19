@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { firestoreService } from '@/services/firestoreService'
 import type { ListingWithProperty } from '@/types/explore'
+import { useBlockedOwnerIds, withoutBlocked } from '@/app/features/blocking/blockedOwnersStore'
 
 export function useListListings(listingIds: string[]) {
   const [items, setItems] = useState<ListingWithProperty[]>([])
@@ -47,5 +48,10 @@ export function useListListings(listingIds: string[]) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, attempt])
 
-  return { items, isLoading, missingIds, failedIds, retry: () => setAttempt((n) => n + 1) }
+  // BLK-01: a blocked publisher's saved listings are hidden from Guardados,
+  // as on the app; they come back on unblock.
+  const blocked = useBlockedOwnerIds()
+  const visible = useMemo(() => withoutBlocked(items, blocked), [items, blocked])
+
+  return { items: visible, isLoading, missingIds, failedIds, retry: () => setAttempt((n) => n + 1) }
 }

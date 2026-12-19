@@ -25,6 +25,13 @@ vi.mock('@/services/firestoreService', () => ({
   },
 }))
 
+// BLK-01: whom the account blocked (the app's list too), empty unless a test sets it.
+const blocked = vi.hoisted(() => ({ ids: new Set<string>() as ReadonlySet<string> }))
+vi.mock('@/app/features/blocking/blockedOwnersStore', async (orig) => ({
+  ...(await orig<typeof import('@/app/features/blocking/blockedOwnersStore')>()),
+  useBlockedOwnerIds: () => blocked.ids,
+}))
+
 import { useExploreListings } from '../useExploreListings'
 
 /** A page of `n` fake listings, with a cursor when more remain. */
@@ -46,7 +53,10 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }
 
-beforeEach(() => mockGet.mockReset())
+beforeEach(() => {
+  mockGet.mockReset()
+  blocked.ids = new Set()
+})
 
 describe('the map gets the whole catalogue, not the first page', () => {
   it('keeps loading until there are no more pages', async () => {
@@ -125,5 +135,23 @@ describe('the ceiling is surfaced, never silent', () => {
     // Bounded: it does not spin forever making requests.
     expect(mockGet.mock.calls.length).toBeLessThanOrEqual(10)
     expect(result.current.hasNextPage).toBe(true)
+  })
+})
+
+describe('BLK-01: a blocked publisher is not on the map', () => {
+  it('drops the listings of publishers the account blocked, keeps the rest', async () => {
+    blocked.ids = new Set(['owner-b'])
+    mockGet.mockResolvedValueOnce({
+      items: [
+        { listing: { id: 'l1', ownerId: 'owner-a' }, property: {} },
+        { listing: { id: 'l2', ownerId: 'owner-b' }, property: {} },
+        { listing: { id: 'l3', ownerId: 'owner-c' }, property: {} },
+      ],
+      lastDoc: undefined,
+      hasMore: false,
+    })
+    const { result } = renderHook(() => useExploreListings(), { wrapper })
+    await waitFor(() => expect(result.current.data).toHaveLength(2))
+    expect(result.current.data.map((d: { listing: { id: string } }) => d.listing.id)).toEqual(['l1', 'l3'])
   })
 })
