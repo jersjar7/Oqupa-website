@@ -42,6 +42,8 @@ export default function OwnerAskPrompt({
   const [ask, setAsk] = useState<OwnerAsk | null>(null)
   const nowRef = useRef(now)
   nowRef.current = now
+  // One question a visit: after she closes one, the next waits (review r1).
+  const shownRef = useRef(false)
 
   useEffect(() => {
     if (!on || !uid) return
@@ -53,8 +55,9 @@ export default function OwnerAskPrompt({
       // Rule off: once per question (the time before any reminder).
       const idOf = (a: OwnerAsk) => seenIdAt(a, lapse ? t : 0)
       const pick = asks.find((a) => a.listingId === openListingId)
-        ?? asks.find((a) => !wasSeen(uid, idOf(a)))
+        ?? (shownRef.current ? undefined : asks.find((a) => !wasSeen(uid, idOf(a))))
       if (!pick) return
+      shownRef.current = true
       markSeen(uid, idOf(pick))
       setAsk(pick)
     })()
@@ -79,6 +82,14 @@ function OwnerAskWindow({
   const [sending, setSending] = useState<OwnerAskAnswer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const key = useRef<{ answer: OwnerAskAnswer; key: string } | null>(null)
+  // Focus starts on the question, not on ✕ (showModal would ring it, unlike E10).
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => titleRef.current?.focus())
+    return () => cancelAnimationFrame(id)
+  }, [])
+  // While her answer is on its way the window stays: its outcome must land.
+  const close = () => { if (!sending) onClose() }
 
   async function send(answer: OwnerAskAnswer) {
     if (sending) return
@@ -97,7 +108,8 @@ function OwnerAskWindow({
     <div className="flex items-start gap-3.5">
       <AsesorMonogram name={ask.asesorName ?? ''} size={desktop ? 48 : 44} />
       <div className="min-w-0">
-        <h2 className="font-serif text-[20px] font-normal leading-[26px] text-ink">{OWNER_ASK_COPY.title(ask)}</h2>
+        {/* Balanced lines as E10. */}
+        <h2 ref={titleRef} tabIndex={-1} className="font-serif text-[20px] font-normal leading-[26px] text-ink [text-wrap:balance] focus:outline-none">{OWNER_ASK_COPY.title(ask)}</h2>
         <p className="mt-0.5 text-[13px] leading-[18px] text-ink-secondary">{OWNER_ASK_COPY.helps(ask)}</p>
       </div>
     </div>
@@ -116,7 +128,7 @@ function OwnerAskWindow({
       <Button variant="outline" className="h-12 w-full" isLoading={sending === 'other'} disabled={!!sending && sending !== 'other'} onClick={() => void send('other')}>
         {OWNER_ASK_COPY.other}
       </Button>
-      <Button variant="text" className="mt-1 h-10 w-full" isLoading={sending === 'none'} disabled={!!sending && sending !== 'none'} onClick={() => void send('none')}>
+      <Button variant="text" className="mt-1 h-11 w-full" isLoading={sending === 'none'} disabled={!!sending && sending !== 'none'} onClick={() => void send('none')}>
         {OWNER_ASK_COPY.none}
       </Button>
     </div>
@@ -124,7 +136,7 @@ function OwnerAskWindow({
 
   if (desktop) {
     return (
-      <Modal isOpen onClose={onClose} ariaLabel={OWNER_ASK_COPY.label} kicker={OWNER_ASK_COPY.label} kickerAsLabel>
+      <Modal isOpen onClose={close} ariaLabel={OWNER_ASK_COPY.label} kicker={OWNER_ASK_COPY.label} kickerAsLabel>
         <div className="flex flex-col gap-4">
           {head}
           {body}
@@ -142,7 +154,7 @@ function OwnerAskWindow({
       <div className="relative flex h-14 shrink-0 items-center justify-center px-4">
         <button
           type="button"
-          onClick={onClose}
+          onClick={close}
           aria-label="Cerrar"
           className="absolute left-2 flex h-11 w-11 items-center justify-center rounded-lg text-ink transition-colors hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
         >

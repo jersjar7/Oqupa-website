@@ -139,4 +139,29 @@ describe('OwnerAskPrompt', () => {
     const buttons = screen.getAllByRole('button').map((b) => b.textContent)
     expect(buttons.indexOf('Seguir con Miguel')).toBeLessThan(buttons.indexOf('Elegir otro asesor'))
   })
+
+  it('review r1: after closing one question, another house\'s question waits for the next visit', async () => {
+    const L2 = { ...ASK, listingId: 'L2', district: 'Piura' }
+    svc.mine.mockResolvedValue([ASK, L2])
+    const p = props({ openListingId: 'L1' })
+    const { rerender } = render(<OwnerAskPrompt {...p} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar' }))
+    // The page drops ?tuAsesor= after a close.
+    rerender(<OwnerAskPrompt {...p} openListingId={null} />)
+    await act(async () => { await Promise.resolve() })
+    expect(screen.queryByText('Te ayuda con tu casa en Piura')).toBeNull()
+  })
+
+  it('review r1: while her answer is being sent, closing does nothing', async () => {
+    svc.mine.mockResolvedValue([ASK])
+    let finish: (v: unknown) => void = () => {}
+    svc.answer.mockReturnValue(new Promise((r) => { finish = r }))
+    const p = props()
+    render(<OwnerAskPrompt {...p} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Seguir con Miguel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(p.onClosed).not.toHaveBeenCalled()
+    await act(async () => { finish({ ok: true }) })
+    await waitFor(() => expect(p.onKept).toHaveBeenCalled())
+  })
 })
