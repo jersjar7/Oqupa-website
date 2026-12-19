@@ -140,6 +140,12 @@ describe('PE-04b: Mapbox zones from all of Peru', async () => {
     expect(new URL(String(fetchFn.mock.calls[0]![0])).searchParams.get('proximity')).toBe('-80.6,-5.2')
   })
 
+  it('where it is, without «Departamento de» / «Provincia de» (as the district rows say it)', async () => {
+    const fetchFn = mapboxAnswer([at('Castillo Grande', -76.0, -9.3, 'PE-HUC', 'Departamento de Huánuco, Perú', 'place'), at('Barranco', -77.02, -12.15, 'PE-LIM', 'Lima, Provincia de Lima, Perú', 'place')])
+    const { results } = await searchPlaces('xyzq', { token: 'pk.test', fetchFn, national })
+    expect(results.map((r) => r.subtitle)).toEqual(['Huánuco', 'Lima, Lima'])
+  })
+
   it('switch off: still Piura only and no proximity, even with a view', async () => {
     const fetchFn = mapboxAnswer([at('Selva Alegre', -71.53, -16.38, 'PE-ARE', 'Arequipa, Arequipa, Perú')])
     const { results } = await searchPlaces('selva alegre', { token: 'pk.test', fetchFn, near: { lat: -16.4, lng: -71.5 } }).catch(() => ({ results: [] }))

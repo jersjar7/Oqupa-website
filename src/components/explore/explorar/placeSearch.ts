@@ -10,6 +10,11 @@ import { normalizePlaceName } from '@/lib/map/peruGeography'
 import { searchAddresses } from '@/lib/map/addressSearch'
 import type { SearchResult } from '@/app/components/ui/SearchBox'
 import type { PeruPlaces } from '@/lib/map/peruPlaces'
+import { cleanPlaceName } from '@/lib/map/peruFence'
+
+/** PE-04b: Mapbox's «Lima, Provincia de Lima, Perú» as the district rows say it: «Lima, Lima». */
+const mapboxWhere = (place: string) =>
+  place.replace(/,?\s*Perú$/, '').split(',').map((part) => cleanPlaceName(part)).filter(Boolean).join(', ')
 
 export const PLACE_SEARCH_PLACEHOLDER = 'Busca un distrito o una zona'
 
@@ -90,7 +95,7 @@ export async function searchPlaces(
     seen.add(normalizePlaceName(p.name))
     const id = `p:${p.id}`
     hits.set(id, { kind: 'point', lat: p.latitude, lng: p.longitude })
-    results.push({ id, kind: 'zone', title: p.name, subtitle: p.place.replace(/,?\s*Perú$/, '') })
+    results.push({ id, kind: 'zone', title: p.name, subtitle: national ? mapboxWhere(p.place) : p.place.replace(/,?\s*Perú$/, '') })
   }
   return { results, hits }
 }
