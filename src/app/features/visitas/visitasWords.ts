@@ -8,6 +8,8 @@ import { ANONYMOUS, LISTING_GONE, PICK_A_SLOT } from '@/app/features/contactos/c
 import type { AgendaListing, AgendaVisit } from './visitasService'
 
 export const COPY = {
+  // COV-01b: what a screen reader says for the buyer's WhatsApp circle.
+  buyerWhatsApp: 'WhatsApp de la persona',
   // COV-02 (concept w-contactos): the page's two tabs, as on the app (COV-01).
   tabAgenda: 'Agenda',
   tabContactos: 'Contactos',
@@ -306,4 +308,12 @@ export function handoverLine(v: AgendaVisit, now: Date): string | null {
   if (h.overdue || !h.confirmBy) return `Te pasaron esta visita${from}. Confírmala cuanto antes: el comprador espera saber que vas.`
   const when = reminderWhen(h.confirmBy, now)
   return `Te pasaron esta visita${from}. Tienes hasta ${when.charAt(0).toLowerCase()}${when.slice(1)} para confirmarla.`
+}
+
+/** COV-01b (w-visit-handover): the buyer's number half hidden, «+51 913 *** 227»; null when not a number. */
+export function maskedPhone(digits: string): string | null {
+  if (!/^\d{8,15}$/.test(digits)) return null
+  const last = digits.slice(-3)
+  if (digits.length === 11 && digits.startsWith('51')) return `+51 ${digits.slice(2, 5)} *** ${last}`
+  return `+${digits.slice(0, digits.length - 7)} *** ${last}`
 }
