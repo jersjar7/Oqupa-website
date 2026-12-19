@@ -81,7 +81,7 @@ describe('WizardStep1 — ¿Vendes o alquilas? (D2, D3)', () => {
   it('"Soy el dueño" is chosen by default; others tap "¿No eres el dueño?"', async () => {
     renderStep()
     expect(screen.getByText('Soy el dueño')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Soy agente inmobiliario' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Soy asesor inmobiliario' })).toBeNull()
     fireEvent.click(btn('Venta'))
     fireEvent.click(btn(/^Casa/))
     fireEvent.click(btn('Siguiente'))
@@ -92,7 +92,7 @@ describe('WizardStep1 — ¿Vendes o alquilas? (D2, D3)', () => {
   it('an agent says so behind "¿No eres el dueño?"', async () => {
     renderStep()
     fireEvent.click(btn('¿No eres el dueño?'))
-    fireEvent.click(btn('Soy agente inmobiliario'))
+    fireEvent.click(btn('Soy asesor inmobiliario'))
     fireEvent.click(btn('Venta'))
     fireEvent.click(btn(/^Casa/))
     fireEvent.click(btn('Siguiente'))

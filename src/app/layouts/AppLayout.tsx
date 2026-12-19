@@ -88,7 +88,7 @@ export default function AppLayout() {
                     ...(isAdminEmail(user?.email)
                       ? [
                           {
-                            label: 'Solicitudes de agentes',
+                            label: 'Solicitudes de asesores',
                             icon: <ShieldCheck className="h-4 w-4" />,
                             to: '/app/admin/applications',
                           },
@@ -108,7 +108,7 @@ export default function AppLayout() {
                     ...(!user?.isVerifiedRealtor && user?.realtorApplicationStatus !== 'pending'
                       ? [
                           {
-                            label: 'Regístrate como agente',
+                            label: 'Regístrate como asesor',
                             icon: <Briefcase className="h-4 w-4" />,
                             to: '/app/realtor-registration',
                           },

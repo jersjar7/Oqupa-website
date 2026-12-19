@@ -53,11 +53,11 @@ describe('ListingCard — agent help after publishing (D10)', () => {
 
   // Jerson 2026-11-08 (the card with one main button and ⋯): the app's box —
   // the explanation and SÍ, ACTIVAR are on the card, no extra click first.
-  it('off: AYUDA DE AGENTES explains on the card; nothing changes until Sí, activar', () => {
+  it('off: AYUDA DE ASESORES explains on the card; nothing changes until Sí, activar', () => {
     setup({})
-    expect(screen.getByText('AYUDA DE AGENTES')).toBeTruthy()
+    expect(screen.getByText('AYUDA DE ASESORES')).toBeTruthy()
     expect(
-      screen.getByText('Agentes aprobados por el equipo de Oqupa podrán ofrecerte ayuda para vender tu propiedad. Hasta 3 agentes podrán contactarte y tú siempre eliges con quién trabajar. Oqupa no cobra comisiones por este servicio.'),
+      screen.getByText('Asesores aprobados por el equipo de Oqupa podrán ofrecerte ayuda para vender tu propiedad. Hasta 3 asesores podrán contactarte y tú siempre eliges con quién trabajar. Oqupa no cobra comisiones por este servicio.'),
     ).toBeTruthy()
     expect(setHelp.mutate).not.toHaveBeenCalled()
     fireEvent.click(btn('Sí, activar'))
@@ -74,13 +74,13 @@ describe('ListingCard — agent help after publishing (D10)', () => {
   // agents, so it asks first, with the app's words, never on one tap.
   it('on: turning it off asks first, with the app\'s warning when agents are interested', () => {
     setup({ wantsRealtorHelp: true, currentClaimsCount: 2 })
-    expect(screen.queryByText('AYUDA DE AGENTES')).toBeNull()
-    const off = btn('Desactivar ayuda de agentes')
+    expect(screen.queryByText('AYUDA DE ASESORES')).toBeNull()
+    const off = btn('Desactivar ayuda de asesores')
     expect(off.className).toMatch(/\bmin-h-11\b/)
     fireEvent.click(off)
     expect(setHelp.mutate).not.toHaveBeenCalled()
-    expect(screen.getByText('¿Desactivar la ayuda de agentes?')).toBeTruthy()
-    expect(screen.getByText('2 agentes están interesados en trabajar contigo. Si guardas este cambio, dejarán de ver tu anuncio y se les avisará.')).toBeTruthy()
+    expect(screen.getByText('¿Desactivar la ayuda de asesores?')).toBeTruthy()
+    expect(screen.getByText('2 asesores están interesados en trabajar contigo. Si guardas este cambio, dejarán de ver tu anuncio y se les avisará.')).toBeTruthy()
     fireEvent.click(btn('Sí, desactivar'))
     expect(setHelp.mutate).toHaveBeenCalledWith({ listingId: 'L1', on: false }, expect.anything())
   })
@@ -89,12 +89,12 @@ describe('ListingCard — agent help after publishing (D10)', () => {
   // that the owner chooses — the listing's own limit, as the app does.
   it('on: says up to how many agents may contact, and that the owner chooses', () => {
     setup({ wantsRealtorHelp: true, maxRealtors: 3 })
-    expect(screen.getByText('Hasta 3 agentes pueden contactarte. Tú eliges con quién trabajar.')).toBeTruthy()
+    expect(screen.getByText('Hasta 3 asesores pueden contactarte. Tú eliges con quién trabajar.')).toBeTruthy()
   })
 
   it('on: the number is the listing\'s own limit; one is singular', () => {
     setup({ wantsRealtorHelp: true, maxRealtors: 1 })
-    expect(screen.getByText('Hasta 1 agente puede contactarte. Tú eliges con quién trabajar.')).toBeTruthy()
+    expect(screen.getByText('Hasta 1 asesor puede contactarte. Tú eliges con quién trabajar.')).toBeTruthy()
   })
 
   it('off: the line is not shown before help is on', () => {
@@ -104,27 +104,27 @@ describe('ListingCard — agent help after publishing (D10)', () => {
 
   it('turning it off can be cancelled', () => {
     setup({ wantsRealtorHelp: true })
-    fireEvent.click(btn('Desactivar ayuda de agentes'))
+    fireEvent.click(btn('Desactivar ayuda de asesores'))
     fireEvent.click(btn('Cancelar'))
     expect(setHelp.mutate).not.toHaveBeenCalled()
-    expect(screen.queryByText('¿Desactivar la ayuda de agentes?')).toBeNull()
+    expect(screen.queryByText('¿Desactivar la ayuda de asesores?')).toBeNull()
   })
 
   it('with an agent assigned, no switch (the agents page handles it)', () => {
     setup({ wantsRealtorHelp: true, assignedRealtorId: 'R1', assignmentStatus: 'accepted' })
-    expect(screen.queryByText('AYUDA DE AGENTES')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Desactivar ayuda de agentes' })).toBeNull()
+    expect(screen.queryByText('AYUDA DE ASESORES')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Desactivar ayuda de asesores' })).toBeNull()
   })
 
   // PUB-16, as the app (PUB-15): the switch is hidden only while an asesor is
   // ACCEPTED — never deleted; an older app's invitation still pending keeps it.
   it('an invitation still pending: the help switch stays on the card', () => {
     setup({ wantsRealtorHelp: true, assignedRealtorId: 'R1', assignmentStatus: 'pending_acceptance' })
-    expect(screen.getByRole('button', { name: 'Desactivar ayuda de agentes' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Desactivar ayuda de asesores' })).toBeTruthy()
   })
 
   it('not offered on a listing that is not active', () => {
     setup({ status: 'deactivated' })
-    expect(screen.queryByText('AYUDA DE AGENTES')).toBeNull()
+    expect(screen.queryByText('AYUDA DE ASESORES')).toBeNull()
   })
 })

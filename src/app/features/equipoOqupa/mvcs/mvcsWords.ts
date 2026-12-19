@@ -50,8 +50,8 @@ export function mvcsMessage(outcome: Outcome, { typed, published, approved }: { 
   if (outcome === 'confirmado') {
     const shown = `«Registro\u00a0MVCS\u00a0N.º\u00a0${published}»`
     return approved
-      ? { subject: 'Confirmamos tu registro de agente', body: [`Tu perfil ya muestra ${shown}.`], button: 'Ver mi perfil' }
-      : { subject: 'Confirmamos tu registro de agente', body: [`Tu perfil mostrará ${shown} cuando aprobemos tu solicitud de agente.`] }
+      ? { subject: 'Confirmamos tu registro de asesor', body: [`Tu perfil ya muestra ${shown}.`], button: 'Ver mi perfil' }
+      : { subject: 'Confirmamos tu registro de asesor', body: [`Tu perfil mostrará ${shown} cuando aprobemos tu solicitud de asesor.`] }
   }
   if (outcome === 'no_figura') {
     return {

@@ -31,11 +31,11 @@ describe('PUB-31 — the comparison mirrors the server (lib/mvcs-review.js)', ()
 
   it('the emails say what the server sends (stories-ops-mail §5)', () => {
     const ok = mvcsMessage('confirmado', { typed: '00042', published: '00042', approved: true })
-    expect(ok.subject).toBe('Confirmamos tu registro de agente')
+    expect(ok.subject).toBe('Confirmamos tu registro de asesor')
     expect(ok.body[0]).toBe('Tu perfil ya muestra «Registro\u00a0MVCS\u00a0N.º\u00a000042».')
     expect(ok.button).toBe('Ver mi perfil')
     const waiting = mvcsMessage('confirmado', { typed: '00042', published: '00042', approved: false })
-    expect(waiting.body[0]).toMatch(/cuando aprobemos tu solicitud de agente\.$/)
+    expect(waiting.body[0]).toMatch(/cuando aprobemos tu solicitud de asesor\.$/)
     expect(waiting.button).toBeUndefined()
     const nf = mvcsMessage('no_figura', { typed: '00042', published: '00042', approved: true })
     expect(nf.subject).toBe('No encontramos tu registro')

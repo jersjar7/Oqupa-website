@@ -35,7 +35,7 @@ export default function Topbar({ title, subtitle, caps, actions, accessArea }: P
         >
           <span>
             <strong>Modo debug:</strong>{' '}
-            estás viendo la app como {viewAs === 'asRealtor' ? 'un Agente' : 'un Dueño'}.
+            estás viendo la app como {viewAs === 'asRealtor' ? 'un Asesor' : 'un Dueño'}.
           </span>
           <button
             onClick={() => setViewAs('self')}

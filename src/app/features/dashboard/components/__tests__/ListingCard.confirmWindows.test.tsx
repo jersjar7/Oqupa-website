@@ -94,10 +94,10 @@ describe('ListingCard — confirmations open as a window', () => {
     expect(m.close).toHaveBeenCalled()
   })
 
-  it('Desactivar ayuda de agentes', () => {
+  it('Desactivar ayuda de asesores', () => {
     const card = setup({ wantsRealtorHelp: true })
-    fireEvent.click(screen.getByRole('button', { name: 'Desactivar ayuda de agentes' }))
-    const d = windowTitled(card, '¿Desactivar la ayuda de agentes?')
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar ayuda de asesores' }))
+    const d = windowTitled(card, '¿Desactivar la ayuda de asesores?')
     fireEvent.click(within(d).getByRole('button', { name: 'Sí, desactivar' }))
     expect(m.help).toHaveBeenCalledWith({ listingId: 'L1', on: false }, expect.anything())
   })

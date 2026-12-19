@@ -107,7 +107,7 @@ export function useAssignRealtor() {
       toast.success(vars.realtorName ? `Invitación enviada a ${vars.realtorName}.` : 'Invitación enviada.')
     },
     onError: (error) => {
-      toast.error(agentActionError(error, 'Error al asignar el agente'))
+      toast.error(agentActionError(error, 'Error al asignar el asesor'))
     },
   })
 }
@@ -120,10 +120,10 @@ export function useUnassignRealtor() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] })
       void invalidateListingQueries(queryClient)
-      toast.success('Agente removido')
+      toast.success('Asesor removido')
     },
     onError: (error) => {
-      toast.error(agentActionError(error, 'Error al quitar el agente'))
+      toast.error(agentActionError(error, 'Error al quitar el asesor'))
     },
   })
 }

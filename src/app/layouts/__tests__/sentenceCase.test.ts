@@ -13,7 +13,7 @@ const src = join(__dirname, '..', '..', '..')
 const read = (p: string) => readFileSync(join(src, p), 'utf8')
 
 // Words that may keep a capital after the first word.
-const NAMES = new Set(['Oqupa', 'Ing.', 'Software', 'Admin', 'Agente', 'Asignadas', 'Mi', 'Mis'])
+const NAMES = new Set(['Oqupa', 'Ing.', 'Software', 'Admin', 'Asesor', 'Asignadas', 'Mi', 'Mis'])
 
 function isSentenceCase(label: string): boolean {
   const words = label.split(/\s+/).slice(1)
@@ -32,12 +32,12 @@ describe('sentence case on menu and page labels', () => {
     const labels = [...read('app/layouts/AppLayout.tsx').matchAll(/label: '([^']+)'/g)].map((m) => m[1] ?? '')
     expect(labels.length).toBeGreaterThan(5)
     expect(labels.filter((l) => !isSentenceCase(l))).toEqual([])
-    expect(labels).toEqual(expect.arrayContaining(['Mis pagos', 'Cerrar sesión', 'Regístrate como agente', 'Solicitud en revisión']))
+    expect(labels).toEqual(expect.arrayContaining(['Mis pagos', 'Cerrar sesión', 'Regístrate como asesor', 'Solicitud en revisión']))
   })
 
   it('the "view as" menu', () => {
     const labels = [...read('app/components/shell/ViewAsMenu.tsx').matchAll(/label: '([^']+)'/g)].map((m) => m[1] ?? '')
-    expect(labels).toEqual(expect.arrayContaining(['Como un agente', 'Como un dueño']))
+    expect(labels).toEqual(expect.arrayContaining(['Como un asesor', 'Como un dueño']))
   })
 
   it('page titles and buttons', () => {
@@ -47,7 +47,7 @@ describe('sentence case on menu and page labels', () => {
       ['app/features/listings/pages/AgentEditListingPage.tsx', 'Guardar cambios'],
       ['app/features/profile/pages/ProfilePage.tsx', 'Guardar cambios'],
       ['app/features/profile/pages/ProfilePage.tsx', 'Eliminar cuenta'],
-      ['app/features/profile/pages/ProfilePage.tsx', 'Regístrate como agente'],
+      ['app/features/profile/pages/ProfilePage.tsx', 'Regístrate como asesor'],
       ['app/features/realtor/pages/RealtorRegistrationPage.tsx', 'Enviar solicitud'],
       ['app/features/realtor/pages/RealtorRegistrationPage.tsx', 'Ir a Mi perfil'],
       ['app/features/leads/pages/LeadsPage.tsx', 'Mis propiedades → Asignadas'],

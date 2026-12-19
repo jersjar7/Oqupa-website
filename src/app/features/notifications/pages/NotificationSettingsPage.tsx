@@ -192,7 +192,7 @@ export default function NotificationSettingsPage() {
       ) : (
         <>
           <Section title="Para ti" kinds={kinds.filter((k) => !k.locked && k.audience !== 'agent')} saving={saving} onChoose={choose} onEmail={onEmail} />
-          {isAgent && <Section title="Como agente" kinds={kinds.filter((k) => !k.locked && k.audience === 'agent')} saving={saving} onChoose={choose} onEmail={onEmail} />}
+          {isAgent && <Section title="Como asesor" kinds={kinds.filter((k) => !k.locked && k.audience === 'agent')} saving={saving} onChoose={choose} onEmail={onEmail} />}
           <Section title="Siempre activas" kinds={kinds.filter((k) => k.locked)} saving={saving} onChoose={choose} onEmail={onEmail} />
         </>
       )}

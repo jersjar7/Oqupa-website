@@ -49,7 +49,7 @@ describe('realtorApplicationSchema', () => {
     it('asks for a range when none is chosen', () => {
       const result = realtorApplicationSchema.safeParse({ ...VALID, yearsExperience: undefined })
       expect(result.success).toBe(false)
-      expect(result.error?.issues[0]?.message).toBe('Elige cuántos años llevas como agente.')
+      expect(result.error?.issues[0]?.message).toBe('Elige cuántos años llevas como asesor.')
     })
   })
 

@@ -6,12 +6,12 @@ export const AGENTS_WHEN_TURNED_ON = 3
 
 /** The offer shown before turning help on. Same words as the app. */
 export function agentHelpOffer(isRental: boolean): string {
-  return `Agentes aprobados por el equipo de Oqupa podrán ofrecerte ayuda para ${isRental ? 'alquilar' : 'vender'} tu propiedad. Hasta ${AGENTS_WHEN_TURNED_ON} agentes podrán contactarte y tú siempre eliges con quién trabajar. Oqupa no cobra comisiones por este servicio.`
+  return `Asesores aprobados por el equipo de Oqupa podrán ofrecerte ayuda para ${isRental ? 'alquilar' : 'vender'} tu propiedad. Hasta ${AGENTS_WHEN_TURNED_ON} asesores podrán contactarte y tú siempre eliges con quién trabajar. Oqupa no cobra comisiones por este servicio.`
 }
 
 /** Shown while help is on — the listing's own limit, what the server enforces. */
 export function agentHelpOnLine(maxRealtors: number): string {
   return maxRealtors === 1
-    ? 'Hasta 1 agente puede contactarte. Tú eliges con quién trabajar.'
-    : `Hasta ${maxRealtors} agentes pueden contactarte. Tú eliges con quién trabajar.`
+    ? 'Hasta 1 asesor puede contactarte. Tú eliges con quién trabajar.'
+    : `Hasta ${maxRealtors} asesores pueden contactarte. Tú eliges con quién trabajar.`
 }

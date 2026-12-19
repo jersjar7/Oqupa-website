@@ -30,14 +30,14 @@ describe('summarizeCloses', () => {
   })
 
   it('ranks where it happened when it was not Oqupa, with the approved labels', () => {
-    expect(summarizeCloses(rows, counts, '7', TODAY).channels).toEqual([['Cartel en la propiedad', 2], ['Agente inmobiliario', 1]])
+    expect(summarizeCloses(rows, counts, '7', TODAY).channels).toEqual([['Cartel en la propiedad', 2], ['Asesor inmobiliario', 1]])
   })
 
   it('lists the comments in the range, newest first, and says how many could not be shown', () => {
     const s = summarizeCloses(rows, counts, '7', TODAY)
     expect(s.comments).toEqual([
       { day: '2026-10-20', outcome: 'Vendido', answer: 'Gracias a Oqupa', text: 'Muy rápido' },
-      { day: '2026-10-18', outcome: 'Vendido', answer: 'Agente inmobiliario', text: 'Más fotos' },
+      { day: '2026-10-18', outcome: 'Vendido', answer: 'Asesor inmobiliario', text: 'Más fotos' },
     ])
     expect(s.commentsHidden).toBe(1)
   })

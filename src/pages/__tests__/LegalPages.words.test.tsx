@@ -18,10 +18,10 @@ describe('legal pages words', () => {
     expect(text).not.toMatch(/token FCM/)
   })
 
-  it('Términos says "agentes inmobiliarios", never "asesores" (review 2026-11-02)', () => {
+  it('Términos says "asesores inmobiliarios", never "agentes" (review 2026-11-02)', () => {
     render(<MemoryRouter><TermsPage /></MemoryRouter>)
     const text = document.body.textContent ?? ''
-    expect(text).not.toMatch(/asesor/i)
-    expect(text).toMatch(/Programa de Agentes Inmobiliarios/)
+    expect(text.replace(/agentes de inteligencia artificial|Registro del Agente Inmobiliario/g, "")).not.toMatch(/agente/i)
+    expect(text).toMatch(/Programa de Asesores Inmobiliarios/)
   })
 })

@@ -59,7 +59,7 @@ async function leaveAndComeBack(page: Page, other: Page) {
 
 test.describe.configure({ mode: 'serial' })
 
-test('the follow-up card: on sign-in, after a real WhatsApp hand-off, "agente", and no repeat', async ({ page, context }, testInfo) => {
+test('the follow-up card: on sign-in, after a real WhatsApp hand-off, "asesor", and no repeat', async ({ page, context }, testInfo) => {
   test.skip(!creds, 'needs FU_CREDS from staging_follow_up_seeker.py create')
   test.skip(testInfo.project.name !== 'desktop', 'one run: it answers real follow-ups')
   test.skip(/oqupa\.com/.test(testInfo.project.use.baseURL ?? ''), 'staging only')
@@ -90,7 +90,7 @@ test('the follow-up card: on sign-in, after a real WhatsApp hand-off, "agente", 
   // 2. Opening the site again: the next due card — the agent's listing says "agente". Closed with the (x).
   await page.reload()
   await expect(card(page)).toBeVisible({ timeout: 30_000 })
-  await expect(card(page).getByText('¿Pudiste contactar al agente?')).toBeVisible()
+  await expect(card(page).getByText('¿Pudiste contactar al asesor?')).toBeVisible()
   await expect(card(page).getByRole('link')).toHaveAttribute('href', `/property/${c.listings.agent.listingId}`)
   await page.waitForTimeout(500)
   await shot(page, '03-phone-reload-wrote-agent')

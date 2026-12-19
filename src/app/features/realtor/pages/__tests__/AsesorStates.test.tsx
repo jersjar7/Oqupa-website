@@ -88,7 +88,7 @@ describe('«Ya eres asesor en Oqupa» (C74)', () => {
     expect(await screen.findByText(/Tu perfil de asesor ya está en el mapa: .*\/a\/miguel-castro\./)).toBeDefined()
     expect(screen.getByRole('link', { name: 'Ver mi perfil' }).getAttribute('href')).toBe('/a/miguel-castro')
     expect(screen.getByRole('link', { name: 'Ir a Negocio' }).getAttribute('href')).toBe('/app')
-    expect(screen.queryByText('Ya eres un agente aprobado')).toBeNull()
+    expect(screen.queryByText('Ya eres un asesor aprobado')).toBeNull()
   })
 
   it('no public profile (none yet, switched off, a review account): no «en el mapa» claim; VER MI PERFIL opens Mi perfil', async () => {
@@ -132,7 +132,7 @@ describe('«Ya eres asesor en Oqupa» (C74)', () => {
   it('a member of an inmobiliaria: the page as before', async () => {
     mineMock.mockResolvedValue({ ok: true, mine: { member: { inmId: 'i1', name: 'Tangarará', admin: false, attends: true, titular: false }, request: null, closed: null } })
     renderPage()
-    expect(await screen.findByText('Ya eres un agente aprobado')).toBeDefined()
+    expect(await screen.findByText('Ya eres un asesor aprobado')).toBeDefined()
     expect(screen.queryByRole('heading', { name: 'Ya eres asesor en Oqupa' })).toBeNull()
   })
 })
@@ -176,7 +176,7 @@ describe('no free place yet (C75)', () => {
   it('a request waiting only for a yes is not this screen: the page as before', async () => {
     mineMock.mockResolvedValue({ ok: true, mine: { member: null, request: { inmName: 'Tangarará', expiresAt: DEC24, noPlace: false }, closed: null } })
     renderPage()
-    expect(await screen.findByText('Ya eres un agente aprobado')).toBeDefined()
+    expect(await screen.findByText('Ya eres un asesor aprobado')).toBeDefined()
   })
 })
 
@@ -193,10 +193,10 @@ describe('closed after 7 days (C76)', () => {
 })
 
 describe('switched off', () => {
-  it('webAsesorStates off: «Ya eres un agente aprobado», nothing read', async () => {
+  it('webAsesorStates off: «Ya eres un asesor aprobado», nothing read', async () => {
     st.switches = { ...ON, webAsesorStates: false }
     renderPage()
-    expect(await screen.findByText('Ya eres un agente aprobado')).toBeDefined()
+    expect(await screen.findByText('Ya eres un asesor aprobado')).toBeDefined()
     expect(mineMock).not.toHaveBeenCalled()
     expect(profileMock).not.toHaveBeenCalled()
   })
@@ -204,7 +204,7 @@ describe('switched off', () => {
   it('soyAsesor off: the page as before, even with webAsesorStates on', async () => {
     st.switches = { ...ON, soyAsesor: false }
     renderPage()
-    expect(await screen.findByText('Ya eres un agente aprobado')).toBeDefined()
+    expect(await screen.findByText('Ya eres un asesor aprobado')).toBeDefined()
     expect(mineMock).not.toHaveBeenCalled()
   })
 

@@ -72,9 +72,9 @@ describe('"wrote" — ¿Pudiste contactar al dueño?', () => {
     expect(screen.queryByRole('button', { name: 'YA NO ME INTERESA' })).toBeNull()
   })
 
-  it('says "agente" when the number reached the listing\'s agent', () => {
+  it('says "asesor" when the number reached the listing\'s agent', () => {
     show({ contactRole: 'agent' })
-    expect(screen.getByText('¿Pudiste contactar al agente?')).toBeTruthy()
+    expect(screen.getByText('¿Pudiste contactar al asesor?')).toBeTruthy()
   })
 
   it('SÍ sends yes, closes and thanks them', () => {
@@ -149,7 +149,7 @@ describe('"reply" — ¿El dueño te respondió?', () => {
 
   it('agent wording', () => {
     show({ card: 'reply', contactRole: 'agent' })
-    expect(screen.getByText('¿El agente te respondió?')).toBeTruthy()
+    expect(screen.getByText('¿El asesor te respondió?')).toBeTruthy()
   })
 
   it.each([

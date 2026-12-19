@@ -121,8 +121,8 @@ export default function PrivacyPage() {
               de Oqupa.
             </li>
             <li>
-              <strong>Asesores inmobiliarios:</strong> solicitudes para ser agente, los anuncios en
-              los que cada agente ofrece su ayuda y la conexión con Google Calendar, si la activa.
+              <strong>Asesores inmobiliarios:</strong> solicitudes para ser asesor, los anuncios en
+              los que cada asesor ofrece su ayuda y la conexión con Google Calendar, si la activa.
             </li>
             <li>
               <strong>Pagos:</strong> registros de las compras (sin datos de tarjetas).
@@ -177,7 +177,7 @@ export default function PrivacyPage() {
             <li>
               <strong>Interesados y visitas:</strong> cuando pides el contacto de un anuncio o tocas
               WhatsApp, registramos que hubo un interesado en ese anuncio, cuándo y cómo llegó. Si
-              un agente inmobiliario agenda una visita contigo, guardamos la fecha, la hora, la
+              un asesor inmobiliario agenda una visita contigo, guardamos la fecha, la hora, la
               propiedad y el nombre que él anotó.
             </li>
             <li>
@@ -186,12 +186,12 @@ export default function PrivacyPage() {
               un informe, consulta la sección 10.
             </li>
             <li>
-              <strong>Google Calendar:</strong> solo si eres agente inmobiliario y decides
+              <strong>Google Calendar:</strong> solo si eres asesor inmobiliario y decides
               conectarlo (ver la sección 9).
             </li>
             <li>
               <strong>Mensajes que nos envías:</strong> reportes de anuncios, reportes de problemas,
-              solicitudes para ser agente y lo que nos escribes por correo o WhatsApp.
+              solicitudes para ser asesor y lo que nos escribes por correo o WhatsApp.
             </li>
             <li>
               <strong>Datos técnicos:</strong> dirección IP, tipo y modelo de dispositivo, sistema
@@ -256,8 +256,8 @@ export default function PrivacyPage() {
           </P>
           <UL>
             <li>Una propiedad que guardaste bajó de precio.</li>
-            <li>Novedades de tus publicaciones (alguien guardó una, un agente se interesó, un pago).</li>
-            <li>Novedades de tu solicitud como agente inmobiliario o de tus visitas.</li>
+            <li>Novedades de tus publicaciones (alguien guardó una, un asesor se interesó, un pago).</li>
+            <li>Novedades de tu solicitud como asesor inmobiliario o de tus visitas.</li>
           </UL>
           <P>
             Solo te las enviamos si lo permites en tu dispositivo. Para enviarlas, almacenamos un
@@ -450,7 +450,7 @@ export default function PrivacyPage() {
 
           <H3 id="google-calendar">Google Calendar</H3>
           <P>
-            Si eres agente inmobiliario, puedes conectar tu cuenta de Google Calendar para que
+            Si eres asesor inmobiliario, puedes conectar tu cuenta de Google Calendar para que
             Oqupa consulte tus horarios ocupados al ofrecer horarios de visita y anote en tu
             calendario las visitas que agendas en Oqupa (fecha, hora, la propiedad y el nombre del
             interesado, si lo tenemos). Solo pedimos los permisos necesarios para eso y solo
@@ -552,7 +552,7 @@ export default function PrivacyPage() {
           <P>
             Tu número de teléfono no aparece en los anuncios públicos. Entre los usuarios, solo lo
             ven quienes tienen cuenta, con el correo confirmado y el teléfono verificado, cuando
-            piden el contacto de tu anuncio, y queda registrado quién lo pidió. Si un agente
+            piden el contacto de tu anuncio, y queda registrado quién lo pidió. Si un asesor
             inmobiliario aprobado por Oqupa ofrece su ayuda en tu anuncio, también puede ver tu
             número de WhatsApp, y tú ves su nombre y su teléfono.
           </P>
@@ -560,7 +560,7 @@ export default function PrivacyPage() {
           <H3 id="interesados-y-visitas">Interesados y visitas</H3>
           <P>
             Cuando pides el contacto de un anuncio o tocas WhatsApp, Oqupa registra para quien
-            atiende ese anuncio — su dueño, o el agente inmobiliario o la inmobiliaria que lo
+            atiende ese anuncio — su dueño, o el asesor inmobiliario o la inmobiliaria que lo
             representa — que hubo un interesado, cuándo y cómo llegó, sin tu nombre, teléfono ni
             correo. Solo conocerá tu nombre y tu número si se los das tú, por ejemplo al escribirle
             a su WhatsApp, fuera de Oqupa. Oqupa guarda internamente a qué cuenta corresponde cada
@@ -573,7 +573,7 @@ export default function PrivacyPage() {
 
           <H3 id="informes-para-duenos">Informes para dueños</H3>
           <P>
-            Un agente inmobiliario o un dueño puede crear un enlace con las cifras de un anuncio para
+            Un asesor inmobiliario o un dueño puede crear un enlace con las cifras de un anuncio para
             el dueño de la casa. Quien tenga el enlace puede abrirlo sin cuenta. El informe muestra
             cifras totales del anuncio (veces que se mostró, se abrió y se guardó, y comparaciones
             con la zona), el nombre de pila de quien lo envía y, si corresponde, el nombre de su
@@ -643,7 +643,7 @@ export default function PrivacyPage() {
                 <li>
                   <strong>Google Cloud, región Estados Unidos</strong> (<code>us-central1</code>):
                   algunas fotos de propiedades antiguas guardadas en Firebase Storage, y el
-                  procesamiento de las solicitudes para ser agente inmobiliario, que se envían por
+                  procesamiento de las solicitudes para ser asesor inmobiliario, que se envían por
                   correo a nuestro equipo.
                 </li>
                 <li>
@@ -801,7 +801,7 @@ export default function PrivacyPage() {
             correo, teléfono y una copia de tu perfil, para acreditar que atendimos tu solicitud,
             atender reclamos y prevenir fraudes. La constancia se borra automáticamente 2 años
             después de eliminada tu cuenta, y cada correo que te enviamos se borra automáticamente 2
-            años después de enviado. También quedan tu solicitud para ser agente inmobiliario si la
+            años después de enviado. También quedan tu solicitud para ser asesor inmobiliario si la
             hiciste, las respuestas a encuestas, los reportes que enviaste, los interesados y las
             visitas registrados en anuncios de otras personas, y los datos de las propiedades que
             publicaste, sin tus datos personales. Hoy estos otros registros no tienen un plazo fijo
@@ -840,7 +840,7 @@ export default function PrivacyPage() {
             </li>
           </UL>
           <P>
-            La aprobación como agente inmobiliario la decide una persona de nuestro equipo, no un
+            La aprobación como asesor inmobiliario la decide una persona de nuestro equipo, no un
             sistema automático. Si crees que alguno de estos procesos te afectó, escríbenos a{' '}
             <Mail /> y una persona lo revisará.
           </P>

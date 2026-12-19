@@ -66,7 +66,7 @@ export default function MvcsCorrectionForm({ state, onSent }: {
 
   return (
     <section aria-labelledby="mvcs-fix-title" className="rounded-2xl border border-border bg-white p-5 shadow-light">
-      <p className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">Tu registro de agente</p>
+      <p className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">Tu registro de asesor</p>
       <h2 id="mvcs-fix-title" className="mt-1 font-serif text-[22px] font-normal leading-7 text-ink">
         {notCurrent ? 'Tu registro no está vigente' : 'No encontramos tu registro'}
       </h2>

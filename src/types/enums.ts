@@ -195,7 +195,7 @@ export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
 
 export const LISTING_ROLE_LABELS: Record<ListingRole, string> = {
   owner: 'Soy el dueño',
-  realtor: 'Soy agente inmobiliario',
+  realtor: 'Soy asesor inmobiliario',
   relative: 'Represento al dueño',
 }
 

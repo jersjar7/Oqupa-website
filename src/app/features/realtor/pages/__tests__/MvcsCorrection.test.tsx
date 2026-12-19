@@ -62,7 +62,7 @@ describe('the MVCS correction form', () => {
     expect(await screen.findByRole('heading', { name: 'No encontramos tu registro' })).toBeDefined()
     expect(screen.getByText(/No encontramos el N\.º\s00042 en el Registro del Agente Inmobiliario\. Revísalo y escríbelo de nuevo\./)).toBeDefined()
     expect(screen.getByText('Mientras tanto, tu perfil no muestra ningún número de registro.')).toBeDefined()
-    expect(screen.queryByText('Ya eres un agente aprobado')).toBeNull()
+    expect(screen.queryByText('Ya eres un asesor aprobado')).toBeNull()
   })
 
   it('«no vigente»: says it is not current and to write it again once renewed', async () => {
@@ -115,14 +115,14 @@ describe('the MVCS correction form', () => {
   it('nothing to correct (pending, confirmed, or someone who never applied): the page is as before', async () => {
     checkMock.mockResolvedValue({ status: 'none' })
     renderPage()
-    expect(await screen.findByText('Ya eres un agente aprobado')).toBeDefined()
+    expect(await screen.findByText('Ya eres un asesor aprobado')).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Enviar número' })).toBeNull()
   })
 
   it('with `soyAsesor` off the server is never asked', async () => {
     st.soy = false
     renderPage()
-    expect(await screen.findByText('Ya eres un agente aprobado')).toBeDefined()
+    expect(await screen.findByText('Ya eres un asesor aprobado')).toBeDefined()
     expect(checkMock).not.toHaveBeenCalled()
   })
 })

@@ -126,7 +126,7 @@ export default function AgentEditListingPage() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-8">
         <p className="text-center text-error">
-          Solo puedes editar publicaciones que hayas aceptado como agente.
+          Solo puedes editar publicaciones que hayas aceptado como asesor.
         </p>
       </div>
     )
@@ -152,7 +152,7 @@ export default function AgentEditListingPage() {
       <div className="mb-6 flex items-start gap-2 rounded-lg border border-secondary/30 bg-secondary/10 p-3">
         <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-secondary" />
         <p className="text-sm text-text-primary">
-          Como agente asignado, puedes editar la descripción y quitar fotos.
+          Como asesor asignado, puedes editar la descripción y quitar fotos.
         </p>
       </div>
 

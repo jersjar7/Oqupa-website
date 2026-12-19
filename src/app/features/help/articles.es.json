@@ -261,7 +261,7 @@
       "body": [
         {
           "type": "p",
-          "text": "Oqupa reúne en un mapa los anuncios que publican dueños y agentes. Cada persona que publica confirmó su correo y su teléfono por SMS. Oqupa no revisa cada anuncio ni sus fotos antes de que aparezcan."
+          "text": "Oqupa reúne en un mapa los anuncios que publican dueños y asesores. Cada persona que publica confirmó su correo y su teléfono por SMS. Oqupa no revisa cada anuncio ni sus fotos antes de que aparezcan."
         },
         {
           "type": "p",
@@ -580,10 +580,10 @@
       "verificar": []
     },
     {
-      "id": "publicar-agentes",
+      "id": "publicar-asesores",
       "topic": "publicar",
       "order": 8,
-      "title": "¿Qué es la ayuda de agentes?",
+      "title": "¿Qué es la ayuda de asesores?",
       "platforms": [
         "app",
         "web"
@@ -591,23 +591,23 @@
       "body": [
         {
           "type": "p",
-          "text": "Si quieres ayuda para vender o alquilar, puedes permitir que agentes inmobiliarios aprobados por el equipo de Oqupa te ofrezcan su ayuda. Hasta 3 agentes pueden contactarte y tú eliges con quién trabajar."
+          "text": "Si quieres ayuda para vender o alquilar, puedes permitir que asesores inmobiliarios aprobados por el equipo de Oqupa te ofrezcan su ayuda. Hasta 3 asesores pueden contactarte y tú eliges con quién trabajar."
         },
         {
           "type": "steps",
           "items": [
-            "En Mis propiedades, busca AYUDA DE AGENTES en la tarjeta de tu propiedad.",
+            "En Mis propiedades, busca AYUDA DE ASESORES en la tarjeta de tu propiedad.",
             "Toca SÍ, ACTIVAR.",
-            "Para ver quién se interesó, toca ⋯ y luego Ver agentes interesados."
+            "Para ver quién se interesó, toca ⋯ y luego Ver asesores interesados."
           ]
         },
         {
           "type": "p",
-          "text": "Oqupa no cobra comisión por este servicio. Lo que acuerdes con el agente es entre ustedes."
+          "text": "Oqupa no cobra comisión por este servicio. Lo que acuerdes con el asesor es entre ustedes."
         },
         {
           "type": "p",
-          "text": "¿Eres agente? Regístrate como agente: en la app, desde el menú; en oqupa.com, desde Mi perfil. El equipo de Oqupa revisa tu solicitud. Ser aprobado no es una verificación de tu identidad ni de tu licencia."
+          "text": "¿Eres asesor? Regístrate como asesor: en la app, desde el menú; en oqupa.com, desde Mi perfil. El equipo de Oqupa revisa tu solicitud. Ser aprobado no es una verificación de tu identidad ni de tu licencia."
         }
       ],
       "related": [
@@ -723,7 +723,7 @@
         },
         {
           "type": "p",
-          "text": "Si un agente aprobado por Oqupa toma tu anuncio, también puede ver tu número de WhatsApp, y tú ves su nombre y su teléfono."
+          "text": "Si un asesor aprobado por Oqupa toma tu anuncio, también puede ver tu número de WhatsApp, y tú ves su nombre y su teléfono."
         },
         {
           "type": "p",
@@ -1035,7 +1035,7 @@
       "body": [
         {
           "type": "p",
-          "text": "Las notificaciones de Oqupa llegan solo a la app. Te avisan, por ejemplo, cuando alguien guarda tu propiedad, cuando un agente se interesa en ella o cuando una propiedad que guardaste baja de precio."
+          "text": "Las notificaciones de Oqupa llegan solo a la app. Te avisan, por ejemplo, cuando alguien guarda tu propiedad, cuando un asesor se interesa en ella o cuando una propiedad que guardaste baja de precio."
         },
         {
           "type": "p",

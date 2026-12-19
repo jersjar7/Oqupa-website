@@ -241,14 +241,14 @@ describe('the form matches the app', () => {
       target: { value: 'Quiero ayudar a mis clientes a encontrar casa en Piura.' },
     })
     fireEvent.click(screen.getByRole('button', { name: /Enviar Solicitud/i }))
-    await waitFor(() => expect(screen.getByText('Elige cuántos años llevas como agente.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Elige cuántos años llevas como asesor.')).toBeTruthy())
     expect(screen.getByText('Elige al menos un distrito.')).toBeTruthy()
     expect(submitApplicationMock).not.toHaveBeenCalled()
   })
 
   it('explains how it works in the app words', () => {
     renderPage()
-    expect(screen.getByText('Así funciona ser agente en Oqupa')).toBeTruthy()
+    expect(screen.getByText('Así funciona ser asesor en Oqupa')).toBeTruthy()
     expect(screen.getByText('3 preguntas rápidas. Te verificamos en 24-48 h.')).toBeTruthy()
     expect(screen.getByText('Sin comisiones — Oqupa no cobra por esto')).toBeTruthy()
     expect(screen.queryByText(/Te contactaremos por teléfono/)).toBeNull()

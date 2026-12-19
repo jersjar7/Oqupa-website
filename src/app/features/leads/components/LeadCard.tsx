@@ -173,7 +173,7 @@ export default function LeadCard({ listing, property, canClaim, onClaim, isClaim
         {/* Claims slot indicator */}
         <div className="mt-3 flex items-center justify-between">
           <span className="text-xs text-text-tertiary">
-            {listing.currentClaimsCount}/{listing.maxRealtors} agentes
+            {listing.currentClaimsCount}/{listing.maxRealtors} asesores
           </span>
           {slotsFull && (
             <Badge variant="default">Ya no hay cupos</Badge>

@@ -773,7 +773,7 @@ function Headline({ data }: { data: DashboardSeries }) {
         : 'llega con el resumen diario',
     },
     {
-      label: 'Agentes al límite',
+      label: 'Asesores al límite',
       value: claim ? num(claim.realtorsAtLimit) : '—',
       detail: claim ? `usaron los ${claim.limit} reclamos del mes` : 'llega con el resumen diario',
     },

@@ -380,12 +380,12 @@ export default function ListingCard({ listing, property, apariciones, chosenAses
             <div className="mt-3">
               <p className="mb-1 text-sm text-text-primary">{agentHelpOnLine(listing.maxRealtors ?? AGENTS_WHEN_TURNED_ON)}</p>
               <button type="button" className={ACTION} onClick={() => setShowRealtorHelpOff(true)}>
-                Desactivar ayuda de agentes
+                Desactivar ayuda de asesores
               </button>
             </div>
           ) : (
             <div className="mt-3 rounded-xl bg-background-secondary p-3">
-              <p className="font-sans text-sm font-medium uppercase tracking-wide text-secondary">AYUDA DE AGENTES</p>
+              <p className="font-sans text-sm font-medium uppercase tracking-wide text-secondary">AYUDA DE ASESORES</p>
               <p className="mt-1.5 text-[13px] leading-snug text-text-primary">{agentHelpOffer(isRental)}</p>
               <button
                 type="button"
@@ -404,7 +404,7 @@ export default function ListingCard({ listing, property, apariciones, chosenAses
             card is narrower than its choices (IA-29). */}
         <ConfirmDialog
           open={showRealtorHelpOff}
-          title="¿Desactivar la ayuda de agentes?"
+          title="¿Desactivar la ayuda de asesores?"
           body={realtorHelpDisableWarning({ assignmentStatus: listing.assignmentStatus, claimsCount: listing.currentClaimsCount ?? 0 }) || undefined}
           confirmLabel="Sí, desactivar"
           tone="main"

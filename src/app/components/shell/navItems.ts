@@ -216,7 +216,7 @@ function navGroupsByRole(caps: Capabilities): NavGroup[] {
   if (caps.isAdmin && caps.isRealtor) {
     return [
       { label: 'Principal', items: [dashboard, misAnuncios, analitica, misListas, pagos, miPerfil] },
-      { label: 'Agente',    items: [oportunidades, miRegistroAgente] },
+      { label: 'Asesor',    items: [oportunidades, miRegistroAgente] },
       { label: 'Admin',     items: [aplicaciones, ...internal] },
     ]
   }
