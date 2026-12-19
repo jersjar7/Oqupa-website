@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Heart } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/authStore'
@@ -7,6 +8,8 @@ import { useDeviceSavesStore } from '@/stores/deviceSavesStore'
 import { isAccountReady } from '@/lib/accountReady'
 import { favoritesService } from '@/services/favoritesService'
 import { Spinner } from '@/app/components/ui'
+import { useEntrarStore } from '@/app/features/entrar/entrarStore'
+import { rememberPendingSave, saveGateOpener, useSaveGuestState } from '@/app/features/saveGuest/saveGuest'
 
 interface SaveButtonProps {
   listingId: string
@@ -24,7 +27,12 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
   // Until the account is fully set up, hearts save in the browser; the saves
   // move in when it is ready (hostile review 2026-10-25).
   const ready = useAuthStore((s) => isAccountReady(s.firebaseUser, s.user))
-  const firebaseUser = ready ? authUser : null
+  // ONB-02b (switch webSaveGuest): saving needs an account, and any account
+  // saves in Guardados — no more saves in the browser (concept C61, C62).
+  const saveGuestState = useSaveGuestState()
+  const saveGuest = saveGuestState === true
+  const firebaseUser = ready || saveGuest ? authUser : null
+  const location = useLocation()
   const deviceIds = useDeviceSavesStore((s) => s.ids)
   const toggleDeviceSave = useDeviceSavesStore((s) => s.toggle)
   const savedIds = useFavoritesStore((s) => s.ids)
@@ -58,6 +66,17 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
     // A visitor (or an account mid set-up): the heart saves and un-saves in
     // this browser. The card after the third save is for visitors only.
     if (!firebaseUser) {
+      // ONB-02b: a guest's empty heart asks her to sign in first («Entra para
+      // guardar»); the house is saved after sign-in (SaveGuestHost). A house
+      // saved in this browser before the change still un-saves there.
+      // Before the switches are read, a guest's tap waits (no guess either way).
+      if (!authUser && saveGuestState === 'loading') return
+      if (saveGuest && !inDevice) {
+        const here = location.pathname + location.search + location.hash
+        rememberPendingSave(listingId, here)
+        useEntrarStore.getState().openEntrar(saveGateOpener(here))
+        return
+      }
       if (authUser && inAccount && !inDevice) {
         await unsave(authUser.uid)
         return

@@ -14,9 +14,12 @@ export interface EntrarContact {
   /**
    * GAP-03: 'publish' when PUBLICAR opened it (D16) — no terms line, and a
    * finished account goes on to `returnTo` (Publicar) instead of staying.
+   * ONB-02b: 'save' when a guest's ♡ opened it (C61 · w-saveguest) — no
+   * terms line, no contact errand, no phone asked; SaveGuestHost saves the
+   * house once the window closes with a sign-in.
    * Absent: the contact gate.
    */
-  purpose?: 'contact' | 'publish'
+  purpose?: 'contact' | 'publish' | 'save'
 }
 
 /** How the window last closed: dismissed, left for the email sign-in page, signed in and

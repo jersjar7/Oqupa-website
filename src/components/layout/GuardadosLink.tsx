@@ -6,9 +6,12 @@ import { Heart } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useDeviceSavesStore } from '@/stores/deviceSavesStore'
 import { isAccountReady } from '@/lib/accountReady'
+import { useSaveGuest } from '@/app/features/saveGuest/saveGuest'
 
 export default function GuardadosLink() {
-  const firebaseUser = useAuthStore((s) => isAccountReady(s.firebaseUser, s.user))
+  // ONB-02b (webSaveGuest): any account saves in Guardados, finished or not.
+  const saveGuest = useSaveGuest()
+  const firebaseUser = useAuthStore((s) => (saveGuest ? !!s.firebaseUser : isAccountReady(s.firebaseUser, s.user)))
   const count = useDeviceSavesStore((s) => s.ids.length)
   if (!firebaseUser && count === 0) return null
   return (

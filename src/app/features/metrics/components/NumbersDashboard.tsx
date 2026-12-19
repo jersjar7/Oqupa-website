@@ -396,7 +396,7 @@ function Cierres({ data, range }: TabProps) {
             detail: answered ? `${Math.round((yes / answered) * 100)} % de las respuestas` : undefined,
           },
         ]}
-        footnote="Se pregunta justo después de marcar Vendido o Alquilado, en la app y en la web. Un listado que vuelve a publicarse deja de contar como vendido o alquilado; su respuesta se queda."
+        footnote="Se pregunta justo después de marcar Vendido o Alquilado, en la web y en la app. Un listado que vuelve a publicarse deja de contar como vendido o alquilado; su respuesta se queda."
       />
       <Charts>
         <Section title="¿Gracias a Oqupa?" note={words}>

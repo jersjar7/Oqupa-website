@@ -5,6 +5,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { useDeviceSavesStore } from '@/stores/deviceSavesStore'
 import { isAccountReady } from '@/lib/accountReady'
+import { useSaveGuest } from '@/app/features/saveGuest/saveGuest'
 import { useListListings } from '@/hooks/useListListings'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import ListingListCard from '@/components/explore/list/ListingListCard'
@@ -12,7 +13,9 @@ import { ListSkeleton } from '@/app/components/shell/ShellSkeletons'
 import { usePhoneShellSwitch } from '@/app/components/shell/phoneShell'
 
 export default function GuardadosPage() {
-  const firebaseUser = useAuthStore((s) => isAccountReady(s.firebaseUser, s.user))
+  // ONB-02b (webSaveGuest): any account has its saves in the account.
+  const saveGuest = useSaveGuest()
+  const firebaseUser = useAuthStore((s) => (saveGuest ? !!s.firebaseUser : isAccountReady(s.firebaseUser, s.user)))
   const ids = useDeviceSavesStore((s) => s.ids)
   const clear = useDeviceSavesStore((s) => s.clear)
   const shell = usePhoneShellSwitch()

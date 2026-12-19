@@ -136,6 +136,7 @@ import { CHANNEL_PREVIEW_ROUTES } from '@/app/features/channelPreviews/channelPr
 import GuardadosInitializer from '@/components/lists/GuardadosInitializer'
 import AnalyticsLabelsInitializer from '@/components/analytics/AnalyticsLabelsInitializer'
 import SaveNudge from '@/components/lists/SaveNudge'
+import SaveGuestHost from '@/app/features/saveGuest/SaveGuestHost'
 import ContactFollowUpHost from '@/components/followUp/ContactFollowUpHost'
 import GuardadosPage from '@/pages/GuardadosPage'
 import TitularHandoverPage from '@/app/features/titular/TitularHandoverPage'
@@ -156,6 +157,8 @@ export default function App() {
       <GuardadosInitializer />
       <AnalyticsLabelsInitializer />
       <SaveNudge />
+      {/* ONB-02b: a guest's ♡ is saved here once she has signed in. */}
+      <SaveGuestHost />
       {/* A11b: "¿Pudiste contactar al dueño?" on coming back from WhatsApp. */}
       <ContactFollowUpHost />
       {/* The cookie choice comes before Meta and Google Analytics (2026-12-07). */}
