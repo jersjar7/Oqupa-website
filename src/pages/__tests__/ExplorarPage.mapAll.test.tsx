@@ -62,6 +62,7 @@ const show = async (state?: object) => {
   await act(async () => {}) // the lazy map
 }
 const pressed = (name: string) => screen.getAllByRole('button', { name }).find((b) => b.hasAttribute('aria-pressed'))!.getAttribute('aria-pressed')
+const plazo = (name: string) => fireEvent.click(within(screen.getByRole('group', { name: 'Plazo' })).getByRole('button', { name }))
 const chipFor = (name: string) => screen.getAllByRole('button', { name }).find((b) => b.hasAttribute('aria-pressed'))!
 
 beforeEach(() => {
@@ -162,6 +163,7 @@ describe('Explorar opens on every listing (webMapAllDefault)', () => {
     await show()
     fireEvent.click(chipFor('Alquilar'))
     fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    plazo('Largo plazo')
     expect(screen.getByRole('heading', { name: 'Precio al mes' })).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '1500' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ninguna propiedad aquí' }))
@@ -189,6 +191,7 @@ describe('Explorar opens on every listing (webMapAllDefault)', () => {
     await show()
     fireEvent.click(chipFor('Alquilar'))
     fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    plazo('Largo plazo')
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '1500' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ninguna propiedad aquí' }))
     fireEvent.click(chipFor('Alquilar'))
@@ -196,13 +199,61 @@ describe('Explorar opens on every listing (webMapAllDefault)', () => {
     expect(screen.getByRole('button', { name: 'Precio' })).toBeTruthy()
     fireEvent.click(chipFor('Alquilar'))
     fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    plazo('Largo plazo')
     expect((screen.getByLabelText('Hasta') as HTMLInputElement).value).toBe('')
   })
-  it('arriving on Alquilar (PUB-08): the price is in soles a month', async () => {
+  it('arriving on Alquilar (PUB-08): Plazo «Todos» asks for a plazo; Largo plazo is soles a month', async () => {
     await show({ focusLat: -5.19, focusLng: -80.63, focusOperation: 'alquiler' })
     fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    expect(screen.getByText('Elige un plazo para filtrar por precio.')).toBeTruthy()
+    expect(screen.queryByLabelText('Desde')).toBeNull()
+    plazo('Largo plazo')
     expect(screen.getByRole('heading', { name: 'Precio al mes' })).toBeTruthy()
     expect(screen.getAllByText('S/')).toHaveLength(2)
+  })
+  // FIX-P-w (batch P: A3–A5, L10–L12): the price follows the Plazo; the chips and the window agree.
+  it('Corto plazo: a nightly range keeps the short stays it fits, the chip says it, and Largo plazo clears it', async () => {
+    data.push(
+      mapListing({ id: 'n1', operation: 'alquiler', rental: 'shortTerm', type: 'hospedaje', currency: 'PEN', amount: 150 }),
+      mapListing({ id: 'n2', operation: 'alquiler', rental: 'shortTerm', type: 'casa', currency: 'PEN', amount: 450 }),
+    )
+    try {
+      await show()
+      fireEvent.click(chipFor('Alquilar'))
+      expect(pins.sort()).toEqual(['a1', 'n1', 'n2'])
+      fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+      plazo('Corto plazo')
+      expect(screen.getByRole('heading', { name: 'Precio por noche' })).toBeTruthy()
+      fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '80' } })
+      fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '300' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Ver 1 propiedad' }))
+      expect(pins).toEqual(['n1'])
+      expect(screen.getByRole('button', { name: 'S/ 80 – 300' })).toBeTruthy()
+      // The window opens again on what the chips say.
+      fireEvent.click(screen.getByRole('button', { name: 'S/ 80 – 300' }))
+      expect(screen.getByRole('heading', { name: 'Precio por noche' })).toBeTruthy()
+      expect((screen.getByLabelText('Hasta') as HTMLInputElement).value).toBe('300')
+      plazo('Largo plazo')
+      expect((screen.getByLabelText('Hasta') as HTMLInputElement).value).toBe('')
+      fireEvent.click(screen.getByRole('button', { name: 'Ver 1 propiedad' }))
+      expect(pins).toEqual(['a1'])
+      expect(screen.getByRole('button', { name: 'Precio' })).toBeTruthy()
+    } finally {
+      data.splice(3)
+    }
+  })
+  it('Largo plazo with a price, then Plazo «Todos»: the hint, no price applied, the chip says «Precio»', async () => {
+    await show()
+    fireEvent.click(chipFor('Alquilar'))
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    plazo('Largo plazo')
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '1500' } })
+    plazo('Todos')
+    expect(screen.getByText('Elige un plazo para filtrar por precio.')).toBeTruthy()
+    expect(screen.queryByLabelText('Hasta')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 1 propiedad' }))
+    expect(pins).toEqual(['a1'])
+    expect(screen.getByRole('button', { name: 'Precio' })).toBeTruthy()
   })
   it('off: opens on Comprar, the old title, and the chip stays on when tapped again', async () => {
     mapAllOn = false
