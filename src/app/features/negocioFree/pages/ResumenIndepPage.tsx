@@ -11,7 +11,7 @@
 // A part whose read failed or is empty is left out — never a zero for "unknown".
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Building2, ChevronRight, IdCard, Inbox } from 'lucide-react'
+import { AlertCircle, Building2, ChevronRight, IdCard, Inbox } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
@@ -198,12 +198,21 @@ function OwnListings({ uid }: { uid: string }) {
   )
 }
 
+/** COV-07 (w-resumen-indep-error, F85): the table's title, and in its place one card — the (!), the words, REINTENTAR. */
 function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="flex flex-col items-start gap-3">
-      <p className="text-[15px] leading-5 text-ink-secondary">{LOAD_FAILED}</p>
-      <Button variant="outline" size="sm" onClick={onRetry}>Reintentar</Button>
-    </div>
+    <section aria-label={W.ownTitle} className="flex flex-col gap-2.5">
+      <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">{W.ownTitle}</h2>
+      <div data-load-failed="" role="alert" className="flex flex-col gap-3 rounded-[20px] border border-border bg-white px-5 py-4 shadow-light sm:flex-row sm:items-center sm:gap-4">
+        <span className="flex min-w-0 flex-1 items-center gap-3.5">
+          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-red-soft text-error">
+            <AlertCircle className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 font-sans text-base text-ink">{LOAD_FAILED}</span>
+        </span>
+        <Button variant="outline" size="sm" onClick={onRetry} className="w-full sm:w-auto">Reintentar</Button>
+      </div>
+    </section>
   )
 }
 

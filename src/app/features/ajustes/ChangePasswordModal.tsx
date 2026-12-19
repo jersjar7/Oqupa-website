@@ -3,6 +3,7 @@ import Modal from '@/app/components/ui/Modal'
 import Button from '@/app/components/ui/Button'
 import DialogActions from '@/app/components/ui/DialogActions'
 import { Input } from '@/app/components/ui'
+import ErrorLine from '@/app/components/ui/ErrorLine'
 import { authService } from '@/services/authService'
 import { getPasswordChangeError } from '@/lib/authErrors'
 import { passwordRuleLinesMet } from '@/lib/passwordRuleLines'
@@ -102,6 +103,7 @@ export default function ChangePasswordModal({ open, onClose, email }: { open: bo
               revealToggle
               value={current}
               error={currentError ?? undefined}
+              errorIcon
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setCurrent(e.target.value); setCurrentError(null) }}
             />
             <Input
@@ -111,6 +113,7 @@ export default function ChangePasswordModal({ open, onClose, email }: { open: bo
               revealToggle
               value={next}
               error={nextError ?? undefined}
+              errorIcon
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setNext(e.target.value); setNextError(null) }}
             />
           </div>
@@ -124,7 +127,7 @@ export default function ChangePasswordModal({ open, onClose, email }: { open: bo
           >
             {CHANGE_PASSWORD_COPY.forgot}
           </button>
-          {formError && <p role="alert" className="mt-2 text-sm text-error-strong">{formError}</p>}
+          {formError && <ErrorLine className="mt-2">{formError}</ErrorLine>}
           <DialogActions className="mt-4">
             <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{CHANGE_PASSWORD_COPY.cancel}</Button>
             <Button type="submit" variant="main" isLoading={saving} disabled={!ready}>{CHANGE_PASSWORD_COPY.save}</Button>

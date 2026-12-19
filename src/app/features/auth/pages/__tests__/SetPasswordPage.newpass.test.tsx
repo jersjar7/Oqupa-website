@@ -141,6 +141,27 @@ describe('w-newpass-expired', () => {
   })
 })
 
+// COV-07 — w-newpass-offline (C84): no connection while saving. The red
+// line with its (!) under the rules; GUARDAR Y ENTRAR stays on to try again.
+describe('w-newpass-offline', () => {
+  it('says so under the rules and lets her try again', async () => {
+    h.svc.verifySetPasswordCode.mockResolvedValue('carmen.silva@example.com')
+    h.svc.confirmSetPassword.mockRejectedValue(fail('auth/network-request-failed'))
+    renderPage()
+    await screen.findByRole('heading', { name: 'Crea una contraseña nueva' })
+    typeNew('Abcdefg1!')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y entrar' }))
+    const line = await screen.findByRole('alert')
+    expect(line.textContent).toBe('Error de conexión a internet. Verifica tu conexión e intenta de nuevo.')
+    expect(line.querySelector('svg')).toBeTruthy()
+    // The password is not what failed: the field is not marked.
+    expect(screen.getByLabelText('Contraseña nueva').getAttribute('aria-invalid')).toBeNull()
+    const again = screen.getByRole('button', { name: 'Guardar y entrar' })
+    expect(again.getAttribute('aria-disabled')).toBeNull()
+    expect((again as HTMLButtonElement).disabled).toBe(false)
+  })
+})
+
 describe('switch off', () => {
   it('is the page as before', async () => {
     h.on = false

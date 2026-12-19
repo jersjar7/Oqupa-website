@@ -1,5 +1,6 @@
 import { forwardRef, useState, type InputHTMLAttributes } from 'react'
 import InfoTip from './InfoTip'
+import ErrorLine from './ErrorLine'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
@@ -11,10 +12,12 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
    * to avoid surprising existing password fields; opt in per field.
    */
   revealToggle?: boolean
+  /** COV-07: the error as the concept's red line with its (!) (ErrorLine). Screens behind a concept switch opt in. */
+  errorIcon?: boolean
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, hint, id, className = '', type, revealToggle, ...props }, ref) => {
+  ({ label, error, hint, id, className = '', type, revealToggle, errorIcon, ...props }, ref) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, '-')
     const [revealed, setRevealed] = useState(false)
 
@@ -33,7 +36,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           showToggle ? 'pr-11' : ''
         } ${
           error
-            ? 'border-error focus:border-error focus:ring-error/20'
+            ? `border-error focus:border-error focus:ring-error/20 ${errorIcon ? 'border-[1.5px]' : ''}`
             : 'border-border'
         } ${className}`}
         {...props}
@@ -82,8 +85,9 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         ) : (
           inputEl
         )}
-        {error && (
-          <p id={`${inputId}-error`} className="mt-1.5 text-sm text-error" role="alert">{error}</p>
+        {error && (errorIcon
+          ? <ErrorLine id={`${inputId}-error`} className="mt-1.5">{error}</ErrorLine>
+          : <p id={`${inputId}-error`} className="mt-1.5 text-sm text-error" role="alert">{error}</p>
         )}
       </div>
     )

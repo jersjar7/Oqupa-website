@@ -12,6 +12,8 @@ type Props = {
   actions?: React.ReactNode
   /** Restricted pages pass their area to show "who can see this" by the title. */
   accessArea?: AccessArea
+  /** COV-07: the phone shell is in force — a long greeting wraps at 24 px instead of ending in «…». */
+  wrapTitle?: boolean
 }
 
 /**
@@ -22,7 +24,7 @@ type Props = {
  * When an admin is in view-as mode, a warning ribbon appears at the top so they
  * can't forget they're debugging.
  */
-export default function Topbar({ title, subtitle, caps, actions, accessArea }: Props) {
+export default function Topbar({ title, subtitle, caps, actions, accessArea, wrapTitle = false }: Props) {
   const { viewAs, setViewAs } = useViewAs()
 
   return (
@@ -48,7 +50,7 @@ export default function Topbar({ title, subtitle, caps, actions, accessArea }: P
       <div className="flex items-center justify-between gap-4 px-4 py-4 sm:px-6">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <h1 className="font-serif text-[28px] font-normal leading-tight text-secondary truncate">
+            <h1 className={`font-serif font-normal leading-tight text-secondary ${wrapTitle ? 'text-[24px] break-words' : 'text-[28px] truncate'}`}>
               {title}
             </h1>
             {accessArea && <AccessListButton area={accessArea} />}

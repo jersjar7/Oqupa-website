@@ -18,6 +18,8 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { useLostConnection } from './OfflineScreen'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import OfflineBar from '@/app/features/firstVisit/OfflineBar'
+import { usePhoneWidth } from './phoneShell'
+import { useConceptAlign } from '@/lib/conceptAlign'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
 function defaultMetaForPath(pathname: string): { title: string; subtitle?: string } {
@@ -72,6 +74,10 @@ function DashboardShellInner() {
   const effective = useShellCapabilities()
 
   const meta = usePageMeta()
+  // COV-07: on a phone a long greeting wraps instead of losing the name (behind webConceptAlign).
+  const conceptAlign = useConceptAlign()
+  const phoneWidth = usePhoneWidth()
+  const phoneShell = conceptAlign && phoneWidth
 
   // GAP-01 (w-offline): offline on a computer, the page stays with the dark
   // bar on top; REINTENTAR with the connection back draws the page again.
@@ -118,6 +124,7 @@ function DashboardShellInner() {
             subtitle={meta.subtitle}
             accessArea={meta.accessArea}
             caps={rawCaps}
+            wrapTitle={phoneShell}
           />
           <VerificationBanner />
           {/* Room for the cookie banner too, so the publish wizard's buttons can

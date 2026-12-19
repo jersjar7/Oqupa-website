@@ -28,6 +28,12 @@ export function carriesText(propertyType: string | null | undefined): string {
   return `Los números y la línea por día, a qué hora ${it} abren y desde dónde, y cómo está frente a ${plural} ${parecid}.`
 }
 
+/** L112's phone sentence: «Lleva todo: los números y la línea por día, …». */
+export function carriesSentence(propertyType: string | null | undefined): string {
+  const t = carriesText(propertyType)
+  return `Lleva todo: ${t.charAt(0).toLowerCase()}${t.slice(1)}`
+}
+
 export default function ReportPdfDialog({
   open, onClose, reportId, title, ownerName, propertyType, initialPeriod, say,
 }: {
@@ -86,20 +92,24 @@ export default function ReportPdfDialog({
     <Modal isOpen={open} onClose={onClose} ariaLabel="Informe en PDF" size="wide" dataAttributes={{ 'data-report-pdf': '' }}>
       {/* On a phone the window scrolls inside its panel, so the (x) stays on screen (as Compartir). */}
       <div className="-mx-6 max-h-[calc(100dvh-8rem)] overflow-y-auto px-6 lg:mx-0 lg:max-h-none lg:overflow-visible lg:px-0">
-      <div className="flex flex-col gap-5 lg:-mb-6 lg:-ml-6 lg:-mt-[72px] lg:flex-row lg:items-stretch lg:gap-0">
-        <div className="flex flex-col items-center gap-2.5 rounded-xl bg-surface-muted px-5 py-5 lg:rounded-none lg:rounded-l-2xl lg:px-[26px] lg:py-[26px]">
-          <div className="hidden lg:block"><PdfFirstPage blob={ready?.blob ?? null} width={300} /></div>
-          <div className="lg:hidden"><PdfFirstPage blob={ready?.blob ?? null} width={150} /></div>
+      {/* COV-07 (L112, m-w-ownerreport-pdf): on a phone the title comes first, then the page, then the
+          rest. From 1024 px the page is the left pane and the title and the rest sit beside it, centred. */}
+      <div className="flex flex-col gap-5 lg:-mb-6 lg:-ml-6 lg:-mt-[72px] lg:grid lg:grid-cols-[352px_minmax(0,1fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-0">
+        <div className="min-w-0 lg:col-start-2 lg:row-start-2 lg:pl-[30px] lg:pr-1 lg:pt-7">
+          <h2 className="pr-10 font-serif text-[28px] font-normal leading-tight text-ink">Informe en PDF</h2>
+          <p className="mt-1 font-sans text-base text-ink-secondary">{ownerName ? `${title} · para ${ownerName}` : title}</p>
+        </div>
+
+        <div className="flex flex-col items-center gap-2.5 rounded-xl bg-surface-muted px-5 py-5 lg:col-start-1 lg:row-start-1 lg:row-end-5 lg:justify-center lg:rounded-none lg:rounded-l-2xl lg:px-[26px] lg:py-[26px]">
+          <div className="hidden lg:block"><PdfFirstPage blob={ready?.blob ?? null} width={300} preparing={slot?.status === 'loading'} /></div>
+          <div className="lg:hidden"><PdfFirstPage blob={ready?.blob ?? null} width={176} preparing={slot?.status === 'loading'} /></div>
           <p className="text-center font-sans text-[15px] leading-5 text-ink-secondary">
             3 páginas A4{ready?.brandName ? ` · con el nombre de ${ready.brandName}` : ''}
           </p>
         </div>
 
-        <div className="flex min-w-0 grow flex-col justify-center lg:py-7 lg:pl-[30px] lg:pr-1">
-          <h2 className="font-serif text-[28px] font-normal leading-tight text-ink lg:pr-10">Informe en PDF</h2>
-          <p className="mt-1 font-sans text-base text-ink-secondary">{ownerName ? `${title} · para ${ownerName}` : title}</p>
-
-          <p id="report-pdf-period" className="mt-6 font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">Periodo</p>
+        <div className="flex min-w-0 flex-col lg:col-start-2 lg:row-start-3 lg:pb-7 lg:pl-[30px] lg:pr-1">
+          <p id="report-pdf-period" className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary lg:mt-6">Periodo</p>
           <div role="radiogroup" aria-labelledby="report-pdf-period" className="mt-2 flex flex-wrap gap-2">
             {PERIODS.map((p) => (
               <button
@@ -118,8 +128,10 @@ export default function ReportPdfDialog({
             {range}El PDF guarda los números de hoy. El enlace sigue al día.
           </p>
 
-          <p className="mt-6 font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">Lleva</p>
-          <p className="mt-1.5 font-sans text-base leading-6 text-ink">{carriesText(propertyType)}</p>
+          <p className="mt-6 hidden font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary lg:block">Lleva</p>
+          <p className="mt-1.5 hidden font-sans text-base leading-6 text-ink lg:block">{carriesText(propertyType)}</p>
+          {/* L112: on a phone one sentence, no label. */}
+          <p className="mt-2 font-sans text-base leading-6 text-ink lg:hidden">{carriesSentence(propertyType)}</p>
 
           {slot?.status === 'error' && (
             <p role="alert" className="mt-4 rounded-[12px] bg-red-soft px-4 py-3 font-sans text-[15px] leading-5 text-error-strong">
@@ -135,10 +147,10 @@ export default function ReportPdfDialog({
               variant="main"
               className="w-full sm:flex-1"
               isLoading={slot?.status === 'loading'}
-              disabled={slot?.status === 'error'}
+              disabled={slot?.status !== 'ready'}
               onClick={download}
             >
-              <Download aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} />Descargar PDF
+              {slot?.status !== 'loading' && <Download aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} />}Descargar PDF
             </Button>
             <Button
               variant="outline"
@@ -147,7 +159,7 @@ export default function ReportPdfDialog({
               isLoading={busy === 'share' || slot?.status === 'loading'}
               onClick={() => void share()}
             >
-              <Share2 aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} />Compartir
+              {slot?.status !== 'loading' && busy !== 'share' && <Share2 aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} />}Compartir
             </Button>
           </div>
         </div>

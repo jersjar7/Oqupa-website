@@ -350,6 +350,27 @@ describe('review round 1', () => {
     expect(h.svc.verifyPhoneCode).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith('Cambiaste tu celular', expect.anything()))
   })
+  // COV-07 — w-x-phonechange-save (C38) as drawn: the drawing's two sentences,
+  // and a second failure says «Todavía no se pudo guardar…» on a red line with its (!).
+  it('COV-07: the save step reads as drawn and a failed retry shows the red line', async () => {
+    h.svc.sendPhoneVerificationCode.mockResolvedValue('ver-1')
+    h.svc.verifyPhoneCode.mockResolvedValue(undefined)
+    h.svc.updateUserContactInfo.mockRejectedValue({ code: 'unavailable' })
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar celular' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Tu nuevo celular' })
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '900000102' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar código' }))
+    const code = await screen.findByRole('dialog', { name: 'Escribe el código' })
+    fireEvent.change(within(code).getByRole('textbox'), { target: { value: '123456' } })
+    const saving = await screen.findByRole('dialog', { name: 'Falta guardar tu número' })
+    expect(within(saving).getByText('Tu número quedó confirmado, pero no pudimos guardarlo en tu perfil. No necesitas otro código.')).toBeTruthy()
+    fireEvent.click(within(saving).getByRole('button', { name: 'Intentar de nuevo' }))
+    const line = await within(saving).findByRole('alert')
+    expect(line.textContent).toBe('Todavía no se pudo guardar. Revisa tu conexión e inténtalo de nuevo.')
+    expect(line.querySelector('svg')).toBeTruthy()
+    expect(h.svc.verifyPhoneCode).toHaveBeenCalledTimes(1)
+  })
   it('L7: a failed resend is said on the code step', async () => {
     h.svc.sendPhoneVerificationCode.mockResolvedValueOnce('ver-1').mockRejectedValueOnce({ code: 'auth/too-many-requests' })
     vi.useFakeTimers({ shouldAdvanceTime: true })

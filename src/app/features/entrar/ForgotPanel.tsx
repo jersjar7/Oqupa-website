@@ -5,6 +5,7 @@ import { Input } from '@/app/components/ui'
 import Button from '@/app/components/ui/Button'
 import { accountToast } from '@/app/features/ajustes/accountToast'
 import { EMAIL_SIGNIN_COPY as C, codeOf, forgotOutcome, looksLikeEmail } from './emailSignIn'
+import ErrorLine from '@/app/components/ui/ErrorLine'
 
 /**
  * ONB-02 — Olvidé mi contraseña (w-forgot) and its reply (w-forgot-sent).
@@ -29,6 +30,9 @@ export default function ForgotPanel({
   const [email, setEmail] = useState(initialEmail)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // COV-07 (w-forgot-offline, C83): no connection is not the address's fault —
+  // its line goes under the field without marking it.
+  const [offline, setOffline] = useState(false)
   const [busy, setBusy] = useState(false)
   const Heading = headingLevel
 
@@ -40,6 +44,7 @@ export default function ForgotPanel({
     } catch (err) {
       const outcome = forgotOutcome(codeOf(err))
       if (outcome === 'sent') return true
+      setOffline(outcome === 'network')
       setError(
         outcome === 'too-many' ? C.tooMany
           : outcome === 'network' ? C.network
@@ -57,10 +62,12 @@ export default function ForgotPanel({
     if (busy) return
     const address = email.trim()
     if (!looksLikeEmail(address)) {
+      setOffline(false)
       setError(C.invalidEmail)
       return
     }
     setError(null)
+    setOffline(false)
     if (await send(address)) setSentTo(address)
   }
 
@@ -81,7 +88,7 @@ export default function ForgotPanel({
           <p className="font-sans text-base text-ink-secondary">{C.sent(sentTo)}</p>
           <p className="font-sans text-sm text-ink-secondary">{C.sentSocial}</p>
         </div>
-        {error && <p role="alert" className="mt-3 text-center text-sm text-error-strong">{error}</p>}
+        {error && <ErrorLine className="mt-3 justify-center text-center">{error}</ErrorLine>}
         {/* As drawn: VOLVER A ENTRAR left, REENVIAR CORREO right, equal widths; stacked on a phone, the action on top. */}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
           <Button type="button" variant="ghost" className="w-full sm:flex-1" onClick={() => onBackToSignIn(sentTo)}>{C.backToSignIn}</Button>
@@ -102,9 +109,11 @@ export default function ForgotPanel({
           autoComplete="email"
           autoFocus
           value={email}
-          error={error ?? undefined}
+          error={offline ? undefined : error ?? undefined}
+          errorIcon
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
         />
+        {offline && error && <ErrorLine className="mt-1.5">{error}</ErrorLine>}
       </div>
       <Button type="submit" variant="main" isLoading={busy} className="mt-6 w-full">{C.send}</Button>
     </form>

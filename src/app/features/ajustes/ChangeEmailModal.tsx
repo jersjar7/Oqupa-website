@@ -170,6 +170,7 @@ export default function ChangeEmailModal({ open, onClose, currentEmail }: { open
               autoFocus
               value={email}
               error={emailError ?? undefined}
+              errorIcon
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
             />
             <Input
@@ -179,6 +180,7 @@ export default function ChangeEmailModal({ open, onClose, currentEmail }: { open
                 revealToggle
                 value={password}
                 error={passwordError ?? undefined}
+                errorIcon
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
               />
           </div>

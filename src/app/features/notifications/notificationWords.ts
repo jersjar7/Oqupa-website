@@ -16,7 +16,13 @@ const MIN = 60_000
 const H = 60 * MIN
 const D = 24 * H
 
-/** "Ahora", "Hace 5 min", "Hace 3 h", "Hace 1 día", "Hace 4 días", then "2/11/2026". */
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic']
+
+/**
+ * "Ahora", "Hace 5 min", "Hace 3 h", "Hace 1 día", "Hace 4 días", then the
+ * date as drawn under «Anteriores» (COV-07, w-x-notifs-older): "2 nov", and
+ * "28 dic 2025" from another year.
+ */
 export function notificationTime(at: Date, now: Date = new Date()): string {
   const diff = Math.max(0, now.getTime() - at.getTime())
   if (diff < MIN) return 'Ahora'
@@ -24,7 +30,8 @@ export function notificationTime(at: Date, now: Date = new Date()): string {
   if (diff < D) return `Hace ${Math.floor(diff / H)} h`
   const days = Math.floor(diff / D)
   if (days < 7) return `Hace ${days} ${days === 1 ? 'día' : 'días'}`
-  return `${at.getDate()}/${at.getMonth() + 1}/${at.getFullYear()}`
+  const day = `${at.getDate()} ${MONTHS[at.getMonth()]}`
+  return at.getFullYear() === now.getFullYear() ? day : `${day} ${at.getFullYear()}`
 }
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()

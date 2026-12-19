@@ -65,6 +65,19 @@ describe('the MVCS correction form', () => {
     expect(screen.queryByText('Ya eres un asesor aprobado')).toBeNull()
   })
 
+  // COV-07 — w-mvcs-notfound (C19) order: the field and its help, then
+  // «Mientras tanto…», then ENVIAR NÚMERO.
+  it('COV-07: «Mientras tanto…» sits between the field\'s help and ENVIAR NÚMERO, as drawn', async () => {
+    checkMock.mockResolvedValue({ status: 'correctable', state: 'no_figura', number: '00042' })
+    renderPage()
+    await screen.findByRole('heading', { name: 'No encontramos tu registro' })
+    const help = screen.getByText('Escríbelo tal como figura en tu constancia del Ministerio de Vivienda.')
+    const meanwhile = screen.getByText('Mientras tanto, tu perfil no muestra ningún número de registro.')
+    const send = screen.getByRole('button', { name: 'Enviar número' })
+    expect(help.compareDocumentPosition(meanwhile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(meanwhile.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('«no vigente»: says it is not current and to write it again once renewed', async () => {
     checkMock.mockResolvedValue({ status: 'correctable', state: 'no_vigente', number: '00042' })
     renderPage()
