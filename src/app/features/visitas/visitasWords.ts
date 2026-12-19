@@ -8,6 +8,9 @@ import { ANONYMOUS, LISTING_GONE, PICK_A_SLOT } from '@/app/features/contactos/c
 import type { AgendaListing, AgendaVisit } from './visitasService'
 
 export const COPY = {
+  // COV-02 (concept w-contactos): the page's two tabs, as on the app (COV-01).
+  tabAgenda: 'Agenda',
+  tabContactos: 'Contactos',
   hoursButton: 'Horario de visitas',
   legendAsistente: 'La agendó tu asistente',
   legendMine: 'La agendaste tú',
@@ -160,6 +163,9 @@ export const listingTitle = (v: AgendaVisit): string => v.listing.title ?? LISTI
 export function bookedBy(v: AgendaVisit): string {
   if (v.bookedVia === 'asistente') return 'Agendó tu asistente'
   if (v.bookedVia === 'admin') return COPY.legendAdmin
+  // Handed over to him (LEAD-06): someone else booked it, and the agenda does
+  // not say who (COV-02, as COV-01 on the app).
+  if (v.handover) return 'Agendada'
   return COPY.legendMine
 }
 

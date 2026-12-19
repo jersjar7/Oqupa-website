@@ -7,6 +7,13 @@
 // "Moviendo · esperando a…" until he says the buyer answered. CANCELAR and
 // CAMBIAR HORA (the app's words) only while the visit is booked and has not
 // started.
+//
+// COV-02 (`drawn`, webConceptAlign; concept w-visit-handover F32): a visit
+// handed over to him and not confirmed shows a soft-green card — a white SIN
+// CONFIRMAR label, then who handed it over and until when — and the bottom
+// bar is CANCELAR + CONFIRMAR VISITA (no CAMBIAR HORA, no reminders until he
+// confirms), as the app (COV-01). The buyer's phone and WhatsApp button the
+// drawing shows wait for the server (COV-01b): `visit.agenda` sends no phone.
 import { useEffect, useRef, useState } from 'react'
 import { Bell, Building2, CircleHelp, Clock, House, Sparkles, X } from 'lucide-react'
 import { Button, Spinner } from '@/app/components/ui'
@@ -38,6 +45,8 @@ interface Props {
   /** LEAD-06: confirms a visit handed over to him. */
   onConfirm: () => void
   confirming: boolean
+  /** COV-02: as drawn (webConceptAlign). */
+  drawn?: boolean
 }
 
 const LABEL = 'font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary'
@@ -83,10 +92,12 @@ function Bubble({ text }: { text: string | null }) {
   )
 }
 
-function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClose, onMove, onCancel, onSendNotice, onAnswered, onSendReminder, onConfirm, confirming }: Props & { visit: AgendaVisit }) {
+function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClose, onMove, onCancel, onSendNotice, onAnswered, onSendReminder, onConfirm, confirming, drawn = false }: Props & { visit: AgendaVisit }) {
   const started = Date.parse(visit.start) <= now.getTime()
   const changeable = !cancelled && !started
   const toConfirm = changeable && visit.handover?.state === 'unconfirmed' ? handoverLine(visit, now) : null
+  // Drawn: the handed-over visit waits for his yes before anything else.
+  const drawnConfirm = drawn && toConfirm !== null
   const kind = cancelled ? 'cancelled' : 'moved'
   const showNotice = !!notice && notice.kind === kind && (kind === 'moved' || notice.notify !== false) && !started
   // A notice not sent yet, or a move waiting for the buyer: the reminder steps aside.
@@ -122,6 +133,14 @@ function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClos
         <h2 className={`mt-1 font-serif text-[28px] font-normal leading-9 ${cancelled ? 'text-ink-tertiary line-through decoration-1' : 'text-ink'}`}>{drawerTitle(visit)}</h2>
         <p className="mt-0.5 text-[15px] leading-5 text-ink-secondary">{durationLine(visit)}</p>
 
+        {drawnConfirm ? (
+          <div data-testid="handover-card" className="mt-4 rounded-2xl bg-green-soft p-4">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-sans text-[12px] font-medium uppercase leading-4 tracking-[0.6px] text-green-d">
+              <CircleHelp aria-hidden="true" className="size-3.5" strokeWidth={2.2} />{COPY.unconfirmed}
+            </span>
+            <p className="mt-3 text-[15.5px] leading-[23px] text-ink">{toConfirm}</p>
+          </div>
+        ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           {cancelled ? (
             <span className="inline-flex items-center rounded-full bg-surface-muted px-3 py-1.5 font-sans text-[12px] font-medium uppercase leading-4 tracking-[0.6px] text-ink">{COPY.cancelled}</span>
@@ -143,6 +162,7 @@ function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClos
             </span>
           ) : null}
         </div>
+        )}
 
         {/* The listing (public facts only). */}
         <div className="mt-4 flex items-center gap-3 rounded-2xl border border-border bg-white p-3">
@@ -169,7 +189,7 @@ function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClos
           </div>
         </div>
 
-        {toConfirm && (
+        {toConfirm && !drawnConfirm && (
           <section className="mt-5" aria-label={COPY.unconfirmed}>
             <p className="text-[15px] leading-[22px] text-ink">{toConfirm}</p>
             <Button variant="main" className="mt-3 w-full" disabled={confirming} onClick={onConfirm}>{COPY.confirmVisit}</Button>
@@ -206,7 +226,7 @@ function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClos
           </section>
         )}
 
-        {remindersOn && changeable && !noticeWaiting && (
+        {remindersOn && changeable && !noticeWaiting && !drawnConfirm && (
           <section className="mt-5" aria-label={COPY.reminders}>
             <h3 className={`${LABEL} mb-2`}>{COPY.reminders}</h3>
             <div className="flex items-center gap-3 rounded-2xl border border-border bg-white px-3.5 py-3">
@@ -232,8 +252,13 @@ function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClos
         )}
       </div>
 
-      <div className="flex gap-3 border-t border-border px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:px-7">
-        {changeable ? (
+      <div data-testid="drawer-actions" className="flex gap-3 border-t border-border px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:px-7">
+        {drawnConfirm ? (
+          <>
+            <Button variant="destructive" className="flex-[2] px-3" onClick={onCancel}>{COPY.cancel}</Button>
+            <Button variant="main" className="flex-[3] px-3" disabled={confirming} onClick={onConfirm}>{COPY.confirmVisit}</Button>
+          </>
+        ) : changeable ? (
           <>
             <Button variant="destructive" className="flex-1" onClick={onCancel}>{COPY.cancel}</Button>
             {/* While a notice waits, ENVIAR POR WHATSAPP is the one filled button. */}

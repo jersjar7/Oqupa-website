@@ -7,8 +7,15 @@
 // PRO-13 (behind `webAsesorStates`): an approved asesor whose ask lands on a
 // Gratis inmobiliaria with no free place (PRO-00's request.noPlace) goes to
 // Soy asesor, which shows «… aún no tiene un lugar libre» (concept C75).
+//
+// COV-02 (behind `webConceptAlign`, concept w-rucclaimed-waiting F33): the
+// waiting box as drawn — a clock, «Falta que … confirme», until when, and
+// Retirar at its side.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Clock } from 'lucide-react'
+import { useConceptAlign } from '@/lib/conceptAlign'
+import { FOCUS_RING } from '@/app/components/ui/states'
 import { useAuthStore } from '@/stores/authStore'
 import Button from '@/app/components/ui/Button'
 import { useMembershipJoinOn } from '../inmobiliariaSwitches'
@@ -27,6 +34,7 @@ export default function JoinRequest({ ruc, name }: Props) {
   const uid = useAuthStore((s: { firebaseUser: { uid: string } | null }) => s.firebaseUser?.uid ?? null)
   const approved = useAuthStore((s: { user: { isVerifiedRealtor?: boolean } | null }) => s.user?.isVerifiedRealtor === true)
   const asesorStates = useCapabilitySwitch('webAsesorStates')
+  const drawn = useConceptAlign()
   const navigate = useNavigate()
   const [pending, setPending] = useState<{ inmName: string; expiresAt: number | null } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -88,6 +96,33 @@ export default function JoinRequest({ ruc, name }: Props) {
       if (!out.thrown) withdrawKey.current = null
       setError(out.message)
     }
+  }
+
+  if (pending && drawn) {
+    return (
+      <div data-testid="join-waiting" className="mt-4 rounded-[16px] bg-green-soft px-4 py-4 sm:px-5">
+        <div className="flex items-start gap-3">
+          <Clock data-testid="join-waiting-clock" aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-secondary" strokeWidth={1.9} />
+          <div className="min-w-0 flex-1">
+            <p className="font-sans text-[17px] font-medium leading-6 text-secondary">Falta que {pending.inmName} confirme</p>
+            <p className="mt-0.5 text-[15px] leading-[21px] text-ink">
+              {`Un administrador tiene que aceptarte.${pending.expiresAt !== null ? ` Tu pedido vence el ${dayMonth(pending.expiresAt)}.` : ''}`}
+            </p>
+            {error && <p role="alert" className="mt-2 text-[15px] text-error-strong">{error}</p>}
+          </div>
+          {/* A quiet link, as drawn: the ask is not undone by a big button. */}
+          <button
+            type="button"
+            disabled={busy}
+            aria-busy={busy || undefined}
+            onClick={() => void withdraw()}
+            className={`-my-2 min-h-11 shrink-0 cursor-pointer rounded-full px-3 font-sans text-[16px] font-medium text-secondary hover:bg-green-soft2 disabled:cursor-default disabled:opacity-60 ${FOCUS_RING}`}
+          >
+            Retirar
+          </button>
+        </div>
+      </div>
+    )
   }
 
   if (pending) {

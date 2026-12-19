@@ -9,7 +9,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const state = vi.hoisted(() => ({ switches: { leads: true } as Record<string, boolean> }))
 const svc = vi.hoisted(() => ({ listContacts: vi.fn(), getAgenda: vi.fn() }))
-vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: (name: string) => state.switches[name] === true }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: (name: string) => state.switches[name] === true, useCapabilitySwitch: (name: string) => state.switches[name] === true }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => {} }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'me' } }) }))
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => true, useMediaQuery: () => true }))

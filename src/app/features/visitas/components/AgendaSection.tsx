@@ -45,7 +45,16 @@ type View =
 const isoOfLocal = (local: string): string =>
   new Date(limaDayStart(local.slice(0, 10)) + (Number(local.slice(11, 13)) * 60 + Number(local.slice(14, 16))) * 60_000).toISOString()
 
-const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }>(function AgendaSection({ uid, desktop }, ref) {
+interface AgendaSectionProps {
+  uid: string
+  desktop: boolean
+  /** COV-02: the visit drawer as drawn (webConceptAlign). */
+  drawn?: boolean
+  /** COV-02: told whether the server offers the agenda (false = `visits` off: Contactos alone). */
+  onAvailable?: (on: boolean) => void
+}
+
+const AgendaSection = forwardRef<AgendaHandle, AgendaSectionProps>(function AgendaSection({ uid, desktop, drawn = false, onAvailable }, ref) {
   const toast = useToast()
   const now = new Date()
   const today = todayKey(now)
@@ -78,6 +87,13 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
   }, [uid, reloadNotices])
 
   useEffect(() => { void load(monday, false) }, [load, monday])
+  const availableRef = useRef(onAvailable)
+  availableRef.current = onAvailable
+  useEffect(() => {
+    if (view.kind === 'not_available') availableRef.current?.(false)
+    // A failed read still means the agenda exists: the tabs stay, so Contactos is reachable.
+    else if (view.kind === 'ready' || view.kind === 'error') availableRef.current?.(true)
+  }, [view.kind])
   useEffect(() => {
     const onFocus = () => void load(mondayRef.current, true)
     const onVisible = () => { if (document.visibilityState === 'visible') void load(mondayRef.current, true) }
@@ -326,6 +342,7 @@ const AgendaSection = forwardRef<AgendaHandle, { uid: string; desktop: boolean }
         onSendReminder={() => drawerVisit && void sendReminder(drawerVisit)}
         onConfirm={() => drawerVisit && void confirm(drawerVisit)}
         confirming={confirming}
+        drawn={drawn}
       />
       <SlotSheet config={moveConfig} onClose={() => setMoveConfig(null)} onDone={onMoved} />
       <CancelVisitSheet visit={cancelling} now={now} onClose={() => setCancelling(null)} onCancelled={onCancelled} />
