@@ -23,6 +23,10 @@ export function inviteLines(inv: Pick<Invitation, 'inmName' | 'attends' | 'moves
   ]
   if (inv.attends) out.push({ icon: 'chat', text: `Podrás atender a los compradores de ${inm}.` })
   if (!m) {
+    // No count from the server (membershipApp off): the accept still moves
+    // everything she published (ADR-083), so the consent says so in general
+    // (hostile review r1).
+    out.push({ icon: 'house', text: `Tus publicaciones pasan a ${inm} y se quedan ahí si te vas.` })
     out.push({ icon: 'cancel', text: 'Si pediste entrar a otra inmobiliaria, ese pedido se cancela.' })
     return out
   }

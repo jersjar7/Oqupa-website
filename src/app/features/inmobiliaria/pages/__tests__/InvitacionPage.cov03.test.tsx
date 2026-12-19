@@ -47,8 +47,11 @@ describe('Invitación as drawn', () => {
     await screen.findByText('Únete a Sol del Norte')
     expect(screen.getByText('SN')).toBeTruthy()
     expect(screen.getByText('Carla Zapata te invita como asesor.')).toBeTruthy()
-    expect(icons(container)).toEqual(['profile', 'star', 'chat', 'cancel'])
+    expect(icons(container)).toEqual(['profile', 'star', 'chat', 'house', 'cancel'])
     expect(screen.getByText('Si pediste entrar a otra inmobiliaria, ese pedido se cancela.')).toBeTruthy()
+    // Hostile review r1: the accept moves her listings whatever the switch, so the
+    // consent names it even when the server gives no count (ADR-083, ADR-086 #5).
+    expect(screen.getByText('Tus publicaciones pasan a Sol del Norte y se quedan ahí si te vas.')).toBeTruthy()
     // No figures the server does not give (NEG-15 left them out too).
     expect(screen.queryByText(/Verificada/)).toBeNull()
     expect(screen.getByText('La invitación vence el 23 de diciembre.')).toBeTruthy()
