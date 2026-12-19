@@ -20,8 +20,13 @@ export interface ReportCase {
   openedAt: number | null
   dueAt: number | null
   holder: { email: string; mine: boolean } | null
-  outcome: 'kept' | 'hidden' | 'void' | string | null
+  outcome: 'kept' | 'hidden' | 'restored' | 'void' | string | null
   restored: boolean
+  /**
+   * RE-01: open again because the publisher corrected the removed listing
+   * (platform spec 17 §15.10); null otherwise. `edits`: how many times since.
+   */
+  rereview?: { at: number | null; edits: number } | null
   listing: {
     id: string
     exists: boolean
@@ -33,6 +38,8 @@ export interface ReportCase {
     statusWord?: string | null
     held?: boolean
     heldReason?: string | null
+    /** RE-01, a re-review only: what she corrected — Moderar cannot open a held listing. */
+    review?: { description: string | null; photoKeys: string[] }
   }
   reports: {
     total: number; accounts: number; guests: number; repeats: number
@@ -52,7 +59,7 @@ export interface ReportCase {
 }
 
 export type DecideOutcome = {
-  status: 'kept' | 'hidden' | 'restored' | 'void' | 'stale' | 'closed' | 'not-holder' | 'not-restorable'
+  status: 'kept' | 'hidden' | 'restored' | 'void' | 'stale' | 'closed' | 'not-holder' | 'not-restorable' | 'wrong-decision'
   caseId?: string
   version?: number
   mailQueued?: number

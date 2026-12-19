@@ -11,6 +11,7 @@ import { DuePill, HeldByOther, Label, NoAccess, Panel, ServerError, SignInAgain,
 import { AuditNote, KindIcon } from '../components/TeamHomeBits'
 import { MessagePreview } from '../ruc/RucDialogs'
 import { whenLabel } from '../ruc/rucWords'
+import { imageUrl } from '@/lib/imageUrl'
 import { reportApi, type ReportCase, type ServerMessage } from '../reports/reportApi'
 import { outcomeLine, reasonLabel, reportQueueHref, reportsLine, topReason, topReasonTitle } from '../reports/reportWords'
 
@@ -103,7 +104,7 @@ function ReportCaseView() {
 
   const decide = (c: ReportCase, decision: Decision, reason?: string) => run(async () => {
     const out = await reportApi.decide(c.caseId, c.version, decision, decision === 'hidden' ? reason : undefined)
-    toast.show(outcomeLine(out, { otherHold: c.messages?.restore?.otherHold }))
+    toast.show(outcomeLine(out, { otherHold: c.messages?.restore?.otherHold, rereview: !!c.rereview }))
   })
 
   return (
@@ -146,11 +147,15 @@ function CaseBody({ c, busy, first, onTake, onTakeOver, onRelease, onDecide }: {
   const open = c.state === 'open'
   const mine = open && !!c.holder?.mine
   const due = dueLabel(c.dueAt, now)
-  const title = topReasonTitle(c.kind, c.reports.byReason)
+  // RE-01: the publisher corrected a removed listing: it is reviewed again.
+  const rereview = open && !!c.rereview
+  const title = rereview ? 'Corregida por quien la publicó' : topReasonTitle(c.kind, c.reports.byReason)
   const n = c.reports.total
-  const sub = c.kind === 'takedown'
-    ? 'Un dueño pide retirar esta publicación'
-    : `${n === 1 ? '1 reporte' : `${c.reports.truncated ? 'Más de ' : ''}${n} reportes`} sobre una publicación`
+  const sub = rereview
+    ? `La retiramos y quien la publicó la cambió${(c.rereview?.edits ?? 1) > 1 ? ` (${c.rereview?.edits} veces)` : ''}. Revísala de nuevo: no se muestra hasta que la apruebes`
+    : c.kind === 'takedown'
+      ? 'Un dueño pide retirar esta publicación'
+      : `${n === 1 ? '1 reporte' : `${c.reports.truncated ? 'Más de ' : ''}${n} reportes`} sobre una publicación`
 
   return (
     <>
@@ -161,7 +166,7 @@ function CaseBody({ c, busy, first, onTake, onTakeOver, onRelease, onDecide }: {
             <h2 className="font-serif text-[28px] font-normal leading-9 text-ink [overflow-wrap:anywhere]">{title}</h2>
             <p className="text-[14.5px] text-ink-secondary">
               {sub}
-              {c.round > 1 ? ` · reabierto (vez ${c.round})` : ''}
+              {c.round > 1 && !rereview ? ` · reabierto (vez ${c.round})` : ''}
             </p>
           </div>
         </div>
@@ -253,6 +258,7 @@ function ListingCard({ c }: { c: ReportCase }) {
               <span><strong className="font-medium">Ya no se muestra en Oqupa.</strong> {l.heldReason ? `Motivo: «${reasonLabel(l.heldReason)}». ` : ''}Quien la publicó no puede volver a activarla.</span>
             </p>
           )}
+          {l.review && <Corrected review={l.review} />}
         </>
       )}
       <p className="mt-3 flex gap-2 text-[13px] leading-[18px] text-ink-secondary">
@@ -260,6 +266,27 @@ function ListingCard({ c }: { c: ReportCase }) {
         Ves la zona, nunca la dirección.
       </p>
     </Panel>
+  )
+}
+
+/** RE-01: what the publisher's listing says now — its words and photos (never the street). */
+function Corrected({ review }: { review: { description: string | null; photoKeys: string[] } }) {
+  return (
+    <section aria-labelledby="rep-corrected" className="mt-4">
+      <h4 id="rep-corrected" className="font-sans text-sm font-medium uppercase tracking-[0.4px] text-ink-secondary">Cómo está ahora</h4>
+      <p className="mt-2 whitespace-pre-line text-[14.5px] leading-[22px] text-ink [overflow-wrap:anywhere]">{review.description || 'Sin descripción.'}</p>
+      {review.photoKeys.length > 0 && (
+        <ul aria-label="Fotos" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {review.photoKeys.map((k) => (
+            <li key={k}>
+              <a href={imageUrl.fullSize(k)} target="_blank" rel="noopener noreferrer" className="block">
+                <img src={imageUrl.thumbnail(k)} alt="" className="aspect-[4/3] w-full rounded-[10px] object-cover" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
@@ -301,7 +328,7 @@ function ReportsCard({ c, now }: { c: ReportCase; now: number }) {
 
 function historyLine(h: { outcome: string | null }): string {
   if (h.outcome === 'kept') return 'Se decidió que no había problema'
-  if (h.outcome === 'hidden') return 'Se retiró y luego volvió a mostrarse'
+  if (h.outcome === 'hidden') return 'Se retiró'
   if (h.outcome === 'void') return 'Se cerró sin cambios'
   return 'Se cerró'
 }
@@ -309,6 +336,7 @@ function historyLine(h: { outcome: string | null }): string {
 function ClosedLine({ c }: { c: ReportCase }) {
   const text = c.outcome === 'hidden'
     ? (c.restored ? 'Se retiró y ya volvió a mostrarse. El caso está cerrado.' : null)
+    : c.outcome === 'restored' ? 'Se corrigió y volvió a mostrarse. El caso está cerrado.'
     : c.outcome === 'kept' ? 'Sigue publicada: se decidió que no había problema. El caso está cerrado.'
       : c.outcome === 'void' ? 'Quien la publicó la borró. El caso se cerró sin cambios.'
         : 'Este caso está cerrado.'
@@ -339,6 +367,19 @@ const ACTION: Record<Decision, string> = {
   restore: 'Volver a mostrar y avisar',
 }
 
+// RE-01: the same two decisions, worded for a corrected listing.
+const REREVIEW_OPTIONS: Record<Decision, { title: string; description: string }> = {
+  ...OPTIONS,
+  restore: { title: 'Aprobar la corrección', description: 'Vuelve a mostrarse como estaba antes del retiro.' },
+  hidden: { title: 'Sigue retirada', description: 'No se muestra. Quien la publicó recibe el motivo y puede corregirla otra vez.' },
+}
+
+const REREVIEW_ACTION: Record<Decision, string> = {
+  ...ACTION,
+  restore: 'Aprobar y avisar',
+  hidden: 'Mantener retirada y avisar',
+}
+
 function Preview({ who, message }: { who: string; message: ServerMessage }) {
   return <MessagePreview who={who} message={{ subject: message.subject, body: message.paragraphs, button: message.button ?? undefined }} />
 }
@@ -350,14 +391,21 @@ function Nothing({ children }: { children: React.ReactNode }) {
 function DecisionCard({ c, mine, busy, onDecide }: {
   c: ReportCase; mine: boolean; busy: boolean; onDecide: (d: Decision, reason?: string) => void
 }) {
-  const offered = (['hidden', 'kept', 'restore'] as const).filter((d) => c.decisions.includes(d))
+  const rereview = c.state === 'open' && !!c.rereview
+  // RE-01: on a re-review, approving comes first.
+  const offered = ((rereview ? ['restore', 'hidden'] : ['hidden', 'kept', 'restore']) as Decision[]).filter((d) => c.decisions.includes(d))
   const [choice, setChoice] = useState<Decision>(offered[0] ?? 'kept')
-  const [reason, setReason] = useState(() => topReason(c.reports.byReason, c.reasons))
+  const options = rereview ? REREVIEW_OPTIONS : OPTIONS
+  const actions = rereview ? REREVIEW_ACTION : ACTION
+  // RE-01: a re-review starts on the reason it was removed for.
+  const [reason, setReason] = useState(() => (rereview && c.listing.heldReason && c.reasons.includes(c.listing.heldReason)
+    ? c.listing.heldReason
+    : topReason(c.reports.byReason, c.reasons)))
   const m = c.messages
   const isRestore = choice === 'restore'
 
   const why = c.ownCase ? 'Lo decide otra persona del equipo.'
-    : !isRestore && !mine ? 'Tómalo para decidir.'
+    : (!isRestore || rereview) && !mine ? 'Tómalo para decidir.'
       : undefined
 
   const reporters = choice === 'hidden' ? m?.hidden?.reporters : choice === 'kept' ? m?.kept?.reporters : null
@@ -373,10 +421,10 @@ function DecisionCard({ c, mine, busy, onDecide }: {
           className="mt-2"
           value={choice}
           onChange={setChoice}
-          options={offered.map((d) => ({ value: d, ...OPTIONS[d] }))}
+          options={offered.map((d) => ({ value: d, ...options[d] }))}
         />
       ) : (
-        <p className="mt-2 text-[14.5px] text-ink"><strong className="font-medium">{OPTIONS[choice].title}.</strong> {OPTIONS[choice].description}</p>
+        <p className="mt-2 text-[14.5px] text-ink"><strong className="font-medium">{options[choice].title}.</strong> {options[choice].description}</p>
       )}
 
       {choice === 'hidden' && (
@@ -420,7 +468,7 @@ function DecisionCard({ c, mine, busy, onDecide }: {
         reason={why}
         onClick={() => onDecide(choice, choice === 'hidden' ? reason : undefined)}
       >
-        {ACTION[choice]}
+        {actions[choice]}
       </Button>
       {choice === 'hidden' && (
         <p className="mt-2 text-[13px] leading-[18px] text-ink-secondary">Si responde al correo, ábrelo desde Reportes y retiros con el enlace de la publicación.</p>

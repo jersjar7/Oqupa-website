@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { EyeOff, Info } from 'lucide-react'
+import { EyeOff, Info, Pencil } from 'lucide-react'
 import { Button, TextField } from '@/app/components/ui'
 import { ToastProvider, useToast } from '@/app/components/ui/Toast'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
@@ -229,6 +229,13 @@ function Reason({ row, now }: { row: QueueRow; now: number }) {
 }
 
 function Held({ row }: { row: QueueRow }) {
+  if (row.report?.rereview) {
+    return (
+      <span className="mt-0.5 inline-flex items-center gap-1 text-[13px] font-medium text-secondary">
+        <Pencil aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.4} />Corregida: revisar de nuevo
+      </span>
+    )
+  }
   if (!row.report?.held) return null
   return (
     <span className="mt-0.5 inline-flex items-center gap-1 text-[13px] text-ink-secondary">

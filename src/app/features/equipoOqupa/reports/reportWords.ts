@@ -77,9 +77,19 @@ export function caseIdFromListing(input: string): string | null {
   return LISTING_ID.test(id) ? `report_${id}` : null
 }
 
-export function outcomeLine(out: DecideOutcome, opts: { otherHold?: boolean } = {}): { kind: 'done' | 'error'; message: string } {
+export function outcomeLine(out: DecideOutcome, opts: { otherHold?: boolean; rereview?: boolean } = {}): { kind: 'done' | 'error'; message: string } {
   const mailed = (out.mailQueued ?? 0) > 0
+  // RE-01: a re-review's two decisions.
+  if (opts.rereview && out.status === 'restored') {
+    if (opts.otherHold) return { kind: 'done', message: 'Aprobaste la corrección. Otro caso aún la retiene.' }
+    return { kind: 'done', message: mailed ? 'Aprobaste la corrección. Vuelve a mostrarse y avisamos a quien la publicó.' : 'Aprobaste la corrección. Vuelve a mostrarse.' }
+  }
+  if (opts.rereview && out.status === 'hidden') {
+    return { kind: 'done', message: mailed ? 'Sigue retirada. Avisamos a quien la publicó con el motivo.' : 'Sigue retirada. Nadie tenía un correo verificado para avisarle.' }
+  }
   switch (out.status) {
+    case 'wrong-decision':
+      return { kind: 'error', message: 'Esta publicación fue corregida: apruébala o mantenla retirada.' }
     case 'hidden':
       return { kind: 'done', message: mailed ? 'Retiraste la publicación y avisamos por correo.' : 'Retiraste la publicación. Nadie tenía un correo verificado para avisarle.' }
     case 'kept':
