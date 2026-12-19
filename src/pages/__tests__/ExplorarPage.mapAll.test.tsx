@@ -185,6 +185,25 @@ describe('Explorar opens on every listing (webMapAllDefault)', () => {
     expect(pins.sort()).toEqual(['a1', 'v1', 'v2'])
     expect(screen.getByRole('button', { name: 'Precio' })).toBeTruthy()
   })
+  it('a soles price, then Alquilar tapped again: every pin, «Precio» with no value, empty boxes later', async () => {
+    await show()
+    fireEvent.click(chipFor('Alquilar'))
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '1500' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ninguna propiedad aquí' }))
+    fireEvent.click(chipFor('Alquilar'))
+    expect(pins.sort()).toEqual(['a1', 'v1', 'v2'])
+    expect(screen.getByRole('button', { name: 'Precio' })).toBeTruthy()
+    fireEvent.click(chipFor('Alquilar'))
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    expect((screen.getByLabelText('Hasta') as HTMLInputElement).value).toBe('')
+  })
+  it('arriving on Alquilar (PUB-08): the price is in soles a month', async () => {
+    await show({ focusLat: -5.19, focusLng: -80.63, focusOperation: 'alquiler' })
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    expect(screen.getByRole('heading', { name: 'Precio al mes' })).toBeTruthy()
+    expect(screen.getAllByText('S/')).toHaveLength(2)
+  })
   it('off: opens on Comprar, the old title, and the chip stays on when tapped again', async () => {
     mapAllOn = false
     await show()

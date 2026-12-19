@@ -79,9 +79,20 @@ describe('FiltrosPanel — Precio follows Operación (webMapAllDefault)', () => 
     fireEvent.click(screen.getByRole('button', { name: 'Ver 4 propiedades' }))
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ operationType: null, priceMin: null, priceMax: null }))
   })
-  it('«Todas» filters nothing by price', () => {
-    setup({ priceMin: 1000000 })
-    expect(screen.getByRole('button', { name: 'Ver 4 propiedades' })).toBeTruthy()
+  it('«Todas» filters nothing by price, and a stale price is not applied', () => {
+    const { onApply } = setup({ priceMin: 1000000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 4 propiedades' }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ operationType: null, priceMin: null, priceMax: null }))
+  })
+  it('Limpiar from Alquilar with a price: back to the hint; a later Comprar price is in dollars', () => {
+    const { onApply } = setup({ operationType: 'alquiler', priceMin: 800, priceCurrency: 'PEN' })
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar' }))
+    expect(screen.getByText(HINT)).toBeTruthy()
+    op('Comprar')
+    expect(screen.getAllByText('US$')).toHaveLength(2)
+    type('Desde', '200000')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 1 propiedad' }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'venta', priceMin: 200000, priceCurrency: 'USD' }))
   })
   it('switch off: the dollars/soles switch stays, as before', () => {
     setup({ operationType: 'venta' }, 'window', false)
