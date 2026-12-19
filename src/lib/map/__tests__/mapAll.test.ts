@@ -49,3 +49,18 @@ describe('mapAll', () => {
     expect(typesForOperation({ operationType: 'alquiler', rentalDurationType: 'longTerm' })).toEqual(ALQUILER_LONG_TERM_PROPERTY_TYPES)
   })
 })
+
+// Decided for MAP-ALL-w (flagged to Jerson): «Qué buscan en tu zona» counts a
+// search per kind (venta or alquiler) on the server. While both kinds show, the
+// visitor has not said which she wants, so no search is recorded; one is the
+// moment she picks Comprar or Alquilar. Counting a both-kinds view as two
+// searches would double the demand owners see.
+import { searchFrom } from '@/hooks/useMapSearchReport'
+describe('the search report while both kinds show', () => {
+  const f = { operationType: null, priceMin: null, priceMax: null, priceCurrency: 'USD' as const }
+  const b = { south: -5.22, north: -5.16, west: -80.66, east: -80.6 }
+  it('records nothing until a kind is chosen', () => {
+    expect(searchFrom(f, b, 3.7)).toBeNull()
+    expect(searchFrom({ ...f, operationType: 'venta' }, b, 3.7)?.side).toBe('venta')
+  })
+})

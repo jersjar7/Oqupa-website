@@ -17,6 +17,9 @@ export const MAP_ALL_SWITCH = 'webMapAllDefault'
 
 export type Operation = MapFilters['operationType']
 
+/** Both kinds in one query: twice the classic ceiling (10 pages of 30), so each kind keeps its room. */
+export const BOTH_KINDS_MAX_PAGES = 20
+
 /**
  * The new words (batch N, approved by Jerson 2026-12-19), here and nowhere else.
  * «N propiedades en esta zona» replaces «… en esta zona del mapa».

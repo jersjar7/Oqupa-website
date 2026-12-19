@@ -7,6 +7,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { useEffect } from 'react'
 import { mapListing } from '@/lib/map/__tests__/mapListingFixture'
 import type { ListingWithProperty } from '@/types/explore'
 
@@ -24,10 +25,16 @@ const data: ListingWithProperty[] = [
   mapListing({ id: 'a1', operation: 'alquiler', rental: 'longTerm', currency: 'PEN', amount: 1800 }),
 ]
 const asked: unknown[] = []
+const askedPages: unknown[] = []
+let empty = false
 vi.mock('@/hooks/useExploreListings', () => ({
-  useExploreListings: (op: unknown, opts?: { enabled?: boolean }) => {
-    if (opts?.enabled !== false) asked.push(op ?? null)
-    const items = op ? data.filter((i) => i.listing.operationType === op) : data
+  useExploreListings: (op: unknown, opts?: { enabled?: boolean; maxPages?: number }) => {
+    if (opts?.enabled !== false) {
+      asked.push(op ?? null)
+      askedPages.push(opts?.maxPages)
+    }
+    const all = empty ? data.filter((i) => i.listing.operationType === 'alquiler') : data
+    const items = op ? all.filter((i) => i.listing.operationType === op) : all
     return { data: items, isLoading: false, error: null, fetchNextPage: () => {}, hasNextPage: false, isFetchingNextPage: false, hitPageCeiling: false, refetch: () => {} }
   },
 }))
@@ -36,9 +43,12 @@ vi.mock('@/hooks/useMapSearchReport', () => ({ useMapSearchReport: () => {} }))
 vi.mock('@/app/features/sharedHouses/useSharedHouses', () => ({ useSharedHouseMap: () => new Map(), useOneHouseOnePin: (i: unknown) => i }))
 let pins: string[] = []
 vi.mock('@/components/explore/ExploreMap', () => ({
-  default: (p: { items: ListingWithProperty[] }) => {
+  default: function MockMap(p: { items: ListingWithProperty[]; onBoundsChanged: (b: object) => void; onOpenSpot: (g: ListingWithProperty[]) => void }) {
     pins = p.items.map((i) => i.listing.id)
-    return <div data-testid="map" />
+    const { onBoundsChanged } = p
+    // The map settles once, around Piura.
+    useEffect(() => onBoundsChanged({ south: -6, north: -4, west: -81, east: -80 }), []) // eslint-disable-line react-hooks/exhaustive-deps
+    return <button type="button" data-testid="map" onClick={() => p.onOpenSpot(p.items.slice(0, 1))}>spot</button>
   },
 }))
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => desktop, useMediaQuery: () => desktop }))
@@ -47,8 +57,8 @@ vi.mock('@/hooks/useInfiniteScroll', () => ({ useInfiniteScroll: () => () => {} 
 vi.mock('@/components/layout/Footer', () => ({ ExplorarFooter: () => null }))
 
 const { default: ExplorarPage } = await import('../ExplorarPage')
-const show = async () => {
-  render(<MemoryRouter><ExplorarPage /></MemoryRouter>)
+const show = async (state?: object) => {
+  render(<MemoryRouter initialEntries={[{ pathname: '/explorar', state }]}><ExplorarPage /></MemoryRouter>)
   await act(async () => {}) // the lazy map
 }
 const pressed = (name: string) => screen.getAllByRole('button', { name }).find((b) => b.hasAttribute('aria-pressed'))!.getAttribute('aria-pressed')
@@ -58,6 +68,8 @@ beforeEach(() => {
   mapAllOn = true
   desktop = true
   asked.length = 0
+  askedPages.length = 0
+  empty = false
   pins = []
 })
 
@@ -98,6 +110,41 @@ describe('Explorar opens on every listing (webMapAllDefault)', () => {
     expect(pressed('Comprar')).toBe('false')
     expect(pressed('Alquilar')).toBe('false')
     expect(pins.sort()).toEqual(['a1', 'v1', 'v2'])
+  })
+  it('both kinds get the room each had alone: 20 pages', async () => {
+    await show()
+    expect(askedPages.every((p) => p === 20)).toBe(true)
+  })
+  it('after publishing a rental, it opens on Alquilar (PUB-08)', async () => {
+    await show({ focusLat: -5.19, focusLng: -80.63, focusOperation: 'alquiler' })
+    expect(pressed('Alquilar')).toBe('true')
+    expect(pins).toEqual(['a1'])
+  })
+  it('nothing for sale here: Comprar offers the rentals in view, counted from the one load', async () => {
+    empty = true
+    await show()
+    fireEvent.click(chipFor('Comprar'))
+    expect(screen.getByText('O mira la 1 en alquiler que sí hay aquí.')).toBeTruthy()
+    fireEvent.click(screen.getByText('O mira la 1 en alquiler que sí hay aquí.'))
+    expect(pressed('Alquilar')).toBe('true')
+    expect(asked.every((op) => op === null)).toBe(true)
+  })
+  it('the filters leave nothing while both kinds show: «Aquí no hay propiedades», no offer', async () => {
+    await show()
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Terreno' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ninguna propiedad aquí' }))
+    expect(screen.getByRole('heading', { name: 'Aquí no hay propiedades' })).toBeTruthy()
+    expect(screen.queryByText(/O mira/)).toBeNull()
+  })
+  it('a spot list does not outlive an operation chosen in Filtros', async () => {
+    await show()
+    fireEvent.click(screen.getByTestId('map'))
+    expect(within(screen.getByTestId('map-list-header')).getByText('en este punto')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Operación' })).getByRole('button', { name: 'Alquilar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 1 propiedad' }))
+    expect(within(screen.getByTestId('map-list-header')).getByText('en esta zona')).toBeTruthy()
   })
   it('the phone: VER LISTA counts both', async () => {
     desktop = false

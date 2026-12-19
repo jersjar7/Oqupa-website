@@ -48,7 +48,7 @@ import { emptyListOtherOperation, emptyListTitle, listingsInsideBounds, sortList
 import { penPerUsdForThisVisit, penPerUsdRightNow } from '@/lib/map/exchangeRates'
 import { currentPosition, currentPositionOrDenied, type LatLng } from '@/lib/map/myLocation'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
-import { MAP_ALL_SWITCH, MAP_ALL_WORDS, keepOperation, nextOperation, otherOperationCount as otherKindInView, startingOperation } from '@/lib/map/mapAll'
+import { BOTH_KINDS_MAX_PAGES, MAP_ALL_SWITCH, MAP_ALL_WORDS, keepOperation, nextOperation, otherOperationCount as otherKindInView, startingOperation } from '@/lib/map/mapAll'
 import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH, showEmptyPlace } from '@/lib/map/peruFence'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import { DistrictResolver } from '@/lib/map/districtResolver'
@@ -111,7 +111,7 @@ export default function ExplorarPage() {
   const [mapBounds, setMapBounds] = useState<Bounds | null>(null)
   const {
     data: items, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage, hitPageCeiling, refetch,
-  } = useExploreListings(allDefault ? null : filters.operationType)
+  } = useExploreListings(allDefault ? null : filters.operationType, allDefault ? { maxPages: BOTH_KINDS_MAX_PAGES } : {})
   // On: both kinds are loaded once and the chosen kind is picked here.
   const kindItems = useMemo(() => (allDefault ? keepOperation(items, filters.operationType) : items), [allDefault, items, filters.operationType])
   const { filtered: offersFiltered, visible: offersVisible } = useMapFilters(kindItems, filters, mapBounds, penPerUsd)
@@ -521,6 +521,7 @@ export default function ExplorarPage() {
                   onClose={closeFilters}
                   onApply={(next) => {
                     handleDismiss()
+                    setSpotItems(null)
                     setFilters(next)
                     setFiltersOpen(false)
                   }}
@@ -611,6 +612,7 @@ export default function ExplorarPage() {
               onClose={closeFilters}
               onApply={(next) => {
                 handleDismiss()
+                setSpotItems(null)
                 setFilters(next)
                 setFiltersOpen(false)
               }}
