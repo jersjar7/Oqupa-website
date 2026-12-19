@@ -134,6 +134,18 @@ export class PeruPlaces {
    *  inside its departamento (none written = Piura, as every listing was
    *  before PE-01); the provincia settles two of one name. */
   codeOf(distrito: string, provincia: string, departamento: string): string | null {
+    // Answers already found: Explorar's search asks for every listing on
+    // every search (hostile review r1 #8).
+    const key = `${distrito}\u0000${provincia}\u0000${departamento}`
+    if (this.codes.has(key)) return this.codes.get(key)!
+    const code = this.findCode(distrito, provincia, departamento)
+    this.codes.set(key, code)
+    return code
+  }
+
+  private readonly codes = new Map<string, string | null>()
+
+  private findCode(distrito: string, provincia: string, departamento: string): string | null {
     const name = fold(distrito ?? '')
     if (!name) return null
     const depName = fold(departamento ?? '')

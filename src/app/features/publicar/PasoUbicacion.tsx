@@ -18,6 +18,7 @@ import { useListingFormStore } from '@/stores/listingFormStore'
 import { PIURA_CENTER } from '@/lib/constants'
 import { searchAddresses, MIN_SEARCH_LENGTH, type AddressResult } from '@/lib/map/addressSearch'
 import { DistrictResolver, NationalDistrictResolver } from '@/lib/map/districtResolver'
+import { PeruPlaces } from '@/lib/map/peruPlaces'
 import { publishBorder } from '@/lib/map/departamentoBorder'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH, placeLine, searchPeruAddresses } from '@/lib/map/peruFence'
@@ -28,13 +29,19 @@ import type { StepErrors } from './wizardModel'
 
 const CenterPinMap = lazy(() => import('./CenterPinMap'))
 
-/** PE-04: the official district of a pin anywhere in Peru; null when it is
- *  in none or the departamento's outlines could not be fetched. */
-async function nationalDistrict(lat: number, lng: number): Promise<PeruDistrict | null> {
+/** PE-04: the official district of a pin anywhere in Peru. With none:
+ *  `retry` when the outlines could not be read (no signal) or the pin is
+ *  outside Piura — the map looks again; a pin in Piura's own area that falls
+ *  between its outlines (its coast) gets Piura's list, as before (hostile
+ *  review r1 #4, #6). */
+async function nationalDistrict(lat: number, lng: number): Promise<{ district: PeruDistrict | null; retry: boolean }> {
   try {
-    return (await NationalDistrictResolver.shared().districtAt(lat, lng)).district
+    const hit = await NationalDistrictResolver.shared().districtAt(lat, lng)
+    if (hit.district || hit.unavailable) return { district: hit.district, retry: hit.unavailable }
+    const around = (await PeruPlaces.load()).departmentsAround(lat, lng)
+    return { district: null, retry: !(around.length > 0 && around.every((d) => d === 'PE20')) }
   } catch {
-    return null
+    return { district: null, retry: true }
   }
 }
 const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?? ''
@@ -95,10 +102,11 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
     const lookUp = peruWide
       ? nationalDistrict(lat, lng)
       : DistrictResolver.load().then((r) => r.districtForPin(lat, lng)).catch(() => null)
+        .then((district) => ({ district, retry: false }))
     lookUp
-      .then((d) => {
+      .then(({ district: d, retry }) => {
         if (mine !== lookup.current) return
-        setOutsidePiura(peruWide && d == null)
+        setOutsidePiura(peruWide && d == null && retry)
         applyDistrict(d)
       })
       .finally(() => { if (mine === lookup.current) setFindingDistrict(false) })

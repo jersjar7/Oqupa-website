@@ -112,6 +112,13 @@ describe('the district of a pin, anywhere in Peru', () => {
     expect(r.heldDepartments).toEqual(['PE15'])
   })
 
+  it('a Piura coast pin outside every outline: Piura\'s file is never downloaded, and no signal is not «unavailable» (review r1 #4)', async () => {
+    const s = site(() => null)
+    const hit = await resolver(s).districtAt(-4.09, -81.09)
+    expect(hit).toMatchObject({ district: null, unavailable: false })
+    expect(s.requested).toEqual([])
+  })
+
   it('abroad: nothing downloaded, no district', async () => {
     const s = site()
     const hit = await resolver(s).districtAt(-0.18, -78.47)
@@ -159,5 +166,31 @@ describe('downloads stay small', () => {
     let asked = ''
     await fetchDepartmentFile('PE04-arequipa.geojson', async (u) => { asked = String(u); return new Response('{}') })
     expect(asked).toBe('/boundaries/peru/PE04-arequipa.geojson')
+  })
+
+  it('a body over the cap is refused while it streams, with no length declared (review r1 #2)', async () => {
+    const { fetchDepartmentFile } = await import('../districtResolver')
+    let pulled = 0
+    const chunk = new Uint8Array(100_000)
+    const endless = new ReadableStream<Uint8Array>({
+      pull(c) { pulled++; c.enqueue(chunk) },
+    })
+    expect(await fetchDepartmentFile('PE04-arequipa.geojson', async () => new Response(endless))).toBeNull()
+    expect(pulled).toBeLessThan(30)
+  })
+
+  it('a download that never finishes gives up (review r1 #2)', async () => {
+    const { fetchDepartmentFile } = await import('../districtResolver')
+    const stalled = (_u: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))))
+    expect(await fetchDepartmentFile('PE04-arequipa.geojson', stalled as typeof fetch, 50)).toBeNull()
+  })
+
+  it('the same written names are looked up once', () => {
+    const p = places()
+    expect(p.codeOf('Yanahuara', 'Arequipa', 'Arequipa')).toBe('PE040126')
+    expect(p.codeOf('Yanahuara', 'Arequipa', 'Arequipa')).toBe('PE040126')
+    expect(p.codeOf('Chato', 'Piura', 'Piura')).toBeNull()
+    expect(p.codeOf('Chato', 'Piura', 'Piura')).toBeNull()
   })
 })

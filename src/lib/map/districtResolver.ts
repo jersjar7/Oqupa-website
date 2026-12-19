@@ -130,19 +130,52 @@ function inRing(ring: Ring, lat: number, lng: number): boolean {
  *  one of ours and is not read. */
 export const MAX_DEPARTMENT_FILE_BYTES = 1_500_000
 export const DEPARTMENT_FILES_URL = '/boundaries/peru/'
+/** The whole download, however slowly it comes (hostile review r1 #2). */
+export const DEPARTMENT_FILE_TIMEOUT_MS = 25_000
 
 /** One PE-02 departamento file from oqupa.com itself; null on any failure,
  *  a status other than 200, or more than MAX_DEPARTMENT_FILE_BYTES. */
-export async function fetchDepartmentFile(file: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+export async function fetchDepartmentFile(
+  file: string,
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = DEPARTMENT_FILE_TIMEOUT_MS,
+): Promise<string | null> {
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), timeoutMs)
   try {
-    const res = await fetchImpl(`${DEPARTMENT_FILES_URL}${file}`)
+    const res = await fetchImpl(`${DEPARTMENT_FILES_URL}${file}`, { signal: abort.signal })
     if (res.status !== 200) return null
     const declared = Number(res.headers.get('content-length'))
     if (declared > MAX_DEPARTMENT_FILE_BYTES) return null
-    const text = await res.text()
-    return text.length > MAX_DEPARTMENT_FILE_BYTES ? null : text
+    if (!res.body) {
+      const text = await res.text()
+      return text.length > MAX_DEPARTMENT_FILE_BYTES ? null : text
+    }
+    // Read as it comes and stop at the cap, whatever the headers said.
+    const reader = res.body.getReader()
+    const parts: Uint8Array[] = []
+    let size = 0
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > MAX_DEPARTMENT_FILE_BYTES) {
+        abort.abort()
+        return null
+      }
+      parts.push(value)
+    }
+    const all = new Uint8Array(size)
+    let at = 0
+    for (const p of parts) {
+      all.set(p, at)
+      at += p.byteLength
+    }
+    return new TextDecoder().decode(all)
   } catch {
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -215,15 +248,20 @@ export class NationalDistrictResolver {
 
   async districtAt(lat: number, lng: number): Promise<PinDistrict> {
     const places = await this.places()
+    let piuraChecked = false
     try {
       const code = (await this.piura()).districtCodeAt(lat, lng)
       const p = code ? places.place(code) : null
       if (p) return found(p)
+      piuraChecked = true
     } catch {
       // Piura's file unreadable: Piura's departamento file below.
     }
     let unavailable = false
     for (const dep of places.departmentsAround(lat, lng)) {
+      // Piura's own outlines already said no (a pin on its coast): its file
+      // holds the same outlines, so it is never downloaded (hostile review r1 #4).
+      if (piuraChecked && dep === 'PE20') continue
       const outlines = await this.outlinesOf(dep, places)
       if (!outlines) {
         unavailable = true

@@ -41,6 +41,7 @@ vi.mock('@/lib/map/districtResolver', () => ({
   NationalDistrictResolver: {
     shared: () => ({
       districtAt: async (lat: number) => {
+        if (lat === -4.148) return { code: null, district: null, unavailable: false }
         if (lat > -6.5 && lat < -4) return { code: 'PE200104', district: { distrito: 'Castilla', provincia: 'Piura', departamento: 'Piura' }, unavailable: false }
         if (nat.offline) return { code: null, district: null, unavailable: true }
         return { code: 'PE150122', district: { distrito: 'Miraflores', provincia: 'Lima', departamento: 'Lima' }, unavailable: false }
@@ -48,11 +49,16 @@ vi.mock('@/lib/map/districtResolver', () => ({
     }),
   },
 }))
+// The names index: the Piura coast pin is in Piura's area only.
+vi.mock('@/lib/map/peruPlaces', () => ({
+  PeruPlaces: { load: async () => ({ departmentsAround: (lat: number) => (lat === -4.148 ? ['PE20'] : ['PE15']) }) },
+}))
 vi.mock('../CenterPinMap', () => ({
   default: ({ onOutside, onChange }: { onOutside?: (v: boolean) => void; onChange: (lat: number, lng: number) => void }) => (
     <div>
       mapa
       <button type="button" onClick={() => onChange(-12.1255, -77.0294)}>pin en Lima</button>
+      <button type="button" onClick={() => onChange(-4.148, -81.062)}>pin en la costa de Piura</button>
       <button type="button" onClick={() => onOutside?.(true)}>pin en Ecuador</button>
       <button type="button" onClick={() => onOutside?.(false)}>pin en Perú</button>
     </div>
@@ -133,6 +139,15 @@ describe('Publicar Paso 3, PE-01', () => {
     expect(await screen.findByRole('button', { name: 'Buscar de nuevo' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Elegir el distrito' })).toBeNull()
     expect(useListingFormStore.getState().data.distrito).toBe('')
+  })
+
+  it('PE-04: a Piura coast pin between the outlines gets Piura\'s list, as before (hostile review r1 #4, #6)', async () => {
+    geo.fail = false
+    openOnStep3()
+    await screen.findByText('pin en la costa de Piura')
+    act(() => { (screen.getByText('pin en la costa de Piura') as HTMLButtonElement).click() })
+    expect(await screen.findByRole('button', { name: 'Elegir el distrito' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Buscar de nuevo' })).toBeNull()
   })
 
   it('a restored draft with a pin in Lima and no district is looked up again (hostile review r2 #3)', async () => {
