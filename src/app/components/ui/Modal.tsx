@@ -23,6 +23,8 @@ interface ModalProps {
   size?: 'md' | 'lg' | 'wide'
   /** A small grey line left of the (x) when there is no title — e.g. «Le escribiste hace 2 días» (ALN-03). */
   kicker?: string
+  /** NEG-15c: draw the kicker as a label (Gotham Medium, upper case), as «TU ASESOR» in E10. */
+  kickerAsLabel?: boolean
   /** An Atrás arrow at the left of the header, for a window with steps (ONB-02: Entrar → «Usar mi correo»). */
   onBack?: () => void
   /** ONB-03: «Paso n de total» centred in the header, with the step bar under it (w-signup, concept batch A). */
@@ -40,6 +42,7 @@ export default function Modal({
   dataAttributes,
   size = 'md',
   kicker,
+  kickerAsLabel = false,
   onBack,
   step,
 }: ModalProps) {
@@ -125,7 +128,9 @@ export default function Modal({
                   </>
                 )}
                 {!title && !step && kicker && (
-                  <p data-modal-kicker="" className="min-w-0 truncate font-sans text-[15px] leading-5 text-ink-secondary">{kicker}</p>
+                  <p data-modal-kicker="" className={kickerAsLabel
+                    ? 'min-w-0 truncate font-sans text-[13px] font-medium uppercase leading-5 tracking-[1px] text-ink-secondary'
+                    : 'min-w-0 truncate font-sans text-[15px] leading-5 text-ink-secondary'}>{kicker}</p>
                 )}
                 {title && (
                   // Roboto Serif Regular, as the app's dialogs — never Gotham, never bold on serif (ADR-038).

@@ -26,7 +26,7 @@ describe('the catalogue copy', () => {
     expect(createHash('sha256').update(raw).digest('hex')).toBe(
       // Changed by design (WA-04 + LEAD-06 / ACC-13 + LST-12 + PRO-00): whatsappIdle, hand-over notices, Reservada check,
       // a join request closed after 7 days, all off.
-      '33a30d80a431d6791531d7d15360dd707df22e2d7dc7a3101a1f9136f1501ad7',
+      '5ba403ac70f133bc690b2f19bb30b6a8c260489e57eb829f2bc91f182e345e27',
     )
   })
 
@@ -56,7 +56,8 @@ describe('notificationPath', () => {
       activity: '/app/actividad',
       contactos: '/app/visitas',
     }
-    expect(path).toBe(expected[web])
+    // The screen is the catalogue's; NEG-15c's ownerAsk adds which question opens there.
+    expect(path.split('?')[0]).toBe(expected[web])
   })
 
   it('a new lead opens Visitas → Contactos (LEAD-07)', () => {
@@ -68,7 +69,11 @@ describe('notificationPath', () => {
     expect(notificationPath('visitHandedOver', { listingId: 'L1' })).toBe('/property/L1')
     expect(notificationPath('agentLeftInmobiliaria', { listingId: 'L1' })).toBe('/app/listings')
     // NEG-15b: her asesor joined an inmobiliaria (the question is asked in the app).
-    expect(notificationPath('ownerAsk', { listingId: 'L1' })).toBe('/app/listings')
+    // NEG-15c: her reminders open that question (E10, the email's landing).
+    expect(notificationPath('ownerAsk', { listingId: 'L1' })).toBe('/app/listings?tuAsesor=L1')
+    expect(notificationPath('ownerAsk', {})).toBe('/app/listings')
+    expect(notificationPath('ownerAskLapsed', { listingId: 'L1' })).toBe('/app/listings')
+    expect(notificationPath('ownerAskAsesor', { listingId: 'L1' })).toBe('/app/leads')
     expect(notificationPath('memberLeft', {})).toBe('/app/notificaciones')
   })
 
