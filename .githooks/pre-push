@@ -101,10 +101,20 @@ write_receipt() {
     [0-9]*:"v$want_major".*) ;;
     *) echo "  receipt: tests ran on Node $node_v, not the pinned ${want_major:-(no .tool-versions)}; CI will run the tests."; return 0 ;;
   esac
-  # CI installs exactly package-lock.json (npm ci). If the lock file changed
-  # after node_modules was last installed, the Mac tested other packages.
-  if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
-    echo "  receipt: package-lock.json is newer than the installed packages (run npm ci); CI will run the tests."
+  # CI installs exactly package-lock.json (npm ci). The installed packages
+  # (npm's own record in node_modules/.package-lock.json) must be the same,
+  # or the Mac tested packages CI will never install (an old install, or
+  # npm i --no-save / npm link).
+  if ! $RUN node -e "
+      const fs = require('fs');
+      const [lockPath, hiddenPath] = process.argv.slice(1);
+      let lock, hidden;
+      try { lock = JSON.parse(fs.readFileSync(lockPath, 'utf8')).packages || {}; hidden = JSON.parse(fs.readFileSync(hiddenPath, 'utf8')).packages || {}; } catch { process.exit(1); }
+      const same = (a, b) => a.version === b.version && (a.resolved || '') === (b.resolved || '') && (a.integrity || '') === (b.integrity || '');
+      for (const [k, v] of Object.entries(hidden)) if (k && (!lock[k] || !same(lock[k], v))) { console.log('    installed but not as locked: ' + k); process.exit(1); }
+      for (const [k, v] of Object.entries(lock)) if (k && !hidden[k] && !v.optional && !v.devOptional) { console.log('    locked but not installed: ' + k); process.exit(1); }
+    " package-lock.json node_modules/.package-lock.json; then
+    echo "  receipt: the installed packages differ from package-lock.json (run npm ci); CI will run the tests."
     return 0
   fi
   # '+': take origin's notes as they are, so a local copy that diverged never
