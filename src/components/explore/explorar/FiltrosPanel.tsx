@@ -24,6 +24,7 @@ import {
 import { clearedFilters, priceRangeInvalid } from '@/lib/map/filterCount'
 import { BEDROOM_CHOICES, PUBLISHED_BY_CHOICES, showResultsLabel } from '@/lib/map/explorar'
 import { MAP_ALL_WORDS, typesForOperation } from '@/lib/map/mapAll'
+import { PRICE_WORDS, priceThatApplies, withOperation } from '@/lib/map/priceByOperation'
 import type { MapFilters } from '@/types/explore'
 
 interface FiltrosPanelProps {
@@ -52,7 +53,11 @@ export function typesFor(f: Pick<MapFilters, 'operationType' | 'rentalDurationTy
 }
 
 export default function FiltrosPanel({ filters, countFor, onApply, onClose, variant, allOperations = false }: FiltrosPanelProps) {
-  const [draft, setDraft] = useState<MapFilters>(() => ({ bedroomsMin: null, publishedBy: null, ...filters }))
+  const [draft, setDraft] = useState<MapFilters>(() => {
+    const start = { bedroomsMin: null, publishedBy: null, ...filters }
+    // FIX-O-w: the price as it applies — none with «Todas», in the kind's currency.
+    return allOperations ? priceThatApplies(start) : start
+  })
   // The price boxes start again from the draft when Limpiar empties it.
   const [priceKey, setPriceKey] = useState(0)
   const count = useMemo(() => countFor(draft), [countFor, draft])
@@ -70,12 +75,16 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
   }, [onClose])
 
   const typeChoices = allOperations ? typesForOperation(draft) : typesFor(draft)
-  const setOperation = (op: MapFilters['operationType']) =>
+  const setOperation = (op: MapFilters['operationType']) => {
+    if (op === draft.operationType) return
     setDraft((d) => {
       const rentalDurationType = op === 'alquiler' ? d.rentalDurationType : null
       const allowed = typesForOperation({ operationType: op, rentalDurationType })
-      return { ...d, operationType: op, rentalDurationType, propertyTypes: d.propertyTypes.filter((t) => allowed.includes(t as PropertyType)) }
+      // FIX-O-w: the other kind's price no longer applies; the boxes start empty.
+      return { ...withOperation(d, op), rentalDurationType, propertyTypes: d.propertyTypes.filter((t) => allowed.includes(t as PropertyType)) }
     })
+    setPriceKey((k) => k + 1)
+  }
   const clear = () => {
     setDraft((d) => ({ ...clearedFilters(d), bedroomsMin: null, publishedBy: null, ...(allOperations ? { operationType: null } : {}) }))
     setPriceKey((k) => k + 1)
@@ -88,6 +97,30 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
       const allowed = typesFor({ operationType: d.operationType, rentalDurationType: r })
       return { ...d, rentalDurationType: r, propertyTypes: d.propertyTypes.filter((t) => allowed.includes(t as PropertyType)) }
     })
+
+  const priceBoxes = (
+    <>
+      <div key={priceKey} className="flex gap-2.5">
+        <NumberField
+          label="Desde"
+          prefix={sym}
+          initialValue={draft.priceMin}
+          onNumberChange={(n) => setDraft((d) => ({ ...d, priceMin: n }))}
+          fieldClassName="min-w-0 flex-1"
+        />
+        <NumberField
+          label="Hasta"
+          prefix={sym}
+          initialValue={draft.priceMax}
+          onNumberChange={(n) => setDraft((d) => ({ ...d, priceMax: n }))}
+          fieldClassName="min-w-0 flex-1"
+        />
+      </div>
+      {priceRangeInvalid(draft) && (
+        <p role="status" className="text-[15px] leading-5 text-ink">«Desde» es mayor que «Hasta»: el precio no se está usando.</p>
+      )}
+    </>
+  )
 
   const sheet = variant === 'sheet'
   // L9: the phone sheet as drawn — ×, Filtros, Limpiar on top.
@@ -169,37 +202,31 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
           </div>
         </section>
 
-        <section className="flex flex-col gap-2.5">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className={LABEL}>Precio</h3>
-            <SegmentedControl
-              label="Moneda del precio"
-              className="w-[150px]"
-              options={[{ value: 'USD', label: 'US$' }, { value: 'PEN', label: 'S/' }]}
-              value={draft.priceCurrency}
-              onChange={(c) => setDraft((d) => ({ ...d, priceCurrency: c }))}
-            />
-          </div>
-          <div key={priceKey} className="flex gap-2.5">
-            <NumberField
-              label="Desde"
-              prefix={sym}
-              initialValue={draft.priceMin}
-              onNumberChange={(n) => setDraft((d) => ({ ...d, priceMin: n }))}
-              fieldClassName="min-w-0 flex-1"
-            />
-            <NumberField
-              label="Hasta"
-              prefix={sym}
-              initialValue={draft.priceMax}
-              onNumberChange={(n) => setDraft((d) => ({ ...d, priceMax: n }))}
-              fieldClassName="min-w-0 flex-1"
-            />
-          </div>
-          {priceRangeInvalid(draft) && (
-            <p role="status" className="text-[15px] leading-5 text-ink">«Desde» es mayor que «Hasta»: el precio no se está usando.</p>
-          )}
-        </section>
+        {allOperations ? (
+          // FIX-O-w: the price follows the kind (batch O).
+          <section className="flex flex-col gap-2.5">
+            <h3 className={LABEL}>{draft.operationType === 'alquiler' ? PRICE_WORDS.perMonth : PRICE_WORDS.price}</h3>
+            {draft.operationType === null ? (
+              <p className="text-base leading-6 text-ink">{PRICE_WORDS.hint}</p>
+            ) : (
+              priceBoxes
+            )}
+          </section>
+        ) : (
+          <section className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className={LABEL}>Precio</h3>
+              <SegmentedControl
+                label="Moneda del precio"
+                className="w-[150px]"
+                options={[{ value: 'USD', label: 'US$' }, { value: 'PEN', label: 'S/' }]}
+                value={draft.priceCurrency}
+                onChange={(c) => setDraft((d) => ({ ...d, priceCurrency: c }))}
+              />
+            </div>
+            {priceBoxes}
+          </section>
+        )}
 
         <section className="flex flex-col gap-2.5">
           <h3 className={LABEL}>Habitaciones</h3>

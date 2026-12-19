@@ -13,6 +13,8 @@
 //
 // MAP-ALL-w (ADR-100, switch `webMapAllDefault`): it opens on every listing,
 // sale and rent; tapping the chosen chip again shows everything (lib/map/mapAll).
+// FIX-O-w (same switch, batch O): the price follows the kind — none with
+// «Todas», dollars to buy, soles a month to rent (lib/map/priceByOperation).
 import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -48,6 +50,7 @@ import { emptyListOtherOperation, emptyListTitle, listingsInsideBounds, sortList
 import { penPerUsdForThisVisit, penPerUsdRightNow } from '@/lib/map/exchangeRates'
 import { currentPosition, currentPositionOrDenied, type LatLng } from '@/lib/map/myLocation'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { currencyFor, priceThatApplies, withOperation } from '@/lib/map/priceByOperation'
 import { BOTH_KINDS_MAX_PAGES, MAP_ALL_SWITCH, MAP_ALL_WORDS, keepOperation, nextOperation, otherOperationCount as otherKindInView, startingOperation } from '@/lib/map/mapAll'
 import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH, showEmptyPlace } from '@/lib/map/peruFence'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
@@ -97,16 +100,18 @@ export default function ExplorarPage() {
   // MAP-ALL-w: ExplorePage mounts this page only once the switches are read,
   // so the first render already knows how the map opens.
   const allDefault = useCapabilitySwitch(MAP_ALL_SWITCH)
-  const [filters, setFilters] = useState<MapFilters>(() => ({
+  const [chosenFilters, setFilters] = useState<MapFilters>(() => ({
     operationType: startingOperation(allDefault, arrival.operation),
     rentalDurationType: null,
     propertyTypes: [],
     priceMin: null,
     priceMax: null,
-    priceCurrency: 'USD',
+    priceCurrency: allDefault ? currencyFor(startingOperation(allDefault, arrival.operation)) : 'USD',
     bedroomsMin: null,
     publishedBy: null,
   }))
+  // FIX-O-w: on, the price as it really applies (none with «Todas»); off, as chosen.
+  const filters = useMemo(() => (allDefault ? priceThatApplies(chosenFilters) : chosenFilters), [allDefault, chosenFilters])
   const [penPerUsd, setPenPerUsd] = useState(penPerUsdRightNow)
   const [mapBounds, setMapBounds] = useState<Bounds | null>(null)
   const {
@@ -168,7 +173,8 @@ export default function ExplorarPage() {
     setFilters((prev) => {
       const op = nextOperation(prev.operationType, tapped, allDefault)
       return {
-        ...prev,
+        // FIX-O-w: another kind clears a price that no longer applies.
+        ...(allDefault ? withOperation(prev, op) : prev),
         operationType: op,
         rentalDurationType: op === 'alquiler' ? (prev.rentalDurationType ?? null) : null,
         propertyTypes: op === 'venta' ? prev.propertyTypes.filter((t) => !isAlquilerOnlyType(t as PropertyType)) : prev.propertyTypes,
@@ -187,7 +193,7 @@ export default function ExplorarPage() {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const inView = useMemo(() => (mapBounds ? listingsInsideBounds(items, mapBounds) : items), [items, mapBounds])
   const countFor = useCallback(
-    (draft: MapFilters) => filterListings(allDefault ? keepOperation(inView, draft.operationType) : inView, draft, penPerUsd).length,
+    (draft: MapFilters) => (allDefault ? filterListings(keepOperation(inView, draft.operationType), priceThatApplies(draft), penPerUsd) : filterListings(inView, draft, penPerUsd)).length,
     [inView, penPerUsd, allDefault],
   )
   const closeFilters = useCallback(() => setFiltersOpen(false), [])
