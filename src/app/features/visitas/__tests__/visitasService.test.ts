@@ -170,3 +170,24 @@ describe('a visit handed over to him (LEAD-06)', () => {
   })
 })
 
+
+// COV-01b — the buyer's number for the visit drawer's WhatsApp button.
+describe('visit.buyerContact', () => {
+  it('asks for the visit as its own account, no args; digits back', async () => {
+    const { buyerContact } = await import('../visitasService')
+    answer({ status: 'ok', phone: '51913456227' })
+    expect(await buyerContact(v)).toBe('51913456227')
+    expect(sent(0)).toMatchObject({
+      command: 'visit.buyerContact', accountKey: 'acct-1', target: { kind: 'visit', id: 'v1' }, args: {}, client: { app: 'web' },
+    })
+  })
+
+  it('no number, a refusal, anything but digits, a lost call: null', async () => {
+    const { buyerContact } = await import('../visitasService')
+    answer({ status: 'ok', phone: null })
+    answer({ status: 'refused', refusal: { code: 'forbidden', message: 'x' } })
+    answer({ status: 'ok', phone: '+51 913' })
+    call.mockRejectedValueOnce(new Error('x'))
+    for (let i = 0; i < 4; i++) expect(await buyerContact(v)).toBeNull()
+  })
+})
