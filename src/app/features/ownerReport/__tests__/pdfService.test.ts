@@ -53,17 +53,17 @@ describe('fetchOwnerReportPdf', () => {
 
 describe('sharePdf', () => {
   it('a browser that cannot share files says so, and the caller saves it', async () => {
-    vi.stubGlobal('navigator', { ...navigator, share: undefined, canShare: undefined })
+    vi.stubGlobal('navigator', { ...(globalThis.navigator ?? {}), share: undefined, canShare: undefined })
     expect(await sharePdf(new Blob(['x']), 'a.pdf', 'Casa')).toBe('unsupported')
   })
   it('hands the file to the device\'s share sheet', async () => {
     const share = vi.fn(async () => {})
-    vi.stubGlobal('navigator', { ...navigator, share, canShare: () => true })
+    vi.stubGlobal('navigator', { ...(globalThis.navigator ?? {}), share, canShare: () => true })
     expect(await sharePdf(new Blob(['x']), 'a.pdf', 'Casa')).toBe('shared')
     expect(share).toHaveBeenCalledWith({ files: [expect.any(File)], title: 'Casa' })
   })
   it('closing the sheet is not a failure', async () => {
-    vi.stubGlobal('navigator', { ...navigator, share: vi.fn(async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }) }), canShare: () => true })
+    vi.stubGlobal('navigator', { ...(globalThis.navigator ?? {}), share: vi.fn(async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }) }), canShare: () => true })
     expect(await sharePdf(new Blob(['x']), 'a.pdf', 'Casa')).toBe('cancelled')
   })
 })
