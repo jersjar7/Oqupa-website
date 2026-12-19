@@ -6,7 +6,7 @@ import type { Offerer } from '@/app/features/listings/detail/listingPageWords'
 
 const asesor = (name: string, photoKey: string | null = null): Offerer => ({ kind: 'asesor', name, photoKey, handledBy: null })
 const owner: Offerer = { kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy: null }
-const offer = (id: string, ownerId: string, offerer: Offerer) => ({ listing: { id, ownerId }, offerer })
+const offer = (id: string, ownerId: string, offerer: Offerer, ownerDisplayName?: string) => ({ listing: { id, ownerId, ownerDisplayName }, offerer })
 
 describe('the drawn words', () => {
   it('are the drawings\' words, accents included', () => {
@@ -42,14 +42,16 @@ describe('blockTargetsOf (A23: everyone who offers the house)', () => {
   it('skips an offer with no publisher id', () => {
     expect(blockTargetsOf([offer('L1', '', owner)], { me: null, blocked: new Set() })).toEqual([])
   })
-  it('keeps what she saw: the shown name, and a photo only when one was shown', () => {
-    const [a, b] = blockTargetsOf([offer('L1', 'lucia', asesor('Lucía Paredes', 'user-photos/lucia/1.webp')), offer('L2', 'rosa', owner)], { me: null, blocked: new Set() })
+  it('keeps the name the app keeps (the listing\'s public name), and a photo only when one was shown', () => {
+    const [a, b] = blockTargetsOf([offer('L1', 'lucia', asesor('Lucía Paredes', 'user-photos/lucia/1.webp'), 'Lucía Paredes'), offer('L2', 'rosa', owner, '  Rosa Prueba ')], { me: null, blocked: new Set() })
     expect(a!.stored).toEqual({ ownerId: 'lucia', name: 'Lucía Paredes', photoKey: 'user-photos/lucia/1.webp' })
-    expect(b!.stored).toEqual({ ownerId: 'rosa', name: 'Dueño directo' })
+    // A private owner: the app's name, so Usuarios bloqueados reads the same on both; the screen still says «Dueño directo».
+    expect(b!.stored).toEqual({ ownerId: 'rosa', name: 'Rosa Prueba' })
+    expect(b!.offerer.name).toBe('Dueño directo')
   })
-  it('an asesor with no public name keeps no name (the list then says «Anunciante», never a person called «Asesor»)', () => {
-    const [a] = blockTargetsOf([offer('L1', 'x', asesor('Asesor'))], { me: null, blocked: new Set() })
-    expect(a!.stored).toEqual({ ownerId: 'x' })
+  it('no public name: no name kept (the list says «Anunciante», as the app), never «Dueño directo» or «Asesor»', () => {
+    const t = blockTargetsOf([offer('L1', 'x', asesor('Asesor')), offer('L2', 'y', owner), offer('L3', 'z', owner, '   ')], { me: null, blocked: new Set() })
+    expect(t.map((x) => x.stored)).toEqual([{ ownerId: 'x' }, { ownerId: 'y' }, { ownerId: 'z' }])
   })
 })
 

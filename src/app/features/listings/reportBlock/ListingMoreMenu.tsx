@@ -33,7 +33,7 @@ type Stage = 'none' | 'reasons' | 'sending' | 'sent' | 'failed' | 'block'
 
 interface Props {
   /** The listing whose page this is. */
-  listing: { id: string; ownerId: string; operationType: string }
+  listing: { id: string; ownerId: string; ownerDisplayName?: string | null; operationType: string }
   /** Who offers it, as the page shows them. */
   offerer: Offerer
   /** Every offer of the house (just this one when the house is not shared), newest first. */

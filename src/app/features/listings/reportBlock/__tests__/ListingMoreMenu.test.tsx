@@ -35,20 +35,20 @@ const { default: ListingMoreMenu } = await import('../ListingMoreMenu')
 const lucia: Offerer = { kind: 'asesor', name: 'Lucía Paredes', photoKey: 'user-photos/lucia/1.webp', handledBy: null }
 const ana: Offerer = { kind: 'asesor', name: 'Ana Lucía Ruiz', photoKey: null, handledBy: null }
 const owner: Offerer = { kind: 'owner', name: 'Dueño directo', photoKey: null, handledBy: null }
-const L1 = { id: 'L1', ownerId: 'lucia', operationType: 'venta' as const }
-const L2 = { id: 'L2', ownerId: 'ana', operationType: 'venta' as const }
-const L3 = { id: 'L3', ownerId: 'rosa', operationType: 'venta' as const }
+const L1 = { id: 'L1', ownerId: 'lucia', ownerDisplayName: 'Lucía Paredes', operationType: 'venta' as const }
+const L2 = { id: 'L2', ownerId: 'ana', ownerDisplayName: 'Ana Lucía Ruiz', operationType: 'venta' as const }
+const L3 = { id: 'L3', ownerId: 'rosa', ownerDisplayName: 'Rosa Prueba', operationType: 'venta' as const }
 
 function Where() {
   const l = useLocation()
   return <div data-testid="where" data-state={JSON.stringify(l.state ?? null)}>{l.pathname}</div>
 }
 
-function renderMenu(offers = [{ listing: L1, offerer: lucia }]) {
+function renderMenu(offers: { listing: typeof L1; offerer: Offerer }[] = [{ listing: L1, offerer: lucia }]) {
   return render(
     <MemoryRouter initialEntries={['/property/L1']}>
       <Routes>
-        <Route path="/property/:id" element={<ListingMoreMenu listing={L1} offerer={offers[0]!.offerer} offers={offers} point={{ lat: -5.19, lng: -80.63 }} />} />
+        <Route path="/property/:id" element={<ListingMoreMenu listing={offers[0]!.listing} offerer={offers[0]!.offerer} offers={offers} point={{ lat: -5.19, lng: -80.63 }} />} />
         <Route path="*" element={<div />} />
       </Routes>
       <Where />
@@ -228,6 +228,17 @@ describe('Bloquear usuario → ¿A quién quieres bloquear? (A23 w-x-block)', ()
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Ana Lucía Ruiz' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Bloquear' }))
     await waitFor(() => expect(h.block).toHaveBeenCalledWith('buyer', { ownerId: 'ana', name: 'Ana Lucía Ruiz' }))
+  })
+
+  it('a private owner is blocked under the name the app keeps, while the window says «Dueño directo»', async () => {
+    renderMenu([{ listing: L3, offerer: owner }])
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Bloquear usuario' }))
+    const dialog = screen.getByRole('dialog', { name: '¿A quién quieres bloquear?' })
+    expect(within(dialog).getByRole('radio', { name: 'Dueño directo' })).toBeTruthy()
+    expect(dialog.textContent).not.toContain('Rosa Prueba')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Bloquear' }))
+    await waitFor(() => expect(h.block).toHaveBeenCalledWith('buyer', { ownerId: 'rosa', name: 'Rosa Prueba' }))
   })
 
   it('Cancelar closes without blocking', async () => {

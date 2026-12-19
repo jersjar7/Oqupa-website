@@ -39,14 +39,19 @@ export function blockQuestion(offerer: Offerer): string {
 }
 
 export interface OfferForBlock {
-  listing: { id: string; ownerId: string }
+  listing: { id: string; ownerId: string; ownerDisplayName?: string | null }
   offerer: Offerer
 }
 
 export interface BlockTarget {
   ownerId: string
   offerer: Offerer
-  /** What is kept with the block: the name and photo she saw, nothing more. */
+  /**
+   * What is kept with the block: the name the app keeps (the listing's public
+   * `ownerDisplayName`, as `blockedOwnerNameOf`), so Usuarios bloqueados reads
+   * the same on both — only she reads her list. The screen still says «Dueño
+   * directo». No name when there is none («Anunciante» in the list).
+   */
   stored: BlockedOwner
 }
 
@@ -64,8 +69,8 @@ export function blockTargetsOf(
     const ownerId = listing.ownerId
     if (!ownerId || ownerId === me || blocked.has(ownerId) || seen.has(ownerId)) continue
     seen.add(ownerId)
-    // offererOf's stand-in for an asesor with no public name is not a name.
-    const stored: BlockedOwner = offerer.kind === 'asesor' && offerer.name === 'Asesor' ? { ownerId } : { ownerId, name: offerer.name }
+    const name = listing.ownerDisplayName?.trim()
+    const stored: BlockedOwner = name ? { ownerId, name } : { ownerId }
     if (offerer.photoKey) stored.photoKey = offerer.photoKey
     out.push({ ownerId, offerer, stored })
   }
