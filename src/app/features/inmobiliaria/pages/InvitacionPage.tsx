@@ -17,7 +17,7 @@ import { initialsName } from '@/app/features/companyPages/lib/publicPages'
 import { profilePhoto } from '@/lib/imageUrl'
 import {
   Ban, Building2, CalendarX, Check, CircleCheck, CircleX, Handshake, House, IdCard, Link2Off, LogOut, MailOpen,
-  MessageCircle, Phone, ShieldCheck, Star, Users, type LucideIcon,
+  MessageCircle, Phone, ShieldCheck, Sparkles, Star, Users, type LucideIcon,
 } from 'lucide-react'
 import { useMembershipJoinState } from '../inmobiliariaSwitches'
 import {
@@ -76,7 +76,7 @@ function blocked(inv: Invitation): { title: string; text: string; icon: StateIco
 }
 
 const LINE_ICONS: Record<string, LucideIcon> = {
-  profile: IdCard, star: Star, chat: MessageCircle, house: House, exit: LogOut, handshake: Handshake, boost: Star, cancel: CircleX,
+  profile: IdCard, star: Star, chat: MessageCircle, house: House, exit: LogOut, handshake: Handshake, boost: Sparkles, cancel: CircleX,
 }
 
 const TITLE = 'font-serif text-[28px] font-normal leading-9 text-ink'
