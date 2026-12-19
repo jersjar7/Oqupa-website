@@ -75,8 +75,13 @@ function fillNames(n: { first?: string; others?: string; paternal?: string; mate
   type('Apellido materno', n.maternal ?? 'Paredes')
 }
 function accountCreated(emailVerified = false) {
+  // Returns the new account's uid, as createEmailAccount does. Returning
+  // nothing left the window to bind to whichever account its first check saw,
+  // and on CI's slower machines that check could land after a test had already
+  // switched to another tab's account (2026-12-19).
   h.create.mockImplementation(async () => {
     h.auth.firebaseUser = { uid: 'u1', email: EMAIL, emailVerified }
+    return 'u1'
   })
 }
 
