@@ -6,6 +6,17 @@ on:
   pull_request:
     branches: [master, development]
   workflow_dispatch:
+  # The full suite on a clean machine once a week even when every push came
+  # with a Mac test receipt (ADR-098). A schedule only fires from the default
+  # branch, master, so this starts once this file reaches master.
+  schedule:
+    - cron: '0 11 * * 1'   # Mondays 06:00 Lima
+
+# Node version (ADR-098, Jerson 2026-12-19): every job reads .tool-versions,
+# the same file mise reads on the Mac, so the pre-push tests and CI run the
+# same Node major. It is 24: Node 20 is past its end of support, and the
+# website is only built with Node, never run on it. Two tests failed here on
+# 2026-12-19 that passed on the Mac, because CI was on 20 and the Mac on 24.
 
 jobs:
   build-and-test:
@@ -16,9 +27,11 @@ jobs:
         # (scripts/legalLastUpdated.ts) and a shallow clone fails the build.
         with:
           fetch-depth: 0
+          # The weekly run tests development, where new work lands.
+          ref: ${{ github.event_name == 'schedule' && 'development' || '' }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .tool-versions
           cache: npm
       - run: npm ci
       # Blocking on purpose, and separate from the type-check below, because
@@ -42,7 +55,35 @@ jobs:
       # 282 tests existed but had never run in CI — they only executed when
       # someone remembered locally. Same failure shape as the Cloud Functions,
       # where 109 tests went unrun for months.
+      #
+      # Test receipt (ADR-098). The pre-push hook runs this same suite on the
+      # Mac, on the same Node major, and when it passes on exactly the pushed
+      # commit it records a note in refs/notes/ci-receipts naming that commit.
+      # A push to development with that receipt skips the re-run here (about
+      # 5 of this job's 7 minutes); lint, type-check, build, audit and the
+      # staging deploy still run. Everything else runs the tests: master,
+      # the weekly schedule, manual runs, pull requests, and any push without
+      # a valid receipt.
+      - name: Look for a Mac test receipt
+        id: receipt
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          found=0
+          if [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/development" ]; then
+            want=$(awk '$1=="nodejs"||$1=="node"{print $2; exit}' .tool-versions | cut -d. -f1)
+            git fetch -q origin refs/notes/ci-receipts:refs/notes/ci-receipts 2>/dev/null || true
+            note=$(git notes --ref=ci-receipts show "$SHA" 2>/dev/null | head -1 || true)
+            case "$note" in
+              "website-tests PASS sha=$SHA node=v$want."*) found=1; echo "Receipt: $note" ;;
+            esac
+          fi
+          [ "$found" = 1 ] || echo "No valid receipt for this commit; running the tests."
+          echo "found=$found" >> "$GITHUB_OUTPUT"
       - name: Tests
+        if: steps.receipt.outputs.found != '1'
         run: npm test
       # NOTE: the access-list ↔ firestore.rules comparison canNOT run here —
       # firestore.rules lives in the Oqupa-Platform repo. It is enforced in that
@@ -149,7 +190,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .tool-versions   # same Node as the tests (ADR-098)
           cache: npm
       - run: npm ci
       - name: Create .env for staging build
@@ -213,7 +254,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .tool-versions   # same Node as the tests (ADR-098)
           cache: npm
       - run: npm ci
       - name: Create .env for production build

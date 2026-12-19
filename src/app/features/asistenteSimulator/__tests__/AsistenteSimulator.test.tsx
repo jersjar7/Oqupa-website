@@ -305,14 +305,21 @@ describe('message counter', () => {
     await openChat()
     fireEvent.change(screen.getByLabelText(COPY.message), { target: { value: 'Hola Ana, soy Jorge' } })
     answer({ status: 'stored' })
-    answer(state({
+    const after = state({
       responder: 'asesor',
       usage: usage(695),
       messages: [{ id: 'e1', author: 'asesor', type: 'text', text: 'Hola Ana, soy Jorge', sendState: 'received' }],
-    }))
+    })
+    answer(after)
+    // Any later read (the page polls every 1.5 s) sees the same chat, so the
+    // result does not depend on how fast the machine is.
+    call.mockResolvedValue({ data: after })
     fireEvent.click(screen.getByRole('button', { name: COPY.sendAsAsesor }))
-    await screen.findByText('Hola Ana, soy Jorge')
-    expect(screen.getByText(COPY.fromAsesorWhatsApp('Jorge'))).toBeTruthy()
+    // Wait for the chat line itself. The typed words also sit in the text box
+    // until the send lands, and matching those let the next line run too early
+    // on CI's slower machines (2026-12-19).
+    await screen.findByText(COPY.fromAsesorWhatsApp('Jorge'))
+    expect(screen.getByText('Hola Ana, soy Jorge', { ignore: 'script, style, textarea' })).toBeTruthy()
     const echo = call.mock.calls.find((c) => c[0].action === 'echo')![0]
     expect(echo).toMatchObject({ action: 'echo', convId: 'sim_abc', text: 'Hola Ana, soy Jorge' })
     expect(echo.messageId).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
