@@ -22,6 +22,9 @@ vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () =>
 vi.mock('@/app/features/calendar/GoogleCalendarCard', () => ({ default: () => <div data-testid="calendar-card" /> }))
 vi.mock('@/app/features/inmobiliaria/components/MiInmobiliaria', () => ({ default: () => <div data-testid="inm-card" /> }))
 vi.mock('@/app/features/account/accountContext', () => ({ useAccountContext: () => ({ ctx: null }) }))
+// A live screen: the drawn look only behind `webConceptAlign` (ALN-05).
+const align = vi.hoisted(() => ({ on: true }))
+vi.mock('@/lib/conceptAlign', () => ({ useConceptAlign: () => align.on }))
 
 import ProfilePage from '../ProfilePage'
 
@@ -39,6 +42,16 @@ describe('Mi perfil as drawn', () => {
     render(<MemoryRouter><ProfilePage /></MemoryRouter>)
     expect(screen.getByTestId('profile-header').textContent).not.toContain('Asesor')
     account.realtor = true
+  })
+
+  it('webConceptAlign off: Mi perfil exactly as before — no header, no top row', () => {
+    align.on = false
+    render(<MemoryRouter><ProfilePage /></MemoryRouter>)
+    expect(screen.queryByTestId('profile-header')).toBeNull()
+    expect(screen.queryByTestId('profile-top')).toBeNull()
+    const card = screen.getByTestId('calendar-card')
+    expect(card.parentElement!.className).toContain('lg:col-span-2')
+    align.on = true
   })
 
   it('her inmobiliaria then Google Calendar, in one two-column row above the form', () => {
