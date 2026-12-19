@@ -30,8 +30,11 @@ const MAX_AUTO_PAGES = 10
 
 export function useExploreListings(
   operationType?: OperationType | null,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; maxPages?: number } = {},
 ) {
+  // MAP-ALL-w: one query for both kinds asks for twice the pages, so each kind
+  // keeps the room it had on its own.
+  const maxPages = options.maxPages ?? MAX_AUTO_PAGES
   // Normalize null to undefined for the query key and service call
   const opType = operationType ?? undefined
 
@@ -67,7 +70,7 @@ export function useExploreListings(
   /* v8 ignore start */
   const hasNextPage = infiniteQuery.hasNextPage ?? false
   /* v8 ignore stop */
-  const hitPageCeiling = hasNextPage && pageCount >= MAX_AUTO_PAGES
+  const hitPageCeiling = hasNextPage && pageCount >= maxPages
 
   // Keep pulling pages until the catalogue is complete.
   //
@@ -82,9 +85,9 @@ export function useExploreListings(
     if (options.enabled === false) return
     if (!hasNextPage) return
     if (isFetchingNextPage) return
-    if (pageCount >= MAX_AUTO_PAGES) return
+    if (pageCount >= maxPages) return
     fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, pageCount, fetchNextPage, options.enabled])
+  }, [hasNextPage, isFetchingNextPage, pageCount, fetchNextPage, options.enabled, maxPages])
 
   // Flatten all pages into a single array for consumers
   const all = useMemo(

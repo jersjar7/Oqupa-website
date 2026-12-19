@@ -10,6 +10,9 @@
 // saved searches (ADR-085). The search finds places only until DISC-31.
 //
 // Behind `newExplorar` (ExplorePage decides); off, /explorar is unchanged.
+//
+// MAP-ALL-w (ADR-100, switch `webMapAllDefault`): it opens on every listing,
+// sale and rent; tapping the chosen chip again shows everything (lib/map/mapAll).
 import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -45,6 +48,7 @@ import { emptyListOtherOperation, emptyListTitle, listingsInsideBounds, sortList
 import { penPerUsdForThisVisit, penPerUsdRightNow } from '@/lib/map/exchangeRates'
 import { currentPosition, currentPositionOrDenied, type LatLng } from '@/lib/map/myLocation'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { BOTH_KINDS_MAX_PAGES, MAP_ALL_SWITCH, MAP_ALL_WORDS, keepOperation, nextOperation, otherOperationCount as otherKindInView, startingOperation } from '@/lib/map/mapAll'
 import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH, showEmptyPlace } from '@/lib/map/peruFence'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import { DistrictResolver } from '@/lib/map/districtResolver'
@@ -85,12 +89,16 @@ export default function ExplorarPage() {
     const state = location.state as { focusLat?: number; focusLng?: number; focusOperation?: string } | null
     const center = state?.focusLat != null && state?.focusLng != null ? { lat: state.focusLat, lng: state.focusLng } : undefined
     if (state && (center || state.focusOperation)) navigate(location.pathname, { replace: true, state: {} })
-    return { center, operation: state?.focusOperation === 'alquiler' ? ('alquiler' as const) : ('venta' as const) }
+    const op = state?.focusOperation
+    return { center, operation: op === 'alquiler' ? ('alquiler' as const) : op === 'venta' ? ('venta' as const) : undefined }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // MAP-ALL-w: ExplorePage mounts this page only once the switches are read,
+  // so the first render already knows how the map opens.
+  const allDefault = useCapabilitySwitch(MAP_ALL_SWITCH)
   const [filters, setFilters] = useState<MapFilters>(() => ({
-    operationType: arrival.operation,
+    operationType: startingOperation(allDefault, arrival.operation),
     rentalDurationType: null,
     propertyTypes: [],
     priceMin: null,
@@ -103,8 +111,10 @@ export default function ExplorarPage() {
   const [mapBounds, setMapBounds] = useState<Bounds | null>(null)
   const {
     data: items, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage, hitPageCeiling, refetch,
-  } = useExploreListings(filters.operationType)
-  const { filtered: offersFiltered, visible: offersVisible } = useMapFilters(items, filters, mapBounds, penPerUsd)
+  } = useExploreListings(allDefault ? null : filters.operationType, allDefault ? { maxPages: BOTH_KINDS_MAX_PAGES } : {})
+  // On: both kinds are loaded once and the chosen kind is picked here.
+  const kindItems = useMemo(() => (allDefault ? keepOperation(items, filters.operationType) : items), [allDefault, items, filters.operationType])
+  const { filtered: offersFiltered, visible: offersVisible } = useMapFilters(kindItems, filters, mapBounds, penPerUsd)
   // DISC-37: one pin and one card per shared house (switch webSharedHouses);
   // off, these are the filtered offers exactly as before.
   const houses = useSharedHouseMap(items)
@@ -117,6 +127,7 @@ export default function ExplorarPage() {
   useMapSearchReport(filters, mapBounds, penPerUsd, (s) => firestoreService.recordMapSearch(s))
   useFilterAnalytics(filters, filtered.length, !isLoading && !error && !isFetchingNextPage && (!hasNextPage || hitPageCeiling))
   const isVenta = filters.operationType !== 'alquiler'
+  const bothKinds = filters.operationType === null
 
   useEffect(() => {
     let alive = true
@@ -142,25 +153,28 @@ export default function ExplorarPage() {
   // The other operation, offered only when this part of the map has none.
   const otherOperation = isVenta ? 'alquiler' : 'venta'
   const listEmpty = !isLoading && visible.length === 0
-  const { data: otherItems } = useExploreListings(otherOperation, { enabled: listEmpty })
+  const { data: otherItems } = useExploreListings(otherOperation, { enabled: listEmpty && !allDefault })
   const otherOperationCount = useMemo(
-    () => (mapBounds && listEmpty ? listingsInsideBounds(otherItems, mapBounds).length : 0),
-    [otherItems, mapBounds, listEmpty],
+    () => (!listEmpty ? 0 : allDefault ? otherKindInView(items, filters.operationType, mapBounds) : mapBounds ? listingsInsideBounds(otherItems, mapBounds).length : 0),
+    [otherItems, items, mapBounds, listEmpty, allDefault, filters.operationType],
   )
 
   const { hoveredId, selectedId, panelRef, handleMarkerHover, handleMarkerClick, handleDismiss } = useExploreInteraction()
   const selectedItem = useMemo(() => (selectedId ? filtered.find((i) => i.listing.id === selectedId) ?? null : null), [filtered, selectedId])
 
-  const setOperation = useCallback((op: 'venta' | 'alquiler') => {
+  const setOperation = useCallback((tapped: 'venta' | 'alquiler') => {
     handleDismiss()
     setSpotItems(null)
-    setFilters((prev) => ({
-      ...prev,
-      operationType: op,
-      rentalDurationType: op === 'alquiler' ? (prev.rentalDurationType ?? null) : null,
-      propertyTypes: op === 'venta' ? prev.propertyTypes.filter((t) => !isAlquilerOnlyType(t as PropertyType)) : prev.propertyTypes,
-    }))
-  }, [handleDismiss])
+    setFilters((prev) => {
+      const op = nextOperation(prev.operationType, tapped, allDefault)
+      return {
+        ...prev,
+        operationType: op,
+        rentalDurationType: op === 'alquiler' ? (prev.rentalDurationType ?? null) : null,
+        propertyTypes: op === 'venta' ? prev.propertyTypes.filter((t) => !isAlquilerOnlyType(t as PropertyType)) : prev.propertyTypes,
+      }
+    })
+  }, [handleDismiss, allDefault])
 
   const handleBoundsChanged = (bounds: Bounds) => {
     setMapBounds(bounds)
@@ -172,7 +186,10 @@ export default function ExplorarPage() {
   // --- Filtros ----------------------------------------------------------------
   const [filtersOpen, setFiltersOpen] = useState(false)
   const inView = useMemo(() => (mapBounds ? listingsInsideBounds(items, mapBounds) : items), [items, mapBounds])
-  const countFor = useCallback((draft: MapFilters) => filterListings(inView, draft, penPerUsd).length, [inView, penPerUsd])
+  const countFor = useCallback(
+    (draft: MapFilters) => filterListings(allDefault ? keepOperation(inView, draft.operationType) : inView, draft, penPerUsd).length,
+    [inView, penPerUsd, allDefault],
+  )
   const closeFilters = useCallback(() => setFiltersOpen(false), [])
   const activeCount = activeFilterCount(filters)
 
@@ -291,8 +308,8 @@ export default function ExplorarPage() {
         Filtros
         {activeCount > 0 && <span className="rounded-full bg-secondary px-1.5 py-px font-sans text-xs font-bold text-white">{activeCount}</span>}
       </button>
-      <button type="button" aria-pressed={isVenta} onClick={() => setOperation('venta')} className={chip(isVenta)}>Comprar</button>
-      <button type="button" aria-pressed={!isVenta} onClick={() => setOperation('alquiler')} className={chip(!isVenta)}>Alquilar</button>
+      <button type="button" aria-pressed={!bothKinds && isVenta} onClick={() => setOperation('venta')} className={chip(!bothKinds && isVenta)}>Comprar</button>
+      <button type="button" aria-pressed={!bothKinds && !isVenta} onClick={() => setOperation('alquiler')} className={chip(!bothKinds && !isVenta)}>Alquilar</button>
       {[
         { label: typeChipLabel(filters), on: filters.propertyTypes.length > 0 },
         { label: priceChipLabel(filters), on: filters.priceMin != null || filters.priceMax != null },
@@ -359,7 +376,7 @@ export default function ExplorarPage() {
     <div data-testid="map-list-header" className="flex items-center justify-between gap-3">
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
         <span className="whitespace-nowrap font-serif text-[22px] font-normal leading-7 text-ink">{propertiesCount(listItems.length)}</span>
-        <span className="whitespace-nowrap text-[15px] text-ink-secondary">{spotItems ? 'en este punto' : 'en esta zona del mapa'}</span>
+        <span className="whitespace-nowrap text-[15px] text-ink-secondary">{spotItems ? 'en este punto' : allDefault ? MAP_ALL_WORDS.zone : 'en esta zona del mapa'}</span>
       </p>
       {sortMenu}
     </div>
@@ -385,10 +402,10 @@ export default function ExplorarPage() {
     </div>
   ) : listItems.length === 0 ? (
     <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-      <h3 className="font-serif text-2xl font-normal text-ink">{emptyListTitle(isVenta)}</h3>
+      <h3 className="font-serif text-2xl font-normal text-ink">{bothKinds ? MAP_ALL_WORDS.emptyAll : emptyListTitle(isVenta)}</h3>
       <p className="text-[15px] leading-relaxed text-ink-secondary">{pointerWords(pointer).emptyListZoomOutHint}</p>
       {offer && (
-        <button type="button" onClick={() => setOperation(isVenta ? 'alquiler' : 'venta')} className={`cursor-pointer rounded text-[15px] font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>
+        <button type="button" onClick={() => setOperation(otherOperation)} className={`cursor-pointer rounded text-[15px] font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>
           {offer}
         </button>
       )}
@@ -498,11 +515,13 @@ export default function ExplorarPage() {
               <div className="flex max-h-full min-h-0 w-full max-w-[560px] flex-col">
                 <FiltrosPanel
                   variant="window"
+                  allOperations={allDefault}
                   filters={filters}
                   countFor={countFor}
                   onClose={closeFilters}
                   onApply={(next) => {
                     handleDismiss()
+                    setSpotItems(null)
                     setFilters(next)
                     setFiltersOpen(false)
                   }}
@@ -587,11 +606,13 @@ export default function ExplorarPage() {
           {filtersOpen ? (
             <FiltrosPanel
               variant="sheet"
+              allOperations={allDefault}
               filters={filters}
               countFor={countFor}
               onClose={closeFilters}
               onApply={(next) => {
                 handleDismiss()
+                setSpotItems(null)
                 setFilters(next)
                 setFiltersOpen(false)
               }}
