@@ -69,6 +69,44 @@ export function showEmptyPlace(s: {
 }
 
 /**
+ * D21 / F20: «PERÚ» and the neighbour's name on each side of the border, at
+ * the crossings where people live (Tumbes–Huaquillas, La Tina–Macará,
+ * Tacna–Arica, Desaguadero, Iñapari–Assis Brasil, Santa Rosa–Leticia).
+ * Each point is checked against peru.geojson by a test. Same list as the
+ * app's PeruBorderLabels.
+ */
+export const BORDER_LABELS: ReadonlyArray<{ name: string; lat: number; lng: number; far?: boolean }> = [
+  { name: 'PERÚ', lat: -3.483, lng: -80.247 }, { name: 'ECUADOR', lat: -3.475, lng: -80.232 },
+  { name: 'PERÚ', lat: -4.4, lng: -79.96 }, { name: 'ECUADOR', lat: -4.37, lng: -79.94 },
+  { name: 'PERÚ', lat: -18.2, lng: -70.3 }, { name: 'CHILE', lat: -18.4, lng: -70.3 },
+  { name: 'PERÚ', lat: -16.57, lng: -69.05 }, { name: 'BOLIVIA', lat: -16.57, lng: -69.03 },
+  { name: 'PERÚ', lat: -10.95, lng: -69.58 }, { name: 'BRASIL', lat: -10.94, lng: -69.56 },
+  { name: 'PERÚ', lat: -4.23, lng: -69.96 }, { name: 'COLOMBIA', lat: -4.2, lng: -69.94 },
+  // Further apart, for the regional view (zoom 6.5 to 11).
+  { name: 'PERÚ', lat: -3.75, lng: -80.45, far: true },
+  { name: 'ECUADOR', lat: -3.4, lng: -79.95, far: true },
+  { name: 'PERÚ', lat: -4.65, lng: -80.05, far: true },
+  { name: 'ECUADOR', lat: -4.15, lng: -79.75, far: true },
+  { name: 'PERÚ', lat: -17.8, lng: -70.4, far: true },
+  { name: 'CHILE', lat: -18.7, lng: -70.0, far: true },
+  { name: 'PERÚ', lat: -16.3, lng: -69.6, far: true },
+  { name: 'BOLIVIA', lat: -16.6, lng: -68.6, far: true },
+  { name: 'PERÚ', lat: -11.2, lng: -69.8, far: true },
+  { name: 'BRASIL', lat: -10.6, lng: -69.2, far: true },
+  { name: 'PERÚ', lat: -4.1, lng: -70.5, far: true },
+  { name: 'COLOMBIA', lat: -3.9, lng: -69.8, far: true },
+]
+
+/** Close-in labels from this zoom; the far ones from FAR_MIN up to it. */
+export const BORDER_LABELS_MIN_ZOOM = 11
+export const BORDER_LABELS_FAR_MIN_ZOOM = 6.5
+
+/** Whether a label shows at this zoom (never both tiers at once). */
+export function borderLabelShows(label: { far?: boolean }, zoom: number): boolean {
+  return label.far ? zoom >= BORDER_LABELS_FAR_MIN_ZOOM && zoom < BORDER_LABELS_MIN_ZOOM : zoom >= BORDER_LABELS_MIN_ZOOM
+}
+
+/**
  * Peru's outer box, for when Peru's border cannot be read: never wide open
  * (hostile review r1 #3). Coarser than the border near Ecuador, Bolivia and
  * Chile, so used only as a fallback.

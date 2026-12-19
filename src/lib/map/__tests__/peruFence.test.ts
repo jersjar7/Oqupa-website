@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { DepartamentoBorder, PERU_BORDER_URL } from '../departamentoBorder'
 import {
-  PERU_WIDE_SWITCH, PERU_FENCE_WORDS, cleanPlaceName, placeLine, districtFromGoogle, searchPeruAddresses, pinVerdict, showEmptyPlace, insidePeruBox,
+  PERU_WIDE_SWITCH, PERU_FENCE_WORDS, cleanPlaceName, placeLine, districtFromGoogle, searchPeruAddresses, pinVerdict, showEmptyPlace, insidePeruBox, BORDER_LABELS, borderLabelShows,
 } from '../peruFence'
 import { myLocationTarget, HOME_DEFAULT_VIEW } from '../myLocation'
 
@@ -131,5 +131,26 @@ describe('PE-01 the Peru fence', () => {
     expect(insidePeruBox(0.5, -78.47)).toBe(false)
     expect(insidePeruBox(-18.6, -70.3)).toBe(false)
     expect(insidePeruBox(-12, -66)).toBe(false)
+  })
+
+  it("D21: every «PERÚ» label sits inside Peru's border, every neighbour's outside", () => {
+    expect(BORDER_LABELS.length).toBeGreaterThanOrEqual(10)
+    for (const l of BORDER_LABELS) expect(peru.contains(l.lat, l.lng), `${l.name} ${l.lat},${l.lng}`).toBe(l.name === 'PERÚ')
+    expect(new Set(BORDER_LABELS.map((l) => l.name))).toEqual(new Set(['PERÚ', 'ECUADOR', 'CHILE', 'BOLIVIA', 'BRASIL', 'COLOMBIA']))
+  })
+
+  it('D21: close-in labels at street zoom, the far ones for the region, none for all of Peru', () => {
+    expect(borderLabelShows({}, 15)).toBe(true)
+    expect(borderLabelShows({ far: true }, 15)).toBe(false)
+    expect(borderLabelShows({}, 8)).toBe(false)
+    expect(borderLabelShows({ far: true }, 8)).toBe(true)
+    expect(borderLabelShows({}, 5)).toBe(false)
+    expect(borderLabelShows({ far: true }, 5)).toBe(false)
+  })
+
+  it('A28: the empty place shows no «0 propiedades» and no Ordenar (both list headers)', () => {
+    const src = readFileSync(resolve(__dirname, '../../../pages/ExplorarPage.tsx'), 'utf8')
+    expect(src.match(/\{listHeader\}/g)).toBeNull()
+    expect(src.match(/\{!emptyPlace && listHeader\}/g)).toHaveLength(2)
   })
 })

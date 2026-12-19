@@ -9,7 +9,7 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import { AlertCircle, House, Move } from 'lucide-react'
 import { PIURA_CENTER } from '@/lib/constants'
 import { OUTSIDE_PIURA, PERU_BORDER_URL, publishBorder } from '@/lib/map/departamentoBorder'
-import { insidePeruBox, pinVerdict } from '@/lib/map/peruFence'
+import { BORDER_LABELS, borderLabelShows, insidePeruBox, pinVerdict } from '@/lib/map/peruFence'
 import { addDepartamentoBorder } from '@/components/explore/mapbox/mapLayers'
 import { MAPBOX_DEFAULT_ZOOM } from '@/components/explore/mapbox/mapCamera'
 import { currentPointerKind } from '@/lib/pointerWords'
@@ -31,6 +31,22 @@ function addPeruBorder(map: mapboxgl.Map) {
   if (map.getSource('oqupa-peru-border')) return
   map.addSource('oqupa-peru-border', { type: 'geojson', data: PERU_BORDER_URL })
   map.addLayer({ id: 'oqupa-peru-border-line', type: 'line', source: 'oqupa-peru-border', paint: { 'line-color': '#3A6A55', 'line-width': 3 } })
+  // D21: «PERÚ» and the neighbour on each side, as small white labels.
+  const labels = BORDER_LABELS.map((label) => {
+    const { name, lat, lng } = label
+    const el = document.createElement('span')
+    el.textContent = name
+    el.setAttribute('aria-hidden', 'true')
+    el.dataset.borderLabel = name
+    el.className = 'pointer-events-none rounded-full bg-white px-2 py-0.5 font-sans text-[11px] font-medium uppercase tracking-[0.5px] text-ink-secondary shadow-card'
+    return { label, marker: new mapboxgl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map) }
+  })
+  const show = () => {
+    const zoom = map.getZoom()
+    for (const { label, marker } of labels) marker.getElement().style.visibility = borderLabelShows(label, zoom) ? 'visible' : 'hidden'
+  }
+  show()
+  map.on('zoom', show)
 }
 
 interface CenterPinMapProps {

@@ -454,7 +454,8 @@ export default function ExplorarPage() {
           <div className="flex flex-col gap-3 px-6 pb-3 pt-4">
             <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={PLACE_SEARCH_PLACEHOLDER} className="max-w-none" />
             {chipRow}
-            {listHeader}
+            {/* A28: the empty place is the one line — no «0 propiedades», no Ordenar. */}
+            {!emptyPlace && listHeader}
           </div>
           <div ref={panelRef} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-1">
             {ceilingNote}
@@ -509,7 +510,7 @@ export default function ExplorarPage() {
       {listOpen && (
         <div ref={panelRef} className="absolute inset-0 z-30 overflow-y-auto bg-cream px-4 pb-28 pt-3">
           <div className="mb-3">{chipRow}</div>
-          {listHeader}
+          {!emptyPlace && listHeader}
           <div className="mt-3">
             {ceilingNote}
             {listBody}
