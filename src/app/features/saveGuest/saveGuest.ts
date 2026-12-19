@@ -14,7 +14,7 @@
 //
 // The ask is remembered in sessionStorage — this tab only, for 30 minutes —
 // because the account steps and the email pages leave the page and come back.
-import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { useCapabilitySwitch, useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { isListingId } from '@/lib/listsToGuardados'
 import { WEB_ACCOUNT_SWITCH } from '@/app/features/entrar/webAccount'
 import type { EntrarClose, EntrarContact } from '@/app/features/entrar/entrarStore'
@@ -28,10 +28,20 @@ export function useSaveGuest(): boolean {
   return on && account
 }
 
+/** The same, or 'loading' until both switches have been read: a guest's tap then does nothing rather than guess. */
+export function useSaveGuestState(): boolean | 'loading' {
+  const on = useCapabilitySwitchState(SAVE_GUEST_SWITCH)
+  const account = useCapabilitySwitchState(WEB_ACCOUNT_SWITCH)
+  if (on === false || account === false) return false
+  if (on === 'loading' || account === 'loading') return 'loading'
+  return true
+}
+
 /** The approved words (Jerson, ADR-099 #2; concept C61). */
 export const SAVE_GATE = {
   title: 'Entra para guardar',
-  body: 'Así tus guardados te esperan en la app y en la web.',
+  // As the website's drawing words it (w21_bA.js); the app's says «en la app y en la web».
+  body: 'Así tus guardados te esperan en la web y en la app.',
 } as const
 
 export function saveGateOpener(returnTo: string): EntrarContact {
@@ -49,11 +59,26 @@ export interface PendingSave {
   at: number
   /** null while the window is up; else how it closed (signed in, or left to come back). */
   armed: Exclude<EntrarClose, 'dismissed'> | null
+  /** The account signed in when it was armed (null when she left to sign in elsewhere): it saves only there. */
+  uid: string | null
 }
 
-/** Only a path on this site, never another address. */
+/** Only a path on this site, never another address: one leading slash, no
+ *  backslash, space or control character a browser could read as "//". */
 function isOwnPath(path: unknown): path is string {
-  return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\')
+  if (typeof path !== 'string' || !/^\/(?![/\\])[^\s\\]*$/.test(path)) return false
+  for (let i = 0; i < path.length; i++) {
+    const c = path.charCodeAt(i)
+    if (c < 0x20 || c === 0x7f) return false
+  }
+  return true
+}
+
+/** The pages a person passes through while signing in (where an armed ask waits). */
+const SIGN_IN_PATHS = ['/app/login', '/app/register', '/app/verify', '/app/forgot-password', '/app/auth/set-password', '/confirmar']
+
+export function isSignInPath(pathname: string): boolean {
+  return SIGN_IN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 }
 
 function write(value: PendingSave) {
@@ -72,7 +97,8 @@ export function readPendingSave(): PendingSave | null {
     const armed = p.armed === 'signed-in' || p.armed === 'steps' || p.armed === 'left' ? p.armed : null
     if (!isListingId(p.listingId) || !isOwnPath(p.returnTo) || typeof p.at !== 'number') return null
     if (Date.now() - p.at > PENDING_SAVE_TTL_MS || p.at > Date.now() + 60_000) return null
-    return { listingId: p.listingId, returnTo: p.returnTo, at: p.at, armed }
+    const uid = typeof p.uid === 'string' && p.uid ? p.uid : null
+    return { listingId: p.listingId, returnTo: p.returnTo, at: p.at, armed, uid }
   } catch {
     return null
   }
@@ -84,13 +110,13 @@ export function rememberPendingSave(listingId: string, returnTo: string): void {
     clearPendingSave()
     return
   }
-  write({ listingId, returnTo, at: Date.now(), armed: null })
+  write({ listingId, returnTo, at: Date.now(), armed: null, uid: null })
 }
 
 /** The window closed with a sign-in (or left to finish one): the save may run. */
-export function armPendingSave(how: Exclude<EntrarClose, 'dismissed'>): void {
+export function armPendingSave(how: Exclude<EntrarClose, 'dismissed'>, uid: string | null): void {
   const p = readPendingSave()
-  if (p) write({ ...p, armed: how })
+  if (p) write({ ...p, armed: how, uid })
 }
 
 export function clearPendingSave(): void {

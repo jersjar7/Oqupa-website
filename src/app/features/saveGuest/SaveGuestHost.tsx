@@ -16,6 +16,7 @@ import {
   PENDING_SAVE_TTL_MS,
   armPendingSave,
   clearPendingSave,
+  isSignInPath,
   outcomeOfClose,
   readPendingSave,
   runPendingSave,
@@ -60,18 +61,34 @@ export default function SaveGuestHost() {
     }
     const how = state.lastClose
     if (how && how !== 'dismissed' && outcomeOfClose(how) === 'arm') {
-      armPendingSave(how)
+      // Tied to the account that signed in here (none yet when she left for the sign-in page).
+      armPendingSave(how, useAuthStore.getState().firebaseUser?.uid ?? null)
       setArmedAt(Date.now())
     } else {
       clearPendingSave()
     }
   }), [])
 
+  // An ask armed by leaving to sign in waits only on the sign-in pages and on
+  // its own page; wandering anywhere else drops it, so nobody who signs in
+  // later in this tab gets a save they never asked for (hostile review r1 #1).
+  useEffect(() => {
+    const p = readPendingSave()
+    if (!p || !p.armed || p.armed === 'signed-in') return
+    if (isSignInPath(location.pathname) || here === p.returnTo) return
+    clearPendingSave()
+  }, [location.pathname, here])
+
   // The save, once: signed in, the window closed by a sign-in, Guardados arrived.
   useEffect(() => {
     if (!on || !uid || loadedUid !== uid || running.current) return
     const p = readPendingSave()
     if (!p || !p.armed) return
+    // Asked by another account in this tab: never saved here.
+    if (p.uid && p.uid !== uid) {
+      clearPendingSave()
+      return
+    }
     // A new account still being made (terms, profile): wait for it to finish.
     if (accountCreation.isInFlight()) return
     running.current = true

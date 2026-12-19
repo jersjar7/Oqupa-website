@@ -9,7 +9,7 @@ import { isAccountReady } from '@/lib/accountReady'
 import { favoritesService } from '@/services/favoritesService'
 import { Spinner } from '@/app/components/ui'
 import { useEntrarStore } from '@/app/features/entrar/entrarStore'
-import { rememberPendingSave, saveGateOpener, useSaveGuest } from '@/app/features/saveGuest/saveGuest'
+import { rememberPendingSave, saveGateOpener, useSaveGuestState } from '@/app/features/saveGuest/saveGuest'
 
 interface SaveButtonProps {
   listingId: string
@@ -29,7 +29,8 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
   const ready = useAuthStore((s) => isAccountReady(s.firebaseUser, s.user))
   // ONB-02b (switch webSaveGuest): saving needs an account, and any account
   // saves in Guardados — no more saves in the browser (concept C61, C62).
-  const saveGuest = useSaveGuest()
+  const saveGuestState = useSaveGuestState()
+  const saveGuest = saveGuestState === true
   const firebaseUser = ready || saveGuest ? authUser : null
   const location = useLocation()
   const deviceIds = useDeviceSavesStore((s) => s.ids)
@@ -68,6 +69,8 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
       // ONB-02b: a guest's empty heart asks her to sign in first («Entra para
       // guardar»); the house is saved after sign-in (SaveGuestHost). A house
       // saved in this browser before the change still un-saves there.
+      // Before the switches are read, a guest's tap waits (no guess either way).
+      if (!authUser && saveGuestState === 'loading') return
       if (saveGuest && !inDevice) {
         const here = location.pathname + location.search + location.hash
         rememberPendingSave(listingId, here)

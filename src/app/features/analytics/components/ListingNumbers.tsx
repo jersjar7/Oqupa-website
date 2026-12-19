@@ -212,7 +212,7 @@ export function HowTheyArrived({ sources, opens, propertyType, many = false }: {
           </ul>
           <p className="mt-5 font-serif text-xs font-light italic leading-snug text-ink-tertiary">
             {a.kind === 'platform'
-              ? `${moreDataText('sources', { status: 'not-recorded' })} Mientras tanto, cuántas veces ${word} abrieron en la app y en la web.`
+              ? `${moreDataText('sources', { status: 'not-recorded' })} Mientras tanto, cuántas veces ${word} abrieron en la web y en la app.`
               : [
                   a.addsUp ? `Suman las ${fmt(opens)} veces que ${word} abrieron.` : '',
                   'Dentro de Oqupa: desde el mapa, una lista u otra pantalla de Oqupa; todavía no las separamos.',

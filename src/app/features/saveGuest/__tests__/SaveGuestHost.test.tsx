@@ -37,7 +37,10 @@ vi.mock('@/stores/authStore', async () => {
   h.auth = store as never
   return { useAuthStore: store }
 })
-vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (n: string) => h.switches[n] === true }))
+vi.mock('@/lib/capabilitySwitches', () => ({
+  useCapabilitySwitch: (n: string) => h.switches[n] === true,
+  useCapabilitySwitchState: (n: string) => h.switches[n] === true,
+}))
 vi.mock('@/services/authService', () => ({ authService: h.svc }))
 vi.mock('@/services/favoritesService', () => ({ favoritesService: { add: h.add, remove: h.remove } }))
 vi.mock('sonner', () => ({ toast: h.toast }))
@@ -174,7 +177,7 @@ describe('w-saveguest: the window', () => {
     renderPage()
     tapHeart()
     expect(screen.getByRole('dialog', { name: 'Entra para guardar' })).toBeTruthy()
-    expect(screen.getByText('Así tus guardados te esperan en la app y en la web.')).toBeTruthy()
+    expect(screen.getByText('Así tus guardados te esperan en la web y en la app.')).toBeTruthy()
     expect(screen.getByRole('button', { name: /continuar con google/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: /continuar con apple/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Usar mi correo' })).toBeTruthy()
@@ -325,7 +328,7 @@ describe('what must not happen', () => {
 
   it('one ask, one save: Guardados changing afterwards never saves it again', async () => {
     rememberPendingSave('L1', '/explorar?op=venta')
-    armPendingSave('signed-in')
+    armPendingSave('signed-in', 'u1')
     signedInAs(FINISHED)
     renderPage()
     await waitFor(() => expect(h.add).toHaveBeenCalledTimes(1))
@@ -356,10 +359,41 @@ describe('what must not happen', () => {
   it('switch off: the host does nothing', async () => {
     h.switches = {}
     rememberPendingSave('L1', '/explorar?op=venta')
-    armPendingSave('signed-in')
+    armPendingSave('signed-in', 'u1')
     signedInAs(FINISHED)
     renderPage()
     await new Promise((r) => setTimeout(r, 20))
     expect(h.add).not.toHaveBeenCalled()
+  })
+
+  // Hostile review r1 #1: the ask belongs to the person who asked.
+  it('an ask armed for one account never saves into another', async () => {
+    rememberPendingSave('L1', '/explorar?op=venta')
+    armPendingSave('signed-in', 'someone-else')
+    signedInAs(FINISHED)
+    renderPage()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(h.add).not.toHaveBeenCalled()
+    expect(readPendingSave()).toBeNull()
+  })
+
+  it('left for the sign-in page, then wandered off elsewhere: the ask is dropped', async () => {
+    rememberPendingSave('L1', '/explorar?op=venta')
+    armPendingSave('left', null)
+    renderPage('/property/OTHER')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(readPendingSave()).toBeNull()
+    signedInAs(FINISHED)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(h.add).not.toHaveBeenCalled()
+  })
+
+  it('left for the sign-in page and signed in there: saved', async () => {
+    rememberPendingSave('L1', '/explorar?op=venta')
+    armPendingSave('left', null)
+    renderPage('/app/login?correo=1')
+    expect(readPendingSave()).not.toBeNull()
+    signedInAs(FINISHED)
+    await waitFor(() => expect(h.add).toHaveBeenCalledWith('u1', 'L1'))
   })
 })

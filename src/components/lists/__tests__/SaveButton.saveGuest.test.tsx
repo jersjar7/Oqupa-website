@@ -10,9 +10,13 @@ import { MemoryRouter } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({
   switches: { webSaveGuest: true, webAccount: true } as Record<string, boolean>,
+  loading: false,
   state: { firebaseUser: null as unknown, user: null as unknown, ids: [] as string[], loadedUid: null as string | null, loadFailed: false },
 }))
-vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: (n: string) => h.switches[n] === true }))
+vi.mock('@/lib/capabilitySwitches', () => ({
+  useCapabilitySwitch: (n: string) => h.switches[n] === true,
+  useCapabilitySwitchState: (n: string) => (h.loading ? 'loading' : h.switches[n] === true),
+}))
 vi.mock('@/services/favoritesService', () => ({ favoritesService: { add: vi.fn(async () => {}), remove: vi.fn(async () => {}) } }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: typeof h.state) => unknown) => sel(h.state) }))
@@ -34,6 +38,7 @@ function renderAt(path: string, listingId = 'L1') {
 
 beforeEach(() => {
   h.switches = { webSaveGuest: true, webAccount: true }
+  h.loading = false
   h.state.firebaseUser = null
   h.state.user = null
   h.state.ids = []
@@ -51,7 +56,7 @@ describe('a guest taps ♡ (switch on)', () => {
     fireEvent.click(screen.getByRole('button', { name: /guardar propiedad/i }))
     const s = useEntrarStore.getState()
     expect(s.isOpen).toBe(true)
-    expect(s.contact).toMatchObject({ title: 'Entra para guardar', body: 'Así tus guardados te esperan en la app y en la web.', purpose: 'save' })
+    expect(s.contact).toMatchObject({ title: 'Entra para guardar', body: 'Así tus guardados te esperan en la web y en la app.', purpose: 'save' })
     expect(useDeviceSavesStore.getState().ids).toEqual([])
     expect(favoritesService.add).not.toHaveBeenCalled()
     expect(useDeviceSavesStore.getState().nudgeOpen).toBe(false)
@@ -93,6 +98,18 @@ describe('signed in (switch on)', () => {
     h.state.ids = ['L1']
     renderAt('/explorar')
     expect(screen.getByRole('button', { name: /quitar de guardados/i })).toBeTruthy()
+  })
+})
+
+// Hostile review r1 #4: before the switches have been read, a guest's tap does
+// nothing rather than guess (no browser save that would sit beside the account).
+describe('switches still loading', () => {
+  it('a guest tap neither saves in the browser nor opens the window', () => {
+    h.loading = true
+    renderAt('/explorar')
+    fireEvent.click(screen.getByRole('button', { name: /guardar propiedad/i }))
+    expect(useDeviceSavesStore.getState().ids).toEqual([])
+    expect(useEntrarStore.getState().isOpen).toBe(false)
   })
 })
 

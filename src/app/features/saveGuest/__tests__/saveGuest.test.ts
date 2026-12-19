@@ -14,6 +14,7 @@ import {
   clearPendingSave,
   outcomeOfClose,
   runPendingSave,
+  isSignInPath,
 } from '../saveGuest'
 
 beforeEach(() => {
@@ -27,7 +28,7 @@ describe('the switch and the words', () => {
   })
   it('uses the approved words of w-saveguest', () => {
     expect(SAVE_GATE.title).toBe('Entra para guardar')
-    expect(SAVE_GATE.body).toBe('Así tus guardados te esperan en la app y en la web.')
+    expect(SAVE_GATE.body).toBe('Así tus guardados te esperan en la web y en la app.')
   })
 })
 
@@ -39,11 +40,19 @@ describe('the remembered save', () => {
   })
   it('armed: remembers how the window closed', () => {
     rememberPendingSave('L1', '/property/L1')
-    armPendingSave('steps')
+    armPendingSave('steps', 'u1')
     expect(readPendingSave()?.armed).toBe('steps')
   })
+  it('armed by a sign-in: tied to that account (hostile review r1 #1)', () => {
+    rememberPendingSave('L1', '/property/L1')
+    armPendingSave('signed-in', 'u1')
+    expect(readPendingSave()).toMatchObject({ armed: 'signed-in', uid: 'u1' })
+    rememberPendingSave('L2', '/explorar')
+    armPendingSave('left', null)
+    expect(readPendingSave()).toMatchObject({ armed: 'left', uid: null })
+  })
   it('arming with nothing remembered does nothing', () => {
-    armPendingSave('signed-in')
+    armPendingSave('signed-in', 'u1')
     expect(readPendingSave()).toBeNull()
   })
   it('a new heart replaces the old one: one house per ask', () => {
@@ -55,7 +64,7 @@ describe('the remembered save', () => {
     const now = vi.spyOn(Date, 'now')
     now.mockReturnValue(1_000)
     rememberPendingSave('L1', '/explorar')
-    armPendingSave('steps')
+    armPendingSave('steps', 'u1')
     now.mockReturnValue(1_000 + PENDING_SAVE_TTL_MS + 1)
     expect(readPendingSave()).toBeNull()
     now.mockRestore()
@@ -66,6 +75,11 @@ describe('the remembered save', () => {
     rememberPendingSave('L1', 'https://evil.example/')
     expect(readPendingSave()).toBeNull()
     rememberPendingSave('L1', '//evil.example/x')
+    expect(readPendingSave()).toBeNull()
+    // Hostile review r1 #5: a tab or backslash that a browser reads as "//".
+    rememberPendingSave('L1', '/\t/evil.example')
+    expect(readPendingSave()).toBeNull()
+    rememberPendingSave('L1', '/\\evil.example')
     expect(readPendingSave()).toBeNull()
     sessionStorage.setItem(PENDING_SAVE_KEY, '{not json')
     expect(readPendingSave()).toBeNull()
@@ -82,6 +96,15 @@ describe('the remembered save', () => {
     const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
     expect(readPendingSave()).toBeNull()
     get.mockRestore()
+  })
+})
+
+describe('the sign-in pages (the only places an armed ask survives besides its own page)', () => {
+  it('knows them', () => {
+    for (const p of ['/app/login', '/app/register', '/app/verify', '/app/forgot-password', '/app/auth/set-password', '/confirmar']) {
+      expect(isSignInPath(p)).toBe(true)
+    }
+    for (const p of ['/explorar', '/property/L1', '/app/lists', '/', '/app/loginx']) expect(isSignInPath(p)).toBe(false)
   })
 })
 
