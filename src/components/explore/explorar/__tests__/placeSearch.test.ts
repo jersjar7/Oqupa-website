@@ -45,3 +45,47 @@ describe('place search', () => {
     await expect(searchPlaces('los ejidos', { token: 'pk.test', fetchFn: down })).rejects.toThrow()
   })
 })
+
+// PE-04 (ADR-096, concept A7): with the `peruWide` switch on, the districts
+// come from the national names index — any district of Peru, Piura first,
+// each with «Distrito · provincia, departamento» and how many listings it
+// has, or «Aún no hay propiedades».
+describe('PE-04: districts from all of Peru', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { resolve } = await import('node:path')
+  const { PeruPlaces } = await import('@/lib/map/peruPlaces')
+  const national = PeruPlaces.fromJson(JSON.parse(readFileSync(resolve(__dirname, '../../../../../public/boundaries/lugares.json'), 'utf8')))
+
+  it('«Yanahuara»: the district, where it is, and that nobody published there yet', async () => {
+    const fetchFn = mapboxAnswer([])
+    const { results, hits } = await searchPlaces('Yanahuara', { token: 'pk.test', fetchFn, national, countOf: () => 0 })
+    expect(results[0]).toMatchObject({ title: 'Yanahuara', subtitle: 'Distrito · Arequipa, Arequipa · Aún no hay propiedades', kind: 'zone' })
+    const hit = hits.get(results[0]!.id)
+    expect(hit).toMatchObject({ kind: 'district', district: { distrito: 'Yanahuara', departamento: 'Arequipa' } })
+    expect(hit?.kind === 'district' && hit.box!.south).toBeLessThan(-16.38)
+  })
+
+  it('the four Miraflores, each with where it is; counts by its own code', async () => {
+    const { results } = await searchPlaces('miraflores', {
+      token: 'pk.test', fetchFn: mapboxAnswer([]), national, countOf: (code) => (code === 'PE150122' ? 3 : code === 'PE040110' ? 1 : 0),
+    })
+    const subs = results.filter((r) => r.title === 'Miraflores').map((r) => r.subtitle)
+    expect(subs).toEqual(expect.arrayContaining([
+      'Distrito · Lima, Lima · 3 propiedades',
+      'Distrito · Arequipa, Arequipa · 1 propiedad',
+      'Distrito · Yauyos, Lima · Aún no hay propiedades',
+      'Distrito · Huamalíes, Huánuco · Aún no hay propiedades',
+    ]))
+  })
+
+  it('Piura first when it matches', async () => {
+    const { results } = await searchPlaces('la union', { token: 'pk.test', fetchFn: mapboxAnswer([]), national })
+    expect(results[0]!.subtitle).toMatch(/^Distrito · \w+, Piura$/)
+  })
+
+  it('switch off (no national index): Piura only, as before', async () => {
+    const { results } = await searchPlaces('yanahuara', { token: 'pk.test', fetchFn: mapboxAnswer([]) }).catch(() => ({ results: [] }))
+    expect(results).toEqual([])
+    expect(matchingDistricts('castilla').map((d) => d.distrito)).toEqual(['Castilla'])
+  })
+})
