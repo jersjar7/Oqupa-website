@@ -5,7 +5,7 @@
 // una inmobiliaria». Each part only when its data is there; who he is never
 // decides what the server lets him read.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
+import { render, screen, cleanup, waitFor, within, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const meta = vi.hoisted(() => ({ last: null as null | { title: string; subtitle?: string } }))
@@ -125,6 +125,21 @@ describe('ResumenIndepPage', () => {
     show()
     expect(await screen.findByText('No pudimos cargar tus propiedades. Vuelve a intentarlo.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  // COV-07 — w-resumen-indep-error (F85): the table's title stays, and in its
+  // place one card with the (!), the words and REINTENTAR, which reads again.
+  it('COV-07: the failed table is the drawn card under its title, and REINTENTAR reads again', async () => {
+    svc.loadRows.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([])
+    show()
+    const words = await screen.findByText('No pudimos cargar tus propiedades. Vuelve a intentarlo.')
+    const card = words.closest('[data-load-failed]') as HTMLElement
+    expect(card).toBeTruthy()
+    expect(card.querySelector('svg')).toBeTruthy()
+    const section = card.closest('section') as HTMLElement
+    expect(within(section).getByRole('heading', { name: 'Tus propiedades · últimos 30 días' })).toBeTruthy()
+    fireEvent.click(within(card).getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(svc.loadRows).toHaveBeenCalledTimes(2))
   })
 
   it('his profile link and Unirme a una inmobiliaria', async () => {

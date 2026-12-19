@@ -10,7 +10,9 @@ vi.mock('../pdfService', () => ({
   downloadPdf: (...a: unknown[]) => svc.download(...a),
   sharePdf: (...a: unknown[]) => svc.share(...a),
 }))
-vi.mock('../PdfFirstPage', () => ({ default: ({ blob }: { blob: Blob | null }) => <div data-testid="page" data-has={blob ? 'yes' : 'no'} /> }))
+vi.mock('../PdfFirstPage', () => ({
+  default: ({ blob, preparing }: { blob: Blob | null; preparing?: boolean }) => <div data-testid="page" data-has={blob ? 'yes' : 'no'} data-preparing={preparing ? 'yes' : 'no'} />,
+}))
 
 import ReportPdfDialog, { carriesText } from '../ReportPdfDialog'
 
@@ -93,5 +95,40 @@ describe('ReportPdfDialog', () => {
 
   it('says «lo» and «parecidos» for a departamento', () => {
     expect(carriesText('departamento')).toBe('Los números y la línea por día, a qué hora lo abren y desde dónde, y cómo está frente a departamentos parecidos.')
+  })
+
+  // COV-07 — w-an-ownerreport-pdf-loading (G24) and m-w-ownerreport-pdf-loading
+  // (L113): while it is prepared the page is the grey shape with «Preparando
+  // tu informe…», and both buttons are off with their own spinner.
+  it('COV-07: while it is prepared, the page says so and both buttons wait', async () => {
+    let finish: (v: unknown) => void = () => {}
+    svc.fetch.mockReturnValue(new Promise((r) => { finish = r }))
+    renderDialog()
+    for (const page of screen.getAllByTestId('page')) expect(page.getAttribute('data-preparing')).toBe('yes')
+    for (const name of [/Descargar PDF/, /Compartir/]) {
+      const b = screen.getByRole('button', { name })
+      expect(b.getAttribute('aria-disabled') === 'true' || (b as HTMLButtonElement).disabled).toBe(true)
+      expect(b.getAttribute('aria-busy')).toBe('true')
+    }
+    fireEvent.click(screen.getByRole('button', { name: /Descargar PDF/ }))
+    expect(svc.download).not.toHaveBeenCalled()
+    finish(ok('2026-11-07'))
+    await screen.findByText(/Del 7 nov/)
+    for (const page of screen.getAllByTestId('page')) expect(page.getAttribute('data-preparing')).toBe('no')
+  })
+
+  // COV-07 — m-w-ownerreport-pdf (L112): on a phone the title and whose name it
+  // carries come first, then the page, then the period, «Lleva todo: …» as one
+  // sentence, and the two buttons one under the other.
+  it('COV-07: the phone reading order: title, then the page, then the period', async () => {
+    svc.fetch.mockResolvedValue(ok('2026-11-07'))
+    renderDialog()
+    await screen.findByText(/Del 7 nov/)
+    const title = screen.getByRole('heading', { name: 'Informe en PDF' })
+    const page = screen.getAllByTestId('page')[0]!
+    const period = screen.getByRole('radio', { name: '30 días' })
+    expect(title.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(page.compareDocumentPosition(period) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('Lleva todo: los números y la línea por día, a qué hora la abren y desde dónde, y cómo está frente a casas parecidas.')).toBeTruthy()
   })
 })

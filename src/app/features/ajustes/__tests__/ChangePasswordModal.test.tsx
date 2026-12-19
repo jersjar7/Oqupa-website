@@ -101,3 +101,28 @@ describe('¿Olvidaste tu contraseña?', () => {
     expect(h.svc.requestPasswordReset).toHaveBeenCalledWith('carmen.silva@example.com')
   })
 })
+
+// COV-07 — w-x-password-wrong (C80) as drawn: the line under Contraseña actual
+// carries its (!); w-forgot-offline's line in this window is the same.
+describe('COV-07 lines', () => {
+  it('a current password that does not match: the red line with its (!), the rest as it was', async () => {
+    h.svc.changePasswordWithCurrent.mockRejectedValue(fail('auth/invalid-credential'))
+    renderModal()
+    type('Contraseña actual', 'Vieja123!')
+    type('Contraseña nueva', 'Abcdefg1!')
+    fireEvent.click(save())
+    const line = await screen.findByText('Esa no es tu contraseña actual.')
+    expect(line.closest('[role="alert"]')?.querySelector('svg')).toBeTruthy()
+    expect((screen.getByLabelText('Contraseña nueva') as HTMLInputElement).value).toBe('Abcdefg1!')
+  })
+
+  it('no connection: the same red line, under the form', async () => {
+    h.svc.changePasswordWithCurrent.mockRejectedValue(fail('auth/network-request-failed'))
+    renderModal()
+    type('Contraseña actual', 'Vieja123!')
+    type('Contraseña nueva', 'Abcdefg1!')
+    fireEvent.click(save())
+    const line = await screen.findByText('Error de conexión a internet. Verifica tu conexión e intenta de nuevo.')
+    expect(line.closest('[role="alert"]')?.querySelector('svg')).toBeTruthy()
+  })
+})

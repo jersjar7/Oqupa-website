@@ -19,8 +19,15 @@ describe('notificationTime (the app wording)', () => {
     expect(notificationTime(ago(1 * D), now)).toBe('Hace 1 día')
     expect(notificationTime(ago(4 * D), now)).toBe('Hace 4 días')
   })
-  it('a week or more: the date, day/month/year', () => {
-    expect(notificationTime(new Date(2026, 10, 2, 9, 0), now)).toBe('2/11/2026')
+  // COV-07 (concept w-x-notifs-older, C37): under «Anteriores» the time
+  // becomes the date as drawn, «2 nov»; another year adds the year.
+  it('a week or more: the date, as drawn («2 nov»)', () => {
+    expect(notificationTime(new Date(2026, 10, 2, 9, 0), now)).toBe('2 nov')
+    expect(notificationTime(new Date(2026, 9, 28, 9, 0), now)).toBe('28 oct')
+    expect(notificationTime(new Date(2026, 8, 3, 9, 0), now)).toBe('3 set')
+  })
+  it('a date from another year carries the year', () => {
+    expect(notificationTime(new Date(2025, 11, 28, 9, 0), now)).toBe('28 dic 2025')
   })
   it('a time slightly ahead of the browser clock reads Ahora, never a negative', () => {
     expect(notificationTime(new Date(now.getTime() + 20_000), now)).toBe('Ahora')

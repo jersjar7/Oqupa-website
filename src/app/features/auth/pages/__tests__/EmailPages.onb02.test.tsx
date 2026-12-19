@@ -110,3 +110,33 @@ describe('/app/forgot-password', () => {
     expect(screen.getByRole('heading', { name: 'Crear o recuperar contraseña' })).toBeTruthy()
   })
 })
+
+// COV-07 — w-forgot-offline (C83): no connection while asking for the link.
+// One red line with its (!) under the field; the address itself is fine, so
+// the field is not marked, and ENVIAR ENLACE works again.
+describe('w-forgot-offline', () => {
+  it('says so under the field and keeps the address', async () => {
+    h.svc.requestPasswordReset.mockRejectedValue(fail('auth/network-request-failed'))
+    renderAt('/app/forgot-password')
+    fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'carmen.silva@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace' }))
+    const line = await screen.findByRole('alert')
+    expect(line.textContent).toBe('Error de conexión a internet. Verifica tu conexión e intenta de nuevo.')
+    expect(line.querySelector('svg')).toBeTruthy()
+    const field = screen.getByLabelText('Correo') as HTMLInputElement
+    expect(field.value).toBe('carmen.silva@example.com')
+    expect(field.getAttribute('aria-invalid')).toBeNull()
+    h.svc.requestPasswordReset.mockResolvedValue(undefined)
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace' }))
+    await waitFor(() => expect(h.svc.requestPasswordReset).toHaveBeenCalledTimes(2))
+  })
+
+  it('a mistyped address still marks the field, with the (!)', async () => {
+    renderAt('/app/forgot-password')
+    fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'carmen' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace' }))
+    const line = await screen.findByRole('alert')
+    expect(line.querySelector('svg')).toBeTruthy()
+    expect(screen.getByLabelText('Correo').getAttribute('aria-invalid')).toBe('true')
+  })
+})
