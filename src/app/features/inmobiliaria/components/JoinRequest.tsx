@@ -101,7 +101,8 @@ export default function JoinRequest({ ruc, name }: Props) {
   if (pending && drawn) {
     return (
       <div data-testid="join-waiting" className="mt-4 rounded-[16px] bg-green-soft px-4 py-4 sm:px-5">
-        <div className="flex items-start gap-3">
+        {/* Retirar beside the text on a computer; under it on a phone, so the text keeps its width. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
           <Clock data-testid="join-waiting-clock" aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-secondary" strokeWidth={1.9} />
           <div className="min-w-0 flex-1">
             <p className="font-sans text-[17px] font-medium leading-6 text-secondary">Falta que {pending.inmName} confirme</p>
@@ -116,7 +117,7 @@ export default function JoinRequest({ ruc, name }: Props) {
             disabled={busy}
             aria-busy={busy || undefined}
             onClick={() => void withdraw()}
-            className={`-my-2 min-h-11 shrink-0 cursor-pointer rounded-full px-3 font-sans text-[16px] font-medium text-secondary hover:bg-green-soft2 disabled:cursor-default disabled:opacity-60 ${FOCUS_RING}`}
+            className={`col-start-2 -ml-3 mt-1 justify-self-start sm:col-start-3 sm:-my-2 sm:ml-0 sm:mt-0 min-h-11 shrink-0 cursor-pointer rounded-full px-3 font-sans text-[16px] font-medium text-secondary hover:bg-green-soft2 disabled:cursor-default disabled:opacity-60 ${FOCUS_RING}`}
           >
             Retirar
           </button>

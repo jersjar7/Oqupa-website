@@ -137,6 +137,8 @@ export function TuPaginaView({
   const link = shareLink(origin, company, feed)
   const tvUrl = `${origin}${vitrinaPath(company)}`
   const v = company.vitrina
+  // COV-02 (w-vitset-off): the settings go grey while Modo vitrina is off.
+  const selectLook = drawn ? 'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-tertiary' : undefined
 
   return (
     <div className={`${PAGE} flex flex-col gap-4 sm:gap-5`} data-testid="tu-pagina">
@@ -183,6 +185,7 @@ export function TuPaginaView({
                 <Select
                   label="Mostrar"
                   id="vitrina-mostrar"
+                  className={selectLook}
                   value={v.show}
                   disabled={!v.on}
                   options={VITRINA_SHOW.map((s) => ({ value: s, label: VITRINA_SHOW_LABEL[s] }))}
@@ -191,6 +194,7 @@ export function TuPaginaView({
                 <Select
                   label="Cambiar cada"
                   id="vitrina-cada"
+                  className={selectLook}
                   value={String(v.seconds)}
                   disabled={!v.on}
                   options={VITRINA_SECONDS.map((s) => ({ value: String(s), label: secondsLabel(s) }))}

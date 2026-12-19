@@ -82,7 +82,8 @@ function DrawnBody() {
   const shown: Tab = agendaOn === false ? 'contactos' : tab
   return (
     <div className={PAGE}>
-      {agendaOn && (
+      {/* Shown while the agenda loads too (the usual answer); gone only when the server has it off. */}
+      {agendaOn !== false && (
         <div className="mb-5 flex justify-end">
           <SegmentedControl<Tab>
             label="Visitas"
