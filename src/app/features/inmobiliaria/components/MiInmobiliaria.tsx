@@ -8,10 +8,13 @@
 // (/app/negocio), admin or asesor. A computer keeps the row as before.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Building2, ChevronRight, Clock } from 'lucide-react'
+import { ChevronRight, Clock } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useMembershipJoinOn } from '../inmobiliariaSwitches'
 import { dayMonth, readMine, type Mine } from '../services/membershipService'
+import Avatar from '@/app/components/ui/Avatar'
+import Card from '@/app/components/ui/Card'
+import { initialsName } from '@/app/features/companyPages/lib/publicPages'
 import CrearInmobiliariaLink from './CrearInmobiliariaLink'
 import SalirInmobiliaria from './SalirInmobiliaria'
 import type { AccountContext } from '@/app/features/account/accountContext'
@@ -33,44 +36,32 @@ export default function MiInmobiliaria({ className = '', account, negocioMenu = 
   if (on && mine?.member) {
     const m = mine.member
     const line = m.titular ? 'Titular' : m.admin ? 'Administrador' : 'Asesor'
-    const body = (
-      <>
-        <Building2 aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
-        <span className="min-w-0 flex-1">
-          <span className="block break-words font-sans text-base font-medium text-ink">Trabajas en {m.name}</span>
-          <span className="block text-[15px] text-ink-secondary">{line}</span>
-        </span>
-        {m.admin && <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-text-secondary" strokeWidth={2} />}
-      </>
+    const tile = <Avatar name={initialsName(m.name)} size={40} square className="font-serif! font-normal! rounded-[10px]!" />
+    const words = (
+      <span className="min-w-0 flex-1">
+        <span className="block break-words font-sans text-base font-medium text-ink">Trabajas en {m.name}</span>
+        <span className="block text-[15px] text-ink-secondary">{line}</span>
+      </span>
     )
-    const row = m.admin ? (
-      <Link
-        to="/app/inmobiliaria/equipo"
-        className={`${ROW} transition-colors hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 ${className}`}
-      >
-        {body}
-      </Link>
-    ) : <div className={`${ROW} ${className}`}>{body}</div>
+    const chevron = <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-text-secondary" strokeWidth={2} />
+    const HEAD = 'flex min-h-12 items-center gap-3 rounded-xl'
+    const LINKED = `${HEAD} -m-2 p-2 transition-colors hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2`
+    const head = m.admin
+      ? <Link to="/app/inmobiliaria/equipo" className={LINKED}>{tile}{words}{chevron}</Link>
+      : <div className={HEAD}>{tile}{words}</div>
+    // Batch 4 (L78): on a phone the row opens her inmobiliaria's list.
     const phone = negocioMenu && (
-      <Link
-        to="/app/negocio"
-        className={`${ROW} transition-colors hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 md:hidden ${className}`}
-      >
-        <Building2 aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
-        <span className="min-w-0 flex-1">
-          <span className="block break-words font-sans text-base font-medium text-ink">Trabajas en {m.name}</span>
-          <span className="block text-[15px] text-ink-secondary">{line}</span>
-        </span>
-        <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-text-secondary" strokeWidth={2} />
-      </Link>
+      <Link to="/app/negocio" className={`${LINKED} md:hidden`}>{tile}{words}{chevron}</Link>
     )
-    // NEG-17: SALIR (ACC-13) under where she works.
+    // As drawn (w-profile): one card — where she works, a line, then her
+    // place and SALIR (NEG-17, ACC-13).
     return (
-      <>
+      <Card data-card="inmobiliaria" className={className}>
         {phone}
-        {phone ? <div className="hidden md:block">{row}</div> : row}
-        <SalirInmobiliaria className="mt-3" inmId={m.inmId} inmName={m.name} titular={m.titular} admin={m.admin} />
-      </>
+        {phone ? <div className="hidden md:block">{head}</div> : head}
+        <div className="my-4 border-t border-border" />
+        <SalirInmobiliaria inmId={m.inmId} inmName={m.name} titular={m.titular} admin={m.admin} />
+      </Card>
     )
   }
   if (on && mine?.request) {

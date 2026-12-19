@@ -33,7 +33,7 @@ export default function SalirInmobiliaria({ inmId, inmName, titular, admin, clas
   const lost = useRef(false)
   return (
     <div className={`flex flex-col items-start gap-1 ${className}`}>
-      <p className="font-sans text-sm font-medium uppercase text-ink">Tu lugar en {inmName}</p>
+      <p className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">Tu lugar en {inmName}</p>
       {titular ? (
         <>
           <p className="text-[15px] text-ink-secondary">Eres el titular de {inmName}: no puedes salir mientras lo seas.</p>
@@ -41,9 +41,13 @@ export default function SalirInmobiliaria({ inmId, inmName, titular, admin, clas
           <CerrarInmobiliaria inmId={inmId} inmName={inmName} titular={titular} />
         </>
       ) : (
-        <Button variant="destructive" size="sm" className="mt-2" onClick={() => setOpen(true)}>
-          Salir de {inmName}
-        </Button>
+        <>
+          {/* As drawn (w-profile): what stays, before SALIR (ADR-083). */}
+          <p className="text-base text-ink">Tus publicaciones se quedan con {inmName} si te vas.</p>
+          <Button variant="destructive" size="sm" className="mt-3" onClick={() => setOpen(true)}>
+            Salir de {inmName}
+          </Button>
+        </>
       )}
       {open && (
         <LeaveDialog
