@@ -41,6 +41,7 @@ vi.mock('@/lib/map/districtResolver', () => ({
   NationalDistrictResolver: {
     shared: () => ({
       districtAt: async (lat: number) => {
+        if (lat === -9.5) return new Promise(() => {}) // never answers
         if (lat === -4.148) return { code: null, district: null, unavailable: false }
         if (lat > -6.5 && lat < -4) return { code: 'PE200104', district: { distrito: 'Castilla', provincia: 'Piura', departamento: 'Piura' }, unavailable: false }
         if (nat.offline) return { code: null, district: null, unavailable: true }
@@ -59,6 +60,7 @@ vi.mock('../CenterPinMap', () => ({
       mapa
       <button type="button" onClick={() => onChange(-12.1255, -77.0294)}>pin en Lima</button>
       <button type="button" onClick={() => onChange(-4.148, -81.062)}>pin en la costa de Piura</button>
+      <button type="button" onClick={() => onChange(-9.5, -77.5)}>pin sin respuesta</button>
       <button type="button" onClick={() => onOutside?.(true)}>pin en Ecuador</button>
       <button type="button" onClick={() => onOutside?.(false)}>pin en Perú</button>
     </div>
@@ -66,6 +68,7 @@ vi.mock('../CenterPinMap', () => ({
 }))
 
 import PublicarPage from '../PublicarPage'
+import { DISTRICT_LOOKUP_TIMEOUT_MS } from '../PasoUbicacion'
 import { useListingFormStore } from '@/stores/listingFormStore'
 
 function openOnStep3() {
@@ -148,6 +151,20 @@ describe('Publicar Paso 3, PE-01', () => {
     act(() => { (screen.getByText('pin en la costa de Piura') as HTMLButtonElement).click() })
     expect(await screen.findByRole('button', { name: 'Elegir el distrito' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Buscar de nuevo' })).toBeNull()
+  })
+
+  it('PE-04: a lookup that never answers gives up after the deadline (hostile review r2 #2)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      openOnStep3()
+      await screen.findByText('pin sin respuesta')
+      act(() => { (screen.getByText('pin sin respuesta') as HTMLButtonElement).click() })
+      await act(async () => { await vi.advanceTimersByTimeAsync(DISTRICT_LOOKUP_TIMEOUT_MS + 100) })
+      expect(await screen.findByRole('button', { name: 'Buscar de nuevo' })).toBeTruthy()
+      expect(useListingFormStore.getState().data.distrito).toBe('')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a restored draft with a pin in Lima and no district is looked up again (hostile review r2 #3)', async () => {

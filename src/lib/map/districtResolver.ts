@@ -144,9 +144,11 @@ export async function fetchDepartmentFile(
   const timer = setTimeout(() => abort.abort(), timeoutMs)
   try {
     const res = await fetchImpl(`${DEPARTMENT_FILES_URL}${file}`, { signal: abort.signal })
-    if (res.status !== 200) return null
     const declared = Number(res.headers.get('content-length'))
-    if (declared > MAX_DEPARTMENT_FILE_BYTES) return null
+    if (res.status !== 200 || declared > MAX_DEPARTMENT_FILE_BYTES) {
+      abort.abort() // the connection is not kept open (hostile review r2 #3)
+      return null
+    }
     if (!res.body) {
       const text = await res.text()
       return text.length > MAX_DEPARTMENT_FILE_BYTES ? null : text

@@ -34,14 +34,22 @@ const CenterPinMap = lazy(() => import('./CenterPinMap'))
  *  outside Piura — the map looks again; a pin in Piura's own area that falls
  *  between its outlines (its coast) gets Piura's list, as before (hostile
  *  review r1 #4, #6). */
+/** The most a pin's district may take, every departamento file included
+ *  (hostile review r2 #2); then the map looks again. */
+export const DISTRICT_LOOKUP_TIMEOUT_MS = 30_000
+
 async function nationalDistrict(lat: number, lng: number): Promise<{ district: PeruDistrict | null; retry: boolean }> {
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const hit = await NationalDistrictResolver.shared().districtAt(lat, lng)
+    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('late')), DISTRICT_LOOKUP_TIMEOUT_MS) })
+    const hit = await Promise.race([NationalDistrictResolver.shared().districtAt(lat, lng), late])
     if (hit.district || hit.unavailable) return { district: hit.district, retry: hit.unavailable }
     const around = (await PeruPlaces.load()).departmentsAround(lat, lng)
     return { district: null, retry: !(around.length > 0 && around.every((d) => d === 'PE20')) }
   } catch {
     return { district: null, retry: true }
+  } finally {
+    clearTimeout(timer)
   }
 }
 const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?? ''
