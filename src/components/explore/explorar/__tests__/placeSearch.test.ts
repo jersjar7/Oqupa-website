@@ -89,3 +89,86 @@ describe('PE-04: districts from all of Peru', async () => {
     expect(matchingDistricts('castilla').map((d) => d.distrito)).toEqual(['Castilla'])
   })
 })
+
+// PE-04b (ADR-096, concept A7/B3): with the switch on, the Mapbox zones come
+// from anywhere in Peru too — never only Piura — the ones near the map view
+// first; never outside Peru. The view is sent only rounded (~11 km), never the
+// exact point. Switch off: Piura only and no proximity, as before.
+describe('PE-04b: Mapbox zones from all of Peru', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { resolve } = await import('node:path')
+  const { PeruPlaces } = await import('@/lib/map/peruPlaces')
+  const national = PeruPlaces.fromJson(JSON.parse(readFileSync(resolve(__dirname, '../../../../../public/boundaries/lugares.json'), 'utf8')))
+  const at = (name: string, lng: number, lat: number, region: string, place: string, featureType = 'neighborhood') => ({
+    id: name,
+    geometry: { coordinates: [lng, lat] },
+    properties: { name, place_formatted: place, feature_type: featureType, context: { region: { region_code_full: region } } },
+  })
+
+  it('an Arequipa zone is found, with where it is', async () => {
+    const fetchFn = mapboxAnswer([at('Selva Alegre', -71.53, -16.38, 'PE-ARE', 'Arequipa, Arequipa, Perú')])
+    const { results, hits } = await searchPlaces('selva alegre', { token: 'pk.test', fetchFn, national })
+    // The district «Alto Selva Alegre» first (index), then Mapbox's zone.
+    expect(results.map((r) => [r.title, r.subtitle])).toEqual([['Alto Selva Alegre', 'Distrito · Arequipa, Arequipa'], ['Selva Alegre', 'Arequipa, Arequipa']])
+    expect(hits.get(results[1]!.id)).toMatchObject({ kind: 'point', lat: -16.38, lng: -71.53 })
+  })
+
+  it('asks all of Peru (no Piura box), biased to the map view rounded to ~11 km', async () => {
+    const fetchFn = mapboxAnswer([])
+    await searchPlaces('selva alegre', { token: 'pk.test', fetchFn, national, near: { lat: -16.39871, lng: -71.53692 } })
+    const p = new URL(String(fetchFn.mock.calls[0]![0])).searchParams
+    expect(p.get('bbox')).toBeNull()
+    expect(p.get('country')).toBe('pe')
+    expect(p.get('proximity')).toBe('-71.5,-16.4')
+    expect(p.get('types')).toBe('neighborhood,locality,place,district')
+  })
+
+  it('never a zone outside Peru, and still never a street', async () => {
+    const fetchFn = mapboxAnswer([
+      at('Huaquillas', -80.24, -3.47, 'EC-O', 'El Oro, Ecuador', 'place'),
+      at('Calle Mercaderes', -71.535, -16.398, 'PE-ARE', 'Arequipa, Arequipa, Perú', 'street'),
+      at('Cayma Centro', -71.54, -16.37, 'PE-ARE', 'Cayma, Arequipa, Perú'),
+    ])
+    const { results } = await searchPlaces('xyzq', { token: 'pk.test', fetchFn, national })
+    expect(results.map((r) => r.title)).toEqual(['Cayma Centro'])
+  })
+
+  it('Piura unchanged: a Piura zone still found, near Piura first', async () => {
+    const fetchFn = mapboxAnswer([feature('Los Ejidos')])
+    const { results } = await searchPlaces('los ejidos', { token: 'pk.test', fetchFn, national, near: { lat: -5.19, lng: -80.63 } })
+    expect(results.map((r) => r.title)).toEqual(['Los Ejidos'])
+    expect(new URL(String(fetchFn.mock.calls[0]![0])).searchParams.get('proximity')).toBe('-80.6,-5.2')
+  })
+
+  it('where it is, without «Departamento de» / «Provincia de» (as the district rows say it)', async () => {
+    const fetchFn = mapboxAnswer([at('Castillo Grande', -76.0, -9.3, 'PE-HUC', 'Departamento de Huánuco, Perú', 'place'), at('Barranco', -77.02, -12.15, 'PE-LIM', 'Lima, Provincia de Lima, Perú', 'place')])
+    const { results } = await searchPlaces('xyzq', { token: 'pk.test', fetchFn, national })
+    expect(results.map((r) => r.subtitle)).toEqual(['Huánuco', 'Lima, Lima'])
+  })
+
+  it('a zone Mapbox gives no region is kept only when its country is Peru (hostile review r1 #1)', async () => {
+    const bare = (name: string, lng: number, lat: number, country?: string) => ({
+      id: name, geometry: { coordinates: [lng, lat] },
+      properties: { name, place_formatted: '', feature_type: 'place', context: country ? { country: { country_code: country } } : {} },
+    })
+    const fetchFn = mapboxAnswer([bare('Macará', -79.94, -4.38), bare('Zarumilla Alto', -80.27, -3.5, 'EC'), bare('Pueblo Nuevo', -76.1, -13.4, 'PE')])
+    const { results } = await searchPlaces('xyzq', { token: 'pk.test', fetchFn, national })
+    expect(results.map((r) => r.title)).toEqual(['Pueblo Nuevo'])
+  })
+
+  it('Publicar\'s address search (no `peru`) keeps the Piura box', async () => {
+    const { searchAddresses } = await import('@/lib/map/addressSearch')
+    const fetchFn = mapboxAnswer([])
+    await searchAddresses('grau', { token: 'pk.test', fetchFn })
+    expect(new URL(String(fetchFn.mock.calls[0]![0])).searchParams.get('bbox')).toBe('-81.4,-6.4,-79.2,-4')
+  })
+
+  it('switch off: still Piura only and no proximity, even with a view', async () => {
+    const fetchFn = mapboxAnswer([at('Selva Alegre', -71.53, -16.38, 'PE-ARE', 'Arequipa, Arequipa, Perú')])
+    const { results } = await searchPlaces('selva alegre', { token: 'pk.test', fetchFn, near: { lat: -16.4, lng: -71.5 } }).catch(() => ({ results: [] }))
+    expect(results).toEqual([])
+    const p = new URL(String(fetchFn.mock.calls[0]![0])).searchParams
+    expect(p.get('bbox')).not.toBeNull()
+    expect(p.get('proximity')).toBeNull()
+  })
+})
