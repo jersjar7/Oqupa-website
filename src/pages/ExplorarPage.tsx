@@ -219,6 +219,9 @@ export default function ExplorarPage() {
   // names index), each with how many of the loaded listings it holds.
   const itemsRef = useRef(items)
   itemsRef.current = items
+  // PE-04b: the zones near the map view come first (sent rounded, ~11 km).
+  const boundsRef = useRef(mapBounds)
+  boundsRef.current = mapBounds
   const runSearch = useCallback(async (q: string): Promise<SearchResult[]> => {
     const national = peruWide ? await PeruPlaces.load().catch(() => undefined) : undefined
     let countOf: ((code: string) => number) | undefined
@@ -231,7 +234,9 @@ export default function ExplorarPage() {
       }
       countOf = (code) => counts.get(code) ?? 0
     }
-    const { results, hits } = await searchPlaces(q, { token: TOKEN, national, countOf })
+    const b = boundsRef.current
+    const near = b ? { lat: (b.south + b.north) / 2, lng: (b.west + b.east) / 2 } : undefined
+    const { results, hits } = await searchPlaces(q, { token: TOKEN, national, countOf, near })
     hitsRef.current = hits
     return results
   }, [peruWide])

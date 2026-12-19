@@ -2,7 +2,9 @@
 // places in the departamento de Piura — until DISC-31 adds inmobiliarias and
 // asesores. Never sends where the person is (no proximity). PE-04 (switch
 // `peruWide` on): the districts of all of Peru from the national names index
-// (Mapbox places stay inside Piura).
+// (Mapbox places stay inside Piura). PE-04b: with the switch on, the Mapbox
+// zones come from all of Peru too, the ones near the map view first — the view
+// is sent rounded to 0.1° (~11 km), never an exact point.
 import { PIURA_DISTRICTS, type PeruDistrict } from '@/lib/map/piuraDistricts'
 import { normalizePlaceName } from '@/lib/map/peruGeography'
 import { searchAddresses } from '@/lib/map/addressSearch'
@@ -39,12 +41,21 @@ export function nationalDistrictSubtitle(d: PeruDistrict, count?: number): strin
   return `${where} · ${count > 0 ? `${count} ${count === 1 ? 'propiedad' : 'propiedades'}` : NO_LISTINGS_YET}`
 }
 
+/** The map view's centre to 0.1° (~11 km): enough to put nearby zones first,
+ *  never where someone is exactly (PE-04b). */
+export function roughNear(near: { lat: number; lng: number }): { lat: number; lng: number } {
+  const r = (v: number) => Math.round(v * 10) / 10
+  return { lat: r(near.lat), lng: r(near.lng) }
+}
+
 /** One search: districts first, then up to 4 places from Mapbox. PE-04: with
  *  `national` (the `peruWide` switch on), the districts of all of Peru, Piura
- *  first; `countOf` gives how many listings a district code holds. */
+ *  first; `countOf` gives how many listings a district code holds. PE-04b:
+ *  with `national`, the Mapbox zones of all of Peru, nearest `near` (the map
+ *  view) first; without it, `near` is ignored (Piura only, no proximity). */
 export async function searchPlaces(
   query: string,
-  { token, fetchFn, national, countOf }: { token: string; fetchFn?: typeof fetch; national?: PeruPlaces; countOf?: (code: string) => number },
+  { token, fetchFn, national, countOf, near }: { token: string; fetchFn?: typeof fetch; national?: PeruPlaces; countOf?: (code: string) => number; near?: { lat: number; lng: number } },
 ): Promise<{ results: SearchResult[]; hits: Map<string, PlaceHit> }> {
   const hits = new Map<string, PlaceHit>()
   const results: SearchResult[] = []
@@ -63,7 +74,12 @@ export async function searchPlaces(
   }
   let places: Awaited<ReturnType<typeof searchAddresses>> = []
   try {
-    places = (await searchAddresses(query, { token, types: PLACE_TYPES, ...(fetchFn ? { fetchFn } : {}) })).filter((p) => !p.isStreet)
+    places = (await searchAddresses(query, {
+      token,
+      types: PLACE_TYPES,
+      ...(national ? { peru: true, ...(near ? { near: roughNear(near) } : {}) } : {}),
+      ...(fetchFn ? { fetchFn } : {}),
+    })).filter((p) => !p.isStreet)
   } catch (e) {
     if (results.length === 0) throw e
   }
