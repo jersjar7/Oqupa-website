@@ -40,6 +40,8 @@ export interface Contact {
   canBook: boolean
   /** An active listing whose visits someone else agendas (its asesor): no booking here. */
   agendaElsewhere: boolean
+  /** COV-01b: the booked visit the row names, Lima 'YYYY-MM-DD HH:MM'; null when none (or an older server). */
+  visitLocal?: string | null
 }
 
 export interface Slot {
@@ -79,6 +81,13 @@ export async function send(command: string, accountKey: string, target: Target, 
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null)
 
+/** COV-01b: the booked visit's Lima wall time, only in the server's shape. */
+function visitLocalOf(v: unknown): string | null {
+  if (!v || typeof v !== 'object') return null
+  const local = (v as Record<string, unknown>).local
+  return typeof local === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(local) ? local : null
+}
+
 function parseContact(raw: unknown): Contact | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
@@ -103,6 +112,8 @@ function parseContact(raw: unknown): Contact | null {
     hasVisit: r.hasVisit === true,
     canBook: r.canBook === true,
     agendaElsewhere: r.agendaElsewhere === true,
+    // Only when the server sent one, so a row reads as before without it.
+    ...(visitLocalOf(r.visit) ? { visitLocal: visitLocalOf(r.visit) } : {}),
   }
 }
 

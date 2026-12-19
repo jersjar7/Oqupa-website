@@ -5,14 +5,14 @@
 // the outline AGENDAR VISITA. Below a computer's width each row stacks.
 // The same rows and the same server answer as LEAD-07's ContactRow.
 //
-// Not drawn here, waiting for the server (COV-01b): the booked visit's day and
-// time after VISITA AGENDADA — `lead.list` sends only `hasVisit`.
+// COV-01b: VISITA AGENDADA carries the booked visit's day and time
+// («VISITA AGENDADA · LUN 7 DIC, 17:00») when `lead.list` sends them.
 import { Fragment, useState } from 'react'
 import { House, UserRound } from 'lucide-react'
 import { Button } from '@/app/components/ui'
 import { thumbnail } from '@/lib/imageUrl'
 import type { Contact } from '../contactosService'
-import { AGENDA_ELSEWHERE, LISTING_INACTIVE, howParts, listingLine, personInitial, personLine } from '../contactosWords'
+import { AGENDA_ELSEWHERE, LISTING_INACTIVE, bookedLine, howParts, listingLine, personInitial, personLine } from '../contactosWords'
 
 const HEAD = 'font-sans text-[13px] font-medium uppercase tracking-[1px] text-ink-secondary'
 // PERSONA · PROPIEDAD · QUÉ PASÓ · the action — the drawing's proportions.
@@ -88,8 +88,8 @@ function Row({ contact, now, onBook }: { contact: Contact; now: Date; onBook: (c
         )}
         {contact.hasVisit && (
           <p className="mt-1 inline-flex items-center gap-1.5 font-sans text-[13px] font-medium uppercase tracking-[1px] text-secondary">
-            <span aria-hidden="true" className="size-2 rounded-full bg-secondary" />
-            Visita agendada
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-secondary" />
+            <span>{bookedLine(contact.visitLocal ?? null)}</span>
           </p>
         )}
       </div>

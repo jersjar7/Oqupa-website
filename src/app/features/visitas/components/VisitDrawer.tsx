@@ -12,18 +12,21 @@
 // handed over to him and not confirmed shows a soft-green card — a white SIN
 // CONFIRMAR label, then who handed it over and until when — and the bottom
 // bar is CANCELAR + CONFIRMAR VISITA (no CAMBIAR HORA, no reminders until he
-// confirms), as the app (COV-01). The buyer's phone and WhatsApp button the
-// drawing shows wait for the server (COV-01b): `visit.agenda` sends no phone.
+// confirms), as the app (COV-01).
+//
+// COV-01b (`drawn`): the buyer's number half hidden and a WhatsApp circle to
+// that chat, when the server gives the number to the person running the visit
+// (`visit.buyerContact`, the reminder's rule); none — the line as before.
 import { useEffect, useRef, useState } from 'react'
 import { Bell, Building2, CircleHelp, Clock, House, Sparkles, X } from 'lucide-react'
 import { Button, Spinner } from '@/app/components/ui'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { thumbnail } from '@/lib/imageUrl'
 import { WhatsAppGlyph } from '@/app/features/share/WhatsAppGlyph'
-import { noticeMessage, type AgendaVisit } from '../visitasService'
+import { buyerContact, noticeMessage, type AgendaVisit } from '../visitasService'
 import type { VisitNotice } from '../visitNotices'
 import {
-  COPY, bookedBy, bookedWhen, buyer, drawerTitle, durationLine, factsLine, handoverLine, initial, listingTitle, movingBadge,
+  COPY, bookedBy, bookedWhen, buyer, drawerTitle, durationLine, factsLine, handoverLine, initial, listingTitle, maskedPhone, movingBadge,
   movingLine, noticeHeading, priceLine, reminderWhen,
 } from '../visitasWords'
 
@@ -115,6 +118,17 @@ function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClos
     return () => { live = false }
   }, [showNotice, forKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const shownText = text?.for === forKey ? text : null
+  // COV-01b: the buyer's number, asked once per visit while drawn and not cancelled.
+  const [phone, setPhone] = useState<{ for: string; digits: string | null } | null>(null)
+  const askPhone = drawn && !cancelled
+  useEffect(() => {
+    if (!askPhone) return
+    let live = true
+    void buyerContact(visit).then((digits) => { if (live) setPhone({ for: visit.visitId, digits }) })
+    return () => { live = false }
+  }, [askPhone, visit.visitId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const digits = askPhone && phone?.for === visit.visitId ? phone.digits : null
+  const masked = digits ? maskedPhone(digits) : null
 
   const src = visit.listing.photo ? thumbnail(visit.listing.photo) : ''
   const price = priceLine(visit.listing)
@@ -180,13 +194,24 @@ function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClos
           </div>
         </div>
 
-        {/* The buyer: initial, name, who booked and when. */}
+        {/* The buyer: initial, name, who booked and when — or, drawn, the number half hidden and WhatsApp. */}
         <div className="mt-3 flex items-center gap-3 px-1 py-2">
           <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-muted font-sans text-[17px] font-medium text-ink">{initial(visit)}</span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate font-sans text-[16px] font-medium leading-6 text-ink">{buyer(visit)}</p>
-            <p className="text-[14px] leading-5 text-ink-secondary">{when ? `${bookedBy(visit)} · ${when}` : bookedBy(visit)}</p>
+            <p className="text-[14px] leading-5 text-ink-secondary">{masked ?? (when ? `${bookedBy(visit)} · ${when}` : bookedBy(visit))}</p>
           </div>
+          {masked && digits && (
+            <a
+              href={`https://wa.me/${digits}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={COPY.buyerWhatsApp}
+              className={`flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-secondary shadow-light hover:bg-green-soft ${FOCUS_RING}`}
+            >
+              <WhatsAppGlyph size={20} />
+            </a>
+          )}
         </div>
 
         {toConfirm && !drawnConfirm && (

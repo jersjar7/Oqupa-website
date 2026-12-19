@@ -265,5 +265,17 @@ async function textOf(command: string, visit: AgendaVisit, args: object): Promis
 /** The moved / cancelled notice, built now from the visit as it stands. */
 export const noticeMessage = (visit: AgendaVisit, kind: 'moved' | 'cancelled') => textOf('visit.noticeMessage', visit, { kind })
 
+/**
+ * COV-01b: the buyer's number, digits only, for the drawer's WhatsApp button
+ * — given by the server only to the person running the visit (the
+ * reminder's rule); null when there is none for him or the call failed.
+ */
+export async function buyerContact(visit: AgendaVisit): Promise<string | null> {
+  const out = await send('visit.buyerContact', visit.accountKey, { kind: 'visit', id: visit.visitId }, {}, newIdempotencyKey(), NOTICE_ERROR)
+  if (!out.ok) return null
+  const phone = out.data.phone
+  return typeof phone === 'string' && /^\d{8,15}$/.test(phone) ? phone : null
+}
+
 /** The reminder (LEAD-03), built now. */
 export const reminderMessage = (visit: AgendaVisit) => textOf('visit.reminderMessage', visit, {})
