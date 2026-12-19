@@ -5,12 +5,21 @@
 # Pushing to development deploys staging; pushing to master deploys oqupa.com.
 # A build that fails in CI on those branches means the site did not update, and
 # nothing announces that except a pipeline nobody is watching.
+#
+# ADR-098 (2026-12-19): the tests run here too, on the SAME Node version as CI
+# (.tool-versions, read by mise here and by actions/setup-node in deploy.yml),
+# and a pass on exactly the pushed commit leaves a test receipt so CI on
+# `development` does not run the same suite a second time.
 
 set -uo pipefail
+
+# The receipt push below runs git again; it must not re-run this hook.
+[ "${OQUPA_RECEIPT_PUSH:-0}" = "1" ] && exit 0
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 protected_push=0
+dev_sha=""
 while read -r _local_ref local_sha remote_ref _remote_sha; do
   branch=${remote_ref#refs/heads/}
   if [ "$local_sha" = "0000000000000000000000000000000000000000" ] &&
@@ -23,24 +32,82 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
   if [ "$branch" = "master" ] || [ "$branch" = "development" ]; then
     protected_push=1
   fi
+  [ "$branch" = "development" ] && dev_sha="$local_sha"
 done
 
 [ "$protected_push" -eq 0 ] && exit 0
 
-echo "pre-push: this pushes to a branch that deploys. Building first…"
+echo "pre-push: this pushes to a branch that deploys. Checking first…"
 
 if ! command -v npm > /dev/null 2>&1; then
   echo "  npm not on PATH — skipping. CI will still check." >&2
   exit 0
 fi
 
+# Same Node major as CI (ADR-098). mise reads .tool-versions and installs the
+# version if it is missing. Without mise the system Node is used, and no
+# receipt is written unless it happens to be the pinned major.
+RUN=""
+if command -v mise > /dev/null 2>&1; then RUN="mise exec --"; fi
+want_major=$(awk '$1=="nodejs"||$1=="node"{print $2; exit}' .tool-versions | cut -d. -f1)
+node_v=$($RUN node -v 2>/dev/null)
+echo "  Node $node_v (CI uses Node $want_major, from .tool-versions)"
+
+# One test suite at a time on Jerson's Mac (~/jarvis/bin/testlock); others run directly.
+LOCK=""
+[ -x "$HOME/jarvis/bin/testlock" ] && LOCK="$HOME/jarvis/bin/testlock"
+
+# What a receipt may vouch for: the pushed commit is checked out and nothing
+# uncommitted or untracked sits beside it, before AND after the tests.
+tree_is_pushed_commit() {
+  [ -n "$dev_sha" ] && [ "$(git rev-parse HEAD)" = "$dev_sha" ] &&
+    [ -z "$(git status --porcelain --untracked-files=all)" ]
+}
+clean_before=0
+tree_is_pushed_commit && clean_before=1
+
+if ! $LOCK $RUN npm test; then
+  echo "" >&2
+  echo "BLOCKED: tests are failing, so CI would refuse to deploy this push." >&2
+  echo "" >&2
+  echo "  A failing test is either a real bug or a changed requirement, and only" >&2
+  echo "  Jerson decides which. Do NOT edit the test to make it pass." >&2
+  echo "" >&2
+  exit 1
+fi
+
 # `npm run build` runs tsc then vite build — the same thing CI does.
-if ! npm run build; then
+if ! $RUN npm run build; then
   echo "" >&2
   echo "BLOCKED: the production build fails, so this push would not deploy." >&2
   echo "" >&2
   exit 1
 fi
+
+# Test receipt (ADR-098). Written only after the suite passed, only for the
+# commit being pushed to development, only on the pinned Node major. CI reads
+# it from refs/notes/ci-receipts and skips its own test step for that one
+# development push. master, manual runs, pull requests and the weekly run
+# never read it.
+write_receipt() {
+  [ -n "$dev_sha" ] || return 0
+  if [ "$clean_before" != 1 ] || ! tree_is_pushed_commit; then
+    echo "  receipt: what was tested is not exactly the pushed commit (other HEAD, or uncommitted/untracked files); CI will run the tests."
+    return 0
+  fi
+  case "$node_v" in
+    "v$want_major".*) ;;
+    *) echo "  receipt: tests ran on Node $node_v, not $want_major; CI will run the tests."; return 0 ;;
+  esac
+  git fetch -q origin refs/notes/ci-receipts:refs/notes/ci-receipts 2>/dev/null || true
+  git notes --ref=ci-receipts add -f -m "website-tests PASS sha=$dev_sha node=$node_v date=$(date -u +%Y-%m-%dT%H:%MZ)" "$dev_sha" 2>/dev/null || return 0
+  if OQUPA_RECEIPT_PUSH=1 git push -q origin refs/notes/ci-receipts 2>/dev/null; then
+    echo "  receipt: recorded for ${dev_sha:0:8}; CI on development will not re-run the tests."
+  else
+    echo "  receipt: could not be sent; CI will run the tests."
+  fi
+}
+write_receipt
 
 echo "pre-push: ok"
 exit 0
