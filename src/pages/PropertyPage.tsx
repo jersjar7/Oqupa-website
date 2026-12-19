@@ -69,6 +69,9 @@ import {
 import DestacadoBadge from '@/app/components/ui/DestacadoBadge'
 import RevealedContact from '@/app/features/listings/components/RevealedContact'
 import ReportListing from '@/app/features/listings/components/ReportListing'
+import ListingMoreMenu from '@/app/features/listings/reportBlock/ListingMoreMenu'
+import { LISTING_MORE_SWITCH } from '@/app/features/listings/reportBlock/reportBlockWords'
+import { mapPointOf } from '@/lib/map/mapPoint'
 import { contactFailureMessage, whatsappGreeting } from '@/app/features/listings/contactReveal'
 import { OFFLINE_MESSAGE } from '@/lib/friendlyErrors'
 import { isBoostLive } from '@/lib/boostState'
@@ -283,6 +286,8 @@ export default function PropertyPage() {
   )
   // GAP-01: the photo grid and the «ya no está en Oqupa» page (off: as before).
   const firstVisitOn = useCapabilitySwitch(FIRST_VISIT_SWITCH)
+  // GAP-02 (ADR-099 #8): Reportar moves into the ⋯, with Bloquear usuario.
+  const listingMoreOn = useCapabilitySwitch(LISTING_MORE_SWITCH)
   // The sign-in window, with who was signed in when it opened: only a NEW
   // session carries on by itself (a server that says "sign in" to someone
   // already signed in must not loop).
@@ -718,6 +723,8 @@ export default function PropertyPage() {
   const headBase = `${minPrice ? 'Desde ' : ''}${priceInItsCurrency(headPrice)}`
   const headPeriod = priceWithPeriod(headPrice, listing.operationType, property.rentalDurationType).slice(priceInItsCurrency(headPrice).length).trim()
   const newestAt = housePanel ? houseOffers!.view.newestAt : null
+  const mapPointRaw = mapPointOf({ listing, property })
+  const mapPoint = Number.isFinite(mapPointRaw.lat) && Number.isFinite(mapPointRaw.lng) ? mapPointRaw : null
   // Whose contact is being opened, for the button that says so.
   const busyId = contactLoading ? (contactTarget?.id ?? listing.id) : null
   const contactOffer = (target: Listing) => {
@@ -842,6 +849,15 @@ export default function PropertyPage() {
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 {view !== 'owner-only' && shareButton()}
                 {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 min-w-11 justify-center bg-white max-sm:px-0 max-sm:[&>span]:sr-only" />}
+                {/* GAP-02 (A25 w-x-listingmore): the app's choices. Not on your own. */}
+                {listingMoreOn && !isOwner && view !== 'owner-only' && (
+                  <ListingMoreMenu
+                    listing={listing}
+                    offerer={offerer}
+                    offers={sharedRows && sharedRows.length > 0 ? sharedRows : [{ listing, offerer }]}
+                    point={mapPoint}
+                  />
+                )}
               </div>
             </div>
 
@@ -1006,7 +1022,7 @@ export default function PropertyPage() {
             )}
 
             {/* Reportar, as in the app (ADR-046 #5). Not on your own. */}
-            {!isOwner && view !== 'owner-only' && (
+            {!listingMoreOn && !isOwner && view !== 'owner-only' && (
               <div className={listing.description ? 'mt-6' : ''}>
                 <ReportListing listingId={listing.id} ownerUserId={listing.ownerId} />
               </div>
