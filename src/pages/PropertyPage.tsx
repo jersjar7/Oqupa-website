@@ -70,8 +70,7 @@ import DestacadoBadge from '@/app/components/ui/DestacadoBadge'
 import RevealedContact from '@/app/features/listings/components/RevealedContact'
 import ReportListing from '@/app/features/listings/components/ReportListing'
 import ListingMoreMenu from '@/app/features/listings/reportBlock/ListingMoreMenu'
-import { LISTING_MORE_SWITCH } from '@/app/features/listings/reportBlock/reportBlockWords'
-import { mapPointOf } from '@/lib/map/mapPoint'
+import { LISTING_MORE_SWITCH, listingMapPoint } from '@/app/features/listings/reportBlock/reportBlockWords'
 import { contactFailureMessage, whatsappGreeting } from '@/app/features/listings/contactReveal'
 import { OFFLINE_MESSAGE } from '@/lib/friendlyErrors'
 import { isBoostLive } from '@/lib/boostState'
@@ -723,8 +722,7 @@ export default function PropertyPage() {
   const headBase = `${minPrice ? 'Desde ' : ''}${priceInItsCurrency(headPrice)}`
   const headPeriod = priceWithPeriod(headPrice, listing.operationType, property.rentalDurationType).slice(priceInItsCurrency(headPrice).length).trim()
   const newestAt = housePanel ? houseOffers!.view.newestAt : null
-  const mapPointRaw = mapPointOf({ listing, property })
-  const mapPoint = Number.isFinite(mapPointRaw.lat) && Number.isFinite(mapPointRaw.lng) ? mapPointRaw : null
+  const mapPoint = listingMoreOn ? listingMapPoint(listing, property) : null
   // Whose contact is being opened, for the button that says so.
   const busyId = contactLoading ? (contactTarget?.id ?? listing.id) : null
   const contactOffer = (target: Listing) => {

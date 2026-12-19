@@ -11,7 +11,7 @@
 //
 // «Es mi propiedad» is drawn in this menu too; it arrives with its own screens
 // (DISC-27) — never a row that leads nowhere.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Ban, Ellipsis, Flag, Map as MapIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -53,6 +53,14 @@ export default function ListingMoreMenu({ listing, offerer, offers, point }: Pro
   const [reported, setReported] = useState(() => reportedIds().includes(listing.id))
   const [blocking, setBlocking] = useState(false)
   const [blockError, setBlockError] = useState<string | null>(null)
+  // A second click before React re-renders must not write twice; a block that
+  // lands after she left the page must not pull her back to the map.
+  const busy = useRef(false)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   // Her list must have arrived: otherwise «already blocked» is unknown.
   const canBlock = !!uid && blocksOn && blocks.uid === uid && blocks.ready && !blocks.failed
@@ -77,7 +85,8 @@ export default function ListingMoreMenu({ listing, offerer, offers, point }: Pro
   }
 
   async function block(target: BlockTarget) {
-    if (blocking || !uid) return
+    if (busy.current || !uid) return
+    busy.current = true
     setBlocking(true)
     setBlockError(null)
     try {
@@ -85,13 +94,17 @@ export default function ListingMoreMenu({ listing, offerer, offers, point }: Pro
       const { blockedOwnersService } = await import('@/app/features/blocking/blockedOwnersService')
       await blockedOwnersService.block(uid, target.stored)
     } catch {
+      busy.current = false
+      if (!mounted.current) return
       setBlockError(W.blockFailed)
       setBlocking(false)
       return
     }
+    busy.current = false
+    toast.success(W.blocked)
+    if (!mounted.current) return
     setBlocking(false)
     setStage('none')
-    toast.success(W.blocked)
     // As the app does after a block: off the listing, back to the map.
     toMap()
   }

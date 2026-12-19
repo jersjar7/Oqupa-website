@@ -1,7 +1,7 @@
 // GAP-02 — the words and small rules of the listing's ⋯ menu, Reporte
 // enviado (A22 w-x-reportsent) and ¿A quién quieres bloquear? (A23 w-x-block).
 import { describe, it, expect } from 'vitest'
-import { blockQuestion, blockTargetsOf, REPORT_BLOCK_WORDS as W } from '../reportBlockWords'
+import { blockQuestion, blockTargetsOf, listingMapPoint, REPORT_BLOCK_WORDS as W } from '../reportBlockWords'
 import type { Offerer } from '@/app/features/listings/detail/listingPageWords'
 
 const asesor = (name: string, photoKey: string | null = null): Offerer => ({ kind: 'asesor', name, photoKey, handledBy: null })
@@ -46,5 +46,22 @@ describe('blockTargetsOf (A23: everyone who offers the house)', () => {
     const [a, b] = blockTargetsOf([offer('L1', 'lucia', asesor('Lucía Paredes', 'user-photos/lucia/1.webp')), offer('L2', 'rosa', owner)], { me: null, blocked: new Set() })
     expect(a!.stored).toEqual({ ownerId: 'lucia', name: 'Lucía Paredes', photoKey: 'user-photos/lucia/1.webp' })
     expect(b!.stored).toEqual({ ownerId: 'rosa', name: 'Dueño directo' })
+  })
+  it('an asesor with no public name keeps no name (the list then says «Anunciante», never a person called «Asesor»)', () => {
+    const [a] = blockTargetsOf([offer('L1', 'x', asesor('Asesor'))], { me: null, blocked: new Set() })
+    expect(a!.stored).toEqual({ ownerId: 'x' })
+  })
+})
+
+describe('listingMapPoint (Ver en el mapa)', () => {
+  it('the point the map draws: the public one when the address is hidden', () => {
+    expect(listingMapPoint({ displayLatitude: -5.2, displayLongitude: -80.6 }, { location: { latitude: -5.19, longitude: -80.63 } })).toEqual({ lat: -5.2, lng: -80.6 })
+    expect(listingMapPoint({}, { location: { latitude: -5.19, longitude: -80.63 } })).toEqual({ lat: -5.19, lng: -80.63 })
+  })
+  it('no point when the place is unknown (never 0,0 in the ocean, never a crash)', () => {
+    expect(listingMapPoint({}, { location: undefined })).toBeNull()
+    expect(listingMapPoint({}, {})).toBeNull()
+    expect(listingMapPoint({}, { location: { latitude: 0, longitude: 0 } })).toBeNull()
+    expect(listingMapPoint({}, { location: { latitude: Number.NaN, longitude: -80 } })).toBeNull()
   })
 })

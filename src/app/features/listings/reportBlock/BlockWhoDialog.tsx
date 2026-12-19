@@ -60,8 +60,9 @@ export default function BlockWhoDialog({
       </div>
       {error && <p role="alert" className="mt-3 text-[15px] text-error-strong">{error}</p>}
       <DialogActions>
-        <Button variant="ghost" onClick={onCancel} disabled={blocking}>{W.cancel}</Button>
-        <Button variant="destructive" disabled={!chosen} isLoading={blocking} onClick={() => { if (chosen) onBlock(chosen) }}>
+        {/* Two equal halves, as drawn (A23). */}
+        <Button variant="ghost" onClick={onCancel} disabled={blocking} className="w-full">{W.cancel}</Button>
+        <Button variant="destructive" className="w-full" disabled={!chosen} isLoading={blocking} onClick={() => { if (chosen) onBlock(chosen) }}>
           {W.block}
         </Button>
       </DialogActions>

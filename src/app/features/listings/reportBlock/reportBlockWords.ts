@@ -64,9 +64,26 @@ export function blockTargetsOf(
     const ownerId = listing.ownerId
     if (!ownerId || ownerId === me || blocked.has(ownerId) || seen.has(ownerId)) continue
     seen.add(ownerId)
-    const stored: BlockedOwner = { ownerId, name: offerer.name }
+    // offererOf's stand-in for an asesor with no public name is not a name.
+    const stored: BlockedOwner = offerer.kind === 'asesor' && offerer.name === 'Asesor' ? { ownerId } : { ownerId, name: offerer.name }
     if (offerer.photoKey) stored.photoKey = offerer.photoKey
     out.push({ ownerId, offerer, stored })
   }
   return out
+}
+
+/**
+ * Where «Ver en el mapa» opens: the point the map draws the listing at (the
+ * public one when the address is hidden). null when the place is unknown —
+ * never 0,0 — and the map then opens where it would.
+ */
+export function listingMapPoint(
+  listing: { displayLatitude?: number | null; displayLongitude?: number | null },
+  property: { location?: { latitude?: number | null; longitude?: number | null } | null },
+): { lat: number; lng: number } | null {
+  const lat = listing.displayLatitude ?? property.location?.latitude
+  const lng = listing.displayLongitude ?? property.location?.longitude
+  if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null
+  if (lat === 0 && lng === 0) return null
+  return { lat, lng }
 }
