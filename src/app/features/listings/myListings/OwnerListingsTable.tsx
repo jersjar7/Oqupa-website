@@ -591,8 +591,9 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
         {HELD_WORDS.pill}
       </span>
     )
+    // «¿Crees que es un error? Escríbenos» never breaks: the link is never left alone on a line (design review).
     const writeUs = (
-      <>
+      <span className="whitespace-nowrap">
         {HELD_WORDS.errorQuestion}{' '}
         <Link
           to={HELD_WORDS.helpPath}
@@ -601,7 +602,7 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
         >
           {HELD_WORDS.writeUs}
         </Link>
-      </>
+      </span>
     )
     const heldActions = (
       <div className="flex items-center justify-end gap-1.5">
