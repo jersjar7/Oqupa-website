@@ -17,7 +17,7 @@ export default function EmptyState() {
       <ConceptEmptyState
         icon="house"
         title="No tienes propiedades publicadas"
-        line="Publica gratis tu propiedad en el mapa de Piura."
+        line="Publica gratis tu propiedad en el mapa."
         action={{ label: 'Publicar', variant: 'publish', icon: <Plus className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />, onClick: () => navigate(NEW_LISTING_PATH) }}
         className="py-16 [&>h2]:max-w-[360px] [&>p]:max-w-[340px]"
       />
@@ -33,7 +33,7 @@ export default function EmptyState() {
         No tienes publicaciones
       </h2>
       <p className="mt-2 max-w-sm text-base text-text-secondary">
-        Publica gratis tu propiedad en el mapa de Piura.
+        Publica gratis tu propiedad en el mapa.
       </p>
       <Link to={NEW_LISTING_PATH} className="mt-6">
         <Button>

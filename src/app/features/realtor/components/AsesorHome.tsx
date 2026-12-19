@@ -161,7 +161,7 @@ export function AsesorScreenView({ screen, slug, busy, error, onWithdraw }: {
       bubble="bg-secondary text-white"
       title="Ya eres asesor en Oqupa"
       // Only a public profile (a slug; a review account's never parses) is «en el mapa».
-      line={address ? `Tu perfil de asesor ya está en el mapa de Piura: ${address}.` : null}
+      line={address ? `Tu perfil de asesor ya está en el mapa: ${address}.` : null}
     >
       <Buttons>
         <Link to={slug ? asesorPath(slug) : '/app/profile'} className={MAIN}>Ver mi perfil</Link>

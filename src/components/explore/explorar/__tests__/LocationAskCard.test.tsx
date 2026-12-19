@@ -16,7 +16,7 @@ describe('LocationAskCard', () => {
     const onNo = vi.fn()
     render(<LocationAskCard variant="sheet" onYes={onYes} onNo={onNo} />)
     fireEvent.click(screen.getByRole('button', { name: 'Sí, usar mi ubicación' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ahora no, ver Piura' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onYes).toHaveBeenCalledTimes(1)
     expect(onNo).toHaveBeenCalledTimes(2)

@@ -14,8 +14,12 @@ export function isInPiuraRegion(p: LatLng): boolean {
   return p.lat >= -6.4 && p.lat <= -3.3 && p.lng >= -81.4 && p.lng <= -79.1
 }
 
-export function myLocationTarget(position: LatLng | null): CameraTarget {
-  return position && isInPiuraRegion(position) ? { ...position, zoom: 15 } : HOME_DEFAULT_VIEW
+/**
+ * `insideServiceArea`: PE-01 (`peruWide` on), Peru's border — Mi ubicación
+ * goes anywhere in Peru (L10, O3). Off: the Piura region, as before.
+ */
+export function myLocationTarget(position: LatLng | null, insideServiceArea: (p: LatLng) => boolean = isInPiuraRegion): CameraTarget {
+  return position && insideServiceArea(position) ? { ...position, zoom: 15 } : HOME_DEFAULT_VIEW
 }
 
 /** The browser's position, or null when it is off, refused or fails. */

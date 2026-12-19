@@ -103,8 +103,8 @@ describe('the words', () => {
     expect(previewCard(full({ showExactLocation: false })).address).toBe('Piura')
   })
   it('Publicada agrees with the type and says the help line only when help was asked', () => {
-    expect(publishedSentence('departamento', true)).toBe('Tu departamento ya está en el mapa de Piura. Te avisaremos cuando la gente lo vea y si un asesor quiere ayudarte.')
-    expect(publishedSentence('casa', false)).toBe('Tu casa ya está en el mapa de Piura. Te avisaremos cuando la gente la vea.')
+    expect(publishedSentence('departamento', true)).toBe('Tu departamento ya está en el mapa. Te avisaremos cuando la gente lo vea y si un asesor quiere ayudarte.')
+    expect(publishedSentence('casa', false)).toBe('Tu casa ya está en el mapa. Te avisaremos cuando la gente la vea.')
   })
   it('hasDraft is false for an untouched start', () => {
     expect(hasDraft({ ...INITIAL_DATA }, 1)).toBe(false)

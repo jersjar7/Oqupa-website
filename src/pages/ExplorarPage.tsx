@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Check, ChevronDown, List, Map as MapIcon, MapPinOff, SlidersHorizontal } from 'lucide-react'
+import { Check, ChevronDown, List, Map as MapIcon, MapPin, MapPinOff, SlidersHorizontal } from 'lucide-react'
 import { useExploreListings } from '@/hooks/useExploreListings'
 import { filterListings, useMapFilters } from '@/hooks/useMapFilters'
 import { useMapSearchReport } from '@/hooks/useMapSearchReport'
@@ -44,6 +44,7 @@ import { emptyListOtherOperation, emptyListTitle, listingsInsideBounds, sortList
 import { penPerUsdForThisVisit, penPerUsdRightNow } from '@/lib/map/exchangeRates'
 import { currentPosition, currentPositionOrDenied, type LatLng } from '@/lib/map/myLocation'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH, showEmptyPlace } from '@/lib/map/peruFence'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import { DistrictResolver } from '@/lib/map/districtResolver'
 import {
@@ -192,6 +193,7 @@ export default function ExplorarPage() {
   // GAP-01 (w-locdenied): a no in the browser's own prompt gets the same
   // line on the padlock, with the drawn icon; the map stays on Piura.
   const firstVisitOn = useCapabilitySwitch(FIRST_VISIT_SWITCH)
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
   const locate = useCallback(
     (): Promise<LatLng | null> =>
       locateWithAsk({
@@ -339,11 +341,24 @@ export default function ExplorarPage() {
   )
 
   const offer = emptyListOtherOperation(otherOperationCount, !isVenta)
+  // PE-01 (A28 / L111): with the fence down, a place nobody has published in
+  // yet says so in one line — no filters on, nothing else to offer.
+  const emptyPlace = showEmptyPlace({
+    peruWide, loading: isLoading, failed: !!error, boundsKnown: mapBounds != null, spotOpen: !!spotItems,
+    inView: visible.length, activeFilters: activeCount, otherOperationOffer: !!offer,
+  })
   const listBody = isLoading ? (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
       {Array.from({ length: 6 }).map((_, i) => <ListingTileSkeleton key={i} />)}
     </div>
-  ) : error ? null : listItems.length === 0 ? (
+  ) : error ? null : emptyPlace ? (
+    <div className="flex flex-col items-center gap-6 px-6 py-24 text-center">
+      <span className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-secondary/10">
+        <MapPin aria-hidden="true" className="h-8 w-8 text-secondary" />
+      </span>
+      <p className="max-w-[300px] font-sans text-[17px] leading-[24px] text-ink">{PERU_FENCE_WORDS.emptyPlace}</p>
+    </div>
+  ) : listItems.length === 0 ? (
     <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
       <h3 className="font-serif text-2xl font-normal text-ink">{emptyListTitle(isVenta)}</h3>
       <p className="text-[15px] leading-relaxed text-ink-secondary">{pointerWords(pointer).emptyListZoomOutHint}</p>
@@ -439,7 +454,8 @@ export default function ExplorarPage() {
           <div className="flex flex-col gap-3 px-6 pb-3 pt-4">
             <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={PLACE_SEARCH_PLACEHOLDER} className="max-w-none" />
             {chipRow}
-            {listHeader}
+            {/* A28: the empty place is the one line — no «0 propiedades», no Ordenar. */}
+            {!emptyPlace && listHeader}
           </div>
           <div ref={panelRef} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-1">
             {ceilingNote}
@@ -494,7 +510,7 @@ export default function ExplorarPage() {
       {listOpen && (
         <div ref={panelRef} className="absolute inset-0 z-30 overflow-y-auto bg-cream px-4 pb-28 pt-3">
           <div className="mb-3">{chipRow}</div>
-          {listHeader}
+          {!emptyPlace && listHeader}
           <div className="mt-3">
             {ceilingNote}
             {listBody}
@@ -504,7 +520,19 @@ export default function ExplorarPage() {
         </div>
       )}
 
-      {!isLoading && !phonePanelOpen && (
+      {emptyPlace && !listOpen && !phonePanelOpen && (
+        <div
+          data-consent-avoid
+          role="status"
+          className="fixed inset-x-3 z-40 flex items-center gap-3 rounded-3xl bg-white px-5 py-4 shadow-float"
+          style={{ bottom: 'calc(var(--phone-tabbar, 0px) + env(safe-area-inset-bottom, 0px) + 40px)' }}
+        >
+          <MapPin aria-hidden="true" className="h-6 w-6 shrink-0 text-secondary" />
+          <p className="font-sans text-[16px] leading-[22px] text-ink">{PERU_FENCE_WORDS.emptyPlace}</p>
+        </div>
+      )}
+
+      {!isLoading && !phonePanelOpen && !emptyPlace && (
         <div
           data-consent-avoid
           className="fixed left-1/2 z-40 -translate-x-1/2 transition-[bottom] duration-[250ms] ease-out"

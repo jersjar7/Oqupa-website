@@ -157,7 +157,7 @@ describe('Mi ubicación: our card always comes before the browser\'s prompt', ()
   it('not decided yet: the card, then — on a yes — the browser', async () => {
     expect(await run('prompt', true)).toEqual({ r: { lat: -5.19, lng: -80.63 }, order: ['card', 'browser'] })
   })
-  it('"Ahora no, ver Piura": the browser never asks', async () => {
+  it('"Ahora no": the browser never asks', async () => {
     expect(await run('prompt', false)).toEqual({ r: null, order: ['card'] })
   })
   it('a browser that cannot say (no Permissions API): the card first all the same', async () => {

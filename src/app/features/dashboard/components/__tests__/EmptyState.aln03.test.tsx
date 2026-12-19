@@ -31,7 +31,7 @@ describe('Mis propiedades empty (w-misprops-empty)', () => {
     show()
     expect(screen.getByRole('heading', { name: 'No tienes propiedades publicadas' }).className).toMatch(/font-serif/)
     expect(screen.queryByText('No tienes publicaciones')).toBeNull()
-    expect(screen.getByText('Publica gratis tu propiedad en el mapa de Piura.')).toBeTruthy()
+    expect(screen.getByText('Publica gratis tu propiedad en el mapa.')).toBeTruthy()
     const publish = screen.getByRole('button', { name: /Publicar/i })
     expect(publish.className).toMatch(/bg-primary/)
     fireEvent.click(publish)

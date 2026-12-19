@@ -85,7 +85,7 @@ describe('«Ya eres asesor en Oqupa» (C74)', () => {
   it('shows his profile address and both buttons', async () => {
     renderPage()
     expect(await screen.findByRole('heading', { name: 'Ya eres asesor en Oqupa' })).toBeDefined()
-    expect(await screen.findByText(/Tu perfil de asesor ya está en el mapa de Piura: .*\/a\/miguel-castro\./)).toBeDefined()
+    expect(await screen.findByText(/Tu perfil de asesor ya está en el mapa: .*\/a\/miguel-castro\./)).toBeDefined()
     expect(screen.getByRole('link', { name: 'Ver mi perfil' }).getAttribute('href')).toBe('/a/miguel-castro')
     expect(screen.getByRole('link', { name: 'Ir a Negocio' }).getAttribute('href')).toBe('/app')
     expect(screen.queryByText('Ya eres un agente aprobado')).toBeNull()
@@ -95,7 +95,7 @@ describe('«Ya eres asesor en Oqupa» (C74)', () => {
     profileMock.mockResolvedValue(null)
     renderPage()
     await screen.findByRole('heading', { name: 'Ya eres asesor en Oqupa' })
-    expect(screen.queryByText(/en el mapa de Piura/)).toBeNull()
+    expect(screen.queryByText(/en el mapa/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Ver mi perfil' }).getAttribute('href')).toBe('/app/profile')
   })
 
@@ -122,7 +122,7 @@ describe('«Ya eres asesor en Oqupa» (C74)', () => {
       profileMock.mockReturnValue(new Promise(() => {}))
       renderPage()
       expect(await screen.findByRole('heading', { name: 'Ya eres asesor en Oqupa' })).toBeDefined()
-      expect(screen.queryByText(/en el mapa de Piura/)).toBeNull()
+      expect(screen.queryByText(/en el mapa/)).toBeNull()
       expect(spy.mock.calls.some((c) => c[1] === 10_000)).toBe(true)
     } finally {
       spy.mockRestore()

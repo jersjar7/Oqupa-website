@@ -239,7 +239,7 @@ export function previewCard(d: ListingFormData): PreviewCard {
 export function publishedSentence(type: PropertyType | '', wantsHelp: boolean): string {
   const n = type ? NOUN[type] : { word: 'propiedad', fem: true }
   const it = n.fem ? 'la' : 'lo'
-  const base = `Tu ${n.word} ya está en el mapa de Piura. Te avisaremos cuando la gente ${it} vea`
+  const base = `Tu ${n.word} ya está en el mapa. Te avisaremos cuando la gente ${it} vea`
   return wantsHelp ? `${base} y si un asesor quiere ayudarte.` : `${base}.`
 }
 

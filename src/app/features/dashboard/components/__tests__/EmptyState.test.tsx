@@ -9,7 +9,7 @@ import EmptyState from '../EmptyState'
 describe('EmptyState', () => {
   it('invites to publish without claiming scale', () => {
     render(<MemoryRouter><EmptyState /></MemoryRouter>)
-    expect(screen.getByText('Publica gratis tu propiedad en el mapa de Piura.')).toBeTruthy()
+    expect(screen.getByText('Publica gratis tu propiedad en el mapa.')).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/miles/)
     expect(screen.getByRole('heading', { name: 'No tienes publicaciones' }).className).toMatch(/font-serif/)
   })

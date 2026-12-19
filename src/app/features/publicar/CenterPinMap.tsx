@@ -6,9 +6,10 @@
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
-import { House, Move } from 'lucide-react'
+import { AlertCircle, House, Move } from 'lucide-react'
 import { PIURA_CENTER } from '@/lib/constants'
-import { DepartamentoBorder } from '@/lib/map/departamentoBorder'
+import { OUTSIDE_PIURA, PERU_BORDER_URL, publishBorder } from '@/lib/map/departamentoBorder'
+import { BORDER_LABELS, borderLabelShows, insidePeruBox, pinVerdict } from '@/lib/map/peruFence'
 import { addDepartamentoBorder } from '@/components/explore/mapbox/mapLayers'
 import { MAPBOX_DEFAULT_ZOOM } from '@/components/explore/mapbox/mapCamera'
 import { currentPointerKind } from '@/lib/pointerWords'
@@ -20,7 +21,33 @@ const TWO_FINGER_LOCALE = {
   'ScrollZoomBlocker.CtrlMessage': 'Usa Ctrl + rueda para acercar el mapa',
   'ScrollZoomBlocker.CmdMessage': 'Usa ⌘ + rueda para acercar el mapa',
 }
-export const OUTSIDE_PIURA = 'Ese punto está fuera del departamento de Piura. Mueve el mapa hasta tu propiedad.'
+export { OUTSIDE_PIURA }
+
+/** PE-01 (D21): Peru's border, drawn green with no tint (the app's F20). */
+function addPeruBorder(map: mapboxgl.Map) {
+  // The switch can arrive after the map: Piura's border goes.
+  for (const id of ['departamento-border-fill', 'departamento-border-line']) if (map.getLayer(id)) map.removeLayer(id)
+  if (map.getSource('departamento-border')) map.removeSource('departamento-border')
+  if (map.getSource('oqupa-peru-border')) return
+  map.addSource('oqupa-peru-border', { type: 'geojson', data: PERU_BORDER_URL })
+  map.addLayer({ id: 'oqupa-peru-border-line', type: 'line', source: 'oqupa-peru-border', paint: { 'line-color': '#3A6A55', 'line-width': 3 } })
+  // D21: «PERÚ» and the neighbour on each side, as small white labels.
+  const labels = BORDER_LABELS.map((label) => {
+    const { name, lat, lng } = label
+    const el = document.createElement('span')
+    el.textContent = name
+    el.setAttribute('aria-hidden', 'true')
+    el.dataset.borderLabel = name
+    el.className = 'pointer-events-none rounded-full bg-white px-2 py-0.5 font-sans text-[11px] font-medium uppercase tracking-[0.5px] text-ink-secondary shadow-card'
+    return { label, marker: new mapboxgl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map) }
+  })
+  const show = () => {
+    const zoom = map.getZoom()
+    for (const { label, marker } of labels) marker.getElement().style.visibility = borderLabelShows(label, zoom) ? 'visible' : 'hidden'
+  }
+  show()
+  map.on('zoom', show)
+}
 
 interface CenterPinMapProps {
   latitude: number | null
@@ -30,12 +57,27 @@ interface CenterPinMapProps {
   /** Fly here (a search result, or where the person is); a new key flies again. */
   focus?: { lat: number; lng: number; key: number } | null
   className?: string
+  /** PE-01: the fence is down (`peruWide`) — Peru's border, not Piura's. */
+  peruWide?: boolean
+  /** PE-01 (D21): the pin is across the border (SIGUIENTE is off meanwhile). */
+  onOutside?: (outside: boolean) => void
 }
 
-export default function CenterPinMap({ latitude, longitude, onChange, focus = null, className = '' }: CenterPinMapProps) {
+export default function CenterPinMap({ latitude, longitude, onChange, focus = null, className = '', peruWide = false, onOutside }: CenterPinMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
-  const [outside, setOutside] = useState(false)
+  const [outside, setOutsideState] = useState<string | null>(null)
+  const reportOutside = useRef(onOutside)
+  reportOutside.current = onOutside
+  const setOutside = (message: string | null) => {
+    setOutsideState(message)
+    reportOutside.current?.(message != null)
+  }
+  // Read at each move, not at mount: the switch is read after the page opens
+  // (hostile review r1 #1).
+  const styleReady = useRef(false)
+  const peruWideRef = useRef(peruWide)
+  peruWideRef.current = peruWide
   const latest = useRef(onChange)
   latest.current = onChange
   const lastValid = useRef<[number, number] | null>(null)
@@ -55,25 +97,33 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
     })
     mapRef.current = map
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right')
-    map.on('load', () => addDepartamentoBorder(map))
+    map.on('load', () => {
+      styleReady.current = true
+      if (peruWideRef.current) addPeruBorder(map)
+      else addDepartamentoBorder(map)
+    })
     // Only a move the person made sets the point (originalEvent is set for
     // drags, wheel and pinch; flights we start have none).
     map.on('moveend', (e: { originalEvent?: unknown }) => {
       if (!e.originalEvent) return
       const c = map.getCenter()
       void (async () => {
+        const wide = peruWideRef.current
         let inside = true
         try {
-          inside = (await DepartamentoBorder.load()).contains(c.lat, c.lng)
+          inside = (await publishBorder(wide)).contains(c.lat, c.lng)
         } catch {
-          // Permissive while the border cannot load, as LocationPicker.
+          // Piura: permissive while the border cannot load, as LocationPicker.
+          // Peru: never wide open — Peru's box at least (hostile review r1 #3).
+          if (wide) inside = insidePeruBox(c.lat, c.lng)
         }
-        if (!inside) {
-          setOutside(true)
-          if (lastValid.current) map.easeTo({ center: lastValid.current })
+        const verdict = pinVerdict({ inside, peruWide: wide })
+        if (!verdict.take) {
+          setOutside(verdict.message)
+          if (verdict.snapBack && lastValid.current) map.easeTo({ center: lastValid.current })
           return
         }
-        setOutside(false)
+        setOutside(null)
         latest.current(c.lat, c.lng)
       })()
     })
@@ -84,10 +134,19 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // The switch arrived after the map was drawn: draw Peru's border instead.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !peruWide) return
+    // Before 'load', the load handler reads the ref and draws Peru's border
+    // (hostile review r2 #1: isStyleLoaded is false while tiles load).
+    if (styleReady.current) addPeruBorder(map)
+  }, [peruWide])
+
   useEffect(() => {
     const map = mapRef.current
     if (!map || !focus) return
-    setOutside(false)
+    setOutside(null)
     map.easeTo({ center: [focus.lng, focus.lat], zoom: Math.max(map.getZoom?.() ?? 0, 16) })
     // A new key is a new request, even to the same place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,7 +178,12 @@ export default function CenterPinMap({ latitude, longitude, onChange, focus = nu
           </span>
         </span>
       </div>
-      {outside && <p role="alert" className="mt-2 font-sans text-small text-error-strong">{OUTSIDE_PIURA}</p>}
+      {outside && (
+        <p role="alert" className="mt-2 flex items-start gap-1.5 font-sans text-[14px] leading-[19px] text-error-strong">
+          <AlertCircle aria-hidden="true" className="mt-px h-4 w-4 shrink-0 text-error" />
+          <span>{outside}</span>
+        </p>
+      )}
     </div>
   )
 }
