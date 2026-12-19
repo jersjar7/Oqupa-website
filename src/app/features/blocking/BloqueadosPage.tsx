@@ -100,7 +100,7 @@ export default function BloqueadosPage() {
             return (
               <li key={o.ownerId} className="flex min-h-[64px] items-center gap-3 px-4 py-3 sm:px-5">
                 <Avatar name={name} photoUrl={o.photoKey ? profilePhoto(o.photoKey) : undefined} size={40} />
-                <span className="min-w-0 flex-1 truncate font-sans text-[15px] font-medium text-ink">{name}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 break-words font-sans text-[15px] font-medium text-ink">{name}</span>
                 <Button
                   variant="outline"
                   size="sm"
