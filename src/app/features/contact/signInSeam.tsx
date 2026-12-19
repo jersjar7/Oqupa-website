@@ -47,7 +47,7 @@ function DefaultContactSignIn({ open, title, body, returnTo, onClose, onLeaveToS
   const navigate = useNavigate()
   return (
     <Modal isOpen={open} onClose={onClose} title={title} placement="sheet" dataAttributes={{ 'data-window': 'contact-sign-in' }}>
-      <p className="font-sans text-base leading-6 text-ink-secondary">{body}</p>
+      <p className="text-pretty font-sans text-base leading-6 text-ink-secondary">{body}</p>
       <p className="mt-2 font-sans text-[15px] leading-[22px] text-ink-secondary">Tu número nunca aparece en público.</p>
       <Button
         type="button"
