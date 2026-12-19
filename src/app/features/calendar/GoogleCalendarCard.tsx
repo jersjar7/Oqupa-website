@@ -96,7 +96,7 @@ export default function GoogleCalendarCard({ uid }: { uid: string }) {
   if (status.state === 'connected') {
     body = (
       <>
-        {outcome?.kind === 'conectado' && <p className="mt-3 text-base font-medium text-secondary">Google Calendar conectado.</p>}
+        <p className="mt-3 text-base font-medium text-secondary">Google Calendar conectado.</p>
         <p className="mt-3 flex items-center gap-2">
           <CircleCheck data-icon="connected" aria-hidden="true" className="h-5 w-5 flex-none text-secondary" strokeWidth={1.75} />
           <span className="min-w-0 break-all font-sans text-base font-medium text-ink">{status.email}</span>

@@ -51,6 +51,15 @@ describe('Google Calendar card as drawn', () => {
     expect(link.className).not.toContain('w-full')
   })
 
+  it('connected, any visit to the page: «Google Calendar conectado.» in green above the address (as drawn, design review r1)', async () => {
+    status({ state: 'connected', email: 'lucia.paredes@gmail.com' })
+    renderCard()
+    await screen.findByText('lucia.paredes@gmail.com')
+    const line = screen.getByText('Google Calendar conectado.')
+    expect(line.className).toContain('text-secondary')
+    expect(screen.getAllByText('Google Calendar conectado.')).toHaveLength(1)
+  })
+
   it('Sin acceso: CONECTAR DE NUEVO and Desconectar on one row', async () => {
     status({ state: 'needs_reconnect', email: 'lucia.paredes@gmail.com' })
     renderCard()

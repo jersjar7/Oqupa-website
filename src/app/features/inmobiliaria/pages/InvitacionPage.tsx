@@ -218,9 +218,9 @@ export default function InvitacionPage() {
         </span>
         <div className="flex flex-col gap-2">
           <p className={LABEL}>Listo</p>
-          <h1 className={TITLE}>Ya eres parte de {view.name}</h1>
+          <h1 className={`${TITLE} text-balance`}>Ya eres parte de {view.name}</h1>
         </div>
-        <p className="text-base text-ink-secondary">Desde ahora tu perfil dice que trabajas en {view.name}.</p>
+        <p className="text-base text-balance text-ink-secondary">Desde ahora tu perfil dice que trabajas en {view.name}.</p>
         <Button variant="main" className="w-full" onClick={() => navigate('/app/profile')}>Ir a mi perfil</Button>
       </div>
     )
