@@ -66,7 +66,9 @@ tree_is_pushed_commit() {
 clean_before=0
 tree_is_pushed_commit && clean_before=1
 
-if ! $LOCK $RUN npm test; then
+# CI=true as on GitHub: vitest then refuses a committed `.only`, which would
+# otherwise pass here by running one test and leave a receipt for it.
+if ! CI=true $LOCK $RUN npm test; then
   echo "" >&2
   echo "BLOCKED: tests are failing, so CI would refuse to deploy this push." >&2
   echo "" >&2
@@ -95,11 +97,19 @@ write_receipt() {
     echo "  receipt: what was tested is not exactly the pushed commit (other HEAD, or uncommitted/untracked files); CI will run the tests."
     return 0
   fi
-  case "$node_v" in
-    "v$want_major".*) ;;
-    *) echo "  receipt: tests ran on Node $node_v, not $want_major; CI will run the tests."; return 0 ;;
+  case "$want_major:$node_v" in
+    [0-9]*:"v$want_major".*) ;;
+    *) echo "  receipt: tests ran on Node $node_v, not the pinned ${want_major:-(no .tool-versions)}; CI will run the tests."; return 0 ;;
   esac
-  git fetch -q origin refs/notes/ci-receipts:refs/notes/ci-receipts 2>/dev/null || true
+  # CI installs exactly package-lock.json (npm ci). If the lock file changed
+  # after node_modules was last installed, the Mac tested other packages.
+  if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
+    echo "  receipt: package-lock.json is newer than the installed packages (run npm ci); CI will run the tests."
+    return 0
+  fi
+  # '+': take origin's notes as they are, so a local copy that diverged never
+  # blocks receipts for good.
+  git fetch -q origin +refs/notes/ci-receipts:refs/notes/ci-receipts 2>/dev/null || true
   git notes --ref=ci-receipts add -f -m "website-tests PASS sha=$dev_sha node=$node_v date=$(date -u +%Y-%m-%dT%H:%MZ)" "$dev_sha" 2>/dev/null || return 0
   if OQUPA_RECEIPT_PUSH=1 git push -q origin refs/notes/ci-receipts 2>/dev/null; then
     echo "  receipt: recorded for ${dev_sha:0:8}; CI on development will not re-run the tests."

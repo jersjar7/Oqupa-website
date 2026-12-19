@@ -7,6 +7,12 @@ import { legalLastUpdated } from './scripts/legalLastUpdated'
 import { wellKnownForMode } from './scripts/wellKnownForMode'
 
 export default defineConfig({
+  // ADR-098: tests read no .env file anywhere. CI's test step runs before any
+  // .env exists, so a developer's .env made the Mac test something CI never
+  // does (9 reCAPTCHA tests on one occasion; see test.env below). The folder
+  // named here does not exist, so under vitest no env file is loaded.
+  // Builds and the dev server are unaffected (VITEST is set only by vitest).
+  ...(process.env.VITEST ? { envDir: './.vitest-no-env' } : {}),
   // "Última actualización" on the privacy and terms pages comes from git, not
   // from memory (Jerson, 2026-11-01). See scripts/legalLastUpdated.ts.
   define: {
