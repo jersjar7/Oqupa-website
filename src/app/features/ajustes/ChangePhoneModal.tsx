@@ -12,6 +12,7 @@ import { getPhoneAuthError } from '@/lib/authErrors'
 import { reportPhoneStepFailure } from '@/services/phoneStepFailures'
 import { accountToast } from './accountToast'
 import { forgetPhoneSave, rememberPhoneSave, type PendingPhoneSave } from './pendingPhoneSave'
+import ErrorLine from '@/app/components/ui/ErrorLine'
 
 export const RECAPTCHA_CONTAINER = 'ajustes-recaptcha'
 
@@ -188,9 +189,10 @@ export default function ChangePhoneModal({ open, onClose, resume = null }: { ope
       ) : step === 'save' ? (
         <div>
           <p className="font-sans text-base text-text-secondary">
-            Tu número quedó confirmado, pero no pudimos guardarlo en tu perfil. Inténtalo de nuevo; no necesitas otro código.
+            Tu número quedó confirmado, pero no pudimos guardarlo en tu perfil. No necesitas otro código.
           </p>
-          {saveError && <p role="alert" className="mt-3 text-sm text-error-strong">Todavía no se pudo guardar. Revisa tu conexión e inténtalo de nuevo.</p>}
+          {/* COV-07 (w-x-phonechange-save, C38): the drawn sentences and the red line with its (!). */}
+          {saveError && <ErrorLine className="mt-3">Todavía no se pudo guardar. Revisa tu conexión e inténtalo de nuevo.</ErrorLine>}
           <DialogActions>
             <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>Ahora no</Button>
             <Button type="button" variant="main" onClick={() => void retrySave()} isLoading={saving} disabled={saving}>Intentar de nuevo</Button>

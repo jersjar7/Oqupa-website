@@ -5,6 +5,7 @@ import { authService } from '@/services/authService'
 import { useAuthStore } from '@/stores/authStore'
 import { Input } from '@/app/components/ui'
 import Button from '@/app/components/ui/Button'
+import ErrorLine from '@/app/components/ui/ErrorLine'
 import { setReturnUrl } from '@/lib/utils'
 import { passwordRuleLinesMet } from '@/lib/passwordRuleLines'
 import { accountToast } from '@/app/features/ajustes/accountToast'
@@ -133,7 +134,8 @@ export default function NewPasswordFlow({ oobCode }: { oobCode: string | null })
             <div className="mt-3">
               <PasswordRuleList password={password} />
             </div>
-            {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
+            {/* COV-07 (w-newpass-offline, C84): the red line under the rules; GUARDAR Y ENTRAR stays on. */}
+            {error && <ErrorLine className="mt-3">{error}</ErrorLine>}
             <Button type="submit" variant="main" isLoading={saving} disabled={!passwordRuleLinesMet(password)} className="mt-6 w-full">
               {NEW_PASSWORD_COPY.save}
             </Button>

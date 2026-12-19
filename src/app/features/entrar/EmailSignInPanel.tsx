@@ -7,6 +7,7 @@ import { getLoginAuthError } from '@/lib/authErrors'
 import { emailEntryOutcome } from '@/app/features/auth/pipelineOrder'
 import ForgotPanel from './ForgotPanel'
 import { EMAIL_SIGNIN_COPY as C, codeOf, looksLikeEmail } from './emailSignIn'
+import ErrorLine from '@/app/components/ui/ErrorLine'
 
 export type EmailPanelView = 'email' | 'forgot'
 
@@ -152,6 +153,7 @@ const EmailSignInPanel = forwardRef<EmailSignInPanelHandle, Props>(function Emai
           autoFocus={!initialEmail}
           value={email}
           error={emailError ?? undefined}
+          errorIcon
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setEmail(e.target.value); setMismatch(false) }}
         />
         <Input
@@ -162,6 +164,7 @@ const EmailSignInPanel = forwardRef<EmailSignInPanelHandle, Props>(function Emai
           revealToggle
           value={password}
           error={(mismatch ? C.mismatch : passwordError) ?? undefined}
+          errorIcon
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setPassword(e.target.value); setMismatch(false) }}
         />
       </div>
@@ -203,7 +206,7 @@ const EmailSignInPanel = forwardRef<EmailSignInPanelHandle, Props>(function Emai
         </button>
       )}
 
-      {formError && <p role="alert" className="mt-3 text-sm text-error-strong">{formError}</p>}
+      {formError && <ErrorLine className="mt-3">{formError}</ErrorLine>}
 
       <Button type="submit" variant="main" isLoading={busy} className="mt-5 w-full">{C.enter}</Button>
 

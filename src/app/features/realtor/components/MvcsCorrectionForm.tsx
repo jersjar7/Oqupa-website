@@ -75,9 +75,6 @@ export default function MvcsCorrectionForm({ state, onSent }: {
           ? <>En el Registro del Agente Inmobiliario, {typed} figura como no vigente. Cuando lo renueves, escríbelo de nuevo y lo confirmamos.</>
           : <>No encontramos {typed} en el Registro del Agente Inmobiliario. Revísalo y escríbelo de nuevo.</>}
       </p>
-      <p className="mt-1 font-sans text-[15px] leading-[21px] text-ink-secondary">
-        Mientras tanto, tu perfil no muestra ningún número de registro.
-      </p>
 
       <form noValidate onSubmit={(e) => void submit(e)} className="mt-5 flex flex-col gap-4">
         <MvcsNumberField
@@ -87,6 +84,10 @@ export default function MvcsCorrectionForm({ state, onSent }: {
           error={showErrors && !valid ? MESSAGES.mvcs : null}
           hint="Escríbelo tal como figura en tu constancia del Ministerio de Vivienda."
         />
+        {/* COV-07 (w-mvcs-notfound, C19): as drawn, after the field's help. */}
+        <p className="font-sans text-[15px] leading-[21px] text-ink">
+          Mientras tanto, tu perfil no muestra ningún número de registro.
+        </p>
         {failure && (
           <p role="alert" className="flex items-start gap-1.5 font-sans text-[15px] leading-5 text-error-strong">
             <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-error" />
