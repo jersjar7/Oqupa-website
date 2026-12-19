@@ -71,6 +71,7 @@ const restoreMsg = msg('Tu publicación vuelve a mostrarse', 'Revisamos tu publi
 const review = (over: Partial<ReportCase> = {}) => reportCase({
   round: 2,
   rereview: { at: Date.now() - 600_000, edits: 1 },
+  reviewToken: 'tok-seen',
   decisions: ['restore', 'hidden'],
   reports: { total: 0, accounts: 0, guests: 0, repeats: 0, byReason: {}, first: null, last: null, truncated: false },
   listing: {
@@ -101,7 +102,7 @@ describe('a re-review', () => {
     expect(screen.getByText('Tu publicación vuelve a mostrarse')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Aprobar y avisar' }))
     await screen.findByText(/Aprobaste la corrección/)
-    expect(rep.decide).toHaveBeenCalledWith(CASE, 3, 'restore', undefined)
+    expect(rep.decide).toHaveBeenCalledWith(CASE, 3, 'restore', undefined, 'tok-seen')
   })
 
   it('«Sigue retirada» sends hidden with a reason', async () => {
@@ -111,7 +112,7 @@ describe('a re-review', () => {
     fireEvent.click(await screen.findByText('Sigue retirada'))
     fireEvent.click(screen.getByRole('button', { name: 'Mantener retirada y avisar' }))
     await screen.findByText(/Sigue retirada\. Avisamos/)
-    expect(rep.decide).toHaveBeenCalledWith(CASE, 3, 'hidden', 'misleading_price')
+    expect(rep.decide).toHaveBeenCalledWith(CASE, 3, 'hidden', 'misleading_price', 'tok-seen')
   })
 
   it('nobody approves a case he does not hold', async () => {

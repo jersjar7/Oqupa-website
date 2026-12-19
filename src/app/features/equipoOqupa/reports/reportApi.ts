@@ -27,6 +27,8 @@ export interface ReportCase {
    * (platform spec 17 §15.10); null otherwise. `edits`: how many times since.
    */
   rereview?: { at: number | null; edits: number } | null
+  /** RE-01: the token of the corrected listing as shown; sent back with the decision. */
+  reviewToken?: string
   listing: {
     id: string
     exists: boolean
@@ -39,7 +41,7 @@ export interface ReportCase {
     held?: boolean
     heldReason?: string | null
     /** RE-01, a re-review only: what she corrected — Moderar cannot open a held listing. */
-    review?: { description: string | null; photoKeys: string[] }
+    review?: { description: string | null; photoKeys: string[]; contactNotes?: string | null; photoUrls?: string[] }
   }
   reports: {
     total: number; accounts: number; guests: number; repeats: number
@@ -73,6 +75,9 @@ export const reportApi = {
   /** The case, logged on the server as a look («view»). */
   get: (caseId: string) => callOps<ReportCase>('getReportCase', { caseId }),
   /** One decision, on the version the moderator saw. */
-  decide: (caseId: string, version: number, decision: 'kept' | 'hidden' | 'restore', reason?: string) =>
-    callOps<DecideOutcome>('decideReportCase', reason ? { caseId, version, decision, reason } : { caseId, version, decision }, DECISION_WORDS),
+  /** `reviewToken` (RE-01): on a re-review, the corrected listing she saw — the server approves only that. */
+  decide: (caseId: string, version: number, decision: 'kept' | 'hidden' | 'restore', reason?: string, reviewToken?: string) =>
+    callOps<DecideOutcome>('decideReportCase', {
+      caseId, version, decision, ...(reason ? { reason } : {}), ...(reviewToken ? { reviewToken } : {}),
+    }, DECISION_WORDS),
 }

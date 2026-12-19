@@ -103,7 +103,10 @@ function ReportCaseView() {
   })
 
   const decide = (c: ReportCase, decision: Decision, reason?: string) => run(async () => {
-    const out = await reportApi.decide(c.caseId, c.version, decision, decision === 'hidden' ? reason : undefined)
+    const why = decision === 'hidden' ? reason : undefined
+    const out = c.reviewToken
+      ? await reportApi.decide(c.caseId, c.version, decision, why, c.reviewToken)
+      : await reportApi.decide(c.caseId, c.version, decision, why)
     toast.show(outcomeLine(out, { otherHold: c.messages?.restore?.otherHold, rereview: !!c.rereview }))
   })
 
@@ -270,17 +273,20 @@ function ListingCard({ c }: { c: ReportCase }) {
 }
 
 /** RE-01: what the publisher's listing says now — its words and photos (never the street). */
-function Corrected({ review }: { review: { description: string | null; photoKeys: string[] } }) {
+function Corrected({ review }: { review: { description: string | null; photoKeys: string[]; contactNotes?: string | null; photoUrls?: string[] } }) {
+  const photos = [...review.photoKeys.map((k) => ({ key: k, src: imageUrl.thumbnail(k), href: imageUrl.fullSize(k) })),
+    ...(review.photoUrls ?? []).map((u) => ({ key: u, src: u, href: u }))]
   return (
     <section aria-labelledby="rep-corrected" className="mt-4">
       <h4 id="rep-corrected" className="font-sans text-sm font-medium uppercase tracking-[0.4px] text-ink-secondary">Cómo está ahora</h4>
       <p className="mt-2 whitespace-pre-line text-[14.5px] leading-[22px] text-ink [overflow-wrap:anywhere]">{review.description || 'Sin descripción.'}</p>
-      {review.photoKeys.length > 0 && (
+      {review.contactNotes && <p className="mt-2 text-[14px] leading-5 text-ink-secondary">Nota de contacto: {review.contactNotes}</p>}
+      {photos.length > 0 && (
         <ul aria-label="Fotos" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {review.photoKeys.map((k) => (
-            <li key={k}>
-              <a href={imageUrl.fullSize(k)} target="_blank" rel="noopener noreferrer" className="block">
-                <img src={imageUrl.thumbnail(k)} alt="" className="aspect-[4/3] w-full rounded-[10px] object-cover" />
+          {photos.map((p) => (
+            <li key={p.key}>
+              <a href={p.href} target="_blank" rel="noopener noreferrer" className="block">
+                <img src={p.src} alt="" className="aspect-[4/3] w-full rounded-[10px] object-cover" />
               </a>
             </li>
           ))}
