@@ -255,7 +255,7 @@ function DrawerBody({ visit, cancelled, notice, moving, remindersOn, now, onClos
       <div data-testid="drawer-actions" className="flex gap-3 border-t border-border px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:px-7">
         {drawnConfirm ? (
           <>
-            <Button variant="destructive" className="min-w-0 basis-0 grow-[2] px-3" onClick={onCancel}>{COPY.cancel}</Button>
+            <Button variant="destructive" className="min-w-0 basis-0 grow-[2] px-3" disabled={confirming} onClick={onCancel}>{COPY.cancel}</Button>
             <Button variant="main" className="min-w-0 basis-0 grow-[3] px-3" disabled={confirming} onClick={onConfirm}>{COPY.confirmVisit}</Button>
           </>
         ) : changeable ? (

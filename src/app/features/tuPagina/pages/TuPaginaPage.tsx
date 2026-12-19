@@ -188,7 +188,7 @@ export function TuPaginaView({
                   className={selectLook}
                   value={v.show}
                   disabled={!v.on}
-                  options={VITRINA_SHOW.map((s) => ({ value: s, label: VITRINA_SHOW_LABEL[s] }))}
+                  options={VITRINA_SHOW.map((s) => ({ value: s, label: drawn && s === 'todas' ? 'Todas las propiedades disponibles' : VITRINA_SHOW_LABEL[s] }))}
                   onChange={(e) => { void onSaveVitrina({ show: e.target.value as VitrinaSettings['show'] }).catch(() => {}) }}
                 />
                 <Select
@@ -252,7 +252,7 @@ export function VitrinaPreview({ src, settings, drawn = false }: { src: string; 
   }, [])
   // COV-02 (w-vitset-off): off, a quiet muted box — no TV frame around nothing.
   const frame = drawn && !settings.on
-    ? 'relative aspect-video w-full overflow-hidden rounded-[14px] border border-border bg-surface-muted'
+    ? 'relative h-[180px] w-full overflow-hidden rounded-[14px] border border-border bg-surface-muted sm:h-[190px]'
     : 'relative aspect-video w-full overflow-hidden rounded-[14px] bg-ink ring-4 ring-ink'
   return (
     <div ref={box} className={frame} data-testid="vitrina-preview">

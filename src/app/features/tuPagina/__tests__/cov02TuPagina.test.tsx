@@ -45,6 +45,8 @@ describe('Modo vitrina off', () => {
     expect((screen.getByLabelText('Cambiar cada') as HTMLSelectElement).disabled).toBe(true)
     // Grey, as drawn: the disabled look is explicit, not the browser's.
     expect(screen.getByLabelText('Mostrar').className).toContain('disabled:bg-surface-muted')
+    expect(screen.getByRole('option', { name: 'Todas las propiedades disponibles' })).toBeTruthy()
+    expect(preview.className).not.toContain('aspect-video')
     const address = screen.getByTestId('vitrina-address')
     expect(address.querySelector('br')).toBeNull()
     expect(address.textContent).toBe('Dirección para el televisor: oqupa.com/inmobiliaria/inmA/vitrina')

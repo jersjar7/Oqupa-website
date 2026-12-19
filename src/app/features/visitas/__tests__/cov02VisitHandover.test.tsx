@@ -63,6 +63,15 @@ describe('drawn (switch on)', () => {
     expect(props.onCancel).toHaveBeenCalledTimes(1)
   })
 
+  it('while the confirm is on its way, CANCELAR waits too', () => {
+    render(<VisitDrawer {...props} confirming visit={handed} drawn />)
+    const bar = screen.getByTestId('drawer-actions')
+    const cancel = within(bar).getByRole('button', { name: 'Cancelar' })
+    expect(cancel.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(cancel)
+    expect(props.onCancel).not.toHaveBeenCalled()
+  })
+
   it('the buyer line says «Agendada», never «La agendaste tú»', () => {
     render(<VisitDrawer {...props} visit={handed} drawn />)
     expect(screen.getByText('Pedro Castillo')).toBeTruthy()
