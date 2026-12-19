@@ -181,6 +181,28 @@ describe('FiltrosPanel — the price follows the Plazo (batch P)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver 2 propiedades' }))
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ rentalDurationType: 'longTerm', priceMin: null, priceMax: null }))
   })
+  it('Corto plazo drops a chosen type it does not offer (Local Comercial)', () => {
+    const { onApply } = open({ rentalDurationType: 'longTerm', propertyTypes: ['casa', 'local'] })
+    plazo('Corto plazo')
+    fireEvent.click(screen.getByRole('button', { name: /^Ver / }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ propertyTypes: ['casa'] }))
+  })
+  it('sheet: Limpiar on Corto plazo with a price — back to «Todas», no Plazo, no price', () => {
+    const { onApply } = open({ rentalDurationType: 'shortTerm', priceMin: 80, priceMax: 300 }, 'sheet')
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar' }))
+    expect(screen.queryByRole('group', { name: 'Plazo' })).toBeNull()
+    expect(screen.getByText(HINT)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 5 propiedades' }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ operationType: null, rentalDurationType: null, priceMin: null, priceMax: null }))
+  })
+  it('switch off: the same Plazo tapped twice changes nothing', () => {
+    const onApply = vi.fn()
+    render(<FiltrosPanel variant="window" filters={{ ...base, operationType: 'alquiler', rentalDurationType: 'shortTerm', priceMax: 300, priceCurrency: 'PEN' }} countFor={countStays} onApply={onApply} onClose={() => {}} />)
+    plazo('Corto plazo')
+    plazo('Corto plazo')
+    expect((screen.getByLabelText('Hasta') as HTMLInputElement).value).toBe('300')
+    expect(pressedIn('Plazo', 'Corto plazo')).toBe('true')
+  })
   it('the same Plazo tapped again keeps the price', () => {
     open({ rentalDurationType: 'shortTerm', priceMax: 300 })
     plazo('Corto plazo')

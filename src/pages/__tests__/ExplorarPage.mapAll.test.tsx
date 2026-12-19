@@ -242,6 +242,19 @@ describe('Explorar opens on every listing (webMapAllDefault)', () => {
       data.splice(3)
     }
   })
+  it('Largo plazo with a price, then Plazo «Todos»: the hint, no price applied, the chip says «Precio»', async () => {
+    await show()
+    fireEvent.click(chipFor('Alquilar'))
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    plazo('Largo plazo')
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '1500' } })
+    plazo('Todos')
+    expect(screen.getByText('Elige un plazo para filtrar por precio.')).toBeTruthy()
+    expect(screen.queryByLabelText('Hasta')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 1 propiedad' }))
+    expect(pins).toEqual(['a1'])
+    expect(screen.getByRole('button', { name: 'Precio' })).toBeTruthy()
+  })
   it('off: opens on Comprar, the old title, and the chip stays on when tapped again', async () => {
     mapAllOn = false
     await show()
