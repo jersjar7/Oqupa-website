@@ -1,5 +1,5 @@
 // ADR-058 R6 — "Qué buscan en tu zona": when the map settles, the website tells
-// the server one search: Venta or Alquiler, the price filter in soles, and nine
+// the server one search: Venta, Alquiler or both (PUB-38b), the price filter in soles, and nine
 // points of the screen — the server finds the districts under them, whether or
 // not anything is published there (break-it web 4 #2, round 9 #2). A view wider
 // than about 20 km is not a search. At most
@@ -37,8 +37,11 @@ export const FOCUSED_DISTRICTS = 6
 const SETTLE_MS = 2500
 const GAP_MS = 10 * 60 * 1000
 
+/** PUB-38b (ADR-100): 'ambos' — both kinds on the map, neither «Comprar» nor «Alquilar» picked. */
+export type SearchSide = 'venta' | 'alquiler' | 'ambos'
+
 export interface MapSearch {
-  side: 'venta' | 'alquiler'
+  side: SearchSide
   priceMin: number | null
   priceMax: number | null
   /** A 4×4 grid of the screen; the server finds the districts under them (round 9 #2). */
@@ -51,7 +54,10 @@ export const MAX_SPAN_DEGREES = 0.2
 
 /** The search the map shows right now, or null when it is not a focused one. */
 export function searchFrom(filters: Filters, bounds: ViewBounds | null, penPerUsd: number): MapSearch | null {
-  const side = filters.operationType === 'alquiler' ? 'alquiler' : filters.operationType === 'venta' ? 'venta' : null
+  // PUB-38b: both kinds showing (null) is one search of both, counted once by the server.
+  const side: SearchSide | null = filters.operationType === 'alquiler' ? 'alquiler'
+    : filters.operationType === 'venta' ? 'venta'
+      : filters.operationType === null ? 'ambos' : null
   if (!side || !bounds) return null
   if (bounds.north - bounds.south > MAX_SPAN_DEGREES || bounds.east - bounds.west > MAX_SPAN_DEGREES) return null
   const points: MapSearch['points'] = []

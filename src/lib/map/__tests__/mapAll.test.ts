@@ -50,17 +50,26 @@ describe('mapAll', () => {
   })
 })
 
-// Decided for MAP-ALL-w (flagged to Jerson): «Qué buscan en tu zona» counts a
-// search per kind (venta or alquiler) on the server. While both kinds show, the
-// visitor has not said which she wants, so no search is recorded; one is the
-// moment she picks Comprar or Alquilar. Counting a both-kinds view as two
-// searches would double the demand owners see.
+// PUB-38b (ADR-100) replaces MAP-ALL-w's first answer (record nothing until a
+// kind is chosen): while both kinds show, the search is sent once as side
+// 'ambos'. The server counts it once for each district — never as one sale and
+// one rent search — and «Qué buscan en tu zona» counts it once on either kind's
+// listing.
 import { searchFrom } from '@/hooks/useMapSearchReport'
 describe('the search report while both kinds show', () => {
   const f = { operationType: null, priceMin: null, priceMax: null, priceCurrency: 'USD' as const }
   const b = { south: -5.22, north: -5.16, west: -80.66, east: -80.6 }
-  it('records nothing until a kind is chosen', () => {
-    expect(searchFrom(f, b, 3.7)).toBeNull()
+  it('is one search of both kinds, with the same filters as any other', () => {
+    const s = searchFrom(f, b, 3.7)
+    expect(s?.side).toBe('ambos')
+    expect(s?.points).toHaveLength(16)
+    expect(s?.filters).toEqual({ types: [], rental: null, bedroomsMin: null, publishedBy: null })
     expect(searchFrom({ ...f, operationType: 'venta' }, b, 3.7)?.side).toBe('venta')
+  })
+  it('a price set with both kinds showing still goes in soles', () => {
+    expect(searchFrom({ ...f, priceMax: 1000 }, b, 3.7)).toMatchObject({ side: 'ambos', priceMin: null, priceMax: 3700 })
+  })
+  it('an unknown kind is still not a search', () => {
+    expect(searchFrom({ ...f, operationType: 'otro' }, b, 3.7)).toBeNull()
   })
 })
