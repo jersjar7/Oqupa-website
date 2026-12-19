@@ -30,8 +30,11 @@ describe('the booked line', () => {
 
   it('in the drawn table (shown in capitals)', () => {
     render(<ContactsTable contacts={[contact({ visitLocal: '2026-12-07 17:00' })]} now={NOW} onBook={() => {}} />)
-    const line = screen.getByText('Visita agendada · lun 7 dic, 17:00')
-    expect(line.closest('p')!.className).toContain('uppercase')
+    const line = screen.getByTestId('contact-booked')
+    expect(line.textContent).toBe('Visita agendada · lun 7 dic, 17:00')
+    expect(line.className).toContain('uppercase')
+    // The day and time stay on one line (design review r1).
+    expect(screen.getByText('lun 7 dic, 17:00').className).toContain('whitespace-nowrap')
   })
 })
 

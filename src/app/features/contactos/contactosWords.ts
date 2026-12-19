@@ -126,9 +126,15 @@ export function bookButtonLabel(local: string | null, now: Date): string {
  * shows it in capitals; the words alone when the server sent no time.
  */
 export function bookedLine(local: string | null): string {
-  if (!local) return 'Visita agendada'
+  const when = bookedWhenOf(local)
+  return when ? `Visita agendada · ${when}` : 'Visita agendada'
+}
+
+/** "lun 7 dic, 17:00" — the part kept on one line; null without a time. */
+export function bookedWhenOf(local: string | null): string | null {
+  if (!local) return null
   const p = parts(dayKeyOf(local))
-  return `Visita agendada · ${WEEKDAYS_SHORT[p.weekday]!.toLowerCase()} ${p.d} ${MONTHS_SHORT[p.m - 1]}, ${timeOf(local)}`
+  return `${WEEKDAYS_SHORT[p.weekday]!.toLowerCase()} ${p.d} ${MONTHS_SHORT[p.m - 1]}, ${timeOf(local)}`
 }
 
 /** "Visita agendada: lun 14 dic, 11:00" (short weekday and month, lowercase). */
