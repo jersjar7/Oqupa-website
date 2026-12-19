@@ -76,6 +76,10 @@ describe('one visit', () => {
     expect(bookedBy(visit())).toBe('La agendaste tú')
     expect(bookedBy(visit({ bookedVia: 'asistente' }))).toBe('Agendó tu asistente')
     expect(bookedBy(visit({ bookedVia: 'admin' }))).toBe('La agendó tu inmobiliaria')
+    // COV-02 (as COV-01 on the app): a visit handed over to him was not booked by him.
+    expect(bookedBy(visit({ handover: { state: 'unconfirmed', confirmBy: null, overdue: false, fromName: 'Carla Zapata' } }))).toBe('Agendada')
+    expect(bookedBy(visit({ handover: { state: 'confirmed' } }))).toBe('Agendada')
+    expect(bookedBy(visit({ bookedVia: 'admin', handover: { state: 'confirmed' } }))).toBe('La agendó tu inmobiliaria')
     expect(bookedWhen(visit(), NOW)).toBe('Hoy, 2:20')
     expect(reminderWhen('2026-12-11T23:00:00Z', NOW)).toBe('Ayer, 18:00')
     expect(reminderWhen('2026-12-13T13:00:00Z', NOW)).toBe('Mañana, 8:00')

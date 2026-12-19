@@ -3,9 +3,14 @@
 // month's visits from the QR and to the page. «Editar página» opens F28.
 // «Imprimir QR» (NEG-23) appears only while its own switch `qrPrint` is on.
 // The followers line («personas empezaron a seguirte») waits for ACC-09.
+//
+// COV-02 (behind `webConceptAlign`): Modo vitrina off as drawn (concept
+// w-vitset-off F34) — the TV view a quiet muted box, the settings grey, the
+// TV address on one line — and the page not ready yet (w-vitset-notready F35).
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Copy, Eye, Pencil, Printer } from 'lucide-react'
+import { Copy, Eye, Pencil, Printer, Store } from 'lucide-react'
+import { useConceptAlign } from '@/lib/conceptAlign'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Button from '@/app/components/ui/Button'
 import EmptyState, { PageSkeleton } from '@/app/components/ui/EmptyState'
@@ -45,6 +50,7 @@ export default function TuPaginaPage() {
 function TuPaginaLoaded({ inmId }: { inmId: string }) {
   const data = useTuPaginaData(inmId)
   const printOn = useCapabilitySwitchState(QR_PRINT_SWITCH) === true
+  const drawn = useConceptAlign()
   const toast = useToast()
   const location = useLocation()
   const navigate = useNavigate()
@@ -63,13 +69,7 @@ function TuPaginaLoaded({ inmId }: { inmId: string }) {
       </div>
     )
   }
-  if (data.status === 'not_public') {
-    return (
-      <div className={PAGE}>
-        <EmptyState icon="house" tone="muted" title="Tu página aún no está lista." line="Aparece en cuanto tu inmobiliaria esté activa en Oqupa." className="py-16" />
-      </div>
-    )
-  }
+  if (data.status === 'not_public') return <TuPaginaNotReady drawn={drawn} />
   const saveVitrina = async (change: Partial<VitrinaSettings>) => {
     const before = data.company
     data.setCompany({ ...before, vitrina: { ...before.vitrina, ...change } })
@@ -89,14 +89,38 @@ function TuPaginaLoaded({ inmId }: { inmId: string }) {
       printOn={printOn}
       onSaveVitrina={saveVitrina}
       onCopied={(ok) => toast.show(ok ? { kind: 'done', message: 'Enlace copiado' } : { kind: 'error', message: 'No se pudo copiar el enlace.' })}
-      vitrinaPreview={<VitrinaPreview src={vitrinaPath(data.company)} settings={data.company.vitrina} />}
+      drawn={drawn}
+      vitrinaPreview={<VitrinaPreview src={vitrinaPath(data.company)} settings={data.company.vitrina} drawn={drawn} />}
     />
+  )
+}
+
+const NOT_READY_LINE = 'Aparece en cuanto tu inmobiliaria esté activa en Oqupa.'
+
+/** The page is not public yet: what it says, and when it appears. */
+export function TuPaginaNotReady({ drawn }: { drawn: boolean }) {
+  if (!drawn) {
+    return (
+      <div className={PAGE}>
+        <EmptyState icon="house" tone="muted" title="Tu página aún no está lista." line={NOT_READY_LINE} className="py-16" />
+      </div>
+    )
+  }
+  // COV-02 (w-vitset-notready): the shop of «Tu página y QR» in a soft-green round.
+  return (
+    <div className={`${PAGE} flex flex-col items-center px-6 pt-16 pb-16 text-center sm:pt-24`}>
+      <span data-testid="notready-icon" aria-hidden="true" className="flex size-[84px] items-center justify-center rounded-full bg-green-soft text-secondary">
+        <Store className="size-9" strokeWidth={1.9} />
+      </span>
+      <h2 className="mt-5 font-serif text-[26px] font-normal leading-8 text-ink [text-wrap:balance] sm:text-[28px]">Tu página aún no está lista</h2>
+      <p className="mt-2 max-w-[460px] text-[16px] leading-6 text-ink-secondary">{NOT_READY_LINE}</p>
+    </div>
   )
 }
 
 /** The page itself, from its data — also what the staging /components/tu-pagina page draws. */
 export function TuPaginaView({
-  company, feed, stats, origin, printOn, onSaveVitrina, onCopied, vitrinaPreview,
+  company, feed, stats, origin, printOn, onSaveVitrina, onCopied, vitrinaPreview, drawn = false,
 }: {
   company: PublicCompany
   feed: CompanyFeed
@@ -106,11 +130,15 @@ export function TuPaginaView({
   onSaveVitrina: (change: Partial<VitrinaSettings>) => Promise<void>
   onCopied: (ok: boolean) => void
   vitrinaPreview: ReactNode
+  /** COV-02: as drawn (webConceptAlign). */
+  drawn?: boolean
 }) {
   const [printing, setPrinting] = useState(false)
   const link = shareLink(origin, company, feed)
   const tvUrl = `${origin}${vitrinaPath(company)}`
   const v = company.vitrina
+  // COV-02 (w-vitset-off): the settings go grey while Modo vitrina is off.
+  const selectLook = drawn ? 'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-tertiary' : undefined
 
   return (
     <div className={`${PAGE} flex flex-col gap-4 sm:gap-5`} data-testid="tu-pagina">
@@ -157,22 +185,24 @@ export function TuPaginaView({
                 <Select
                   label="Mostrar"
                   id="vitrina-mostrar"
+                  className={selectLook}
                   value={v.show}
                   disabled={!v.on}
-                  options={VITRINA_SHOW.map((s) => ({ value: s, label: VITRINA_SHOW_LABEL[s] }))}
+                  options={VITRINA_SHOW.map((s) => ({ value: s, label: drawn && s === 'todas' ? 'Todas las propiedades disponibles' : VITRINA_SHOW_LABEL[s] }))}
                   onChange={(e) => { void onSaveVitrina({ show: e.target.value as VitrinaSettings['show'] }).catch(() => {}) }}
                 />
                 <Select
                   label="Cambiar cada"
                   id="vitrina-cada"
+                  className={selectLook}
                   value={String(v.seconds)}
                   disabled={!v.on}
                   options={VITRINA_SECONDS.map((s) => ({ value: String(s), label: secondsLabel(s) }))}
                   onChange={(e) => { void onSaveVitrina({ seconds: Number(e.target.value) }).catch(() => {}) }}
                 />
               </div>
-              <p className="font-sans text-sm text-ink-secondary">
-                Dirección para el televisor:<br /><span className="break-all font-medium text-ink">{shownAddress(tvUrl)}</span>
+              <p data-testid="vitrina-address" className="font-sans text-sm text-ink-secondary">
+                Dirección para el televisor:{drawn ? ' ' : <br />}<span className="break-all font-medium text-ink">{shownAddress(tvUrl)}</span>
               </p>
             </>
           ) : (
@@ -210,7 +240,7 @@ function MonthNumber({ value, line, testId }: { value: number | null; line: stri
  * The TV as it is now: the real Modo vitrina page, drawn at 1280 × 720 and
  * scaled into the card. Not clickable. Reloaded when a setting changes.
  */
-export function VitrinaPreview({ src, settings }: { src: string; settings: VitrinaSettings }) {
+export function VitrinaPreview({ src, settings, drawn = false }: { src: string; settings: VitrinaSettings; drawn?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0.4)
   useEffect(() => {
@@ -220,8 +250,12 @@ export function VitrinaPreview({ src, settings }: { src: string; settings: Vitri
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // COV-02 (w-vitset-off): off, a quiet muted box — no TV frame around nothing.
+  const frame = drawn && !settings.on
+    ? 'relative h-[180px] w-full overflow-hidden rounded-[14px] border border-border bg-surface-muted sm:h-[190px]'
+    : 'relative aspect-video w-full overflow-hidden rounded-[14px] bg-ink ring-4 ring-ink'
   return (
-    <div ref={box} className="relative aspect-video w-full overflow-hidden rounded-[14px] bg-ink ring-4 ring-ink" data-testid="vitrina-preview">
+    <div ref={box} className={frame} data-testid="vitrina-preview">
       {settings.on ? (
         <iframe
           key={`${settings.show}-${settings.seconds}`}
@@ -233,8 +267,8 @@ export function VitrinaPreview({ src, settings }: { src: string; settings: Vitri
           style={{ width: 1280, height: 720, transform: `scale(${scale})` }}
         />
       ) : (
-        <div className="flex h-full items-center justify-center bg-surface-muted">
-          <p className="font-sans text-sm text-ink-secondary">Modo vitrina está apagado.</p>
+        <div className="flex h-full items-center justify-center bg-surface-muted px-4">
+          <p className={`font-sans text-ink-secondary ${drawn ? 'text-[15.5px]' : 'text-sm'}`}>Modo vitrina está apagado.</p>
         </div>
       )}
     </div>

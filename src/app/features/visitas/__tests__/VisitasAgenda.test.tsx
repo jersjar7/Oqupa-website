@@ -16,7 +16,7 @@ const svc = vi.hoisted(() => ({
   getAgenda: vi.fn(), offerMoveSlots: vi.fn(), moveVisit: vi.fn(), cancelVisit: vi.fn(),
   noticeMessage: vi.fn(), reminderMessage: vi.fn(), confirmHandover: vi.fn(),
 }))
-vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: (name: string) => name === 'leads' }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: (name: string) => name === 'leads', useCapabilitySwitch: () => false }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => {} }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'me' } }) }))
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => state.desktop, useMediaQuery: () => state.desktop }))

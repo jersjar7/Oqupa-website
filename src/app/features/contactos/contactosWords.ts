@@ -75,14 +75,24 @@ export function whenLabel(iso: string, now: Date): string {
   return p.y === parts(today).y ? base : `${base} ${p.y}`
 }
 
-/** How they came, part by part: kinds, then where from, then when. */
-export function howParts(c: Contact, now: Date): string[] {
+/**
+ * How they came, part by part: kinds, then where from, then when.
+ * `drawn` (COV-02, concept w-contactos; the app's COV-01): «hace 12 min» in
+ * lower case after the other parts, as the drawing writes it mid-line.
+ */
+export function howParts(c: Contact, now: Date, { drawn = false }: { drawn?: boolean } = {}): string[] {
   const bits = c.kinds.map((k) => KINDS[k]).filter((w): w is string => !!w)
   const from = c.arrival ? ARRIVALS[c.arrival] : undefined
   if (from) bits.push(from)
   const when = whenLabel(c.lastAt, now)
-  if (when) bits.push(when)
+  if (when) bits.push(drawn && bits.length > 0 && when.startsWith('Hace ') ? `h${when.slice(1)}` : when)
   return bits
+}
+
+/** The person's initial for the round avatar (COV-02); null for an unnamed person (a person icon). */
+export function personInitial(c: Contact): string | null {
+  const first = c.name?.trim().charAt(0)
+  return first ? first.toLocaleUpperCase('es-PE') : null
 }
 
 /** How they came, joined with " · ". */

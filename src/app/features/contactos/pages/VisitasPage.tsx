@@ -12,6 +12,13 @@
 // Refresh rule (lead.list allows 20 in a burst, then one every 6 s): loaded on
 // open, again when the window gets focus or the tab comes back, and after a
 // booking. No timers.
+//
+// COV-02 (behind `webConceptAlign`, concept w-contactos F30 and
+// w-contactos-slot F31; the app's COV-01): two tabs at the top, Agenda and
+// Contactos — Contactos alone when the server has the agenda off; Contactos
+// as a table with the person's initial; Agendar visita with a green button
+// and his taken times crossed out. The agenda stays mounted under its tab, so
+// a booking still refreshes it.
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
@@ -26,6 +33,10 @@ import { EMPTY_LINE, bookedMessage } from '../contactosWords'
 import ContactRow from '../components/ContactRow'
 import BookVisitModal from '../components/BookVisitModal'
 import AgendaSection, { type AgendaHandle } from '@/app/features/visitas/components/AgendaSection'
+import { SegmentedControl } from '@/app/components/ui'
+import { useConceptAlign } from '@/lib/conceptAlign'
+import { COPY } from '@/app/features/visitas/visitasWords'
+import ContactsTable from '../components/ContactsTable'
 
 // Left-aligned under the shell's title (as Mis propiedades), not centred: on a
 // computer a centred column sat ~260 px right of "Visitas". The week needs
@@ -54,6 +65,47 @@ export default function VisitasPage() {
 }
 
 function VisitasBody() {
+  const drawn = useConceptAlign()
+  return drawn ? <DrawnBody /> : <BuiltBody />
+}
+
+type Tab = 'agenda' | 'contactos'
+
+/** COV-02: the two tabs (concept w-contactos). */
+function DrawnBody() {
+  const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
+  const desktop = useMediaQuery(WEEK_GRID_QUERY)
+  const agenda = useRef<AgendaHandle>(null)
+  const [tab, setTab] = useState<Tab>('agenda')
+  // null until the server says; false = the agenda is off (Contactos alone).
+  const [agendaOn, setAgendaOn] = useState<boolean | null>(null)
+  const shown: Tab = agendaOn === false ? 'contactos' : tab
+  return (
+    <div className={PAGE}>
+      {/* Shown while the agenda loads too (the usual answer); gone only when the server has it off. */}
+      {agendaOn !== false && (
+        <div className="mb-5 flex justify-end">
+          <SegmentedControl<Tab>
+            label="Visitas"
+            className="w-full sm:w-[320px]"
+            value={tab}
+            onChange={setTab}
+            options={[{ value: 'agenda', label: COPY.tabAgenda }, { value: 'contactos', label: COPY.tabContactos }]}
+          />
+        </div>
+      )}
+      <div hidden={shown !== 'agenda'}>
+        {uid && <AgendaSection ref={agenda} uid={uid} desktop={desktop} drawn onAvailable={setAgendaOn} />}
+      </div>
+      {/* Mounted once, hidden behind its tab: no new read (lead.list is rate-limited) on every switch. */}
+      <div hidden={shown !== 'contactos'}>
+        <ContactosSection agenda={agenda} drawn />
+      </div>
+    </div>
+  )
+}
+
+function BuiltBody() {
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   // Seven columns need a computer's width; below it (a tablet beside the
   // sidebar too) the week is the phone's day strip, never cut-off chips.
@@ -78,7 +130,7 @@ type View =
   | { kind: 'not_available' }
   | { kind: 'ready'; contacts: Contact[] }
 
-function ContactosSection({ agenda }: { agenda: RefObject<AgendaHandle | null> }) {
+function ContactosSection({ agenda, drawn = false }: { agenda: RefObject<AgendaHandle | null>; drawn?: boolean }) {
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const toast = useToast()
   useToastLift(useIsDesktop() ? 0 : TOAST_LIFT_PX)
@@ -142,7 +194,7 @@ function ContactosSection({ agenda }: { agenda: RefObject<AgendaHandle | null> }
   const now = new Date()
   return (
     <section aria-labelledby="contactos-label">
-      <h2 id="contactos-label" className="mb-3 font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">
+      <h2 id="contactos-label" className={drawn ? 'sr-only' : 'mb-3 font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary'}>
         Contactos
       </h2>
       {view.kind === 'loading' ? (
@@ -156,6 +208,8 @@ function ContactosSection({ agenda }: { agenda: RefObject<AgendaHandle | null> }
         </div>
       ) : view.contacts.length === 0 ? (
         <p className="text-[15px] leading-5 text-ink-secondary">{EMPTY_LINE}</p>
+      ) : drawn ? (
+        <ContactsTable contacts={view.contacts} now={now} onBook={setBooking} />
       ) : (
         <ul aria-label="Contactos" className="flex flex-col gap-3">
           {view.contacts.map((c) => (
@@ -163,7 +217,7 @@ function ContactosSection({ agenda }: { agenda: RefObject<AgendaHandle | null> }
           ))}
         </ul>
       )}
-      <BookVisitModal contact={booking} onClose={() => setBooking(null)} onBooked={onBooked} />
+      <BookVisitModal contact={booking} onClose={() => setBooking(null)} onBooked={onBooked} drawn={drawn} uid={uid} />
     </section>
   )
 }

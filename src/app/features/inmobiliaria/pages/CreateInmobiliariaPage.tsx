@@ -24,6 +24,8 @@ import TextField from '@/app/components/ui/TextField'
 import { PageSkeleton } from '@/app/components/ui/EmptyState'
 import { FOCUS_RING, InlineSpinner } from '@/app/components/ui/states'
 import { thumbnail } from '@/lib/imageUrl'
+import { useConceptAlign } from '@/lib/conceptAlign'
+import { initialsName } from '@/app/features/companyPages/lib/publicPages'
 import { useInmobiliariaCreateState } from '../inmobiliariaSwitches'
 import { estadoSentence, isValidRuc, onlyDigits, standingLine, suggestPublicName } from '../lib/ruc'
 import { SLUG_MAX, normalizeSlugInput, slugError, suggestSlug } from '../lib/pageAddress'
@@ -414,37 +416,63 @@ function Note({ children }: { children: React.ReactNode }) {
 const initials = (name: string) =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toLocaleUpperCase('es-PE')).join('')
 
-function ClaimCard({ claim, ruc }: { claim: Claim | null; ruc: string }) {
+/**
+ * The «RUC ya registrado» card. COV-02 (behind `webConceptAlign`, concept
+ * w-rucclaimed / w-rucclaimed-waiting F33): the title in Gotham with no label
+ * above it, and the inmobiliaria in a muted box, as drawn.
+ */
+export function ClaimCard({ claim, ruc }: { claim: Claim | null; ruc: string }) {
+  const drawn = useConceptAlign()
   if (!claim) return null
+  const logo = claim.logoKey ? (
+    <img
+      src={thumbnail(claim.logoKey)}
+      alt={claim.name}
+      className={`${drawn ? 'h-14 w-14 rounded-[14px]' : 'h-11 w-11 rounded-[10px]'} shrink-0 bg-white object-cover`}
+    />
+  ) : (
+    <span
+      aria-hidden="true"
+      className={drawn
+        ? 'flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] bg-secondary font-serif text-[22px] font-normal text-white'
+        : 'flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-secondary font-sans text-base font-medium text-white'}
+    >
+      {/* Drawn: «Sol del Norte» → SN, as every agency mark (initialsName). */}
+      {initials(drawn ? initialsName(claim.name) : claim.name)}
+    </span>
+  )
+  const standing = claim.verified ? (
+    <p className="flex items-center gap-1 text-[15px] font-medium text-secondary">
+      <BadgeCheck aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
+      Verificada
+    </p>
+  ) : (
+    <p className="text-[15px] text-ink-secondary">Sin verificar</p>
+  )
+  if (drawn) {
+    return (
+      <div className="rounded-card border border-border bg-white p-5 shadow-light sm:p-7">
+        <h2 className="font-sans text-[19px] font-medium leading-7 text-ink">Este RUC ya tiene una página en Oqupa</h2>
+        <div data-testid="claim-company" className="mt-4 flex items-center gap-3.5 rounded-[16px] bg-surface-muted p-3.5">
+          {logo}
+          <div className="min-w-0">
+            <p className="break-words font-sans text-[17px] font-medium text-ink">{claim.name}</p>
+            {standing}
+          </div>
+        </div>
+        <JoinRequest ruc={ruc} name={claim.name} />
+      </div>
+    )
+  }
   return (
     <div className="rounded-card border border-border bg-white p-5">
       <p className="font-sans text-sm font-medium uppercase text-ink">RUC ya registrado</p>
       <h2 className="mt-1 font-serif text-[22px] font-normal leading-7 text-ink">Este RUC ya tiene una página en Oqupa</h2>
       <div className="mt-4 flex items-center gap-3">
-        {claim.logoKey ? (
-          <img
-            src={thumbnail(claim.logoKey)}
-            alt={claim.name}
-            className="h-11 w-11 shrink-0 rounded-[10px] bg-white object-cover"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-secondary font-sans text-base font-medium text-white"
-          >
-            {initials(claim.name)}
-          </span>
-        )}
+        {logo}
         <div className="min-w-0">
           <p className="break-words font-sans font-medium text-ink">{claim.name}</p>
-          {claim.verified ? (
-            <p className="flex items-center gap-1 text-[15px] font-medium text-secondary">
-              <BadgeCheck aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
-              Verificada
-            </p>
-          ) : (
-            <p className="text-[15px] text-ink-secondary">Sin verificar</p>
-          )}
+          {standing}
         </div>
       </div>
       <JoinRequest ruc={ruc} name={claim.name} />
