@@ -547,7 +547,7 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
   // RE-01: held by the Oqupa team → «En revisión» (the photo in grey).
   const heldBy = conceptAlign && listing.moderationHold ? listing.moderationHold : null
   const thumb = photo
-    ? <img src={imageUrl.thumbnail(photo)} alt="" className={`h-[54px] w-[72px] shrink-0 rounded-[10px] object-cover ${heldBy ? 'grayscale' : ''}`} />
+    ? <img src={imageUrl.thumbnail(photo)} alt="" className={`h-[54px] w-[72px] shrink-0 rounded-[10px] object-cover ${heldBy ? 'opacity-75 grayscale-[.6]' : ''}`} />
     : <span aria-hidden="true" className="h-[54px] w-[72px] shrink-0 rounded-[10px] bg-surface-strong" />
 
   const windows = (
