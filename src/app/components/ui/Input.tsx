@@ -36,7 +36,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           showToggle ? 'pr-11' : ''
         } ${
           error
-            ? 'border-error focus:border-error focus:ring-error/20'
+            ? `border-error focus:border-error focus:ring-error/20 ${errorIcon ? 'border-[1.5px]' : ''}`
             : 'border-border'
         } ${className}`}
         {...props}
