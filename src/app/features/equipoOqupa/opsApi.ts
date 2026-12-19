@@ -51,6 +51,8 @@ export interface ReportRowDetails {
   /** 2 or more: reported again after a decision (Reabiertos). */
   round: number
   held: boolean
+  /** RE-01: the publisher corrected the removed listing; it waits to be reviewed again. */
+  rereview?: boolean
   total: number
   accounts: number
   guests: number

@@ -124,6 +124,14 @@ function toDate(value: unknown): Date {
   return new Date(0)
 }
 
+/** RE-01: a takedown by the Oqupa team, read only; undefined when the listing is not held. */
+function moderationHoldOf(v: unknown): Listing['moderationHold'] {
+  if (!v || typeof v !== 'object') return undefined
+  const h = v as Record<string, unknown>
+  if (!Array.isArray(h['caseIds']) || h['caseIds'].length === 0) return undefined
+  return { reason: typeof h['reason'] === 'string' && h['reason'] ? h['reason'] : null }
+}
+
 export function listingFromDoc(id: string, data: Record<string, unknown>): Listing {
   const priceData = data['price'] as Record<string, unknown> | undefined
   const contactData = data['contactInfo'] as Record<string, unknown> | undefined
@@ -192,6 +200,7 @@ export function listingFromDoc(id: string, data: Record<string, unknown>): Listi
     reservedConfirmedAt: data['reservedConfirmedAt'] ? toDate(data['reservedConfirmedAt']) : undefined,
     availabilityConfirmedAt: data['availabilityConfirmedAt'] ? toDate(data['availabilityConfirmedAt']) : undefined,
     asesorMvcs: typeof data['asesorMvcs'] === 'string' ? data['asesorMvcs'] : undefined,
+    moderationHold: moderationHoldOf(data['moderationHold']),
     houseId: typeof data['houseId'] === 'string' && data['houseId'] ? data['houseId'] : undefined,
     onSharedPin: data['onSharedPin'] === false ? false : undefined,
   }

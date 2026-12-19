@@ -103,6 +103,13 @@ export interface Listing {
    */
   asesorMvcs?: string
   /**
+   * RE-01 (TEAM-06): the Oqupa team took this listing down (`moderationHold`
+   * with at least one case). Server-written only — the rules refuse it from
+   * any client and no write path sends it. `reason` is the code the owner
+   * reads as a sentence (heldListingWords.ts).
+   */
+  moderationHold?: { reason: string | null }
+  /**
    * LST-02: the house this offer is on (server-written; ADR-094). Several
    * offers on one house show as one pin with «Lo ofrecen N» (DISC-37).
    */

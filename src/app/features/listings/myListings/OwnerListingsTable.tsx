@@ -20,10 +20,15 @@
 //
 // PUB-21b — the question as a card above the table (E18 w-stillavail), and
 // «Lo ofrecen 2 · Miguel y tú», which opens «Quiénes la ofrecen» (E19).
+//
+// RE-01 — a listing the Oqupa team took down (E15 w-misprops-held, behind
+// `webConceptAlign`): «En revisión» with no status she can change, the row
+// spanning the numbers' columns with the reason and what to do, CORREGIR in
+// place of VER NÚMEROS. Never red.
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, Ellipsis, Eye, Handshake, Pencil, Share2, Star, Trash2, Users } from 'lucide-react'
+import { ChevronDown, Ellipsis, Eye, EyeOff, Handshake, Pencil, Share2, Star, Trash2, Users } from 'lucide-react'
 import Menu, { type MenuEntry } from '@/app/components/ui/Menu'
 import StatusChip, { statusDoneMessage, statusLabel } from '@/app/components/ui/StatusChip'
 import { DataRow } from '@/app/components/ui/DataTable'
@@ -40,6 +45,8 @@ import type { OwnerListing, PeriodKey } from '@/app/features/analytics/types'
 import type { AnalyticsState } from '@/app/features/analytics/useOwnerAnalytics'
 import { fmt } from '@/app/features/analytics/words'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { useConceptAlign } from '@/lib/conceptAlign'
+import { HELD_WORDS, heldReasonLine } from './heldListingWords'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useDeleteListing, useSetRealtorHelp } from '@/hooks/useListings'
 import { invalidateListingQueries } from '@/lib/listingQueries'
@@ -309,6 +316,7 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
   const reservedOn = useCapabilitySwitch('listingAvailability')
   const shareKitSwitch = useCapabilitySwitch('shareKit')
   const papeleraOn = useCapabilitySwitch(PAPELERA_SWITCH)
+  const conceptAlign = useConceptAlign()
   const deleteListing = useDeleteListing()
   const setRealtorHelp = useSetRealtorHelp()
 
@@ -536,8 +544,10 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
     return v === null ? <span className="text-ink-tertiary">—</span> : fmt(v)
   }
 
+  // RE-01: held by the Oqupa team → «En revisión» (the photo in grey).
+  const heldBy = conceptAlign && listing.moderationHold ? listing.moderationHold : null
   const thumb = photo
-    ? <img src={imageUrl.thumbnail(photo)} alt="" className="h-[54px] w-[72px] shrink-0 rounded-[10px] object-cover" />
+    ? <img src={imageUrl.thumbnail(photo)} alt="" className={`h-[54px] w-[72px] shrink-0 rounded-[10px] object-cover ${heldBy ? 'opacity-75 grayscale-[.6]' : ''}`} />
     : <span aria-hidden="true" className="h-[54px] w-[72px] shrink-0 rounded-[10px] bg-surface-strong" />
 
   const windows = (
@@ -572,6 +582,87 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
     />
   )
   const windowsAll = <>{windows}{whoDialog}</>
+
+  if (heldBy) {
+    const reason = heldReasonLine(heldBy.reason)
+    const pill = (
+      <span className="inline-flex h-8 items-center gap-1.5 self-start rounded-full bg-surface-strong px-3 font-sans text-[12.5px] font-medium uppercase tracking-[0.6px] text-ink">
+        <EyeOff aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+        {HELD_WORDS.pill}
+      </span>
+    )
+    // «¿Crees que es un error? Escríbenos» never breaks: the link is never left alone on a line (design review).
+    const writeUs = (
+      <span className="whitespace-nowrap">
+        {HELD_WORDS.errorQuestion}{' '}
+        <Link
+          to={HELD_WORDS.helpPath}
+          onClick={(e) => e.stopPropagation()}
+          className={`rounded-sm font-medium text-secondary underline-offset-[3px] hover:underline ${FOCUS_RING}`}
+        >
+          {HELD_WORDS.writeUs}
+        </Link>
+      </span>
+    )
+    const heldActions = (
+      <div className="flex items-center justify-end gap-1.5">
+        <Link to={editPath} onClick={(e) => e.stopPropagation()} className={MAIN_BUTTON}>{HELD_WORDS.fix}</Link>
+        {menu(null)}
+      </div>
+    )
+    if (wide) {
+      return (
+        <DataRow label={`${place}, ${price}`} onOpen={() => navigate(editPath)}>
+          <td>
+            <span className="flex min-w-[200px] items-center gap-3 py-3">
+              {thumb}
+              <span className="min-w-0">
+                <span className="block font-sans font-bold text-ink">{price}</span>
+                <span className="line-clamp-2 text-sm text-ink-secondary">{place}</span>
+              </span>
+            </span>
+          </td>
+          <td colSpan={1 + NUMBER_COLUMNS.length}>
+            <span className="flex flex-col items-start gap-1.5 py-3" data-testid="held-row">
+              {pill}
+              <span className="text-[14.5px] text-ink">
+                <span className="font-medium">{HELD_WORDS.title}</span>
+                {reason ? ` ${reason}` : ''}
+              </span>
+              <span className="text-sm text-ink-secondary">
+                {HELD_WORDS.notDeleted} {writeUs}
+              </span>
+            </span>
+          </td>
+          <td className="w-[1%]">
+            {heldActions}
+            {windowsAll}
+          </td>
+        </DataRow>
+      )
+    }
+    return (
+      <li className="rounded-card bg-white p-3 shadow-card inset-ring-1 inset-ring-border/70" data-testid="owner-row">
+        <div className="flex gap-3">
+          {thumb}
+          <div className="min-w-0 flex-1">
+            <p className="font-sans text-[15.5px] font-bold text-ink">{price}</p>
+            <p className="truncate text-sm text-ink-secondary">{place}</p>
+          </div>
+        </div>
+        <div className="mt-2.5 flex">{pill}</div>
+        <div className="mt-3 rounded-xl bg-surface-muted px-3.5 py-3" data-testid="held-row">
+          <p className="font-sans text-[15px] font-medium text-ink">{HELD_WORDS.title}</p>
+          <p className="mt-1 text-sm text-ink">
+            {reason ? `${reason} ` : ''}{HELD_WORDS.notDeleted}
+          </p>
+        </div>
+        <div className="mt-3 flex items-center gap-2 [&>div]:w-full [&_a]:flex-1">{heldActions}</div>
+        <p className="mt-2 text-center text-sm text-ink-secondary">{writeUs}</p>
+        {windowsAll}
+      </li>
+    )
+  }
 
   if (wide) {
     return (

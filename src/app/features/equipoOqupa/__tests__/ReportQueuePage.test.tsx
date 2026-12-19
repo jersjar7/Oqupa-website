@@ -72,6 +72,17 @@ describe('Reportes y retiros · la cola', () => {
     expect(within(table).getByText('Terreno en venta en Sullana')).toBeDefined()
   })
 
+  it('RE-01: a corrected listing back for review says so on its row (in Reabiertos)', async () => {
+    api.list.mockResolvedValue(list('moderation', [
+      row({ caseId: 'report_C', subject: { type: 'listing', id: 'C' }, report: det({ label: 'Casa en venta en Piura', round: 2, held: true, rereview: true, total: 0, accounts: 0, guests: 0, reasons: [] }) }),
+    ]))
+    open()
+    fireEvent.click(await screen.findByRole('tab', { name: 'Reabiertos · 1' }))
+    const table = screen.getByRole('table')
+    expect(within(table).getByText('Corregida: revisar de nuevo')).toBeDefined()
+    expect(within(table).queryByText('Ya no se muestra')).toBeNull()
+  })
+
   it('TOMAR takes the case and reloads the queue', async () => {
     api.list.mockResolvedValue(list('moderation', [row({ caseId: 'report_A', subject: { type: 'listing', id: 'A' }, report: det() })]))
     api.take.mockResolvedValue({ status: 'taken', caseId: 'report_A', version: 2 })
