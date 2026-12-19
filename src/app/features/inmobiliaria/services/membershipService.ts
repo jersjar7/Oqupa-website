@@ -287,6 +287,26 @@ export interface Invitation {
   state: 'open' | 'used' | 'cancelled' | 'expired'
   viewer: Viewer
   memberOf: string | null
+  /** The inmobiliaria's logo (R2 key), when it has one. */
+  logoKey?: string | null
+  /** NEG-15: everything that moves with the yes (ADR-086 #5); only while the server's membershipApp is on. */
+  moves?: InvitationMoves | null
+}
+
+export interface InvitationMoves {
+  listings: number
+  boosts: number
+  ownersChose: number
+  /** The other inmobiliaria her open request goes to, which accepting cancels. */
+  requestTo: string | null
+}
+
+const count = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0)
+
+function movesFrom(raw: unknown): InvitationMoves | null {
+  if (!raw || typeof raw !== 'object') return null
+  const m = raw as Record<string, unknown>
+  return { listings: count(m.listings), boosts: count(m.boosts), ownersChose: count(m.ownersChose), requestTo: text(m.requestTo) || null }
 }
 
 const VIEWERS: Viewer[] = ['ok', 'phone_required', 'wrong_phone', 'member_here', 'member_elsewhere', 'not_joinable', 'plan_paused']
@@ -309,6 +329,8 @@ export async function readInvitation(uid: string, token: string): Promise<Result
       state,
       viewer,
       memberOf: text(i.memberOf) || null,
+      logoKey: text(i.logoKey) || null,
+      moves: movesFrom(i.moves),
     },
   }
 }

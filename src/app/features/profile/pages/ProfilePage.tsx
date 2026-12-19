@@ -10,6 +10,8 @@ import { authService } from '@/services/authService'
 import { getPhoneAuthError, getProfileSaveError, getAccountDeleteError } from '@/lib/authErrors'
 import { reportPhoneStepFailure } from '@/services/phoneStepFailures'
 import { Button, Input, Select, Card, Modal, Badge } from '@/app/components/ui'
+import Avatar from '@/app/components/ui/Avatar'
+import { profilePhoto } from '@/lib/imageUrl'
 import { CONTACT_TIME_SLOT_LABELS } from '@/types/enums'
 import { CheckCircle, Clock, XCircle, Phone, LifeBuoy } from 'lucide-react'
 import { useSignOutConfirm } from '@/app/components/SignOutConfirm'
@@ -244,7 +246,31 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
-      {/* Title lives in the Topbar via DashboardShell's default route title */}
+      {/* Title lives in the Topbar via DashboardShell's default route title.
+          COV-03 (w-profile): her photo, her name and, when approved, «Asesor». */}
+      <div data-testid="profile-header" className="mb-6 flex items-center gap-4">
+        <Avatar
+          name={user.name || user.email}
+          photoUrl={user.photoKey ? profilePhoto(user.photoKey) : user.photoUrl || undefined}
+          size={64}
+        />
+        <div className="min-w-0">
+          <h2 className="break-words font-serif text-[28px] font-normal leading-9 text-ink">{user.name || user.email}</h2>
+          {user.isVerifiedRealtor && <p className="text-[15px] text-ink-secondary">Asesor</p>}
+        </div>
+      </div>
+
+      {/* COV-03 (w-profile): her inmobiliaria and Google Calendar side by side
+          on a computer, one above the other on a phone. Each shows only when
+          it applies (switches, membership, calendar.status). */}
+      <div data-testid="profile-top" className="mb-6 grid grid-cols-1 items-start gap-6 empty:hidden lg:grid-cols-2">
+        <div className="empty:hidden">
+          <MiInmobiliaria account={account} negocioMenu={negocio.status === 'on'} />
+        </div>
+        <div className="empty:hidden">
+          <GoogleCalendarCard uid={user.id} />
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left column (2/3 on desktop): primary task — contact info form */}
@@ -321,9 +347,6 @@ export default function ProfilePage() {
             </form>
           </Card>
 
-          {/* Google Calendar (LEAD-05): only when the server says it applies to him.
-              In the wide column: in the side one CONTINUAR CON GOOGLE wrapped. */}
-          <GoogleCalendarCard uid={user.id} />
         </div>
 
         {/* Right column (1/3 on desktop): status + meta cards */}
@@ -474,9 +497,6 @@ export default function ProfilePage() {
           )}
         </div>
       </Card>
-
-      {/* ACC-03: the way to Crear mi inmobiliaria, behind its three switches */}
-      <MiInmobiliaria account={account} negocioMenu={negocio.status === 'on'} />
 
       {/* "Cambiar contraseña" for accounts that have one (ADR-046 #13) */}
       {isPasswordAccount(firebaseUser) && <ChangePasswordCard />}
