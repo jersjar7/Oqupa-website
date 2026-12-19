@@ -133,7 +133,7 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
                 ['venta', MAP_ALL_WORDS.buy],
                 ['alquiler', MAP_ALL_WORDS.rent],
               ] as const).map(([op, label]) => (
-                <button key={label} type="button" aria-pressed={draft.operationType === op} onClick={() => setOperation(op)} className={CHOICE(draft.operationType === op)}>
+                <button key={label} type="button" aria-pressed={draft.operationType === op} onClick={() => setOperation(op)} className={`${CHOICE(draft.operationType === op)} min-w-0! px-2!`}>
                   {label}
                 </button>
               ))}
@@ -144,7 +144,8 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
         {isAlquiler && (
           <section className="flex flex-col gap-2.5">
             <h3 className={LABEL}>Plazo</h3>
-            <div className="flex gap-2">
+            {/* Wraps in a narrow window (768 px) instead of running past it. */}
+            <div className="flex flex-wrap gap-2">
               {([null, 'longTerm', 'shortTerm'] as const).map((r) => (
                 <button key={r ?? 'todos'} type="button" aria-pressed={draft.rentalDurationType === r} onClick={() => setDuration(r)} className={CHOICE(draft.rentalDurationType === r)}>
                   {r ? RENTAL_DURATION_TYPE_LABELS[r] : 'Todos'}

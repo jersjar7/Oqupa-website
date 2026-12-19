@@ -80,6 +80,11 @@ describe('FiltrosPanel — Operación (webMapAllDefault)', () => {
     expect(top.getByRole('button', { name: 'Limpiar' })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Limpiar' })).toHaveLength(1)
   })
+  it('fits the narrow window at 768 px: Operación shares three equal columns, Plazo wraps', () => {
+    setup({ operationType: 'alquiler' })
+    for (const b of opGroup().getAllByRole('button')) expect(b.className).toMatch(/min-w-0!/)
+    expect(screen.getByRole('button', { name: 'Corto plazo' }).parentElement!.className).toMatch(/flex-wrap/)
+  })
   it('switch off: no Operación, as before', () => {
     setup({ operationType: 'venta' }, 'window', false)
     expect(screen.queryByRole('heading', { name: 'Operación' })).toBeNull()
