@@ -18,7 +18,7 @@ export const MAP_ALL_SWITCH = 'webMapAllDefault'
 export type Operation = MapFilters['operationType']
 
 /**
- * The new words (pending Jerson's ok, batch N), here and nowhere else.
+ * The new words (batch N, approved by Jerson 2026-12-19), here and nowhere else.
  * «N propiedades en esta zona» replaces «… en esta zona del mapa».
  */
 export const MAP_ALL_WORDS = {
