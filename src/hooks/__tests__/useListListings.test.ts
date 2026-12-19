@@ -20,6 +20,13 @@ vi.mock('@/services/firestoreService', () => ({
 vi.mock('firebase/firestore', () => ({}))
 vi.mock('@/lib/firebase', () => ({ db: {}, auth: {} }))
 
+// BLK-01: whom the account blocked, empty unless a test sets it.
+const blocked = vi.hoisted(() => ({ ids: new Set<string>() as ReadonlySet<string> }))
+vi.mock('@/app/features/blocking/blockedOwnersStore', async (orig) => ({
+  ...(await orig<typeof import('@/app/features/blocking/blockedOwnersStore')>()),
+  useBlockedOwnerIds: () => blocked.ids,
+}))
+
 import { useListListings } from '../useListListings'
 
 // ---------------------------------------------------------------------------
@@ -29,6 +36,18 @@ import { useListListings } from '../useListListings'
 describe('useListListings', () => {
   beforeEach(() => {
     getListingWithPropertyMock = vi.fn()
+    blocked.ids = new Set()
+  })
+
+  it('BLK-01: a blocked publisher\'s saved listings are hidden from Guardados', async () => {
+    blocked.ids = new Set(['owner-b'])
+    getListingWithPropertyMock
+      .mockResolvedValueOnce({ listing: { id: 'l1', ownerId: 'owner-a' }, property: {} })
+      .mockResolvedValueOnce({ listing: { id: 'l2', ownerId: 'owner-b' }, property: {} })
+    const { result } = renderHook(() => useListListings(['l1', 'l2']))
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(result.current.items.map((i) => i.listing.id)).toEqual(['l1'])
+    expect(result.current.missingIds).toEqual([])
   })
 
   it('starts with items=[] and isLoading=false when no ids are provided', () => {
