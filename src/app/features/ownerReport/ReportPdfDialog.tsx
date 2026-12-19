@@ -94,7 +94,7 @@ export default function ReportPdfDialog({
       <div className="-mx-6 max-h-[calc(100dvh-8rem)] overflow-y-auto px-6 lg:mx-0 lg:max-h-none lg:overflow-visible lg:px-0">
       {/* COV-07 (L112, m-w-ownerreport-pdf): on a phone the title comes first, then the page, then the
           rest. From 1024 px the page is the left pane and the title and the rest sit beside it, centred. */}
-      <div className="flex flex-col gap-5 lg:-mb-6 lg:-ml-6 lg:-mt-[72px] lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-0">
+      <div className="flex flex-col gap-5 lg:-mb-6 lg:-ml-6 lg:-mt-[72px] lg:grid lg:grid-cols-[352px_minmax(0,1fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-0">
         <div className="min-w-0 lg:col-start-2 lg:row-start-2 lg:pl-[30px] lg:pr-1 lg:pt-7">
           <h2 className="pr-10 font-serif text-[28px] font-normal leading-tight text-ink">Informe en PDF</h2>
           <p className="mt-1 font-sans text-base text-ink-secondary">{ownerName ? `${title} · para ${ownerName}` : title}</p>
@@ -150,7 +150,7 @@ export default function ReportPdfDialog({
               disabled={slot?.status !== 'ready'}
               onClick={download}
             >
-              <Download aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} />Descargar PDF
+              {slot?.status !== 'loading' && <Download aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} />}Descargar PDF
             </Button>
             <Button
               variant="outline"
@@ -159,7 +159,7 @@ export default function ReportPdfDialog({
               isLoading={busy === 'share' || slot?.status === 'loading'}
               onClick={() => void share()}
             >
-              <Share2 aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} />Compartir
+              {slot?.status !== 'loading' && busy !== 'share' && <Share2 aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} />}Compartir
             </Button>
           </div>
         </div>
