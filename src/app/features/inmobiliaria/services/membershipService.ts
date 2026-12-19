@@ -306,6 +306,8 @@ const count = (v: unknown): number => (typeof v === 'number' && Number.isInteger
 function movesFrom(raw: unknown): InvitationMoves | null {
   if (!raw || typeof raw !== 'object') return null
   const m = raw as Record<string, unknown>
+  // Without a real count the page says it in general rather than «nothing moves».
+  if (typeof m.listings !== 'number') return null
   return { listings: count(m.listings), boosts: count(m.boosts), ownersChose: count(m.ownersChose), requestTo: text(m.requestTo) || null }
 }
 

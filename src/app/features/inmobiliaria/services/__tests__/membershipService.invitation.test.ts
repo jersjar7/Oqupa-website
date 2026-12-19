@@ -40,8 +40,14 @@ describe('readInvitation (NEG-15 fields)', () => {
   })
 
   it('malformed counts read as 0, a missing request as null', async () => {
-    callable.mockResolvedValue({ data: { status: 'ok', invitation: { ...base, moves: { listings: '2', boosts: -1 } } } })
+    callable.mockResolvedValue({ data: { status: 'ok', invitation: { ...base, moves: { listings: 2, boosts: -1 } } } })
     const out = await readInvitation('uLucia', TOKEN)
-    expect(out.ok && out.invitation.moves).toEqual({ listings: 0, boosts: 0, ownersChose: 0, requestTo: null })
+    expect(out.ok && out.invitation.moves).toEqual({ listings: 2, boosts: 0, ownersChose: 0, requestTo: null })
+  })
+
+  it('a moves without a numeric listings count is no count at all — the page falls back to the general line (hostile review r2)', async () => {
+    callable.mockResolvedValue({ data: { status: 'ok', invitation: { ...base, moves: { listings: '2', boosts: 1 } } } })
+    const out = await readInvitation('uLucia', TOKEN)
+    expect(out.ok && out.invitation.moves).toBeNull()
   })
 })
