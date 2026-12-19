@@ -15,6 +15,7 @@
 // sale and rent; tapping the chosen chip again shows everything (lib/map/mapAll).
 // FIX-O-w (same switch, batch O): the price follows the kind — none with
 // «Todas», dollars to buy, soles a month to rent (lib/map/priceByOperation).
+// FIX-P-w (batch P): to rent, the Plazo picks a month or a night; «Todos» has none.
 import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'

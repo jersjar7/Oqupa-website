@@ -9,6 +9,10 @@
 // m-w-filters): «Operación» first — Todas, Comprar, Alquilar — the same state
 // as the map's chips; Limpiar goes back to Todas; the phone sheet has ×,
 // Filtros and Limpiar on top and the count button alone at the bottom.
+//
+// FIX-P-w (same switch; batch P A3–A5, L10–L12): under Alquilar the price
+// follows the Plazo — a hint with «Todos», «Precio al mes» with Largo plazo,
+// «Precio por noche» with Corto plazo; another Plazo clears the price.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { FilterChip } from '@/app/components/ui/Chip'
@@ -24,7 +28,7 @@ import {
 import { clearedFilters, priceRangeInvalid } from '@/lib/map/filterCount'
 import { BEDROOM_CHOICES, PUBLISHED_BY_CHOICES, showResultsLabel } from '@/lib/map/explorar'
 import { MAP_ALL_WORDS, typesForOperation } from '@/lib/map/mapAll'
-import { PRICE_WORDS, priceThatApplies, withOperation } from '@/lib/map/priceByOperation'
+import { priceHeading, priceHint, priceThatApplies, withDuration, withOperation } from '@/lib/map/priceByOperation'
 import type { MapFilters } from '@/types/explore'
 
 interface FiltrosPanelProps {
@@ -92,11 +96,16 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
 
   const toggleType = (t: PropertyType) =>
     setDraft((d) => ({ ...d, propertyTypes: d.propertyTypes.includes(t) ? d.propertyTypes.filter((x) => x !== t) : [...d.propertyTypes, t] }))
-  const setDuration = (r: RentalDurationType | null) =>
+  const setDuration = (r: RentalDurationType | null) => {
+    if (r === draft.rentalDurationType) return
     setDraft((d) => {
       const allowed = typesFor({ operationType: d.operationType, rentalDurationType: r })
-      return { ...d, rentalDurationType: r, propertyTypes: d.propertyTypes.filter((t) => allowed.includes(t as PropertyType)) }
+      // FIX-P-w: a month and a night are different prices — the last one goes (on).
+      const next = allOperations ? withDuration(d, r) : { ...d, rentalDurationType: r }
+      return { ...next, propertyTypes: d.propertyTypes.filter((t) => allowed.includes(t as PropertyType)) }
     })
+    if (allOperations) setPriceKey((k) => k + 1)
+  }
 
   const priceBoxes = (
     <>
@@ -179,9 +188,9 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
 
         {isAlquiler && (
           <section className="flex flex-col gap-2.5">
-            <h3 className={LABEL}>Plazo</h3>
+            <h3 id="filtros-plazo" className={LABEL}>Plazo</h3>
             {/* Wraps in a narrow window (768 px) instead of running past it. */}
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-labelledby="filtros-plazo" className="flex flex-wrap gap-2">
               {([null, 'longTerm', 'shortTerm'] as const).map((r) => (
                 <button key={r ?? 'todos'} type="button" aria-pressed={draft.rentalDurationType === r} onClick={() => setDuration(r)} className={CHOICE(draft.rentalDurationType === r)}>
                   {r ? RENTAL_DURATION_TYPE_LABELS[r] : 'Todos'}
@@ -203,11 +212,11 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
         </section>
 
         {allOperations ? (
-          // FIX-O-w: the price follows the kind (batch O).
+          // FIX-O-w / FIX-P-w: the price follows the kind and, to rent, the Plazo (batches O and P).
           <section className="flex flex-col gap-2.5">
-            <h3 className={LABEL}>{draft.operationType === 'alquiler' ? PRICE_WORDS.perMonth : PRICE_WORDS.price}</h3>
-            {draft.operationType === null ? (
-              <p className="text-base leading-6 text-ink">{PRICE_WORDS.hint}</p>
+            <h3 className={LABEL}>{priceHeading(draft)}</h3>
+            {priceHint(draft) !== null ? (
+              <p className="text-base leading-6 text-ink">{priceHint(draft)}</p>
             ) : (
               priceBoxes
             )}

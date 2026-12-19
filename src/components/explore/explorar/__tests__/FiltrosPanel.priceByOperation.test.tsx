@@ -28,6 +28,8 @@ function setup(start: Partial<MapFilters> = {}, variant: 'window' | 'sheet' = 'w
 }
 const op = (name: string) => fireEvent.click(within(screen.getByRole('group', { name: 'Operación' })).getByRole('button', { name }))
 const HINT = 'Elige Comprar o Alquilar para filtrar por precio.'
+const PLAZO_HINT = 'Elige un plazo para filtrar por precio.'
+const plazo = (name: string) => fireEvent.click(within(screen.getByRole('group', { name: 'Plazo' })).getByRole('button', { name }))
 const type = (label: string, v: string) => fireEvent.change(screen.getByLabelText(label), { target: { value: v } })
 
 describe('FiltrosPanel — Precio follows Operación (webMapAllDefault)', () => {
@@ -45,9 +47,10 @@ describe('FiltrosPanel — Precio follows Operación (webMapAllDefault)', () => 
     setup()
     expect(screen.getByText(HINT).className).toMatch(/text-ink(\s|$)/)
   })
-  it('Alquilar: «Precio al mes», Desde and Hasta in soles, and they filter rentals', () => {
+  it('Alquilar, Largo plazo: «Precio al mes», Desde and Hasta in soles, and they filter rentals', () => {
     const { onApply } = setup()
     op('Alquilar')
+    plazo('Largo plazo')
     expect(screen.getByRole('heading', { name: 'Precio al mes' })).toBeTruthy()
     expect(screen.queryByRole('radiogroup', { name: 'Moneda del precio' })).toBeNull()
     expect(screen.queryByText(HINT)).toBeNull()
@@ -68,12 +71,13 @@ describe('FiltrosPanel — Precio follows Operación (webMapAllDefault)', () => 
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'venta', priceMin: 200000, priceCurrency: 'USD' }))
   })
   it('switching kinds clears a price that no longer applies — boxes and draft', () => {
-    const { onApply } = setup({ operationType: 'alquiler', priceMin: 800, priceMax: 2500, priceCurrency: 'PEN' })
+    const { onApply } = setup({ operationType: 'alquiler', rentalDurationType: 'longTerm', priceMin: 800, priceMax: 2500, priceCurrency: 'PEN' })
     expect((screen.getByLabelText('Desde') as HTMLInputElement).value).toBe('800')
     op('Comprar')
     expect((screen.getByLabelText('Desde') as HTMLInputElement).value).toBe('')
     expect((screen.getByLabelText('Hasta') as HTMLInputElement).value).toBe('')
     op('Alquilar')
+    plazo('Largo plazo')
     expect((screen.getByLabelText('Desde') as HTMLInputElement).value).toBe('')
     op('Todas')
     fireEvent.click(screen.getByRole('button', { name: 'Ver 4 propiedades' }))
@@ -85,7 +89,7 @@ describe('FiltrosPanel — Precio follows Operación (webMapAllDefault)', () => 
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ operationType: null, priceMin: null, priceMax: null }))
   })
   it('Limpiar from Alquilar with a price: back to the hint; a later Comprar price is in dollars', () => {
-    const { onApply } = setup({ operationType: 'alquiler', priceMin: 800, priceCurrency: 'PEN' })
+    const { onApply } = setup({ operationType: 'alquiler', rentalDurationType: 'longTerm', priceMin: 800, priceCurrency: 'PEN' })
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar' }))
     expect(screen.getByText(HINT)).toBeTruthy()
     op('Comprar')
@@ -99,5 +103,100 @@ describe('FiltrosPanel — Precio follows Operación (webMapAllDefault)', () => 
     expect(screen.getByRole('radiogroup', { name: 'Moneda del precio' })).toBeTruthy()
     expect(screen.getByLabelText('Desde')).toBeTruthy()
     expect(screen.queryByText(HINT)).toBeNull()
+  })
+})
+
+// FIX-P-w (concept batch P: A3 w-x-filters-rent, A4 w-x-filters-rent-any, A5
+// w-x-filters-rent-short, L10–L12 m-w-filters-rent*): the Plazo stays under
+// Alquilar and the price follows it — a hint with «Todos», «Precio al mes» with
+// Largo plazo, «Precio por noche» with Corto plazo, all in soles.
+describe('FiltrosPanel — the price follows the Plazo (batch P)', () => {
+  const stays = [
+    mapListing({ id: 'm1', type: 'casa', operation: 'alquiler', rental: 'longTerm', currency: 'PEN', amount: 1800 }),
+    mapListing({ id: 'm2', type: 'departamento', operation: 'alquiler', rental: 'longTerm', currency: 'PEN', amount: 250 }),
+    mapListing({ id: 'n1', type: 'casa', operation: 'alquiler', rental: 'shortTerm', currency: 'PEN', amount: 150 }),
+    mapListing({ id: 'n2', type: 'hospedaje', operation: 'alquiler', rental: 'shortTerm', currency: 'PEN', amount: 450 }),
+    mapListing({ id: 'v1', type: 'casa', operation: 'venta', amount: 150000 }),
+  ]
+  const countStays = (d: MapFilters) => filterListings(keepOperation(stays, d.operationType), priceThatApplies(d), 3.7).length
+  function open(start: Partial<MapFilters> = {}, variant: 'window' | 'sheet' = 'window') {
+    const onApply = vi.fn()
+    render(<FiltrosPanel variant={variant} allOperations filters={{ ...base, operationType: 'alquiler', priceCurrency: 'PEN', ...start }} countFor={countStays} onApply={onApply} onClose={() => {}} />)
+    return { onApply }
+  }
+  const pressedIn = (group: string, name: string) =>
+    within(screen.getByRole('group', { name: group })).getByRole('button', { name }).getAttribute('aria-pressed')
+
+  for (const variant of ['window', 'sheet'] as const) {
+    it(`${variant}: the Plazo row — Todos, Largo plazo, Corto plazo — with «Todos» on: the hint, no boxes`, () => {
+      open({}, variant)
+      const row = within(screen.getByRole('group', { name: 'Plazo' })).getAllByRole('button').map((b) => b.textContent)
+      expect(row).toEqual(['Todos', 'Largo plazo', 'Corto plazo'])
+      expect(pressedIn('Plazo', 'Todos')).toBe('true')
+      expect(screen.getByRole('heading', { name: 'Precio' })).toBeTruthy()
+      expect(screen.getByText(PLAZO_HINT)).toBeTruthy()
+      expect(screen.getByText(PLAZO_HINT).className).toMatch(/text-ink(\s|$)/)
+      expect(screen.queryByText(HINT)).toBeNull()
+      expect(screen.queryByLabelText('Desde')).toBeNull()
+      expect(screen.queryByLabelText('Hasta')).toBeNull()
+    })
+    it(`${variant}: Corto plazo — «Precio por noche» in soles, filtering by the nightly price`, () => {
+      const { onApply } = open({}, variant)
+      plazo('Corto plazo')
+      expect(screen.getByRole('heading', { name: 'Precio por noche' })).toBeTruthy()
+      expect(screen.queryByText(PLAZO_HINT)).toBeNull()
+      expect(screen.getAllByText('S/')).toHaveLength(2)
+      type('Desde', '80')
+      type('Hasta', '300')
+      // n1 (S/ 150 a night) only; m2's S/ 250 is a month, not a night.
+      fireEvent.click(screen.getByRole('button', { name: 'Ver 1 propiedad' }))
+      expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ operationType: 'alquiler', rentalDurationType: 'shortTerm', priceMin: 80, priceMax: 300, priceCurrency: 'PEN' }))
+    })
+  }
+  it('Largo plazo — «Precio al mes», filtering by the monthly price only', () => {
+    open()
+    plazo('Largo plazo')
+    expect(screen.getByRole('heading', { name: 'Precio al mes' })).toBeTruthy()
+    type('Hasta', '300')
+    // m2 (S/ 250 a month) only; n1's S/ 150 is a night.
+    expect(screen.getByRole('button', { name: 'Ver 1 propiedad' })).toBeTruthy()
+  })
+  it('Corto plazo offers only Casa, Departamento, Alojamiento and Cuarto', () => {
+    open()
+    plazo('Corto plazo')
+    const types = within(screen.getByRole('heading', { name: 'Tipo' }).parentElement!).getAllByRole('button').map((b) => b.textContent)
+    expect(types).toEqual(['Casa', 'Departamento', 'Alojamiento', 'Cuarto'])
+  })
+  it('another Plazo clears a price that no longer applies — boxes and draft', () => {
+    const { onApply } = open({ rentalDurationType: 'longTerm', priceMin: 800, priceMax: 2500 })
+    expect((screen.getByLabelText('Desde') as HTMLInputElement).value).toBe('800')
+    plazo('Corto plazo')
+    expect((screen.getByLabelText('Desde') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Hasta') as HTMLInputElement).value).toBe('')
+    type('Hasta', '300')
+    plazo('Todos')
+    expect(screen.getByText(PLAZO_HINT)).toBeTruthy()
+    plazo('Largo plazo')
+    expect((screen.getByLabelText('Hasta') as HTMLInputElement).value).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 2 propiedades' }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ rentalDurationType: 'longTerm', priceMin: null, priceMax: null }))
+  })
+  it('the same Plazo tapped again keeps the price', () => {
+    open({ rentalDurationType: 'shortTerm', priceMax: 300 })
+    plazo('Corto plazo')
+    expect((screen.getByLabelText('Hasta') as HTMLInputElement).value).toBe('300')
+  })
+  it('Plazo «Todos» applies no price, even one left behind', () => {
+    const { onApply } = open({ priceMax: 100 })
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 4 propiedades' }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ rentalDurationType: null, priceMin: null, priceMax: null }))
+  })
+  it('Comprar and «Todas» stay as built in FIX-O-w: no Plazo row', () => {
+    open({ operationType: null })
+    expect(screen.queryByRole('group', { name: 'Plazo' })).toBeNull()
+    expect(screen.getByText(HINT)).toBeTruthy()
+    op('Comprar')
+    expect(screen.queryByRole('group', { name: 'Plazo' })).toBeNull()
+    expect(screen.getAllByText('US$')).toHaveLength(2)
   })
 })
