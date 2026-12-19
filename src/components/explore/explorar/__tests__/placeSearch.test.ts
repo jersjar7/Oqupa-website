@@ -146,6 +146,23 @@ describe('PE-04b: Mapbox zones from all of Peru', async () => {
     expect(results.map((r) => r.subtitle)).toEqual(['Huánuco', 'Lima, Lima'])
   })
 
+  it('a zone Mapbox gives no region is kept only when its country is Peru (hostile review r1 #1)', async () => {
+    const bare = (name: string, lng: number, lat: number, country?: string) => ({
+      id: name, geometry: { coordinates: [lng, lat] },
+      properties: { name, place_formatted: '', feature_type: 'place', context: country ? { country: { country_code: country } } : {} },
+    })
+    const fetchFn = mapboxAnswer([bare('Macará', -79.94, -4.38), bare('Zarumilla Alto', -80.27, -3.5, 'EC'), bare('Pueblo Nuevo', -76.1, -13.4, 'PE')])
+    const { results } = await searchPlaces('xyzq', { token: 'pk.test', fetchFn, national })
+    expect(results.map((r) => r.title)).toEqual(['Pueblo Nuevo'])
+  })
+
+  it('Publicar\'s address search (no `peru`) keeps the Piura box', async () => {
+    const { searchAddresses } = await import('@/lib/map/addressSearch')
+    const fetchFn = mapboxAnswer([])
+    await searchAddresses('grau', { token: 'pk.test', fetchFn })
+    expect(new URL(String(fetchFn.mock.calls[0]![0])).searchParams.get('bbox')).toBe('-81.4,-6.4,-79.2,-4')
+  })
+
   it('switch off: still Piura only and no proximity, even with a view', async () => {
     const fetchFn = mapboxAnswer([at('Selva Alegre', -71.53, -16.38, 'PE-ARE', 'Arequipa, Arequipa, Perú')])
     const { results } = await searchPlaces('selva alegre', { token: 'pk.test', fetchFn, near: { lat: -16.4, lng: -71.5 } }).catch(() => ({ results: [] }))

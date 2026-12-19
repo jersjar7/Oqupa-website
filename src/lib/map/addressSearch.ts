@@ -28,7 +28,7 @@ interface MapboxFeature {
     feature_type?: string
     name?: string
     place_formatted?: string
-    context?: { region?: { region_code_full?: string } }
+    context?: { region?: { region_code_full?: string }; country?: { country_code?: string } }
   }
 }
 
@@ -66,9 +66,12 @@ export async function searchAddresses(
     if (typeof lat !== 'number' || typeof lng !== 'number') continue
     if (peru) {
       if (!insidePeruBox(lat, lng)) continue
-      const region = f.properties?.context?.region?.region_code_full
-      // Mapbox names the region for places it knows; one it names outside Peru never counts.
-      if (region && !region.startsWith('PE-')) continue
+      // Peru's box also covers parts of its neighbours: Mapbox must say Peru,
+      // by the region or the country (hostile review r1 #1).
+      const ctx = f.properties?.context
+      const region = ctx?.region?.region_code_full
+      const peruvian = region ? region.startsWith('PE-') : ctx?.country?.country_code?.toLowerCase() === 'pe'
+      if (!peruvian) continue
     } else {
       if (!inPiura(lat, lng)) continue
       // The box also covers parts of Tumbes, Lambayeque and Ecuador: only the
