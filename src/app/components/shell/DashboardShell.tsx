@@ -25,10 +25,10 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
   if (pathname.startsWith('/app/listings'))             return { title: 'Mis propiedades', subtitle: 'Gestiona tus propiedades publicadas.' }
   if (pathname === '/app/payments')                     return { title: 'Pagos',         subtitle: 'Historial de compras y reembolsos.' }
   if (pathname === '/app/profile')                      return { title: 'Mi perfil',     subtitle: 'Información personal y configuración de cuenta.' }
-  if (pathname === '/app/leads')                        return { title: 'Oportunidades', subtitle: 'Propiedades que buscan un agente.' }
+  if (pathname === '/app/leads')                        return { title: 'Oportunidades', subtitle: 'Propiedades que buscan un asesor.' }
   if (pathname.startsWith('/app/leads/'))               return { title: 'Detalle de oportunidad' }
-  if (pathname === '/app/realtor-registration')         return { title: 'Mi registro de agente' }
-  if (pathname === '/app/admin/applications')           return { title: 'Aplicaciones de agentes', subtitle: 'Revisa y aprueba solicitudes pendientes.' }
+  if (pathname === '/app/realtor-registration')         return { title: 'Mi registro de asesor' }
+  if (pathname === '/app/admin/applications')           return { title: 'Aplicaciones de asesores', subtitle: 'Revisa y aprueba solicitudes pendientes.' }
   if (pathname === '/app/numbers')                      return { title: 'Números',       subtitle: 'Métricas internas de la plataforma.' }
   if (pathname.startsWith('/app/reclamos'))             return { title: 'Libro de Reclamaciones' }
   if (pathname === '/app/equipo-oqupa')                 return { title: 'Hoy' }
@@ -90,9 +90,9 @@ function DashboardShellInner() {
   // NEG-13: once her Negocio is known, the footer says the same role as the side menu's header.
   const header = account && viewAs === 'self' ? accountHeader(account, { name: userName, photoUrl: ownPhoto ? profilePhoto(ownPhoto) : undefined }) : null
   const legacyRoleLabel =
-    rawCaps.isAdmin && rawCaps.isRealtor ? 'Admin · Agente' :
+    rawCaps.isAdmin && rawCaps.isRealtor ? 'Admin · Asesor' :
     rawCaps.isAdmin                      ? 'Admin' :
-    rawCaps.isRealtor                    ? 'Agente' :
+    rawCaps.isRealtor                    ? 'Asesor' :
                                             'Usuario'
   const roleLabel = header && !rawCaps.isAdmin ? header.role : legacyRoleLabel
 

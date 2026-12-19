@@ -21,12 +21,12 @@ const source = FILES.map((f) => readFileSync(resolve(__dirname, '../../..', f), 
 
 describe('Agent wording', () => {
   it.each([
-    'agentes verificados',
-    'agente verificado',
+    'asesores verificados',
+    'asesor verificado',
     'inmobiliarios verificados',
     'inmobiliario verificado',
-    'Agentes verificados',
-    'Agente verificado',
+    'Asesores verificados',
+    'Asesor verificado',
     "'Verificado'",
     '>Verificado<',
   ])('never says "%s"', (word) => {
@@ -34,7 +34,7 @@ describe('Agent wording', () => {
   })
 
   it('the help offer says the Oqupa team approves agents', () => {
-    expect(agentHelpOffer(false)).toMatch(/^Agentes aprobados por el equipo de Oqupa podrán ofrecerte ayuda para vender/)
+    expect(agentHelpOffer(false)).toMatch(/^Asesores aprobados por el equipo de Oqupa podrán ofrecerte ayuda para vender/)
     expect(agentHelpOffer(true)).toMatch(/ayuda para alquilar tu propiedad/)
   })
 })

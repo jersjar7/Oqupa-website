@@ -21,11 +21,11 @@ export default function ViewAsMenu({ caps }: Props) {
 
   const label =
     viewAs === 'self' ? 'Mi vista' :
-    viewAs === 'asRealtor' ? 'Vista: Agente' : 'Vista: Dueño'
+    viewAs === 'asRealtor' ? 'Vista: Asesor' : 'Vista: Dueño'
 
   const options: Array<{ value: typeof viewAs; label: string }> = [
-    { value: 'self',      label: caps.isRealtor ? 'Mi vista (Admin · Agente)' : 'Mi vista (Admin)' },
-    { value: 'asRealtor', label: 'Como un agente' },
+    { value: 'self',      label: caps.isRealtor ? 'Mi vista (Admin · Asesor)' : 'Mi vista (Admin)' },
+    { value: 'asRealtor', label: 'Como un asesor' },
     { value: 'asOwner',   label: 'Como un dueño' },
   ]
 

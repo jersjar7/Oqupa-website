@@ -104,7 +104,7 @@ describe('getNavGroups', () => {
       expect(groups).toHaveLength(3)
       const labels = groups.map((g) => g.label)
       expect(labels).toContain('Principal')
-      expect(labels).toContain('Agente')
+      expect(labels).toContain('Asesor')
       expect(labels).toContain('Admin')
     })
 
@@ -114,9 +114,9 @@ describe('getNavGroups', () => {
       expect(itemIds(adminGroup.items)).toContain('aplicaciones')
     })
 
-    it('puts oportunidades in the Agente group', () => {
+    it('puts oportunidades in the Asesor group', () => {
       const groups = getNavGroups(adminAndRealtor)
-      const agenteGroup = groups.find((g) => g.label === 'Agente')!
+      const agenteGroup = groups.find((g) => g.label === 'Asesor')!
       expect(itemIds(agenteGroup.items)).toContain('oportunidades')
     })
   })

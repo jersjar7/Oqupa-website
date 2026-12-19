@@ -218,8 +218,8 @@ describe('ListingCard — agents live in ⋯, as in the app', () => {
   // The app's AYUDA DE AGENTES box: shown on the card, explained, one button.
   it('help off: the explanation and SÍ, ACTIVAR are on the card without a click', () => {
     setup()
-    expect(screen.getByText('AYUDA DE AGENTES')).toBeTruthy()
-    expect(screen.getByText(/Agentes aprobados por el equipo de Oqupa podrán ofrecerte ayuda para vender tu propiedad/)).toBeTruthy()
+    expect(screen.getByText('AYUDA DE ASESORES')).toBeTruthy()
+    expect(screen.getByText(/Asesores aprobados por el equipo de Oqupa podrán ofrecerte ayuda para vender tu propiedad/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sí, activar' })).toBeTruthy()
   })
 })

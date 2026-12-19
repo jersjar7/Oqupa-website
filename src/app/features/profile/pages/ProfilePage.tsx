@@ -418,13 +418,13 @@ export default function ProfilePage() {
       {/* Realtor status */}
       <Card>
         <h2 className="text-sm font-medium uppercase text-text-primary">
-          Agente inmobiliario
+          Asesor inmobiliario
         </h2>
         <div className="mt-3">
           {user.isVerifiedRealtor ? (
             <div className="flex items-center gap-2">
               <CheckCircle className="h-4 w-4 text-success" />
-              <span className="text-sm text-text-secondary">Agente aprobado</span>
+              <span className="text-sm text-text-secondary">Asesor aprobado</span>
               <Badge variant="success">Aprobado</Badge>
             </div>
           ) : user.realtorApplicationStatus === 'pending' ? (
@@ -432,7 +432,7 @@ export default function ProfilePage() {
               <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
                 <span className="text-sm text-text-secondary">
-                  Solicitud de agente en revisión
+                  Solicitud de asesor en revisión
                 </span>
                 {user.realtorApplicationDate && (
                   <p className="text-xs text-text-tertiary">
@@ -462,13 +462,13 @@ export default function ProfilePage() {
           ) : (
             <div className="flex items-center justify-between">
               <span className="text-sm text-text-secondary">
-                ¿Eres agente inmobiliario?
+                ¿Eres asesor inmobiliario?
               </span>
               <Link
                 to="/app/realtor-registration"
                 className="text-sm font-medium text-secondary hover:text-secondary-hover"
               >
-                Regístrate como agente
+                Regístrate como asesor
               </Link>
             </div>
           )}

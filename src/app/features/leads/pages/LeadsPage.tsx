@@ -37,8 +37,8 @@ import {
 } from './leadsHelpers'
 
 const TAB_SUBTITLES: Record<LeadsTab, string> = {
-  'disponibles':  'Propiedades que buscan un agente. Revisa los detalles y reclama las que quieres trabajar.',
-  'en-espera':    'Propiedades que reclamaste. El dueño está revisando a los agentes interesados y pronto elegirá uno.',
+  'disponibles':  'Propiedades que buscan un asesor. Revisa los detalles y reclama las que quieres trabajar.',
+  'en-espera':    'Propiedades que reclamaste. El dueño está revisando a los asesores interesados y pronto elegirá uno.',
   'invitaciones': 'Propiedades donde el dueño te eligió. Acepta para gestionarlas, o rechaza si ya no te interesa.',
 }
 
@@ -262,7 +262,7 @@ function DisponiblesPane({
       <div className="rounded-2xl border border-border bg-white p-12 text-center">
         <p className="font-serif text-[22px] text-text-primary">No hay oportunidades disponibles</p>
         <p className="mx-auto mt-2 max-w-lg text-sm text-text-secondary">
-          Cuando un dueño publica una propiedad y solicita ayuda de un agente,
+          Cuando un dueño publica una propiedad y solicita ayuda de un asesor,
           aparece aquí. Vuelve pronto — nuevas oportunidades aparecen frecuentemente.
         </p>
       </div>
@@ -356,7 +356,7 @@ function EnEsperaPane({
         <p className="font-serif text-[22px] text-text-primary">No tienes reclamos en espera</p>
         <p className="mx-auto mt-2 max-w-lg text-sm text-text-secondary">
           Cuando reclamas una propiedad desde <span className="font-medium">Disponibles</span>,
-          aparece aquí mientras el dueño revisa a los agentes interesados.
+          aparece aquí mientras el dueño revisa a los asesores interesados.
           Pueden pasar unas horas o varios días antes de que decida.
           Si te elige, la propiedad se moverá a <span className="font-medium">Invitaciones</span>.
         </p>
@@ -410,7 +410,7 @@ function InvitacionesPane({
       <div className="rounded-2xl border border-border bg-white p-12 text-center">
         <p className="font-serif text-[22px] text-text-primary">No tienes invitaciones pendientes</p>
         <p className="mx-auto mt-2 max-w-lg text-sm text-text-secondary">
-          Cuando un dueño te elige de entre los agentes que reclamaron su
+          Cuando un dueño te elige de entre los asesores que reclamaron su
           propiedad, aparece aquí una invitación. Al aceptarla, la propiedad se
           mueve a <Link to="/app/listings?tab=asignadas" className="font-medium text-secondary underline-offset-2 hover:underline">Mis propiedades → Asignadas</Link>
           {' '}para que la gestiones.

@@ -83,7 +83,7 @@ describe('contactService', () => {
 
     it('returns counted=false when the contact was not counted', async () => {
       callableFnMock.mockResolvedValue({
-        data: { phone: '+51999', displayName: 'Agente', contactRole: 'agent', counted: false },
+        data: { phone: '+51999', displayName: 'Asesor', contactRole: 'agent', counted: false },
       })
       const result = await contactService.getListingContact('listing-3')
       expect(result.counted).toBe(false)

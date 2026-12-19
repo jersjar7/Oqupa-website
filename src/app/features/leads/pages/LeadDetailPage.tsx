@@ -366,9 +366,9 @@ export default function LeadDetailPage() {
         {/* Claims info */}
         <div className="mt-6 rounded-xl border border-border bg-white p-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-text-secondary">Agentes interesados</span>
+            <span className="text-sm font-medium text-text-secondary">Asesores interesados</span>
             <span className="text-sm text-text-tertiary">
-              {listing.currentClaimsCount}/{listing.maxRealtors} agentes
+              {listing.currentClaimsCount}/{listing.maxRealtors} asesores
             </span>
           </div>
           {slotsFull && (

@@ -39,7 +39,7 @@ describe('a member has no Mis propiedades', () => {
 })
 
 describe('Sidebar header', () => {
-  const props = { caps: base, userName: 'Carla Zapata', roleLabel: 'Agente', onLogout: () => {} }
+  const props = { caps: base, userName: 'Carla Zapata', roleLabel: 'Asesor', onLogout: () => {} }
   it('names the inmobiliaria and the role, and is not a button', () => {
     render(<MemoryRouter><Sidebar {...props} header={{ name: 'Sol del Norte', role: 'Administrador', personal: false }} /></MemoryRouter>)
     const nav = screen.getByRole('complementary', { name: 'Navegación principal' })

@@ -201,7 +201,7 @@ describe('InterestedAgentsPage', () => {
     expect(first.getByText('Invitaste a Miguel')).toBeTruthy()
     expect(first.getByText('Espera su respuesta.')).toBeTruthy()
     expect(first.getByRole('button', { name: 'Cancelar invitación' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /quitar agente/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /quitar asesor/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /^elegir/i })).toBeNull()
   })
 

@@ -119,7 +119,7 @@ export function useSetRealtorHelp() {
     },
     onSuccess: (_data, variables) => {
       void invalidateListingQueries(queryClient, variables.listingId)
-      toast.success(variables.on ? 'Ayuda de agentes activada' : 'Ayuda de agentes desactivada')
+      toast.success(variables.on ? 'Ayuda de asesores activada' : 'Ayuda de asesores desactivada')
     },
     onError: (error) => {
       toast.error(firestoreWriteErrorMessage(error))

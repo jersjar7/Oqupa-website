@@ -24,7 +24,7 @@ import { CURRENCY_SYMBOLS, PROPERTY_TYPE_LABELS, type Currency, type PropertyTyp
 // webConceptAlign switch: «asesor» where the number was the asesor's, a small
 // line left of the (x) saying when they wrote, «Ya no te interesa» above
 // «¿Por qué?», and a white window — the app's ALN-02 words, letter for letter.
-const who = (role: FollowUpContactRole, drawn: boolean) => (role === 'agent' ? (drawn ? 'asesor' : 'agente') : 'dueño')
+const who = (role: FollowUpContactRole) => (role === 'agent' ? 'asesor' : 'dueño')
 
 const LIMA_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' })
 const limaDayMs = (d: Date) => {
@@ -34,8 +34,8 @@ const limaDayMs = (d: Date) => {
 
 /** Identical to the app's ContactFollowUpCopy. */
 export const CONTACT_FOLLOW_UP_COPY = {
-  wrote: (role: FollowUpContactRole, drawn = false) => `¿Pudiste contactar al ${who(role, drawn)}?`,
-  reply: (role: FollowUpContactRole, drawn = false) => `¿El ${who(role, drawn)} te respondió?`,
+  wrote: (role: FollowUpContactRole, _drawn = false) => `¿Pudiste contactar al ${who(role)}?`,
+  reply: (role: FollowUpContactRole, _drawn = false) => `¿El ${who(role)} te respondió?`,
   /**
    * «Le escribiste hace 2 días», counted in Lima days; «hoy» and «ayer» first.
    * A date ahead of now reads as today. Null for a date that cannot be

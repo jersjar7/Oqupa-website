@@ -336,7 +336,7 @@ describe('useAssignRealtor', () => {
         // expected
       }
     })
-    expect(toastMock.error).toHaveBeenCalledWith('Error al asignar el agente')
+    expect(toastMock.error).toHaveBeenCalledWith('Error al asignar el asesor')
   })
 })
 
@@ -361,7 +361,7 @@ describe('useUnassignRealtor', () => {
     await act(async () => {
       await result.current.mutateAsync('listing-1')
     })
-    expect(toastMock.success).toHaveBeenCalledWith('Agente removido')
+    expect(toastMock.success).toHaveBeenCalledWith('Asesor removido')
   })
 
   it('shows error toast when unassignment fails', async () => {
@@ -374,7 +374,7 @@ describe('useUnassignRealtor', () => {
         // expected
       }
     })
-    expect(toastMock.error).toHaveBeenCalledWith('Error al quitar el agente')
+    expect(toastMock.error).toHaveBeenCalledWith('Error al quitar el asesor')
   })
 })
 

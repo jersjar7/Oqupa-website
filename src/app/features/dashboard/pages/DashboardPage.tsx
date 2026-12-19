@@ -157,7 +157,7 @@ function RealtorKpis({ userId, isVerified }: { userId: string | undefined; isVer
     ? 'Revisa más tarde'
     : newIn24h > 0
       ? `${newIn24h} ${newIn24h === 1 ? 'nueva' : 'nuevas'} en las últimas 24h`
-      : 'Propiedades que buscan agente'
+      : 'Propiedades que buscan asesor'
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -187,7 +187,7 @@ function RealtorKpis({ userId, isVerified }: { userId: string | undefined; isVer
         cta={claimsUsed > 0 ? { label: 'Ver en espera', to: '/app/leads?tab=en-espera' } : undefined}
       />
       <StatCard
-        label="Estado de agente"
+        label="Estado de asesor"
         value={isVerified ? 'Aprobado' : 'Pendiente'}
         sub={isVerified ? 'Acceso completo a oportunidades' : 'Revisa tu registro'}
         icon={<CheckCircle className="h-6 w-6 text-secondary" />}
@@ -203,10 +203,10 @@ function AdminCta({ enabled }: { enabled: boolean }) {
   const { data: pendingCount, isLoading } = usePendingRealtorApplicationsCount(enabled)
 
   const headingText =
-    isLoading ? 'Aplicaciones de agentes' :
+    isLoading ? 'Aplicaciones de asesores' :
     pendingCount === 0 ? 'No hay aplicaciones pendientes' :
-    pendingCount === 1 ? '1 aplicación de agente pendiente' :
-    `${pendingCount} aplicaciones de agentes pendientes`
+    pendingCount === 1 ? '1 aplicación de asesor pendiente' :
+    `${pendingCount} aplicaciones de asesores pendientes`
 
   const hasPending = !isLoading && (pendingCount ?? 0) > 0
 
@@ -220,7 +220,7 @@ function AdminCta({ enabled }: { enabled: boolean }) {
           </h2>
           <p className="mt-1 text-sm text-text-secondary">
             {hasPending
-              ? 'Revisa y aprueba las solicitudes de nuevos agentes inmobiliarios.'
+              ? 'Revisa y aprueba las solicitudes de nuevos asesores inmobiliarios.'
               : 'Revisa el historial o vuelve cuando haya nuevas solicitudes.'}
           </p>
         </div>
@@ -255,7 +255,7 @@ function InvitacionesCta({ userId, enabled }: { userId: string | undefined; enab
             {headingText}
           </h2>
           <p className="mt-1 text-sm text-text-secondary">
-            Un dueño te eligió como agente. Acepta para empezar a gestionar la propiedad o rechaza si ya no te interesa.
+            Un dueño te eligió como asesor. Acepta para empezar a gestionar la propiedad o rechaza si ya no te interesa.
           </p>
         </div>
         <Link to="/app/leads?tab=invitaciones" className={`${primaryBtn} shrink-0`}>
@@ -323,7 +323,7 @@ export default function DashboardPage() {
       {/* Realtor section */}
       {effective.isRealtor && (
         <section className="space-y-4">
-          <SectionHeader label="Agente" action={realtorSectionAction} />
+          <SectionHeader label="Asesor" action={realtorSectionAction} />
           <RealtorKpis userId={user?.id} isVerified={!!user?.isVerifiedRealtor} />
         </section>
       )}

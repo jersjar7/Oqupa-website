@@ -96,7 +96,7 @@ describe('Soy asesor, step 1', () => {
     renderPage()
     expect(screen.getByRole('heading', { name: 'Cuéntanos de tu trabajo' })).toBeTruthy()
     expect(screen.getByText('Tu perfil de asesor en el mapa.')).toBeTruthy()
-    expect(screen.queryByText(/Regístrate como agente/)).toBeNull()
+    expect(screen.queryByText(/Regístrate como asesor/)).toBeNull()
     for (const r of screen.getAllByRole('radio')) expect(r.getAttribute('aria-checked')).toBe('false')
     expect(screen.getByText('Lo confirmamos en el registro del Ministerio de Vivienda y se muestra en tu perfil.')).toBeTruthy()
   })
@@ -104,7 +104,7 @@ describe('Soy asesor, step 1', () => {
   it('waits for the switch instead of flashing the old form', () => {
     st.soy = 'loading'
     renderPage()
-    expect(screen.queryByText(/Regístrate como agente/)).toBeNull()
+    expect(screen.queryByText(/Regístrate como asesor/)).toBeNull()
     expect(screen.queryByText('Cuéntanos de tu trabajo')).toBeNull()
   })
 

@@ -57,7 +57,7 @@ describe('WizardStep5 — Precio (D9, D10)', () => {
   it('no agent help in the wizard, even with a price typed', () => {
     renderStep()
     fireEvent.change(screen.getByPlaceholderText(/^Ej:/), { target: { value: '250000' } })
-    expect(screen.queryByText(/agente/i)).toBeNull()
+    expect(screen.queryByText(/asesor/i)).toBeNull()
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 

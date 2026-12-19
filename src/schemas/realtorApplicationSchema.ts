@@ -16,7 +16,7 @@ export const EXPERIENCE_RANGES = [
 
 const RANGE_YEARS: readonly number[] = EXPERIENCE_RANGES.map((r) => r.years)
 const OFFICIAL_NAMES = new Set(PIURA_DISTRICTS.map((d) => d.distrito))
-const EXPERIENCE_MESSAGE = 'Elige cuántos años llevas como agente.'
+const EXPERIENCE_MESSAGE = 'Elige cuántos años llevas como asesor.'
 
 export const realtorApplicationSchema = z.object({
   yearsExperience: z

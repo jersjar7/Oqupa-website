@@ -46,7 +46,7 @@ const CONTENTS: Array<[string, string]> = [
   ['comunicaciones', 'Comunicaciones'],
   ['pagos', 'Funciones de pago'],
   ['reembolsos', 'Reembolsos'],
-  ['agentes', 'Programa de Agentes Inmobiliarios'],
+  ['agentes', 'Programa de Asesores Inmobiliarios'],
   ['interesados', 'Interesados, visitas e informes para dueños'],
   ['compartir', 'Compartir anuncios'],
   ['papelera', 'Quitar publicaciones y Papelera'],
@@ -104,11 +104,11 @@ export default function TermsPage() {
           <P>
             Oqupa es una plataforma tecnológica que permite publicar y buscar anuncios de propiedades
             inmobiliarias en el Perú, poner en contacto a quienes los publican con quienes los buscan,
-            y ofrece herramientas para que dueños y agentes inmobiliarios compartan sus anuncios y
+            y ofrece herramientas para que dueños y asesores inmobiliarios compartan sus anuncios y
             sigan sus resultados.
           </P>
           <P>
-            Oqupa no es corredor, agente inmobiliario, propietario, arrendador, vendedor ni comprador,
+            Oqupa no es corredor, asesor inmobiliario, propietario, arrendador, vendedor ni comprador,
             y no es parte de ningún acuerdo, operación, visita o pago entre usuarios. No
             inspeccionamos las propiedades ni verificamos la titularidad, la identidad, la solvencia
             ni las intenciones de los usuarios, y no garantizamos la existencia, el estado, la
@@ -291,14 +291,14 @@ export default function TermsPage() {
           </P>
         </Section>
 
-        <Section id="agentes" title="10. Programa de Agentes Inmobiliarios">
+        <Section id="agentes" title="10. Programa de Asesores Inmobiliarios">
           <P>
-            Los usuarios pueden solicitar unirse al Programa de Agentes Inmobiliarios. Oqupa puede
-            aprobar, rechazar, condicionar o revocar el acceso al programa a su criterio. Los agentes
+            Los usuarios pueden solicitar unirse al Programa de Asesores Inmobiliarios. Oqupa puede
+            aprobar, rechazar, condicionar o revocar el acceso al programa a su criterio. Los asesores
             son profesionales independientes: no son empleados, representantes ni socios de Oqupa, y
-            Oqupa no supervisa ni garantiza sus servicios. La aprobación de un agente no implica que
+            Oqupa no supervisa ni garantiza sus servicios. La aprobación de un asesor no implica que
             Oqupa haya verificado su identidad, su experiencia, su inscripción o su idoneidad, ni que
-            recomiende sus servicios. Los agentes se comprometen a tratar a los usuarios con
+            recomiende sus servicios. Los asesores se comprometen a tratar a los usuarios con
             profesionalismo y honestidad, a usar los datos de contacto solo para atender la
             oportunidad correspondiente y a cumplir la legislación aplicable a la actividad
             inmobiliaria, incluida la inscripción en el Registro del Agente Inmobiliario cuando
@@ -308,7 +308,7 @@ export default function TermsPage() {
 
         <Section id="interesados" title="11. Interesados, visitas e informes para dueños">
           <P>
-            Quien atiende un anuncio es su dueño, o el agente inmobiliario o la inmobiliaria que lo
+            Quien atiende un anuncio es su dueño, o el asesor inmobiliario o la inmobiliaria que lo
             representa. Si atiendes un anuncio y usas las funciones de Oqupa para seguir a los
             interesados o agendar visitas:
           </P>
@@ -501,7 +501,7 @@ export default function TermsPage() {
             Si usas el Servicio como consumidor en el Perú, puedes acudir al INDECOPI y a los
             jueces del Perú que correspondan, y nada en estos Términos te obliga a litigar fuera del
             Perú ni a someterte a arbitraje. Si usas el Servicio para tu actividad profesional o
-            empresarial (por ejemplo, como agente inmobiliario o inmobiliaria) y la ley no te
+            empresarial (por ejemplo, como asesor inmobiliario o inmobiliaria) y la ley no te
             considera consumidor, cualquier
             controversia con Oqupa se someterá a los tribunales estatales o federales del condado de
             Salt Lake, Utah, Estados Unidos, salvo que la ley imperativa disponga otra cosa.

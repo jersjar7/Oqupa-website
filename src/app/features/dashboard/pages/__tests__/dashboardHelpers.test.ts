@@ -222,7 +222,7 @@ describe('buildSubtitle', () => {
         isAdmin: false, isRealtor: true,
         pendingApps: undefined, pendingAppsLoading: false,
         availableLeads: 4, leadsLoading: false,
-      })).toBe('4 oportunidades disponibles para agentes.')
+      })).toBe('4 oportunidades disponibles para asesores.')
     })
 
     it('zero leads', () => {
@@ -238,7 +238,7 @@ describe('buildSubtitle', () => {
         isAdmin: false, isRealtor: true,
         pendingApps: undefined, pendingAppsLoading: false,
         availableLeads: 1, leadsLoading: false,
-      })).toBe('1 oportunidad disponible para agentes.')
+      })).toBe('1 oportunidad disponible para asesores.')
     })
 
     it('loading state (line 94)', () => {

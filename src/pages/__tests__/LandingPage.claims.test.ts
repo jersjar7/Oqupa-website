@@ -24,7 +24,7 @@ const homepage = FILES.map((f) => readFileSync(resolve(__dirname, '../../..', f)
 describe('Homepage claims', () => {
   it.each([
     'elimina fraudes',
-    'agentes verificados',
+    'asesores verificados',
     'Avisos verificados',
     'proceso de verificación',
     'datos verificados',

@@ -97,7 +97,7 @@ export function buildSubtitle(args: {
     const leads = availableLeads ?? 0
     return leads === 0
       ? (isMember ? 'Sin oportunidades nuevas por ahora.' : 'Sin oportunidades nuevas por ahora. Revisa el resumen de tus anuncios abajo.')
-      : `${leads} ${leads === 1 ? 'oportunidad disponible' : 'oportunidades disponibles'} para agentes.`
+      : `${leads} ${leads === 1 ? 'oportunidad disponible' : 'oportunidades disponibles'} para asesores.`
   }
 
   return isMember ? '' : 'Aquí está el resumen de tus anuncios.'

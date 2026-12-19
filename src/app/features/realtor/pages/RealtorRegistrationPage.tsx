@@ -197,7 +197,7 @@ export default function RealtorRegistrationPage() {
   const page = (
     <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
       <h1 className="font-serif text-[28px] font-normal text-text-primary">
-        Regístrate como agente
+        Regístrate como asesor
       </h1>
 
       {/* Incomplete profile */}
@@ -210,7 +210,7 @@ export default function RealtorRegistrationPage() {
                 Completa tu perfil primero
               </p>
               <p className="mt-1 text-sm text-text-secondary">
-                Necesitas tener tu nombre completo y teléfono verificado antes de aplicar como agente.
+                Necesitas tener tu nombre completo y teléfono verificado antes de aplicar como asesor.
               </p>
               <div className="mt-4">
                 <Button onClick={() => navigate('/app/verify')}>
@@ -229,10 +229,10 @@ export default function RealtorRegistrationPage() {
             <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-success" />
             <div>
               <p className="text-sm font-medium text-text-primary">
-                Ya eres un agente aprobado
+                Ya eres un asesor aprobado
               </p>
               <p className="mt-1 text-sm text-text-secondary">
-                Tu cuenta ya tiene acceso a las funciones de agente inmobiliario.
+                Tu cuenta ya tiene acceso a las funciones de asesor inmobiliario.
               </p>
             </div>
           </div>
@@ -286,15 +286,15 @@ export default function RealtorRegistrationPage() {
           <Card className="mt-6">
             <p className="font-sans text-xs font-medium uppercase tracking-wide text-secondary">Antes de empezar</p>
             <h2 className="mt-1 font-serif text-[22px] font-normal text-text-primary">
-              Así funciona ser agente en Oqupa
+              Así funciona ser asesor en Oqupa
             </h2>
             <p className="mt-2 text-sm text-text-secondary">
-              Conectamos a dueños que quieren ayuda con agentes aprobados por el equipo de Oqupa. En 4 pasos:
+              Conectamos a dueños que quieren ayuda con asesores aprobados por el equipo de Oqupa. En 4 pasos:
             </p>
             <ol className="mt-4 space-y-3">
               {[
                 ['Postúlate', '3 preguntas rápidas. Te verificamos en 24-48 h.'],
-                ['Ve "Oportunidades"', 'Anuncios donde el dueño pidió ayuda de un agente.'],
+                ['Ve "Oportunidades"', 'Anuncios donde el dueño pidió ayuda de un asesor.'],
                 ['Reclama (hasta 5 al mes)', 'Al reclamar, recibes el contacto del dueño.'],
                 ['El dueño elige', 'Si te elige, tu número aparece en el anuncio como contacto.'],
               ].map(([title, body], i) => (
@@ -350,7 +350,7 @@ export default function RealtorRegistrationPage() {
               {/* Experience: the app's ranges */}
               <fieldset>
                 <legend className="mb-2 block font-sans text-xs font-medium uppercase text-secondary">
-                  ¿Cuántos años llevas trabajando como agente?
+                  ¿Cuántos años llevas trabajando como asesor?
                 </legend>
                 <Controller
                   control={control}
@@ -465,7 +465,7 @@ export default function RealtorRegistrationPage() {
                 <textarea
                   id="motivation"
                   rows={4}
-                  placeholder="¿Por qué quieres ser agente en Oqupa?"
+                  placeholder="¿Por qué quieres ser asesor en Oqupa?"
                   className={`w-full rounded-xl border bg-white px-4 py-2.5 text-base text-text-primary placeholder:text-text-tertiary transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 ${
                     errors.motivation
                       ? 'border-error focus:border-error focus:ring-error/20'

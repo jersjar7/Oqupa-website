@@ -87,12 +87,12 @@ describe('Ajustes de notificaciones', () => {
     expect(screen.queryByText('Contactos y visitas')).toBeNull()
     expect(select('Guardados').value).toBe('daily')
   })
-  it('an agent also sees Como agente', async () => {
+  it('an agent also sees Como asesor', async () => {
     auth.state = { firebaseUser: { uid: 'u1' }, user: { id: 'u1', isVerifiedRealtor: true } }
     loaded()
     renderPage()
     await screen.findByRole('combobox', { name: 'Contactos y visitas' })
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Para ti', 'Como agente', 'Siempre activas'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Para ti', 'Como asesor', 'Siempre activas'])
   })
   it('each row offers its own choices, in words', async () => {
     auth.state = { firebaseUser: { uid: 'u1' }, user: { id: 'u1', isVerifiedRealtor: true } }

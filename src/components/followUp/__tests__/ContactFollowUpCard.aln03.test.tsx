@@ -119,9 +119,9 @@ describe('switch on — as drawn', () => {
 
 describe('switch off — the card as before', () => {
   beforeEach(() => { align.on = false })
-  it('«agente», no line about when they wrote, the cream window', () => {
+  it('«asesor», no line about when they wrote, the cream window', () => {
     show({ contactRole: 'agent' })
-    expect(screen.getByText('¿Pudiste contactar al agente?')).toBeTruthy()
+    expect(screen.getByText('¿Pudiste contactar al asesor?')).toBeTruthy()
     expect(screen.queryByText(/Le escribiste/)).toBeNull()
     expect(document.querySelector('dialog > div')!.className).toMatch(/bg-cream/)
   })

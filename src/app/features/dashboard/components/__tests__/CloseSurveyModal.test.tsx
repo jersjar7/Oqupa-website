@@ -76,14 +76,14 @@ describe('CloseSurveyModal', () => {
     for (const name of [
       'Facebook o Marketplace',
       'Otra página de anuncios',
-      'Agente inmobiliario',
+      'Asesor inmobiliario',
       'Cartel en la propiedad',
       'Familiar o conocido',
       'Otro',
     ]) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
-    click('Agente inmobiliario')
+    click('Asesor inmobiliario')
     click('Omitir')
     expect(sent).toEqual([{ listingId: 'L1', viaOqupa: 'no', channel: 'agent', feedback: null }])
   })
@@ -149,7 +149,7 @@ describe('CloseSurveyModal', () => {
   it('leaving the page mid-survey still keeps the answer (browser Back, list reload)', () => {
     const { unmount } = render(<Harness />)
     click('No')
-    click('Agente inmobiliario')
+    click('Asesor inmobiliario')
     unmount()
     expect(sent).toEqual([{ listingId: 'L1', viaOqupa: 'no', channel: 'agent', feedback: null }])
   })

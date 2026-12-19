@@ -24,7 +24,7 @@ export type CloseSurveyChannel = (typeof CLOSE_SURVEY_CHANNELS)[number]
 export const CLOSE_SURVEY_CHANNEL_LABELS: Record<CloseSurveyChannel, string> = {
   facebook: 'Facebook o Marketplace',
   other_site: 'Otra página de anuncios',
-  agent: 'Agente inmobiliario',
+  agent: 'Asesor inmobiliario',
   sign: 'Cartel en la propiedad',
   acquaintance: 'Familiar o conocido',
   other: 'Otro',
