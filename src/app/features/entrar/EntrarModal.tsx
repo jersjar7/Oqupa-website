@@ -43,7 +43,9 @@ export default function EntrarModal() {
   const { isOpen, closeEntrar, contact: opener, start } = useEntrarStore()
   // GAP-03 (D16): PUBLICAR opens the same window with its own words.
   const publishing = opener?.purpose === 'publish'
-  const contact = publishing ? null : opener
+  // ONB-02b (C61): a guest's ♡ opens it as «Entra para guardar».
+  const saving = opener?.purpose === 'save'
+  const contact = publishing || saving ? null : opener
   const location = useLocation()
   const navigate = useNavigate()
   const { firebaseUser, user, isLoading } = useAuthStore()
@@ -52,9 +54,11 @@ export default function EntrarModal() {
   // Kept past the close: the landing decision runs after the window closes.
   const contactRef = useRef(contact)
   const publishRef = useRef(publishing ? opener : null)
+  const saveRef = useRef(saving ? opener : null)
   if (isOpen) {
     contactRef.current = contact
     publishRef.current = publishing ? opener : null
+    saveRef.current = saving ? opener : null
   }
 
   const [busy, setBusy] = useState<Provider | null>(null)
@@ -112,8 +116,11 @@ export default function EntrarModal() {
     setSignedIn(null)
     const fromContact = contactRef.current
     const fromPublish = publishRef.current
-    const back = fromContact?.returnTo ?? fromPublish?.returnTo ?? here
-    if (landingAfterEntrar(firebaseUser, user, { phoneOverPage: Boolean(fromContact) }) === 'verify') {
+    const fromSave = saveRef.current
+    const back = fromContact?.returnTo ?? fromPublish?.returnTo ?? fromSave?.returnTo ?? here
+    // ONB-02b: saving needs an account, not a phone (C61; the phone is asked
+    // at contact or publish). Email and name still go through the steps.
+    if (landingAfterEntrar(firebaseUser, user, { phoneOverPage: Boolean(fromContact || fromSave) }) === 'verify') {
       // Leaving for the steps: the page behind must not carry on meanwhile (DISC-21 r2 #2).
       closeEntrar('steps')
       setReturnUrl(back)
@@ -131,7 +138,7 @@ export default function EntrarModal() {
     setBusy(provider)
     // From the contact gate the errand starts now; nothing is stored unless the person leaves.
     // Publishing (D16) is no contact errand: nothing counted in the contact funnel.
-    const errand = contact ? { at: Date.now() } : publishing ? null : pendingContactErrand()
+    const errand = contact ? { at: Date.now() } : publishing || saving ? null : pendingContactErrand()
     accountCreation.begin()
     let holding = false
     try {
@@ -188,7 +195,7 @@ export default function EntrarModal() {
   // ONB-02: signed in with email and password in this window — the same
   // landing as Google and Apple (an unfinished account goes through the steps).
   function onEmailSignedIn(uid: string) {
-    const errand = contact ? { at: Date.now() } : publishing ? null : pendingContactErrand()
+    const errand = contact ? { at: Date.now() } : publishing || saving ? null : pendingContactErrand()
     logContactMilestone(CONTACT_GATE_STEPS.signedIn, errand)
     setSignedIn(uid)
   }
@@ -210,7 +217,7 @@ export default function EntrarModal() {
   // publish (batch A): from the contact gate the listing asks for it over
   // itself; from PUBLICAR she goes on to publishing; otherwise she stays.
   function onSignUpConfirmed() {
-    const errand = contact ? { at: Date.now() } : publishing ? null : pendingContactErrand()
+    const errand = contact ? { at: Date.now() } : publishing || saving ? null : pendingContactErrand()
     logContactMilestone(CONTACT_GATE_STEPS.emailVerified, errand)
     const fromPublish = publishRef.current
     closeEntrar('signed-in')
@@ -329,8 +336,8 @@ export default function EntrarModal() {
           </button>
         </div>
         {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
-        {/* D16 draws the publishing gate with no terms line. */}
-        {!publishing && <TermsLine />}
+        {/* D16 draws the publishing gate with no terms line; C61 the saving one. */}
+        {!publishing && !saving && <TermsLine />}
         </>
         )}
       </Modal>
