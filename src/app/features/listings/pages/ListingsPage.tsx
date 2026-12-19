@@ -37,6 +37,8 @@ import { ToastProvider, useToast, useToastLift } from '@/app/components/ui/Toast
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { isValidTab, filterAsignadasAccepted, type Tab } from './listingsHelpers'
 import OwnerAsesorArea from '@/app/features/asesores/components/OwnerAsesorArea'
+import OwnerAskPrompt from '@/app/features/asesores/components/OwnerAskPrompt'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { listingsNeedingOffers } from '@/app/features/asesores/hooks/useOwnerAsesorClaims'
 import { ASESOR_COPY, noticeLine } from '@/app/features/asesores/lib/asesorChoice'
 import { useMisPropiedadesTable } from '@/app/features/listings/myListings/useMisPropiedadesTable'
@@ -98,6 +100,21 @@ function ListingsPageInner() {
     toast.show({ kind: 'done', message: line })
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
   }, [location.state, location.pathname, location.search, navigate, toast])
+  // NEG-15c: her asesor joined an inmobiliaria — the question (E10 / L87),
+  // and the email's buttons land here with ?tuAsesor=<listingId>.
+  const webOwnerAsk = useCapabilitySwitch('webOwnerAsk')
+  const ownerAskApp = useCapabilitySwitch('ownerAskApp')
+  const gatewayOn = useCapabilitySwitch('commandGateway')
+  const ownerAskOn = webOwnerAsk && ownerAskApp && gatewayOn
+  const ownerAskLapse = useCapabilitySwitch('ownerAskLapse')
+  const tuAsesor = searchParams.get('tuAsesor')
+  const clearTuAsesor = () => {
+    if (!searchParams.has('tuAsesor')) return
+    const next = new URLSearchParams(searchParams)
+    next.delete('tuAsesor')
+    setSearchParams(next, { replace: true })
+  }
+
   const showStopNotice = (outcome: 'stopped' | 'cancelled') => {
     toast.show({ kind: 'done', message: outcome === 'stopped' ? ASESOR_COPY.stopped : ASESOR_COPY.invitationCancelled })
   }
@@ -137,6 +154,16 @@ function ListingsPageInner() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <ToastLiftForTabs />
+      <OwnerAskPrompt
+        uid={user?.id ?? null}
+        on={ownerAskOn}
+        lapse={ownerAskLapse}
+        openListingId={tuAsesor}
+        onKept={(line) => { clearTuAsesor(); toast.show({ kind: 'done', message: line }); void refetch() }}
+        onChooseOther={(id) => navigate(`/app/listings/${encodeURIComponent(id)}/agents`)}
+        onAnswered={() => { clearTuAsesor(); void refetch() }}
+        onClosed={clearTuAsesor}
+      />
       {/* Tab bar + page action */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {isVerifiedRealtor ? (

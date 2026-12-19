@@ -51,6 +51,10 @@ const property = (id: string) => `/property/${encodeURIComponent(id)}`
 export function notificationPath(type: string, data: Record<string, unknown>): string {
   const target = TARGETS.get(type)
   if (!target) return NOTIFICATIONS_PAGE_PATH
+  // NEG-15c: her reminders about her asesor open that question (E10).
+  if (type === 'ownerAsk' && typeof data.listingId === 'string' && data.listingId) {
+    return `${FIXED.userProperties}?tuAsesor=${encodeURIComponent(data.listingId)}`
+  }
   if (target !== 'propertyDetail') return FIXED[target]
 
   if (type === 'newListingsDigest') {

@@ -34,7 +34,12 @@ const props = (extra: Partial<Parameters<typeof OwnerAskPrompt>[0]> = {}) => ({
   ...extra,
 })
 
+let desktop = true
 beforeEach(() => {
+  desktop = true
+  window.matchMedia = ((q: string) => ({
+    matches: desktop, media: q, addEventListener() {}, removeEventListener() {},
+  })) as unknown as typeof window.matchMedia
   svc.mine.mockReset(); svc.answer.mockReset()
   try { localStorage.clear() } catch { /* none */ }
   HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) { this.setAttribute('open', '') }
@@ -73,7 +78,7 @@ describe('OwnerAskPrompt', () => {
     render(<OwnerAskPrompt {...p} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Elegir otro asesor' }))
     await waitFor(() => expect(p.onChooseOther).toHaveBeenCalledWith('L1'))
-    expect(svc.answer.mock.calls[0][0]).toMatchObject({ answer: 'other' })
+    expect(svc.answer.mock.calls[0]![0]).toMatchObject({ answer: 'other' })
   })
 
   it('«Ya no quiero ayuda» sends none', async () => {
@@ -83,7 +88,7 @@ describe('OwnerAskPrompt', () => {
     render(<OwnerAskPrompt {...p} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Ya no quiero ayuda' }))
     await waitFor(() => expect(p.onAnswered).toHaveBeenCalled())
-    expect(svc.answer.mock.calls[0][0]).toMatchObject({ answer: 'none' })
+    expect(svc.answer.mock.calls[0]![0]).toMatchObject({ answer: 'none' })
   })
 
   it('a refusal stays in the window, in Spanish; nothing else happens', async () => {
@@ -123,5 +128,15 @@ describe('OwnerAskPrompt', () => {
     render(<OwnerAskPrompt {...props({ on: false })} />)
     await act(async () => { await Promise.resolve() })
     expect(svc.mine).not.toHaveBeenCalled()
+  })
+
+  it('on a phone (L87): a full page «Tu asesor», the same question and order', async () => {
+    desktop = false
+    svc.mine.mockResolvedValue([ASK])
+    render(<OwnerAskPrompt {...props()} />)
+    expect(await screen.findByRole('dialog', { name: 'Tu asesor' })).toBeTruthy()
+    expect(screen.getByText('Miguel Castro ahora trabaja en Sol del Norte')).toBeTruthy()
+    const buttons = screen.getAllByRole('button').map((b) => b.textContent)
+    expect(buttons.indexOf('Seguir con Miguel')).toBeLessThan(buttons.indexOf('Elegir otro asesor'))
   })
 })

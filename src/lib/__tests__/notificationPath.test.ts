@@ -56,7 +56,8 @@ describe('notificationPath', () => {
       activity: '/app/actividad',
       contactos: '/app/visitas',
     }
-    expect(path).toBe(expected[web])
+    // The screen is the catalogue's; NEG-15c's ownerAsk adds which question opens there.
+    expect(path.split('?')[0]).toBe(expected[web])
   })
 
   it('a new lead opens Visitas → Contactos (LEAD-07)', () => {
