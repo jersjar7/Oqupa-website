@@ -19,6 +19,8 @@ import { useNotificationFeed } from '../useNotificationFeed'
 import { groupNotifications, NOTIFS_EMPTY_LINE, NOTIFS_EMPTY_TITLE } from '../notificationWords'
 import { useConceptAlign } from '@/lib/conceptAlign'
 import { toRowItem } from '../notificationView'
+import { useRatingsOn } from '@/app/features/ratings/ratingsSwitch'
+import { useRatingWindow } from '@/app/features/ratings/RatingWindow'
 import { MARK_ALL_ERROR } from '../components/NotificationBell'
 import { NOTIFICATION_PREFS_SWITCH, NOTIFICATION_SETTINGS_PATH } from '../notificationPrefsSwitch'
 
@@ -33,6 +35,8 @@ export default function NotificationsPage() {
   const drawn = useConceptAlign()
   const navigate = useNavigate()
   const [failed, setFailed] = useState(false)
+  const ratingsOn = useRatingsOn()
+  const rating = useRatingWindow()
 
   const now = new Date()
   const rows = new Map(items.map((r) => [r.id, toRowItem(r, now)]))
@@ -40,7 +44,10 @@ export default function NotificationsPage() {
 
   const onOpen = (id: string) => {
     void markRead(id)
-    const path = rows.get(id)?.path
+    const row = rows.get(id)
+    // RATE-03: the ask opens as the rating window; with none open, this list stays.
+    if (ratingsOn && row?.ratingFor) { void rating.open(row.ratingFor); return }
+    const path = row?.path
     if (path && path !== NOTIFICATIONS_PAGE_PATH) navigate(path)
   }
   const onMarkAll = async () => {
@@ -50,6 +57,7 @@ export default function NotificationsPage() {
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 py-5 sm:px-6 sm:py-7">
+      {rating.element}
       {(unread > 0 || prefsOn) && (
         <div className="mb-3 flex flex-wrap items-center justify-end gap-x-6 gap-y-1">
           {unread > 0 && status === 'ready' && (

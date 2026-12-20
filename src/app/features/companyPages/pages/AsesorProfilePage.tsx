@@ -2,8 +2,8 @@
 // B11): photo, name, his inmobiliaria (or «Asesor independiente»), where he
 // works, his MVCS number only once TEAM-04 confirmed it, his listings. No
 // phone and no email: buyers write from a listing, through its contact window.
-// No stars line until RATE-02/RATE-03 (ADR-084: only once 5 different people
-// rated). Behind the `asesorProfiles` switch.
+// His stars line (RATE-03, ADR-084: only once 5 different people rated) and
+// «Tu calificación» show only while `webRatings` is on. Behind the `asesorProfiles` switch.
 //
 // PRO-11 (behind `webProfileStates` too): an asesor with no listings yet reads
 // «Propiedades» and «Aún no publica propiedades» (w-agent-empty); a link to an
@@ -37,6 +37,8 @@ import { tileOf } from '@/app/features/listings/detail/ListingClosed'
 import { FollowButton } from '@/app/features/directory/DirectoryPage'
 import { useFollowTarget } from '@/app/features/directory/useFollowTarget'
 import { usePhoneProfiles } from '../lib/phoneProfiles'
+import { useRatingsOn } from '@/app/features/ratings/ratingsSwitch'
+import { MyRatingCard, PublicStarsLine } from '@/app/features/ratings/RatingParts'
 
 const FIRST = 6
 
@@ -145,6 +147,14 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
   // VAR-12 (m-w-agent): at phone width the card and the grid become one centred column.
   const phone = usePhoneProfiles()
   const follow = useFollowTarget('asesor', profile.uid)
+  // RATE-03 (ADR-084): his stars from 5 people; «Tu calificación» only for the person who rated him. Nothing while `webRatings` is off.
+  const ratingsOn = useRatingsOn()
+  const ratingBlock = ratingsOn && (
+    <>
+      {profile.rating && <PublicStarsLine rating={profile.rating} />}
+      {myUid && myUid !== profile.uid && <MyRatingCard asesorUid={profile.uid} />}
+    </>
+  )
 
   if (phone) {
     const rows = items ? (all ? items : items.slice(0, FIRST)) : null
@@ -164,6 +174,7 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
             ) : 'Asesor independiente'}
           </p>
           {placesWords && <p className="font-sans text-sm text-ink-secondary">Trabaja en {placesWords}</p>}
+          {ratingBlock}
           {profile.mvcsNumber && (
             <p className="mt-1 inline-flex items-center gap-1.5 font-sans text-sm text-ink-secondary">
               <BadgeCheck aria-hidden="true" className="h-4 w-4 text-secondary" /> Registro MVCS N.º {profile.mvcsNumber}
@@ -222,6 +233,7 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
             ) : 'Asesor independiente'}
           </p>
           {placesWords && <p className="mt-0.5 font-sans text-sm text-ink-secondary">Trabaja en {placesWords}</p>}
+          {ratingBlock}
           {profile.mvcsNumber && (
             <p className="mt-3 inline-flex items-center gap-1.5 font-sans text-sm text-ink">
               <BadgeCheck aria-hidden="true" className="h-4 w-4 text-secondary" /> Registro MVCS N.º {profile.mvcsNumber}

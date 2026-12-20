@@ -56,6 +56,8 @@ const ICONS: Record<IconKey, ReactNode> = {
 export interface NotificationRowItem extends NotificationItem {
   /** Where a click opens. */
   path: string
+  /** RATE-03: the asesor a «¿Cómo te fue con …?» ask is about (the bell opens the rating window for him). */
+  ratingFor?: string
 }
 
 export function toRowItem(r: NotificationRecord, now: Date = new Date()): NotificationRowItem {
@@ -71,5 +73,6 @@ export function toRowItem(r: NotificationRecord, now: Date = new Date()): Notifi
     icon: ICONS[iconKeyFor(r.type)],
     thumbUrl: thumbKey ? thumbnail(thumbKey) : undefined,
     path: notificationPath(r.type, r.data),
+    ...((r.type === 'ratingAsk' || r.type === 'ratingAskChat') && typeof r.data.asesorUid === 'string' && r.data.asesorUid ? { ratingFor: r.data.asesorUid } : {}),
   }
 }

@@ -11,6 +11,7 @@
 // field added to those documents later never reaches the screen by accident.
 import { slugError } from '@/app/features/inmobiliaria/lib/pageAddress'
 import type { Listing } from '@/types/listing'
+import { parsePublicRating, type PublicRating } from '@/app/features/ratings/ratingsLib'
 import { publishedAbout } from '@/app/features/asesorProfile/lib/asesorProfileLib'
 
 export interface PublicCompany {
@@ -80,6 +81,8 @@ export interface AsesorProfile {
   mvcsNumber: string | null
   /** «Sobre mí» (PRO-03/PRO-16), as the server published it; none when he wrote none. */
   about?: string | null
+  /** His public stars (RATE-03, ADR-084): only from 5 people; null before. */
+  rating?: PublicRating | null
 }
 
 export interface SlugRecord {
@@ -188,6 +191,7 @@ export function parseProfile(uid: string, data: unknown): AsesorProfile | null {
     listingCount: Math.max(count(data.listingCount), ids(data.listingIds, 200).length),
     mvcsNumber: isPlain(mvcs) && mvcs.state === 'confirmado' && /^[0-9A-Za-z-]{1,20}$/.test(str(mvcs.number, 20)) ? str(mvcs.number, 20) : null,
     about: publishedAbout(data.about),
+    rating: parsePublicRating(data.rating),
   }
 }
 
