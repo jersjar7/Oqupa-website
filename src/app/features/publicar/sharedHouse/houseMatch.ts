@@ -15,8 +15,8 @@
 // D10, and her inmobiliaria's, D11), and a join refused after publishing
 // (D15). «Soy el dueño» waits on the owner check (PUB-34).
 import type { Currency } from '@/types/enums'
-import { formatSavedNumber } from '@/lib/groupedNumber'
-import { CURRENCY_WORD, type Deal } from '../wizardModel'
+import { formatMoney } from '@/lib/formatters'
+import { type Deal } from '../wizardModel'
 
 /** The server's switch (functions/lib/houses.js CAPABILITY). Off on production. */
 export const SHARED_HOUSES_SWITCH = 'sharedHouses'
@@ -255,7 +255,7 @@ export function sideShown(m: HouseMatch, deal: Deal | null): SideShown | null {
   return null
 }
 
-const moneyText = (m: Money) => `${CURRENCY_WORD[m.currency]} ${formatSavedNumber(m.amount)}`
+const moneyText = (m: Money) => formatMoney(m.amount, m.currency)
 
 /** «Desde US$ 182,000» when several offer it; the one price when only one does. */
 export function priceLine(s: SideShown): string | null {

@@ -18,7 +18,7 @@ function money(amount: unknown, currency: unknown): string {
   const v = (amount / 100).toFixed(2)
   const c = typeof currency === 'string' ? currency.toUpperCase() : ''
   if (c === 'USD') return `US$ ${v}`
-  if (c === 'PEN') return `S/ ${v}`
+  if (c === 'PEN') return `S/. ${v}`
   return /^[A-Z]{3}$/.test(c) ? `${v} ${c}` : v
 }
 

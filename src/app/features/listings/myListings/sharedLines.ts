@@ -83,7 +83,7 @@ type PriceLike = { amount: number; currency: string } | null | undefined
 
 function moneyOf(price: PriceLike, operationType: string | undefined): string | null {
   if (!price || typeof price.amount !== 'number' || !Number.isFinite(price.amount) || price.amount <= 0) return null
-  const symbol = price.currency === 'USD' ? 'US$' : price.currency === 'PEN' ? 'S/' : null
+  const symbol = price.currency === 'USD' ? 'US$' : price.currency === 'PEN' ? 'S/.' : null
   if (!symbol) return null
   return `${symbol} ${price.amount.toLocaleString('en-US')}${operationType === 'alquiler' ? ' al mes' : ''}`
 }

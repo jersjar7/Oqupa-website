@@ -29,7 +29,7 @@ function renderPage(number = '000000124-2026') {
 
 const answeredHoja = () => opened({ payments: [] }, {
   status: 'answered', daysLeft: null, version: 2,
-  answer: { text: 'Persona, tienes razón.\n\nTe devolvimos S/ 29.90.', answerDate: '2026-12-18', onTime: true, channel: 'email', answeredAtMs: Date.parse('2026-12-18T16:20:00Z'), communicatedAtMs: Date.parse('2026-12-18T16:20:00Z'), backdated: false },
+  answer: { text: 'Persona, tienes razón.\n\nTe devolvimos S/. 29.90.', answerDate: '2026-12-18', onTime: true, channel: 'email', answeredAtMs: Date.parse('2026-12-18T16:20:00Z'), communicatedAtMs: Date.parse('2026-12-18T16:20:00Z'), backdated: false },
   refunds: [{ paymentId: 'pay_1', amount: 29.9, currency: 'PEN', refundedAtMs: Date.parse('2026-12-18T16:12:00Z'), reason: 'Destacado no se mostró', payerEmailMatchesHoja: true }],
 })
 
@@ -48,7 +48,7 @@ describe('an open Hoja', () => {
       '3. Detalle de la reclamación y pedido del consumidor', '4. Observaciones y acciones adoptadas por el proveedor']) {
       expect(within(hoja).getByText(t)).toBeDefined()
     }
-    for (const v of ['DNI 00000000', 'Calle Los Ejemplos 100, Castilla', '+51 900 000 214', 'persona.prueba@example.com', 'S/ 29.90',
+    for (const v of ['DNI 00000000', 'Calle Los Ejemplos 100, Castilla', '+51 900 000 214', 'persona.prueba@example.com', 'S/. 29.90',
       'No apareció como destacada durante dos días.', 'Que me devuelvan lo que pagué.', 'Por correo electrónico', 'En trámite',
       '8 de diciembre de 2026, 15:06 (hora de Lima)']) {
       expect(within(hoja).getByText(v)).toBeDefined()
@@ -131,11 +131,11 @@ describe('the team refund from the Hoja', () => {
     api.refund.mockResolvedValue({ status: 'refunded', number: '000000124-2026', paymentId: 'pay_1', amount: 29.9, currency: 'PEN' })
     renderPage()
     const pay = await screen.findByRole('group', { name: /Pagos de esta persona/ })
-    expect(within(pay).getByText(/S\/ 29\.90/)).toBeDefined()
+    expect(within(pay).getByText(/S\/\. 29\.90/)).toBeDefined()
     fireEvent.click(within(pay).getByRole('button', { name: /Reembolsar/i }))
     const dialog = await screen.findByRole('alertdialog')
     fireEvent.change(within(dialog).getByLabelText('Motivo'), { target: { value: 'El destacado no se mostró dos días' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: /^Reembolsar S\/ 29\.90$/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Reembolsar S\/\. 29\.90$/ }))
     await waitFor(() => expect(api.refund).toHaveBeenCalledWith({ number: '000000124-2026', paymentId: 'pay_1', reason: 'El destacado no se mostró dos días' }))
   })
 
@@ -169,7 +169,7 @@ describe('respondida y guardada', () => {
     expect(screen.getByText('Se guarda hasta el 8 de diciembre de 2028.')).toBeDefined()
     const history = screen.getByRole('list', { name: 'Historia' })
     expect(within(history).getByText(/Llegó/)).toBeDefined()
-    expect(within(history).getByText(/Reembolso de S\/ 29\.90/)).toBeDefined()
+    expect(within(history).getByText(/Reembolso de S\/\. 29\.90/)).toBeDefined()
     expect(within(history).getByText(/Respuesta enviada por correo/)).toBeDefined()
     expect(screen.queryByLabelText('Respuesta por escrito')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Hoja con respuesta \(PDF\)/ }))

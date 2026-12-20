@@ -183,7 +183,7 @@ describe('the house card', () => {
   })
   it('«Desde» only when more than one offers it', () => {
     expect(priceLine({ deal: 'venta', count: 2, minPrice: { amount: 182000, currency: 'USD' } })).toBe('Desde US$ 182,000')
-    expect(priceLine({ deal: 'alquiler', count: 1, minPrice: { amount: 1400, currency: 'PEN' } })).toBe('S/ 1,400')
+    expect(priceLine({ deal: 'alquiler', count: 1, minPrice: { amount: 1400, currency: 'PEN' } })).toBe('S/. 1,400')
     expect(priceLine({ deal: 'venta', count: 3, minPrice: null })).toBeNull()
   })
 })

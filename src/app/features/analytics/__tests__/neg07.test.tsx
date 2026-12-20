@@ -187,7 +187,7 @@ describe('NEG-07 Frente a parecidas and Precio y búsquedas (w-an-similar, w-an-
     fireEvent.change(screen.getByLabelText('Propiedad'), { target: { value: 'L1' } })
     fireEvent.click(tab('Precio y búsquedas'))
     const ranges = screen.getByTestId('listing-price-ranges')
-    expect(within(ranges).getByText('S/ 500,000 a 1,000,000 · la tuya')).toBeTruthy()
+    expect(within(ranges).getByText('S/. 500,000 a 1,000,000 · la tuya')).toBeTruthy()
     expect(within(ranges).getByText('Sin filtro de precio')).toBeTruthy()
     expect(within(ranges).getByText('menos de 5')).toBeTruthy() // never one person's search (hostile review #1)
     expect(within(ranges).getByText(/50 búsquedas en Piura; un rango con menos de 5 no muestra su número/)).toBeTruthy()
@@ -236,7 +236,7 @@ describe('NEG-07 Comparar (w-an-compare) — the gate', () => {
     fireEvent.click(tab('Comparar'))
     fireEvent.change(screen.getByLabelText('Agregar una propiedad (máximo 4)'), { target: { value: 'O1' } })
     const row = within(screen.getByTestId('compare-table')).getByTestId('compare-row-O1')
-    expect(within(row).getAllByRole('cell').map((c) => c.textContent)).toEqual(['65', '5', '0', '0', '—', '—', 'S/ 2,891'])
+    expect(within(row).getAllByRole('cell').map((c) => c.textContent)).toEqual(['65', '5', '0', '0', '—', '—', 'S/. 2,891'])
   })
 })
 

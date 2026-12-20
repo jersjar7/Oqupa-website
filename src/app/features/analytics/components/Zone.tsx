@@ -32,11 +32,11 @@ export function ZonePrice({ zone, listing }: { zone: ZoneData | undefined; listi
       subtitle={(
         <>
           {capitalize(TYPE_PLURAL[type] ?? 'propiedades')} {side} en {zone.district}, precio por m². Tu {TYPE_SINGULAR[type] ?? 'propiedad'}:{' '}
-          <strong className="font-medium text-text-primary">S/ {fmt(zone.mine)} por m²</strong>, {gap}.
+          <strong className="font-medium text-text-primary">S/. {fmt(zone.mine)} por m²</strong>, {gap}.
         </>
       )}
     >
-      <div className="flex h-44 items-end gap-1.5" role="img" aria-label={`Precio por m² de ${zone.n} propiedades parecidas; mediana S/ ${fmt(zone.median)}`}>
+      <div className="flex h-44 items-end gap-1.5" role="img" aria-label={`Precio por m² de ${zone.n} propiedades parecidas; mediana S/. ${fmt(zone.median)}`}>
         {zone.bins.map(({ from, count }, i) => (
           <div key={from} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
             <span className="text-[11px] text-text-secondary">{count || ''}</span>
@@ -50,8 +50,8 @@ export function ZonePrice({ zone, listing }: { zone: ZoneData | undefined; listi
       </div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
         <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${palette.mine}`} />Tu {TYPE_SINGULAR[type] ?? 'propiedad'}</span>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${palette.median}`} />Mediana S/ {fmt(zone.median)}</span>
-        <span>{zone.n} propiedades parecidas activas · dólares a S/ {zone.usdRate}</span>
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${palette.median}`} />Mediana S/. {fmt(zone.median)}</span>
+        <span>{zone.n} propiedades parecidas activas · dólares a S/. {zone.usdRate}</span>
       </div>
     </Section>
   )

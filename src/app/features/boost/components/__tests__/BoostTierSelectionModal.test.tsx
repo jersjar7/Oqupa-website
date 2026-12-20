@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 /**
- * One boost only — 30 days at S/ 29.90 (ADR-042, ADR-043 D16/D17).
+ * One boost only — 30 days at S/. 29.90 (ADR-042, ADR-043 D16/D17).
  * The modal is a single confirmation, not a choice: no tier cards, no
  * "MÁS POPULAR" / "MEJOR VALOR" badges.
  *
@@ -62,9 +62,9 @@ describe('BoostTierSelectionModal — refund terms (ADR-080)', () => {
 })
 
 describe('BoostTierSelectionModal — one boost, a single confirmation', () => {
-  it('shows the one boost as "30 días · S/ 29.90"', () => {
+  it('shows the one boost as "30 días · S/. 29.90"', () => {
     setup()
-    expect(screen.getByText('30 días · S/ 29.90')).toBeTruthy()
+    expect(screen.getByText('30 días · S/. 29.90')).toBeTruthy()
   })
 
   it('offers no choice: no tier cards and no 7- or 15-day options', () => {
@@ -100,9 +100,9 @@ describe('BoostTierSelectionModal — one boost, a single confirmation', () => {
   })
 
   it('shows a notice above the offer when there is one, and none otherwise', () => {
-    setup('Ahora el destacado es de 30 días por S/ 29.90. Elige 30 días para continuar.')
+    setup('Ahora el destacado es de 30 días por S/. 29.90. Elige 30 días para continuar.')
     expect(screen.getByRole('alert').textContent)
-      .toBe('Ahora el destacado es de 30 días por S/ 29.90. Elige 30 días para continuar.')
+      .toBe('Ahora el destacado es de 30 días por S/. 29.90. Elige 30 días para continuar.')
   })
 
   it('shows no notice by default', () => {
@@ -123,10 +123,10 @@ describe('BoostTierSelectionModal — one boost, a single confirmation', () => {
     expect(onClose).toHaveBeenCalledWith('thirtyDays')
   })
 
-  it('still offers 30 days at S/ 29.90 when the pricing could not be read', () => {
+  it('still offers 30 days at S/. 29.90 when the pricing could not be read', () => {
     tiersState.data = undefined
     const { onConfirm } = setup()
-    expect(screen.getByText('30 días · S/ 29.90')).toBeTruthy()
+    expect(screen.getByText('30 días · S/. 29.90')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Confirmar y pagar/i }))
     expect(onConfirm).toHaveBeenCalledWith('thirtyDays')
   })

@@ -87,7 +87,7 @@ describe('deal and type', () => {
 describe('the words', () => {
   it('price label and text follow the deal', () => {
     expect(priceLabel({ operationType: 'alquiler', rentalDurationType: 'longTerm' })).toMatch(/alquiler/i)
-    expect(priceText(full())).toBe('S/ 1,400 al mes')
+    expect(priceText(full())).toBe('S/. 1,400 al mes')
     expect(priceText(full({ operationType: 'venta', rentalDurationType: '', amount: 185000, currency: 'USD' }))).toBe('US$ 185,000')
     expect(priceText(full({ amount: null }))).toBeNull()
   })

@@ -496,7 +496,7 @@ function TableBoard() {
       <Group title="Normal · hover · foco del teclado">
         <DataTable columns={cols} label="Mis propiedades">
           <DataRow label="Casa en Castilla, US$ 85,000" onOpen={noop}><ListingCells price="US$ 85,000" place="Casa · Castilla" /></DataRow>
-          <DataRow label="Departamento en Piura, S/ 1,200 al mes" onOpen={noop} demo="hover"><ListingCells price="S/ 1,200/mes" place="Departamento · Piura" demoButton="hover" /></DataRow>
+          <DataRow label="Departamento en Piura, S/. 1,200 al mes" onOpen={noop} demo="hover"><ListingCells price="S/. 1,200/mes" place="Departamento · Piura" demoButton="hover" /></DataRow>
           <DataRow label="Terreno en Sullana, US$ 40,000" onOpen={noop} demo="focus"><ListingCells price="US$ 40,000" place="Terreno · Sullana" /></DataRow>
         </DataTable>
       </Group>

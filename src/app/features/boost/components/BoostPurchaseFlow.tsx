@@ -243,7 +243,7 @@ export default function BoostPurchaseFlow({
                 if (!tierConfig) return null
                 return (
                   <p className="mt-2 text-sm text-text-secondary">
-                    Plan de {tierConfig.displayName} · S/ {tierConfig.feeInSoles.toFixed(2)}
+                    Plan de {tierConfig.displayName} · S/. {tierConfig.feeInSoles.toFixed(2)}
                   </p>
                 )
               })()}
@@ -327,7 +327,7 @@ function isTierNotOnSale(err: unknown): boolean {
 }
 
 /** The server's exact Spanish sentence for that refusal. */
-const TIER_NOT_ON_SALE_SHAPE = /^Ahora el destacado es de \d+ días por S\/ \d+\.\d{2}\. Elige \d+ días para continuar\.$/
+const TIER_NOT_ON_SALE_SHAPE = /^Ahora el destacado es de \d+ días por S\/\.? \d+\.\d{2}\. Elige \d+ días para continuar\.$/
 
 /**
  * What the owner reads for that refusal: the server's sentence when it is that
@@ -336,9 +336,9 @@ const TIER_NOT_ON_SALE_SHAPE = /^Ahora el destacado es de \d+ días por S\/ \d+\
  */
 function tierNotOnSaleMessage(err: unknown, onSale: BoostTierConfiguration): string {
   const message = (err as { message?: unknown } | null | undefined)?.message
-  if (typeof message === 'string' && TIER_NOT_ON_SALE_SHAPE.test(message)) return message
+  if (typeof message === 'string' && TIER_NOT_ON_SALE_SHAPE.test(message)) return message.replace('S/ ', 'S/. ')
   const days = onSale.durationDays
-  return `Ahora el destacado es de ${days} días por S/ ${onSale.feeInSoles.toFixed(2)}. Elige ${days} días para continuar.`
+  return `Ahora el destacado es de ${days} días por S/. ${onSale.feeInSoles.toFixed(2)}. Elige ${days} días para continuar.`
 }
 
 /**

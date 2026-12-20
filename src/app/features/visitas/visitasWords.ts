@@ -187,7 +187,7 @@ export const bookedWhen = (v: AgendaVisit, now: Date): string => (v.bookedAt ? r
 /** "S/ 1,400 al mes", "US$ 120,000"; null with no price. */
 export function priceLine(l: AgendaListing): string | null {
   if (l.price === null || l.price <= 0) return null
-  const symbol = l.currency === 'USD' ? 'US$' : 'S/'
+  const symbol = l.currency === 'USD' ? 'US$' : 'S/.'
   return `${symbol} ${Math.round(l.price).toLocaleString('en-US')}${l.operationType === 'alquiler' ? ' al mes' : ''}`
 }
 

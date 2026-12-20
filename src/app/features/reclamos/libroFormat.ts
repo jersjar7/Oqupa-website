@@ -69,7 +69,7 @@ export function money(amount: number | null | undefined, currency: string | null
   if (typeof amount !== 'number' || !Number.isFinite(amount)) return ''
   const n = amount.toFixed(2)
   if (currency === 'USD') return `US$ ${n}`
-  if (currency === 'PEN') return `S/ ${n}`
+  if (currency === 'PEN') return `S/. ${n}`
   return n
 }
 

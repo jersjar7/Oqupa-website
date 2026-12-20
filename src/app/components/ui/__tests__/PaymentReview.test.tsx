@@ -12,14 +12,14 @@ import {
 afterEach(cleanup)
 
 describe('money words', () => {
-  it('Destacar: US$ 4.99 · aprox. S/ 18.70 (ADR-072 #4, rate 3.75)', () => {
+  it('Destacar: US$ 4.99 · aprox. S/. 18.70 (ADR-072 #4, rate 3.75)', () => {
     expect(formatUsd(4.99)).toBe('US$ 4.99')
-    expect(approxSoles(4.99)).toBe('aprox. S/ 18.70')
-    expect(usdWithSoles(4.99)).toBe('US$ 4.99 · aprox. S/ 18.70')
+    expect(approxSoles(4.99)).toBe('aprox. S/. 18.70')
+    expect(usdWithSoles(4.99)).toBe('US$ 4.99 · aprox. S/. 18.70')
   })
   it('thousands keep a comma', () => {
     expect(formatUsd(1234.5)).toBe('US$ 1,234.50')
-    expect(approxSoles(1000)).toBe('aprox. S/ 3,750.00')
+    expect(approxSoles(1000)).toBe('aprox. S/. 3,750.00')
   })
 })
 
@@ -27,14 +27,14 @@ describe('PriceCard', () => {
   it('shows the US$ price, the period, the soles beside it and the IGV line', () => {
     render(<PriceCard usd={4.99} note="IGV incluido" />)
     expect(screen.getByText('US$ 4.99')).toBeTruthy()
-    expect(screen.getByText('aprox. S/ 18.70')).toBeTruthy()
+    expect(screen.getByText('aprox. S/. 18.70')).toBeTruthy()
     expect(screen.getByText('IGV incluido')).toBeTruthy()
   })
   it('a monthly plan says "al mes"; a first payment shows "Hoy pagas" with its soles', () => {
     render(<PriceCard usd={29.95} period="al mes" today={28.98} />)
     expect(screen.getByText('al mes')).toBeTruthy()
     expect(screen.getByText('Hoy pagas US$ 28.98')).toBeTruthy()
-    expect(screen.getByText('aprox. S/ 108.70')).toBeTruthy()
+    expect(screen.getByText('aprox. S/. 108.70')).toBeTruthy()
   })
   it('the price is Roboto Serif Regular — never bold', () => {
     render(<PriceCard usd={4.99} />)
@@ -49,7 +49,7 @@ describe('CompanyPurchase', () => {
     render(<CompanyPurchase usd={4.99} checked={false} onCheckedChange={vi.fn()} ruc="" onRucChange={vi.fn()} rucStatus="idle" />)
     const box = screen.getByRole('checkbox', { name: 'Compro para mi empresa' })
     expect(box.getAttribute('aria-checked')).toBe('false')
-    expect(screen.getByText(/US\$ 4\.99 · aprox\. S\/ 18\.70/)).toBeTruthy()
+    expect(screen.getByText(/US\$ 4\.99 · aprox\. S\/\. 18\.70/)).toBeTruthy()
     expect(screen.getByText(/IGV incluido\./)).toBeTruthy()
     expect(screen.queryByLabelText('RUC')).toBeNull()
   })
@@ -65,7 +65,7 @@ describe('CompanyPurchase', () => {
     render(<CompanyPurchase usd={4.99} checked onCheckedChange={vi.fn()} ruc="20601234567" onRucChange={vi.fn()} rucStatus="found" companyName="SOL DEL NORTE INMOBILIARIA S.A.C." />)
     expect((screen.getByLabelText('RUC') as HTMLInputElement).value).toBe('20601234567')
     expect(screen.getByText('SOL DEL NORTE INMOBILIARIA S.A.C.')).toBeTruthy()
-    expect(screen.getByText(/US\$ 4\.99 · aprox\. S\/ 18\.70/)).toBeTruthy()
+    expect(screen.getByText(/US\$ 4\.99 · aprox\. S\/\. 18\.70/)).toBeTruthy()
     expect(screen.getByText(/IGV incluido\./)).toBeTruthy()
     expect(screen.queryByText(/crédito fiscal/)).toBeNull()
     expect(screen.getByTestId('ruc-found')).toBeTruthy()

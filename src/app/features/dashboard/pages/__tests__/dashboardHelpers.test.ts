@@ -316,7 +316,7 @@ describe('boostedKpiSubtitle', () => {
 
   it('reports boosted listings and this month\'s spend when there are any', () => {
     expect(boostedKpiSubtitle({ boosted: 1, total: 3, monthlySpendSoles: 29.9 }))
-      .toBe('1 de 3 anuncios · S/ 29.90 este mes')
+      .toBe('1 de 3 anuncios · S/. 29.90 este mes')
     expect(boostedKpiSubtitle({ boosted: 1, total: 3, monthlySpendSoles: 0 })).toBe('1 de 3 anuncios')
   })
 })

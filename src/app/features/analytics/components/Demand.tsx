@@ -26,7 +26,7 @@ export default function Demand({ demand: given, side }: { demand: DemandData | u
       testId="analytics-demand"
       aside={range ? (
         <>Rango más buscado en {side}: <strong className="font-bold text-text-primary">
-          {range[1] === null ? `desde S/ ${fmt(range[0])}` : `S/ ${fmt(range[0])} – ${fmt(range[1])}`}{side === 'alquiler' ? ' al mes' : ''}
+          {range[1] === null ? `desde S/. ${fmt(range[0])}` : `S/. ${fmt(range[0])} – ${fmt(range[1])}`}{side === 'alquiler' ? ' al mes' : ''}
         </strong></>
       ) : undefined}
     >

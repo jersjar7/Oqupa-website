@@ -7,7 +7,7 @@ import type { RowFacts } from '../services/negocioService'
 /** "US$ 185,000" / "S/ 1,200 /mes"; "Sin precio" when none is set. */
 export function priceLine(r: Pick<RowFacts, 'price' | 'operationType' | 'rentalDurationType'>): string {
   if (!r.price) return 'Sin precio'
-  const symbol = r.price.currency === 'USD' ? 'US$' : 'S/'
+  const symbol = r.price.currency === 'USD' ? 'US$' : 'S/.'
   const suffix = getPriceSuffix(r.operationType ?? '', (r.rentalDurationType ?? undefined) as RentalDurationType | undefined)
   return `${symbol} ${Math.round(r.price.amount).toLocaleString('en-US')}${suffix}`
 }

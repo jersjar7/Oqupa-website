@@ -43,7 +43,7 @@ describe('the list of homes', () => {
   })
   it('prices read as people say them', () => {
     expect(priceText({ amount: 185000, currency: 'USD' })).toBe('US$ 185,000')
-    expect(priceText({ amount: 1500, currency: 'PEN' })).toBe('S/ 1,500')
+    expect(priceText({ amount: 1500, currency: 'PEN' })).toBe('S/. 1,500')
     expect(priceText(null)).toBeNull()
   })
 })

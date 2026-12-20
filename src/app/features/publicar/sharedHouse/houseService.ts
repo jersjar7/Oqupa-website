@@ -171,7 +171,7 @@ export async function readYourOffer(houseId: string, accountKey: string, { compa
     ].filter(Boolean).join(' · ')
     const price = listing.price && typeof listing.price === 'object' ? listing.price as Record<string, unknown> : null
     const amount = num(price?.amount)
-    const currency = price?.currency === 'USD' ? 'US$' : price?.currency === 'PEN' ? 'S/' : null
+    const currency = price?.currency === 'USD' ? 'US$' : price?.currency === 'PEN' ? 'S/.' : null
     const media = listing.media && typeof listing.media === 'object' ? listing.media as Record<string, unknown> : {}
     const keys = Array.isArray(media.photoKeys) ? media.photoKeys : []
     const status = { status: listing.status as never, availability: listing.availability as never }

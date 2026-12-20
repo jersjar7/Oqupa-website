@@ -50,7 +50,7 @@ describe('reclamo or queja', () => {
 
 describe('money', () => {
   it('soles and dollars', () => {
-    expect(money(29.9, 'PEN')).toBe('S/ 29.90')
+    expect(money(29.9, 'PEN')).toBe('S/. 29.90')
     expect(money(4.99, 'USD')).toBe('US$ 4.99')
     expect(money(null, 'PEN')).toBe('')
   })

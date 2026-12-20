@@ -128,6 +128,6 @@ export function boostedKpiSubtitle(args: {
   if (boosted <= 0 && monthlySpendSoles <= 0) return undefined
   const parts: string[] = []
   if (total > 0) parts.push(`${boosted} de ${total} anuncios`)
-  if (monthlySpendSoles > 0) parts.push(`S/ ${monthlySpendSoles.toFixed(2)} este mes`)
+  if (monthlySpendSoles > 0) parts.push(`S/. ${monthlySpendSoles.toFixed(2)} este mes`)
   return parts.length > 0 ? parts.join(' · ') : undefined
 }

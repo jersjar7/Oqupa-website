@@ -174,7 +174,7 @@ function PaymentBoard() {
       title="Pagar en la web"
       sub="Destacar, Negocio y la Asistente se compran solo aquí: el precio, persona o empresa, la página de Stripe y la vuelta."
       rules={[
-        'Cada precio muestra al lado sus soles aproximados (US$ 4.99 · aprox. S/ 18.70), con un mismo tipo de cambio de ejemplo, 3.75, en todas las pantallas. Solo para mostrar: la tarjeta se cobra en US$. Cada precio es el total con IGV incluido (ADR-077); Stripe no suma nada al pagar.',
+        'Cada precio muestra al lado sus soles aproximados (US$ 4.99 · aprox. S/. 18.70), con un mismo tipo de cambio de ejemplo, 3.75, en todas las pantallas. Solo para mostrar: la tarjeta se cobra en US$. Cada precio es el total con IGV incluido (ADR-077); Stripe no suma nada al pagar.',
         'Desactivado es un relleno apagado con el motivo debajo; cargando mantiene el ancho e ignora más clics, así un clic es un solo cobro.',
         'Una tarjeta rechazada se queda en la página de Stripe, con las palabras de Stripe — nunca recibimos una vuelta «rechazada». Volver sin pagar es una línea tranquila, sin error.',
       ]}
