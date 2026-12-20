@@ -158,7 +158,7 @@
       },
       {
         "//": "LST-07b: the website's own one-word routes go straight to the website, never through a function. Must sit ABOVE the page-address rule below. Every one-word route in src/App.tsx must be here (scripts/__tests__/pagePreviewRewrites.test.ts); one left out still works, through one function hop.",
-        "regex": "^/(?:a|app|ajustes|ayuda|buscar|components|confirmar|cuenta-eliminada|explorar|guardados|inmobiliaria|inmobiliarias|invitacion|libro-de-reclamaciones|numbers|informe|privacy|property|publicar|reportar|terms|tokens)/?$",
+        "regex": "^/(?:a|app|ajustes|ayuda|buscar|components|confirmar|cuenta-eliminada|explorar|guardados|inmobiliaria|inmobiliarias|invitacion|libro-de-reclamaciones|negocio|numbers|informe|privacy|property|publicar|reportar|terms|tokens)/?$",
         "destination": "/index.html"
       },
       {
