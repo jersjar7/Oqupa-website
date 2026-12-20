@@ -97,6 +97,14 @@ describe('the rating window (B12, B13)', () => {
     expect(screen.getByText('Por tu conversación por WhatsApp')).toBeTruthy()
   })
 
+  it('a chat (no visit) skips «¿Fuiste?», and 2 stars read «Mal» (B36)', async () => {
+    svc.invite.mockResolvedValue(invite({ kind: 'chat' }))
+    await go()
+    expect(screen.queryByText(/¿Fuiste a la visita/)).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: '2 estrellas' }))
+    expect(screen.getByTestId('rating-word').textContent).toBe('Mal')
+  })
+
   it('CAMBIAR opens on the stars', async () => {
     await go(true)
     expect(screen.getByText('¿Cómo te fue con Lucía Paredes?')).toBeTruthy()

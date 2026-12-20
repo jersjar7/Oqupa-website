@@ -141,7 +141,7 @@ describe('«Tu calificación» (B14)', () => {
     renderIt()
     fireEvent.click(await screen.findByRole('button', { name: 'Borrar' }))
     expect(await screen.findByText('¿Borrar tu calificación?')).toBeTruthy()
-    expect(screen.getByText('Se borrará el lunes.')).toBeTruthy()
+    expect(screen.getByText('Se borrará el lunes, cuando se actualizan sus números.')).toBeTruthy()
     fireEvent.click((() => { const b = screen.getAllByRole('button', { name: 'Borrar' }); return b[b.length - 1]! })())
     await waitFor(() => expect(rt.remove).toHaveBeenCalledWith('lucia', 'k'))
     await waitFor(() => expect(screen.queryByTestId('my-rating')).toBeNull())

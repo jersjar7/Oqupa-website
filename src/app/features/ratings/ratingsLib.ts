@@ -91,7 +91,7 @@ export const RatingWords = {
   mineNote: 'Solo tú la ves. Podrás cambiarla después de otra visita o conversación con ella.',
   mineNoteCanChange: 'Solo tú la ves.',
   deleteQuestion: '¿Borrar tu calificación?',
-  deleteMessage: 'Se borrará el lunes.',
+  deleteMessage: 'Se borrará el lunes, cuando se actualizan sus números.',
   /** Said when a command did not answer; never a raw server message. */
   failed: 'No pudimos completar el pedido. Intenta de nuevo.',
 } as const
