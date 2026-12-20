@@ -53,7 +53,7 @@ const DAY = 86_400_000
 const HOUR = 3_600_000
 export const isNuevo = (publishedAt: string | null, now: number) => {
   const t = publishedAt ? Date.parse(publishedAt) : NaN
-  return Number.isFinite(t) && now - t < 7 * DAY && now - t >= -HOUR
+  return Number.isFinite(t) && now - t < 3 * DAY && now - t >= -HOUR
 }
 
 export function agoLabel(publishedAt: string | null, now: number): string {

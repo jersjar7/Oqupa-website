@@ -49,9 +49,9 @@ describe('guardadosModel', () => {
     expect(newLine(2)).toBe('2 nuevas')
   })
 
-  it('NUEVO is the last week; the time ago is in plain Spanish', () => {
-    expect(isNuevo(ago(6 * D), NOW)).toBe(true)
-    expect(isNuevo(ago(8 * D), NOW)).toBe(false)
+  it('NUEVO is the last three days; the time ago is in plain Spanish', () => {
+    expect(isNuevo(ago(2 * D), NOW)).toBe(true)
+    expect(isNuevo(ago(4 * D), NOW)).toBe(false)
     expect(isNuevo(null, NOW)).toBe(false)
     expect(agoLabel(ago(10 * 60_000), NOW)).toBe('hace un momento')
     expect(agoLabel(ago(H), NOW)).toBe('hace 1 hora')

@@ -133,9 +133,9 @@ function SiguiendoList({ feed }: { feed: Feed }) {
                 return (
                   <li key={f.listingId} className="min-w-0">
                     {src && (
-                      <p className="mb-2 flex min-w-0 items-center gap-2 font-sans text-base text-ink-secondary">
-                        <SourceMark s={src} size={24} />
-                        <span className="truncate"><span className="font-medium text-ink">{src.name}</span> publicó · {agoLabel(f.publishedAt, now)}</span>
+                      <p className="mb-2 flex min-w-0 items-start gap-2 font-sans text-[14px] leading-6 text-ink-secondary">
+                        <span className="shrink-0"><SourceMark s={src} size={24} /></span>
+                        <span className="flex min-w-0 whitespace-nowrap"><span className="min-w-0 truncate font-medium text-ink">{src.name}</span><span className="shrink-0">&nbsp;publicó · {agoLabel(f.publishedAt, now)}</span></span>
                       </p>
                     )}
                     <div className="relative" data-testid="siguiendo-tile">
@@ -173,7 +173,7 @@ function Siguiendo({ feed, failed, retry }: { feed: Feed | null; failed: boolean
     const faces = feed.sources.slice(0, 2)
     return <Empty
       icon={<span aria-hidden="true" className="flex items-center">{faces.map((s, i) => (
-        <span key={s.key} className={i > 0 ? '-ml-3 rounded-full ring-4 ring-background' : ''}><SourceMark s={s} size={64} /></span>))}</span>}
+        <span key={s.key} className={i > 0 ? '-ml-2 rounded-full ring-4 ring-background' : ''}><SourceMark s={s} size={64} /></span>))}</span>}
       title="Nada nuevo por ahora" line={quietLine(feed.sources)} to="/inmobiliarias" action="Ver inmobiliarias" />
   }
   return <SiguiendoList feed={feed} />

@@ -79,7 +79,7 @@ describe('Guardados, two views', () => {
       status: 'ok', following: true,
       items: [
         { listingId: 'x', source: { kind: 'inmobiliaria', key: 'inm_1' }, publishedAt: iso(2 * D), boosted: false },
-        { listingId: 'y', source: { kind: 'inmobiliaria', key: 'inm_1' }, publishedAt: iso(4 * D), boosted: false },
+        { listingId: 'y', source: { kind: 'inmobiliaria', key: 'inm_1' }, publishedAt: iso(5 * D), boosted: false },
       ],
       sources: [src('inm_1', 'Sol del Norte'), src('inm_2', 'Grupo Tallán')],
     }
@@ -90,7 +90,7 @@ describe('Guardados, two views', () => {
     expect(screen.getByText('Lo nuevo de quienes sigues, lo más reciente primero')).toBeTruthy()
     expect(screen.getAllByText(/publicó · hace 2 días/)).toHaveLength(1)
     expect(screen.getByRole('link', { name: /buscar inmobiliarias/i }).getAttribute('href')).toBe('/inmobiliarias')
-    expect(screen.getAllByText('Nuevo').length).toBe(2)
+    expect(screen.getAllByText('Nuevo').length).toBe(1)
   })
 
   it('a feed that cannot load says so and offers Reintentar', async () => {
