@@ -44,6 +44,7 @@ export const W = {
   copy: 'Copiar',
   copied: 'Enlace copiado',
   copyFailed: 'No se pudo copiar el enlace.',
+  downloadFailed: 'No se pudo descargar el QR.',
   download: 'Descargar QR',
   saved: 'Guardamos tu perfil',
   failed: 'No pudimos guardar tu perfil. Revisa tu conexión.',
@@ -135,7 +136,9 @@ export function joinName(parts: NameParts, noMaternal: boolean): string {
 }
 
 /** «+51 9** *** 377» from his confirmed phone; null when it is not a Peruvian mobile. */
-export function maskedPhone(phone: string | null | undefined): string | null {
+export function maskedPhone(phone: string | null | undefined, countryCode?: string | null): string | null {
+  // Only a Peruvian number is masked as +51 (the account may hold another country's).
+  if (countryCode && !/^(\+?51|peru|perú)$/i.test(countryCode.trim())) return null
   const digits = (phone ?? '').replace(/\D/g, '')
   const mobile = digits.length === 11 && digits.startsWith('51') ? digits.slice(2) : digits.length === 9 ? digits : ''
   return /^9\d{8}$/.test(mobile) ? `+51 9** *** ${mobile.slice(-3)}` : null

@@ -105,12 +105,15 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
   const [partErrors, setPartErrors] = useState<Partial<Record<NamePart, string>>>({})
   const [aboutRefused, setAboutRefused] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [noDistrict, setNoDistrict] = useState(false)
   const [busy, setBusy] = useState(false)
   const [photoBusy, setPhotoBusy] = useState(false)
   const [picking, setPicking] = useState(false)
   const aboutBox = useRef<HTMLTextAreaElement>(null)
   // The text the server kept while the account write failed: not sent again.
   const aboutDone = useRef<string | null>(null)
+  // Set at once, so two quick taps on GUARDAR are one save.
+  const saving = useRef(false)
 
   const photoKey = ownPhotoRef(user, photoOn)
   const publicName = normalizePersonName(joinName(parts, noMaternal))
@@ -119,23 +122,27 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
   const slug = profile.slug
   const link = slug ? `${siteOrigin()}${asesorPath(slug)}` : null
   const shownLink = link ? link.replace(/^https?:\/\//, '') : null
-  const phone = user?.isPhoneVerified && user.contactInfo ? maskedPhone(`${user.contactInfo.countryCode ?? ''}${user.contactInfo.whatsappPhoneNumber ?? ''}`) ?? maskedPhone(user.contactInfo.whatsappPhoneNumber) : null
+  const phone = user?.isPhoneVerified && user.contactInfo ? maskedPhone(user.contactInfo.whatsappPhoneNumber, user.contactInfo.countryCode) : null
 
   const setPart = (k: NamePart, v: string) => { setParts((p) => ({ ...p, [k]: v })); setPartErrors((e) => ({ ...e, [k]: undefined })) }
   const onAbout = (text: string) => { setAbout(clampAbout(text)); setAboutRefused(false); setFailed(false) }
 
   const save = useCallback(async () => {
-    if (busy || photoBusy) return
+    if (saving.current || photoBusy) return
     setFailed(false)
     const errs = profileNameErrors(parts, noMaternal)
     setPartErrors(errs)
     if (Object.keys(errs).length > 0) return
+    // Nobody is left without districts: his Oportunidades come from them. Checked before anything is saved.
+    if (codes.length === 0) { setNoDistrict(true); return }
+    saving.current = true
     setBusy(true)
     try {
       const text = aboutOn ? normalizeAbout(about) : saved.about
       let keptAbout = saved.about
       if (aboutOn && text !== saved.about && aboutDone.current !== text) {
         const out = await saveAbout(text)
+        if (out.kind === 'refused' && out.reason === 'too_long') { setFailed(true); return }
         if (out.kind === 'refused') {
           setAboutRefused(true)
           aboutBox.current?.scrollIntoView?.({ block: 'center' })
@@ -166,9 +173,10 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
       aboutDone.current = null
       toast.show({ kind: 'done', message: W.saved })
     } finally {
+      saving.current = false
       setBusy(false)
     }
-  }, [busy, photoBusy, parts, noMaternal, codes, aboutOn, about, saved, uid, setUser, toast])
+  }, [photoBusy, parts, noMaternal, codes, aboutOn, about, saved, uid, setUser, toast])
 
   const count = aboutLength(about)
   const mvcs = profile.mvcsNumber
@@ -225,7 +233,7 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
                 onChange={(e) => onAbout(e.target.value)}
                 aria-invalid={aboutRefused ? 'true' : undefined}
                 aria-describedby={aboutRefused ? 'sobre-mi-error' : undefined}
-                className={`min-h-[117px] w-full resize-y rounded-xl border bg-white px-3.5 py-3 font-sans text-base leading-6 text-ink focus:outline-none focus:ring-2 ${aboutRefused ? 'border-[1.5px] border-error focus:border-error focus:ring-error/20' : 'border-border focus:border-secondary focus:ring-secondary/20'}`}
+                className={`min-h-[117px] w-full scroll-mt-28 resize-y rounded-xl border bg-white px-3.5 py-3 font-sans text-base leading-6 text-ink focus:outline-none focus:ring-2 ${aboutRefused ? 'border-[1.5px] border-error focus:border-error focus:ring-error/20' : 'border-border focus:border-secondary focus:ring-secondary/20'}`}
               />
               {aboutRefused && <ErrorLine id="sobre-mi-error">{W.aboutRefused}</ErrorLine>}
               <div className="flex items-center justify-between font-sans text-[15px] text-ink-secondary">
@@ -251,7 +259,7 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
                 </span>
                 <span className="shrink-0 font-sans text-sm text-ink-secondary">{codes.length === 1 ? '1 distrito' : `${codes.length} distritos`}</span>
               </button>
-              <p className="font-sans text-[15px] text-ink-secondary">{W.districtsLine}</p>
+              {noDistrict ? <ErrorLine>{W.needDistrict}</ErrorLine> : <p className="font-sans text-[15px] text-ink-secondary">{W.districtsLine}</p>}
             </div>
             {mvcs && (
               <div className="flex flex-col gap-1.5">
@@ -277,7 +285,7 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
             <p className="mt-4 font-serif text-[28px] font-normal leading-tight text-ink">{saved.name}</p>
             <p className="mt-1 font-sans text-sm text-ink-secondary">{W.independent}{worksIn ? ` · ${worksIn}` : ''}</p>
             {mvcs && <p className="mt-3 inline-flex items-center gap-1.5 font-sans text-sm text-ink"><BadgeCheck aria-hidden="true" className="h-4 w-4 text-secondary" /> {W.mvcs(mvcs)}</p>}
-            {saved.about && <p className="mt-3 whitespace-pre-line font-sans text-[15px] leading-6 text-ink" data-testid="seen-about">{saved.about}</p>}
+            {aboutOn && saved.about && <p className="mt-3 whitespace-pre-line font-sans text-[15px] leading-6 text-ink" data-testid="seen-about">{saved.about}</p>}
           </div>
           {link && shownLink && (
             <div className={`${CARD} flex items-center gap-4 p-4`} data-testid="tu-perfil-qr">
@@ -288,7 +296,7 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
                   <button type="button" className={`min-h-9 font-sans text-[15px] font-medium text-secondary hover:underline ${FOCUS_RING}`}
                     onClick={() => { void copyText(link).then((ok) => toast.show(ok ? { kind: 'done', message: W.copied } : { kind: 'error', message: W.copyFailed })) }}>{W.copy}</button>
                   <button type="button" className={`inline-flex min-h-9 items-center gap-1 font-sans text-[15px] font-medium text-secondary hover:underline ${FOCUS_RING}`}
-                    onClick={() => { void downloadQrPng(link, `qr-${slug}.png`).then((ok) => { if (!ok) toast.show({ kind: 'error', message: W.copyFailed }) }) }}><Download aria-hidden="true" className="h-4 w-4" />{W.download}</button>
+                    onClick={() => { void downloadQrPng(link, `qr-${slug}.png`).then((ok) => { if (!ok) toast.show({ kind: 'error', message: W.downloadFailed }) }) }}><Download aria-hidden="true" className="h-4 w-4" />{W.download}</button>
                 </div>
               </div>
             </div>
@@ -300,7 +308,7 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
         isOpen={picking}
         title="Tus distritos"
         initial={codes}
-        onDone={(c) => { setCodes(c); setPicking(false) }}
+        onDone={(c) => { setCodes(c); setNoDistrict(false); setPicking(false) }}
         onCancel={() => setPicking(false)}
       />
     </div>

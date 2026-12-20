@@ -15,6 +15,7 @@ import { AlertCircle, Building2, ChevronRight, IdCard, Inbox } from 'lucide-reac
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { useAsesorProfileAccess } from '@/app/features/asesorProfile/asesorProfileSwitch'
 import { useAvailableLeads, useClaimStatus } from '@/hooks/useRealtorLeads'
 import { useUserListingsWithProperties } from '@/hooks/useListings'
 import { DataRow, DataTable, TableLoadingRows } from '@/app/components/ui/DataTable'
@@ -227,7 +228,7 @@ function ProfileCard({ uid }: { uid: string }) {
     return () => { live = false }
   }, [on, uid])
   // PRO-16: with Tu perfil y QR on, this card opens it (his page is one tap away from there).
-  const editable = useCapabilitySwitch('webAsesorProfile')
+  const editable = useAsesorProfileAccess() === 'on'
   if (!on || !slug) return null
   return (
     <Link to={editable ? '/app/perfil' : asesorPath(slug)} className={LINK_CARD}>

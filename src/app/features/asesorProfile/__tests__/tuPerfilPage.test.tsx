@@ -233,3 +233,50 @@ describe('a failure that is not about the text', () => {
     await waitFor(() => expect(h.saveAbout).toHaveBeenCalledTimes(1))
   })
 })
+
+describe('hostile review r1', () => {
+  it('two quick taps on GUARDAR are one save', async () => {
+    let release: (v: unknown) => void = () => {}
+    h.saveAbout.mockReturnValue(new Promise((r) => { release = r }))
+    at()
+    await screen.findByLabelText('Primer nombre')
+    type(aboutBox(), 'Otro texto')
+    const button = guardar()
+    fireEvent.click(button)
+    fireEvent.click(button)
+    release({ kind: 'saved', about: 'Otro texto' })
+    await screen.findByText('Guardamos tu perfil')
+    expect(h.saveAbout).toHaveBeenCalledTimes(1)
+  })
+  it('no districts: asked for one, and nothing at all is saved', async () => {
+    h.getProfile.mockResolvedValue({ ...PROFILE, districts: [] })
+    at()
+    await screen.findByLabelText('Primer nombre')
+    type(aboutBox(), 'Otro texto')
+    fireEvent.click(guardar())
+    expect(await screen.findByText('Elige al menos un distrito.')).toBeTruthy()
+    expect(h.saveAbout).not.toHaveBeenCalled()
+    expect(h.saveAccount).not.toHaveBeenCalled()
+  })
+  it('a text the server calls too long never gets the phone-and-links line', async () => {
+    h.saveAbout.mockResolvedValue({ kind: 'refused', reason: 'too_long' })
+    at()
+    await screen.findByLabelText('Primer nombre')
+    type(aboutBox(), 'Otro texto')
+    fireEvent.click(guardar())
+    expect(await screen.findByText('No pudimos guardar tu perfil. Revisa tu conexión.')).toBeTruthy()
+    expect(screen.queryByText(/Sin teléfonos/)).toBeNull()
+  })
+  it('the preview shows no text while «Sobre mí» is switched off', async () => {
+    h.aboutOn = false
+    at()
+    await screen.findByLabelText('Primer nombre')
+    expect(screen.queryByTestId('seen-about')).toBeNull()
+  })
+  it('a foreign number is never shown as +51', async () => {
+    h.user = { id: 'miguel', name: 'Miguel Castro', isPhoneVerified: true, contactInfo: { whatsappPhoneNumber: '6505550142', countryCode: 'unitedStates' } }
+    at()
+    await screen.findByLabelText('Primer nombre')
+    expect(screen.queryByText(/Tu perfil no lo muestra/)).toBeNull()
+  })
+})

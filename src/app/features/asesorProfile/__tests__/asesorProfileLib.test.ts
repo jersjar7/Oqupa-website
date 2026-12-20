@@ -76,6 +76,8 @@ describe('words and phone', () => {
   it('masks the confirmed phone', () => {
     expect(maskedPhone('987654377')).toBe('+51 9** *** 377')
     expect(maskedPhone('+51 987 654 377')).toBe('+51 9** *** 377')
+    expect(maskedPhone('987654377', '+51')).toBe('+51 9** *** 377')
+    expect(maskedPhone('987654377', 'unitedStates')).toBeNull()
     expect(maskedPhone('12345')).toBeNull()
     expect(maskedPhone(undefined)).toBeNull()
   })
