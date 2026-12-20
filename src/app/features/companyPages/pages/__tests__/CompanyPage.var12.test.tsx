@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 
 /**
@@ -13,6 +13,9 @@ const svc = vi.hoisted(() => ({
 }))
 const sw = vi.hoisted(() => ({ companyPages: true as boolean | 'loading', phoneProfiles: true as boolean }))
 
+const fol = vi.hoisted(() => ({ uid: 'carla' as string | null, set: vi.fn(), read: vi.fn(), openEntrar: vi.fn() }))
+vi.mock('@/app/features/directory/directoryService', () => ({ setFollow: (...a: unknown[]) => fol.set(...a), readFollowing: (...a: unknown[]) => fol.read(...a) }))
+vi.mock('@/app/features/entrar/entrarStore', () => ({ useEntrarStore: (sel: (s: unknown) => unknown) => sel({ openEntrar: fol.openEntrar }) }))
 vi.mock('../../services/publicPagesService', () => ({
   publicPagesService: svc,
   PAGE_REPORT_REASONS: ['Información falsa', 'Otro'],
@@ -21,6 +24,7 @@ vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitchState: (n: string) => (n === 'companyPages' ? sw.companyPages : false),
   useCapabilitySwitch: (n: string) => n === 'phoneProfiles' && sw.phoneProfiles,
 }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: fol.uid ? { uid: fol.uid } : null, user: null }) }))
 vi.mock('@/hooks/useDocumentMeta', () => ({ useDocumentMeta: () => {} }))
 const visits = vi.hoisted(() => ({ recordPageVisit: vi.fn() }))
 vi.mock('@/app/features/tuPagina/services/tuPaginaService', () => visits)
@@ -69,6 +73,7 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  fol.uid = 'carla'; fol.read.mockResolvedValue(new Set()); fol.set.mockResolvedValue({ ok: true })
   sw.companyPages = true
   sw.phoneProfiles = true
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) { this.setAttribute('open', '') }
@@ -95,7 +100,7 @@ describe('VAR-12 — the page at phone width (concept m-w-store-ios)', () => {
     expect(screen.getByTestId('company-counts').textContent).toBe('2 propiedades')
     expect(screen.queryByText(`${window.location.host}/sol-del-norte`)).toBeNull()
     expect(screen.getByRole('link', { name: /WhatsApp/ }).className).toMatch(/flex-1/)
-    expect(screen.queryByText(/Seguir/i)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Seguir a Sol del Norte' })).toBeTruthy()
     const chips = screen.getByRole('button', { name: 'Todas' }).parentElement!
     expect(chips.className).not.toMatch(/flex-wrap/)
     expect(chips.lastElementChild!.textContent).toMatch(/Mapa/)
@@ -112,5 +117,26 @@ describe('VAR-12 — the page at phone width (concept m-w-store-ios)', () => {
     renderAt('/sol-del-norte')
     expect(await screen.findByText(`${window.location.host}/sol-del-norte`)).toBeTruthy()
     expect(screen.getByTestId('company-page').dataset.phone).toBeUndefined()
+  })
+})
+
+describe('Seguir on the inmobiliaria page (phone)', () => {
+  it('follows inm_<id> and flips to Siguiendo', async () => {
+    renderAt('/sol-del-norte')
+    fireEvent.click(await screen.findByRole('button', { name: 'Seguir a Sol del Norte' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Siguiendo a Sol del Norte' })).toBeTruthy())
+    expect(fol.set).toHaveBeenCalledWith('carla', expect.objectContaining({ kind: 'inmobiliaria', id: 'inmA' }), true)
+  })
+  it('a visitor gets the sign-in window', async () => {
+    fol.uid = null
+    renderAt('/sol-del-norte')
+    fireEvent.click(await screen.findByRole('button', { name: 'Seguir a Sol del Norte' }))
+    expect(fol.openEntrar).toHaveBeenCalled()
+  })
+  it('switch off: no Seguir, as before', async () => {
+    sw.phoneProfiles = false
+    renderAt('/sol-del-norte')
+    await screen.findByRole('heading', { name: 'Sol del Norte' })
+    expect(screen.queryByRole('button', { name: /Seguir a/ })).toBeNull()
   })
 })

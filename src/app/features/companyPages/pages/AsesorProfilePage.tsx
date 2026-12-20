@@ -34,6 +34,8 @@ import { publicPagesService } from '../services/publicPagesService'
 import { useAboutOn } from '@/app/features/asesorProfile/asesorProfileSwitch'
 import MiniListingCard from '@/app/features/phoneListing/MiniListingCard'
 import { tileOf } from '@/app/features/listings/detail/ListingClosed'
+import { FollowButton } from '@/app/features/directory/DirectoryPage'
+import { useFollowTarget } from '@/app/features/directory/useFollowTarget'
 import { usePhoneProfiles } from '../lib/phoneProfiles'
 
 const FIRST = 6
@@ -142,6 +144,7 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
   const noneYet = states && count === 0
   // VAR-12 (m-w-agent): at phone width the card and the grid become one centred column.
   const phone = usePhoneProfiles()
+  const follow = useFollowTarget('asesor', profile.uid)
 
   if (phone) {
     const rows = items ? (all ? items : items.slice(0, FIRST)) : null
@@ -170,6 +173,12 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
           {aboutOn && profile.about && <p data-testid="asesor-about" className="mt-3 whitespace-pre-line font-sans text-[15px] leading-6 text-ink">{profile.about}</p>}
           {own && typeof rated === 'number' && rated < RATERS_TO_SHOW && <div className="mt-4 w-full"><OwnRatingCount count={rated} /></div>}
         </div>
+        {!own && (
+          <div className="px-4 pt-4">
+            <div className="flex"><FollowButton block name={profile.name} following={follow.following} busy={follow.busy} onToggle={follow.toggle} /></div>
+            {follow.note && <p role="alert" className="mt-2 text-center font-sans text-sm text-error-strong">{follow.note}</p>}
+          </div>
+        )}
         <section aria-labelledby="sus-propiedades" className="px-4 pt-6">
           <div className="flex items-baseline justify-between">
             <h2 id="sus-propiedades" className="font-serif text-[22px] font-normal text-ink">{noneYet ? 'Propiedades' : 'Sus propiedades'}</h2>

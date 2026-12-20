@@ -13,6 +13,9 @@ const svc = vi.hoisted(() => ({
 }))
 const sw = vi.hoisted(() => ({ companyPages: true as boolean | 'loading' }))
 
+const fol = vi.hoisted(() => ({ uid: 'carla' as string | null, set: vi.fn(), read: vi.fn(), openEntrar: vi.fn() }))
+vi.mock('@/app/features/directory/directoryService', () => ({ setFollow: (...a: unknown[]) => fol.set(...a), readFollowing: (...a: unknown[]) => fol.read(...a) }))
+vi.mock('@/app/features/entrar/entrarStore', () => ({ useEntrarStore: (sel: (s: unknown) => unknown) => sel({ openEntrar: fol.openEntrar }) }))
 vi.mock('../../services/publicPagesService', () => ({
   publicPagesService: svc,
   PAGE_REPORT_REASONS: ['Información falsa', 'Otro'],
@@ -21,6 +24,7 @@ vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitchState: (n: string) => (n === 'companyPages' ? sw.companyPages : false),
   useCapabilitySwitch: () => false,
 }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: fol.uid ? { uid: fol.uid } : null, user: null }) }))
 vi.mock('@/hooks/useDocumentMeta', () => ({ useDocumentMeta: () => {} }))
 const visits = vi.hoisted(() => ({ recordPageVisit: vi.fn() }))
 vi.mock('@/app/features/tuPagina/services/tuPaginaService', () => visits)
@@ -69,6 +73,7 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  fol.uid = 'carla'; fol.read.mockResolvedValue(new Set()); fol.set.mockResolvedValue({ ok: true })
   sw.companyPages = true
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) { this.setAttribute('open', '') }
   HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) { this.removeAttribute('open') }

@@ -29,6 +29,8 @@ import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { profilePhoto, fullSize } from '@/lib/imageUrl'
 import type { ListingWithProperty } from '@/types/explore'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { FollowButton } from '@/app/features/directory/DirectoryPage'
+import { useFollowTarget } from '@/app/features/directory/useFollowTarget'
 import { usePhoneProfiles } from '../lib/phoneProfiles'
 import { useCompanyPage, type CompanyRoute } from '../hooks/useCompanyPage'
 import { NoListingsYet, PageGone } from '../components/ProfileStates'
@@ -132,6 +134,7 @@ function CompanyView({ company, feed, items, team, states }: {
   const wide = useIsDesktop()
   // VAR-12: the drawn phone page — a 72 px logo on the cover, the counts alone on a line, one column.
   const phone = usePhoneProfiles()
+  const follow = useFollowTarget('inmobiliaria', company.id)
   // PRO-11: nothing yet reads «Propiedades», never «Propiedades · 0» or «0 propiedades».
   const noneYet = states && items.length === 0
   const tabs = [
@@ -198,6 +201,7 @@ function CompanyView({ company, feed, items, team, states }: {
                 <WhatsAppGlyph size={18} /> WhatsApp
               </a>
             )}
+            {phone && <FollowButton block name={company.name} following={follow.following} busy={follow.busy} onToggle={follow.toggle} />}
             <button
               type="button"
               onClick={() => setShareOpen(true)}
@@ -208,6 +212,7 @@ function CompanyView({ company, feed, items, team, states }: {
               <span className={company.whatsapp ? 'hidden lg:inline' : ''}>Compartir</span>
             </button>
           </div>
+          {phone && follow.note && <p role="alert" className="font-sans text-sm text-error-strong">{follow.note}</p>}
         </div>
 
         <SegmentedControl

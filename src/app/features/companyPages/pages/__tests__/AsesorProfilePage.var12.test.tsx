@@ -1,19 +1,22 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 /** DISC-25 — the asesor's public profile (concept w-agent, B11). No stars until RATE-02/03 (ADR-084). */
 
 const svc = vi.hoisted(() => ({ resolveSlug: vi.fn(), getProfile: vi.fn(), getListingsByIds: vi.fn(), reportPage: vi.fn() }))
 const sw = vi.hoisted(() => ({ asesorProfiles: true as boolean, companyPages: true as boolean, phoneProfiles: true as boolean }))
+const fol = vi.hoisted(() => ({ uid: 'carla' as string | null, set: vi.fn(), read: vi.fn(), openEntrar: vi.fn() }))
+vi.mock('@/app/features/directory/directoryService', () => ({ setFollow: (...a: unknown[]) => fol.set(...a), readFollowing: (...a: unknown[]) => fol.read(...a) }))
+vi.mock('@/app/features/entrar/entrarStore', () => ({ useEntrarStore: (sel: (s: unknown) => unknown) => sel({ openEntrar: fol.openEntrar }) }))
 vi.mock('../../services/publicPagesService', () => ({ publicPagesService: svc, PAGE_REPORT_REASONS: ['Otro'] }))
 vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitchState: (n: string) => (n === 'asesorProfiles' ? sw.asesorProfiles : n === 'companyPages' ? sw.companyPages : false),
   useCapabilitySwitch: (n: string) => n === 'phoneProfiles' && sw.phoneProfiles,
 }))
 vi.mock('@/hooks/useDocumentMeta', () => ({ useDocumentMeta: () => {} }))
-vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: null, user: null }) }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: fol.uid ? { uid: fol.uid } : null, user: null }) }))
 vi.mock('@/hooks/useListingCounts', () => ({ useCountShownWhenVisible: () => () => {} }))
 vi.mock('@/components/lists/SaveButton', () => ({ default: () => <button type="button">Guardar</button> }))
 
@@ -37,6 +40,7 @@ const renderIt = () => render(
 
 beforeEach(() => {
   vi.clearAllMocks()
+  fol.uid = 'carla'; fol.read.mockResolvedValue(new Set()); fol.set.mockResolvedValue({ ok: true })
   sw.asesorProfiles = true; sw.companyPages = true; sw.phoneProfiles = true
   width(true)
   svc.resolveSlug.mockResolvedValue({ kind: 'asesor', targetId: 'lucia', current: true })
@@ -81,5 +85,27 @@ describe('asesor profile at phone width', () => {
     renderIt()
     expect(await screen.findByRole('heading', { name: 'Sus propiedades · 2' })).toBeTruthy()
     expect(screen.queryByTestId('asesor-profile-phone')).toBeNull()
+  })
+})
+
+describe('Seguir on the asesor profile (phone)', () => {
+  it('follows him by his uid and flips to Siguiendo', async () => {
+    renderIt()
+    fireEvent.click(await screen.findByRole('button', { name: 'Seguir a Lucía Paredes' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Siguiendo a Lucía Paredes' })).toBeTruthy())
+    expect(fol.set).toHaveBeenCalledWith('carla', expect.objectContaining({ kind: 'asesor', id: 'lucia' }), true)
+  })
+  it('a visitor gets the sign-in window', async () => {
+    fol.uid = null
+    renderIt()
+    fireEvent.click(await screen.findByRole('button', { name: 'Seguir a Lucía Paredes' }))
+    expect(fol.openEntrar).toHaveBeenCalled()
+    expect(fol.set).not.toHaveBeenCalled()
+  })
+  it('not on a computer', async () => {
+    width(false)
+    renderIt()
+    await screen.findByRole('heading', { name: 'Sus propiedades · 2' })
+    expect(screen.queryByRole('button', { name: /Seguir a/ })).toBeNull()
   })
 })
