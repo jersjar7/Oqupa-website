@@ -22,6 +22,9 @@
 //   decided 2026-12-12);
 // - a slim footer (logo and one line), not the site's marketing footer.
 
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
+import { usePlaceNames } from '@/app/features/analytics/usePlaceNames'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { FileClock, Ruler, Search } from 'lucide-react'
@@ -278,7 +281,9 @@ function Sections({ data, type }: { data: OwnerReportOk; type: string | null }) 
   const marks = markLines(data.daily?.marks)
   // Nothing without data is shown (design review 2026-12-12). Map searches are
   // the exception: spec 04 §4.2 has them read "Necesitamos más datos" until PUB-38.
-  const places = placeRows(data.places)
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
+  const { names } = usePlaceNames(peruWide)
+  const places = placeRows(data.places, peruWide ? names : undefined)
   const hasPlaces = !!places && places.length > 0
   const zone = data.pricePerM2 !== undefined ? zoneLines(data.pricePerM2, type, data.operationType) : null
   const showFacts = data.searches !== undefined || zone !== null

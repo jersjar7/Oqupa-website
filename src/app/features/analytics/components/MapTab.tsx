@@ -1,10 +1,13 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { Map as MapIcon, Search } from 'lucide-react'
 import SegmentedControl from '@/app/components/ui/SegmentedControl'
-import { districtNameOf } from '@/lib/districtCodes'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 import type { Block, OwnerListing } from '../types'
 import { districtRows, homesIn, lookedRows, provinceRows } from '../mapRows'
 import { fmt, moreDataText } from '../words'
+import { lookedRowsNational, nationalRows, peruShaded } from '../pe08Rows'
+import { outlinesUrlFor, PERU_OUTLINES_URL, usePlaceNames } from '../usePlaceNames'
 import DashedCard from './DashedCard'
 import PlacesPanel, { Bars } from './PlacesPanel'
 import MapLegend from './MapLegend'
@@ -14,13 +17,15 @@ import type { Describe } from './DistrictMap'
 const DistrictMap = lazy(() => import('./DistrictMap'))
 
 export type MapMode = 'distritos' | 'calor' | 'region'
-const MODES: Array<{ value: MapMode; label: string }> = [
+const modes = (peruWide: boolean): Array<{ value: MapMode; label: string }> => [
   { value: 'distritos', label: 'Distritos' },
   { value: 'calor', label: 'Calor' },
-  { value: 'region', label: 'Región' },
+  // PE-08 (G4): with the whole of Peru open, «Región» is «Perú» — the country by departamento.
+  { value: 'region', label: peruWide ? 'Perú' : 'Región' },
 ]
 
 const MAP_BOX = 'h-[360px] sm:h-[480px] lg:h-[600px]'
+const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0)
 const searchesWord = (n: number) => (n === 1 ? 'búsqueda' : 'búsquedas')
 const opensWord = (n: number) => (n === 1 ? 'apertura' : 'aperturas')
 
@@ -57,11 +62,19 @@ export default function MapTab({ block, listings, mode: given, onMode }: {
   const mode = given ?? own
   const setMode = onMode ?? setOwn
   const opens = block.totals.seen
-  const d = useMemo(() => districtRows(block.places), [block.places])
-  const looked = useMemo(() => lookedRows(block.looked), [block.looked])
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
+  const { names, index } = usePlaceNames(peruWide)
+  const d = useMemo(() => {
+    const three = peruWide ? nationalRows(block.places, names, opens) : null
+    return three && three.kind === 'rows' ? three : districtRows(block.places)
+  }, [block.places, peruWide, names, opens])
+  const frame = d.kind === 'rows' && d.national ? d.national.frame : 'PE20'
+  const looked = useMemo(() => (peruWide ? lookedRowsNational(block.looked, names, frame) : lookedRows(block.looked)), [block.looked, peruWide, names, frame])
+  const frameName = names.department(frame) ?? 'Piura'
+  const outlines = peruWide ? outlinesUrlFor(frame, index) : undefined
 
   const switcher = (
-    <SegmentedControl label="Mapa" options={MODES} value={mode} onChange={setMode} className="w-[330px] max-w-full" />
+    <SegmentedControl label="Mapa" options={modes(peruWide)} value={mode} onChange={setMode} className="w-[330px] max-w-full" />
   )
 
   let body: React.ReactNode
@@ -80,7 +93,7 @@ export default function MapTab({ block, listings, mode: given, onMode }: {
       const mine = top ? homesIn(listings, top.key) : 0
       const describe = (key: string): Describe | null => {
         const n = looked.shaded[key]
-        return n ? { title: districtNameOf(key) ?? key, line: `${fmt(n)} ${searchesWord(n)}` } : null
+        return n ? { title: names.district(key) ?? key, line: `${fmt(n)} ${searchesWord(n)}` } : null
       }
       body = (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start" data-testid="analytics-heatmap">
@@ -88,7 +101,7 @@ export default function MapTab({ block, listings, mode: given, onMode }: {
             overlay={<><p className="font-sans text-sm font-medium text-ink">Dónde miran el mapa</p><p className="text-[13px] text-ink-secondary">Los colores más fuertes, donde más buscan.</p></>}
             legend={<MapLegend tone="heat" low="Poco" high="Mucho" />}
           >
-            <DistrictMap level="district" shaded={looked.shaded} tone="heat" describe={describe} className={MAP_BOX} label={`Mapa de calor de Piura: búsquedas en el mapa por distrito, ${looked.rows.length ? `la mayor en ${top?.label}` : 'pocos datos'}`} />
+            <DistrictMap level="district" shaded={looked.shaded} tone="heat" describe={describe} className={MAP_BOX} outlinesUrl={outlines ?? undefined} frame={frame} label={`Mapa de calor de ${frameName}: búsquedas en el mapa por distrito, ${looked.rows.length ? `la mayor en ${top?.label}` : 'pocos datos'}`} />
           </MapFrame>
           <div className="space-y-5">
             <section className="rounded-[20px] border border-border bg-white p-5 shadow-light sm:p-6">
@@ -120,21 +133,49 @@ export default function MapTab({ block, listings, mode: given, onMode }: {
     )
   } else {
     const region = mode === 'region'
-    const rows = region ? provinceRows(d) : d
+    const perú = region && d.national !== undefined
+    const rows = region && !perú ? provinceRows(d) : d
+    const shaded = perú ? peruShaded(d) : rows.shaded
     const describe = (key: string): Describe | null => {
+      if (perú) {
+        const n = shaded[key]
+        return n ? { title: names.department(key) ?? key, line: `${fmt(n)} ${opensWord(n)} · ${pct(n, d.located)}%` } : null
+      }
       const r = rows.rows.find((x) => x.key === key)
       return r ? { title: r.label, line: `${fmt(r.value)} ${opensWord(r.value)} · ${r.pct}%` } : null
     }
+    const label = perú
+      ? `Mapa de Perú por departamento: ${Object.entries(shaded).map(([k, v]) => `${names.department(k) ?? k} ${v}`).join(', ') || 'pocos datos'}`
+      : `Mapa de ${frameName} por ${region ? 'provincia' : 'distrito'}: ${rows.rows.length ? rows.rows.map((r) => `${r.label} ${r.value}`).join(', ') : 'pocos datos'}`
     body = (
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_376px] lg:items-start" data-testid="analytics-placesmap">
-        <MapFrame legend={<MapLegend />} empty={rows.rows.some((r) => rows.shaded[r.key] !== undefined) ? undefined : 'Ningún distrito tiene todavía 3 personas o más.'}>
-          <DistrictMap
-            level={region ? 'province' : 'district'}
-            shaded={rows.shaded}
-            describe={describe}
-            className={MAP_BOX}
-            label={`Mapa de Piura por ${region ? 'provincia' : 'distrito'}: ${rows.rows.length ? rows.rows.map((r) => `${r.label} ${r.value}`).join(', ') : 'pocos datos'}`}
-          />
+        <MapFrame
+          legend={<MapLegend />}
+          overlay={d.national
+            ? (
+              <>
+                <p className="font-sans text-sm font-medium text-ink">Departamento de {frameName}</p>
+                <p className="text-[13px] text-ink-secondary">{fmt(rows.rows.reduce((s, r) => s + r.value, 0) + rows.other)} {opensWord(2)} · {pct(rows.rows.reduce((s, r) => s + r.value, 0) + rows.other, d.located)}%</p>
+                <p className="text-[13px] text-ink-secondary">Donde están tus propiedades</p>
+              </>
+            )
+            : undefined}
+          empty={Object.keys(shaded).length > 0 ? undefined : 'Ningún distrito tiene todavía 3 personas o más.'}
+        >
+          {peruWide && !perú && !outlines
+            ? <Shape className={`w-full ${MAP_BOX} rounded-[16px]`} />
+            : (
+              <DistrictMap
+                level={perú ? 'department' : region ? 'province' : 'district'}
+                shaded={shaded}
+                describe={describe}
+                className={MAP_BOX}
+                outlinesUrl={perú ? PERU_OUTLINES_URL : outlines ?? undefined}
+                frame={frame}
+                outlineCode={perú ? frame : undefined}
+                label={label}
+              />
+            )}
         </MapFrame>
         <PlacesPanel rows={rows} opens={opens} />
       </div>

@@ -109,9 +109,32 @@ export function rangeLine(from: string, to: string): string {
   return `${shortDay(from)} – ${shortDay(to)}`
 }
 
-/** Districts by name (most first), then places outside Piura, "Otros lugares" last. Null when too few. */
-export function placeRows(places: Places | undefined): Array<{ label: string; value: number }> | null {
+/**
+ * Districts by name (most first), then places outside Piura, "Otros lugares" last. Null when too few.
+ * PE-08: with the three parts and the national `names`, the districts of the listing's departamento,
+ * then the rest of Peru by departamento (never a district), then «Fuera del Perú».
+ */
+export function placeRows(
+  places: Places | undefined,
+  names?: { district: (code: string) => string | null; department: (code: string) => string | null },
+): Array<{ label: string; value: number }> | null {
   if (!places || places.status !== 'ok') return null
+  const n = places.national
+  if (n && names) {
+    const by = (rec: Record<string, number>, name: (k: string) => string | null) => Object.entries(rec)
+      .map(([k, value]) => ({ label: name(k), value }))
+      .filter((r): r is { label: string; value: number } => r.label !== null && r.value > 0)
+      .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
+    const frame = names.department(n.frame) ?? 'Piura'
+    return [
+      ...by(n.districts, names.district),
+      ...(n.otherDistricts > 0 ? [{ label: `Otros distritos de ${frame}`, value: n.otherDistricts }] : []),
+      ...by(n.departments, names.department),
+      ...(n.otherDepartments > 0 ? [{ label: 'Otros departamentos', value: n.otherDepartments }] : []),
+      ...(n.abroad > 0 ? [{ label: 'Fuera del Perú', value: n.abroad }] : []),
+      ...Object.entries(n.away).filter(([, v]) => v > 0).map(([label, value]) => ({ label, value })),
+    ]
+  }
   const inPiura = Object.entries(places.districts)
     .map(([code, n]) => ({ label: districtNameOf(code), value: n }))
     .filter((r): r is { label: string; value: number } => r.label !== null)

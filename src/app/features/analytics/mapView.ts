@@ -7,6 +7,9 @@ export type LngLatBox = [[number, number], [number, number]]
 /** The departamento de Piura. */
 export const REGION_BOX: LngLatBox = [[-81.35, -6.4], [-79.2, -4.05]]
 
+/** All of Peru (PE-08: the «Perú» view). */
+export const PERU_BOX: LngLatBox = [[-81.4, -18.4], [-68.6, -0.03]]
+
 interface Feature { properties?: Record<string, unknown> | null; geometry?: { type: string; coordinates: unknown } | null }
 
 /** Each district's box, by code. */
@@ -32,12 +35,21 @@ export function boxesByCode(geo: { features?: Feature[] }): Map<string, LngLatBo
   return out
 }
 
+/** The box around every outline of a file (PE-08: a whole departamento). */
+export function unionBox(boxes: Map<string, LngLatBox>): LngLatBox {
+  let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity
+  for (const [[x0, y0], [x1, y1]] of boxes.values()) {
+    minX = Math.min(minX, x0); minY = Math.min(minY, y0); maxX = Math.max(maxX, x1); maxY = Math.max(maxY, y1)
+  }
+  return Number.isFinite(minX) ? [[minX, minY], [maxX, maxY]] : REGION_BOX
+}
+
 /** The box around the shaded places (district codes, or province codes = the first 6 characters). */
-export function focusBox(boxes: Map<string, LngLatBox>, keys: string[]): LngLatBox {
+export function focusBox(boxes: Map<string, LngLatBox>, keys: string[], fallback: LngLatBox = REGION_BOX): LngLatBox {
   let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity
   for (const [code, [[x0, y0], [x1, y1]]] of boxes) {
     if (!keys.some((k) => code === k || (k.length === 6 && code.startsWith(k)))) continue
     minX = Math.min(minX, x0); minY = Math.min(minY, y0); maxX = Math.max(maxX, x1); maxY = Math.max(maxY, y1)
   }
-  return Number.isFinite(minX) ? [[minX, minY], [maxX, maxY]] : REGION_BOX
+  return Number.isFinite(minX) ? [[minX, minY], [maxX, maxY]] : fallback
 }

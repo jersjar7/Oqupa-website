@@ -13,6 +13,7 @@ import { ArrowLeft, Clock, Map as MapIcon } from 'lucide-react'
 import Funnel from '../components/Funnel'
 import HeatMap from '../components/HeatMap'
 import PlacesMap from '../components/PlacesMap'
+import PlacesNational from '../components/PlacesNational'
 import DashedCard from '../components/DashedCard'
 import { opensWords } from '../components/GeneralTab'
 import PropertyList from '../components/PropertyList'
@@ -32,6 +33,7 @@ import Section, { MoreData } from '../components/Section'
 import { HowTheyArrived, NumbersHeader, OpensByDay, TotalsCards } from '../components/ListingNumbers'
 import { liveFrom, periodOptions } from '../numbers'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 import { OWNER_REPORTS_PATH, OWNER_REPORTS_SWITCH } from '@/app/features/ownerReport/sender'
 import { useChartPalette } from '../palette'
 
@@ -115,6 +117,7 @@ export default function AnalyticsPage() {
   const ownerReportsOn = useCapabilitySwitch(OWNER_REPORTS_SWITCH)
   // NEG-38: «Qué buscan» reads PUB-38's map searches, behind the same server switch (off).
   const demandOn = useCapabilitySwitch(SEARCH_DEMAND_SWITCH)
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
   const [period, setPeriod] = useState<PeriodKey>('30')
   const [scope, setScope] = useState<string>('all')
   const [tab, setTab] = useState<AnalyticsTab>('general')
@@ -156,7 +159,8 @@ export default function AnalyticsPage() {
 
   useSetPageMeta(routeId ? { title: 'Mis propiedades' } : {
     title: 'Analítica',
-    subtitle: data
+    // PE-08: Mercado is the market of a departamento, not the owner's own homes.
+    subtitle: data && peruWide && tab === 'mercado' ? 'Mercado de todo Oqupa' : data
       ? `${many ? (data.listings.length === 1 ? 'Tu propiedad' : `Tus ${data.listings.length} propiedades`) : (focusId ? listingNames[focusId] : '') ?? ''} · ${periodWords}`
       : undefined,
   })
@@ -380,7 +384,9 @@ export default function AnalyticsPage() {
             </div>
 
             {block.places?.status === 'ok'
-              ? <PlacesMap places={block.places} listingDistricts={[focusListing.district]} />
+              ? (peruWide && block.places.national
+                ? <PlacesNational places={block.places} listingDistricts={[focusListing.district]} />
+                : <PlacesMap places={block.places} listingDistricts={[focusListing.district]} />)
               : <DashedCard title={`Desde dónde ${pronoun(focusListing.propertyType)} abrieron`} icon={<MapIcon className="h-6 w-6" strokeWidth={1.8} />} line={opensWords(moreDataText('places', block.places ?? { status: 'not-recorded' }))} testId="analytics-places" />}
             </div>
             )}
@@ -445,7 +451,7 @@ export default function AnalyticsPage() {
         ) : tab === 'comparar' ? (
           <CompareTab data={data} period={period} block={block} names={listingNames} />
         ) : (
-          <MarketTab market={data.market} />
+          <MarketTab market={data.market} frame={block.places && block.places.status !== 'not-recorded' ? block.places.national?.frame : undefined} />
         )}
       </div>
 

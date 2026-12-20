@@ -1,3 +1,4 @@
+import type { Places } from '@/app/features/analytics/types'
 import { describe, it, expect } from 'vitest'
 import {
   askAgainLine, hasSenderCookie, knownPlacesLine, markLines, parseReportId, periodLine, placeRows, preparedByLine,
@@ -183,5 +184,29 @@ describe('when the report is gone', () => {
     expect(askAgainLine({ firstName: null, inmName: 'Sol del Norte' })).toBe('Pídele a Sol del Norte uno nuevo.')
     expect(askAgainLine({ firstName: null, inmName: null })).toBe('Pídele uno nuevo a quien te lo envió.')
     expect(askAgainLine(null)).toBe('Pídele uno nuevo a quien te lo envió.')
+  })
+})
+
+describe('PE-08 — the owner link says where people are from: the departamento\'s districts, the rest of Peru by departamento', () => {
+  const names = {
+    district: (c: string) => ({ PE130101: 'Trujillo', PE200104: 'Castilla' } as Record<string, string>)[c] ?? null,
+    department: (c: string) => ({ PE13: 'La Libertad', PE15: 'Lima' } as Record<string, string>)[c] ?? null,
+  }
+  const places = {
+    status: 'ok', n: 12, since: 'x', districts: { PE130101: 5 }, away: {},
+    national: { frame: 'PE13', districts: { PE130101: 5 }, otherDistricts: 3, departments: { PE15: 4 }, otherDepartments: 0, abroad: 3, away: {} },
+  } as unknown as Places
+
+  it('districts of the framed departamento, then departamentos, then Fuera del Perú; never a district of another departamento', () => {
+    expect(placeRows(places, names)).toEqual([
+      { label: 'Trujillo', value: 5 },
+      { label: 'Otros distritos de La Libertad', value: 3 },
+      { label: 'Lima', value: 4 },
+      { label: 'Fuera del Perú', value: 3 },
+    ])
+  })
+
+  it('without names (or without the three parts) it reads as before', () => {
+    expect(placeRows(places)).toEqual([]) // Trujillo is not in Piura's list: nothing is named without the national names
   })
 })

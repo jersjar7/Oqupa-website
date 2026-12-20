@@ -9,7 +9,7 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import { DISTRICT_OUTLINES_URL } from '@/lib/map/districtResolver'
 import { districtNameOf } from '@/lib/districtCodes'
 import { fillExpression, provinceOf } from '../mapRows'
-import { boxesByCode, focusBox, REGION_BOX, type LngLatBox } from '../mapView'
+import { boxesByCode, focusBox, PERU_BOX, REGION_BOX, unionBox, type LngLatBox } from '../mapView'
 import { token } from '../tokens'
 import { useChartPalette } from '../palette'
 
@@ -19,6 +19,7 @@ const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?
 const SOURCE = 'analitica-districts'
 const FILL = `${SOURCE}-fill`
 const LINE = `${SOURCE}-line`
+const OUTLINE = `${SOURCE}-outline`
 
 export type MapTone = 'green' | 'heat'
 export const RAMPS: Record<MapTone, string[]> = {
@@ -30,7 +31,13 @@ export const RAMPS: Record<MapTone, string[]> = {
 export interface Describe { title: string; line: string }
 
 export interface DistrictMapProps {
-  level: 'district' | 'province'
+  level: 'district' | 'province' | 'department'
+  /** PE-08: the outlines file to draw (a departamento's districts, or all departamentos); Piura's own file by default. */
+  outlinesUrl?: string
+  /** PE-08: the departamento the map is framed on — the whole of it is shown when no place has a number. Piura keeps its box. */
+  frame?: string
+  /** PE-08 (the «Perú» view): this departamento is drawn with a black outline. */
+  outlineCode?: string
   shaded: Record<string, number>
   tone?: MapTone
   /** The hover card for a place with a number; places without one say "Pocos datos". */
@@ -41,22 +48,32 @@ export interface DistrictMapProps {
   className?: string
 }
 
-let outlines: Promise<{ features?: unknown[] }> | null = null
-const loadOutlines = () => (outlines ??= fetch(DISTRICT_OUTLINES_URL).then((r) => {
-  if (!r.ok) throw new Error(String(r.status))
-  return r.json() as Promise<{ features?: unknown[] }>
-}).catch((e: unknown) => { outlines = null; throw e }))
+const outlinesByUrl = new Map<string, Promise<{ features?: unknown[] }>>()
+const loadOutlines = (url: string) => {
+  let hit = outlinesByUrl.get(url)
+  if (!hit) {
+    hit = fetch(url).then((r) => {
+      if (!r.ok) throw new Error(String(r.status))
+      return r.json() as Promise<{ features?: unknown[] }>
+    }).catch((e: unknown) => { outlinesByUrl.delete(url); throw e })
+    outlinesByUrl.set(url, hit)
+  }
+  return hit
+}
 
-function placeName(level: 'district' | 'province', key: string, fallback: unknown): string {
+function placeName(level: 'district' | 'province' | 'department', key: string, fallback: unknown): string {
+  if (level === 'department') return typeof fallback === 'string' ? fallback : key
   if (level === 'province') return `Provincia de ${provinceOf(`${key}01`)?.name ?? key}`
   return districtNameOf(key) ?? (typeof fallback === 'string' ? fallback : key)
 }
 
-export default function DistrictMap({ level, shaded, tone = 'green', describe, still = false, label, className = '' }: DistrictMapProps) {
+export default function DistrictMap({ level, shaded, tone = 'green', describe, still = false, label, className = '', outlinesUrl = DISTRICT_OUTLINES_URL, frame, outlineCode }: DistrictMapProps) {
   const box = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const boxes = useRef<Map<string, LngLatBox> | null>(null)
-  const [ready, setReady] = useState(false)
+  // The outlines file whose layers are in the map: a map made again for another file is not ready until its own are.
+  const [readyFor, setReadyFor] = useState<string | null>(null)
+  const ready = readyFor === outlinesUrl
   const [failed, setFailed] = useState(!TOKEN)
   // ALN-05: the heat ramp in greens when webConceptAlign is on.
   const heat = useChartPalette().heat
@@ -72,7 +89,7 @@ export default function DistrictMap({ level, shaded, tone = 'green', describe, s
       map = new mapboxgl.Map({
         container: box.current,
         style: MAPBOX_STYLE,
-        bounds: REGION_BOX,
+        bounds: level === 'department' ? PERU_BOX : REGION_BOX,
         fitBoundsOptions: { padding: 16 },
         interactive: !still,
         attributionControl: true,
@@ -97,13 +114,15 @@ export default function DistrictMap({ level, shaded, tone = 'green', describe, s
     })
     let gone = false
     map.on('load', () => {
-      loadOutlines().then((geo) => {
+      loadOutlines(outlinesUrl).then((geo) => {
         if (gone) return
         boxes.current = boxesByCode(geo as Parameters<typeof boxesByCode>[0])
         map.addSource(SOURCE, { type: 'geojson', data: geo as GeoJSON.FeatureCollection })
         map.addLayer({ id: FILL, type: 'fill', source: SOURCE, paint: { 'fill-color': token('map-empty'), 'fill-opacity': 0.72 } })
         map.addLayer({ id: LINE, type: 'line', source: SOURCE, paint: { 'line-color': 'white', 'line-width': 0.8 } })
-        setReady(true)
+        // PE-08: the framed departamento is outlined in black on the «Perú» map.
+        map.addLayer({ id: OUTLINE, type: 'line', source: SOURCE, filter: ['==', ['get', 'ubigeo'], ''], paint: { 'line-color': '#1c1c1c', 'line-width': 2.2 } })
+        setReadyFor(outlinesUrl)
       }).catch(() => { if (!gone) setFailed(true) })
     })
     map.on('error', (e) => {
@@ -126,7 +145,7 @@ export default function DistrictMap({ level, shaded, tone = 'green', describe, s
         const el = document.createElement('div')
         const t = document.createElement('p')
         t.className = 'font-sans text-sm font-medium text-ink'
-        t.textContent = said?.title ?? placeName(lv, key, f?.properties?.distrito)
+        t.textContent = said?.title ?? placeName(lv, key, lv === 'department' ? f?.properties?.departamento : f?.properties?.distrito)
         const l = document.createElement('p')
         l.className = 'text-[13px] text-ink-secondary'
         l.textContent = said?.line ?? 'Pocos datos'
@@ -143,7 +162,7 @@ export default function DistrictMap({ level, shaded, tone = 'green', describe, s
       map.remove()
       mapRef.current = null
     }
-  }, [still])
+  }, [still, outlinesUrl])
 
   // Colours and where it looks, whenever the numbers change.
   useEffect(() => {
@@ -152,10 +171,16 @@ export default function DistrictMap({ level, shaded, tone = 'green', describe, s
     const ramp = (tone === 'heat' ? heat : RAMPS[tone]).map((t) => token(t))
     map.setPaintProperty(FILL, 'fill-color', fillExpression(shaded, ramp, token('map-empty'), level) as mapboxgl.ExpressionSpecification)
     map.setPaintProperty(LINE, 'line-width', level === 'province' ? 0.4 : 0.8)
+    map.setFilter(OUTLINE, ['==', ['get', 'ubigeo'], outlineCode ?? ''])
     const keys = Object.keys(shaded)
-    const target = level === 'province' || !boxes.current ? REGION_BOX : focusBox(boxes.current, keys)
+    // Piura keeps its own box (the city of Piura when a district has a number); another departamento, or the whole of Peru, is shown whole.
+    const piura = !frame || frame === 'PE20'
+    const target = level === 'department' ? PERU_BOX
+      : !boxes.current ? REGION_BOX
+        : piura ? (level === 'province' ? REGION_BOX : focusBox(boxes.current, keys))
+          : unionBox(boxes.current)
     map.fitBounds(target, { padding: still ? 12 : 40, maxZoom: 10.5, duration: 0 })
-  }, [ready, shaded, tone, level, still, heat])
+  }, [ready, shaded, tone, level, still, heat, frame, outlineCode])
 
   return (
     <div className={`relative overflow-hidden rounded-[16px] bg-surface-muted ${className}`}>
