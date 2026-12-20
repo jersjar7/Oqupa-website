@@ -243,11 +243,12 @@ describe('Paso 4 · la administradora que no atiende (PUB-21b, D14)', () => {
     expect(sent.args.asesorUid).toBe('ana')
   })
 
-  it('switch off: not asked', async () => {
+  it('switch off: not asked, and the page is «Precio y quién atiende» (COV-05, w-pub4-admin)', async () => {
     h.switches = { publishWizard: true }
     fullDraft()
     open()
-    await screen.findByRole('heading', { name: 'Precio y ayuda' })
+    await screen.findByRole('heading', { name: 'Precio y quién atiende' })
+    for (const bar of screen.getAllByRole('progressbar', { name: 'Publicar: paso 4 de 4' })) expect(bar.getAttribute('aria-valuetext')).toBe('Paso 4 de 4: Precio y quién atiende')
     expect(screen.queryByRole('radiogroup', { name: '¿De quién es la casa?' })).toBeNull()
   })
 })

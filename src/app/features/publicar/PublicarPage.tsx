@@ -517,7 +517,7 @@ export default function PublicarPage() {
   if (!fresh) return null
 
   const blocked = publishAs ? cannotPublish(publishAs) : false
-  const name = step === 4 && asksOwnership ? 'Precio y autorización' : STEP_NAMES[step - 1] ?? ''
+  const name = step === 4 && asksOwnership ? 'Precio y autorización' : step === 4 && chooses ? 'Precio y quién atiende' : STEP_NAMES[step - 1] ?? ''
   const dupSide = dup ? sideShown(dup.match, dealOf(data)) : null
 
   return (
