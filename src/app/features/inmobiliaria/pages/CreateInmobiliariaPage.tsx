@@ -16,7 +16,7 @@
 // idempotency key; any edit, or a definite answer, starts a new attempt.
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, BadgeCheck, Check, CircleCheck, Info, MapPin } from 'lucide-react'
+import { AlertCircle, BadgeCheck, Check, CircleCheck, Info, MapPin, X } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Button from '@/app/components/ui/Button'
@@ -32,6 +32,7 @@ import { SLUG_MAX, normalizeSlugInput, slugError, suggestSlug } from '../lib/pag
 import { countLabel, useDistrictNames } from '../lib/officialDistricts'
 import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { usePhoneActivar } from '../lib/phoneActivar'
 import DistrictPicker from '../components/DistrictPicker'
 import JoinRequest from '../components/JoinRequest'
 import { countMyListings } from '../services/myListingsCount'
@@ -102,6 +103,8 @@ function CreateForm() {
   // An address the server refused, with its sentence; any edit clears it.
   const [slugRefused, setSlugRefused] = useState<{ slug: string; message: string } | null>(null)
   const [listingCount, setListingCount] = useState<number | null | undefined>(undefined)
+
+  const phone = usePhoneActivar()
 
   const nameInput = useRef<HTMLInputElement>(null)
   const rucRef = useRef('')
@@ -250,7 +253,35 @@ function CreateForm() {
   const foundActive = lookup && lookup !== 'loading' && lookup.state === 'found' && lookup.active ? lookup : null
 
   return (
-    <div className={`${COLUMN} py-6 sm:py-8`}>
+    <div className={`${COLUMN} py-6 sm:py-8 ${phone ? 'pb-28' : ''}`}>
+      {phone && (
+        <header className="mb-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Cerrar"
+              onClick={() => navigate(backTo, { replace: true })}
+              className={`-ml-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink ${FOCUS_RING}`}
+            >
+              <X aria-hidden="true" className="h-6 w-6" strokeWidth={2} />
+            </button>
+            <p className="min-w-0 grow text-center font-sans text-[17px] font-medium text-ink">Activar Oqupa Negocio</p>
+            <p className="shrink-0 text-[14px] text-ink-secondary">Paso 1 de 2</p>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Paso 1 de 2"
+            aria-valuemin={1}
+            aria-valuemax={2}
+            aria-valuenow={1}
+            className="mt-3 flex gap-2"
+          >
+            <span className="h-1 grow rounded-full bg-secondary" />
+            <span className="h-1 grow rounded-full bg-separator" />
+          </div>
+          <h1 className="mt-8 font-serif text-[34px] font-normal leading-[40px] text-ink">Datos de la empresa</h1>
+        </header>
+      )}
       <p className="text-base text-ink-secondary">Con tu RUC completamos los datos de tu empresa.</p>
 
       <form
@@ -331,6 +362,9 @@ function CreateForm() {
               className="-ml-2.5"
               validate={(v) => slugError(v)}
               error={slugProblem}
+              suffix={phone && slug && slugError(slug) === null && !slugProblem
+                ? <Check aria-label="Dirección libre" className="h-[22px] w-[22px] text-secondary" strokeWidth={2.5} />
+                : undefined}
             />
 
             <DistrictsField codes={districts} onOpen={() => setPicking(true)} />
@@ -346,10 +380,13 @@ function CreateForm() {
               </p>
             )}
 
-            <div className="mt-2">
+            <div
+              className={phone ? 'fixed inset-x-0 bottom-0 z-20 border-t border-separator bg-cream px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3' : 'mt-2'}
+              {...(phone ? { 'data-phone-activar-bar': '' } : {})}
+            >
               <Button
                 type="submit"
-                variant="publish"
+                variant={phone ? 'main' : 'publish'}
                 className="w-full"
                 disabled={!canCreate}
                 isLoading={sending}
