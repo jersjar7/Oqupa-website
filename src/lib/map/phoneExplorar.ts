@@ -12,6 +12,7 @@ export const PHONE_EXPLORAR_SWITCH = 'phoneExplorar'
 export const PHONE_EXPLORAR_WORDS = {
   loadingMap: 'Cargando el mapa…',
   emptyTitle: 'No hay propiedades con estos filtros aquí',
+  emptyNoFilters: 'Sin resultados aquí',
   clearFilters: 'Quitar filtros',
   widenArea: 'Ampliar la zona',
 } as const
