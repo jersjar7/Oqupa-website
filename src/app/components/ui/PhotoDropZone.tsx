@@ -29,6 +29,8 @@ interface PhotoDropZoneProps {
   compact?: boolean
   /** The icon in the compact cell (the phone's camera, m-w-pub1). */
   icon?: 'image' | 'camera'
+  /** VAR-06: the compact cell with a solid edge, as the phone's drawing has it (m-w-pub1). */
+  solid?: boolean
 }
 
 const hasFiles = (e: { dataTransfer?: DataTransfer | null }) =>
@@ -47,7 +49,7 @@ const DEMO_WRONG = photoDropNotice({ chosen: 2, unusable: 1, room: PHOTO_MAX, ma
  * never opens it in place of the page. Keyboard: the zone is a button
  * (Enter/Space opens the file chooser).
  */
-export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, className = '', compact = false, icon = 'image' }: PhotoDropZoneProps) {
+export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, className = '', compact = false, icon = 'image', solid = false }: PhotoDropZoneProps) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<{ text: string; refused: boolean } | null>(null)
@@ -133,7 +135,7 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
         ? 'bg-green-soft border-2 border-dashed border-secondary'
         : state === 'wrong'
           ? 'bg-white border-2 border-dashed border-error hover:bg-green-soft hover:border-secondary'
-          : 'bg-white border-2 border-dashed border-separator hover:bg-green-soft hover:border-secondary'
+          : `bg-white border-2 ${solid ? 'border-solid' : 'border-dashed'} border-separator hover:bg-green-soft hover:border-secondary`
   const tone = state === 'wrong' ? 'text-error-strong' : state === 'dragging' ? 'text-green-d' : 'text-secondary'
   const label = state === 'dragging' ? 'Suelta para agregar' : compact ? 'Agregar' : 'Arrastra fotos o elígelas'
   const Icon = icon === 'camera' ? Camera : ImagePlus
@@ -144,6 +146,7 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
         type="button"
         data-testid="photo-drop-zone"
         data-state={state}
+        data-look={solid ? 'solid' : undefined}
         aria-label="Arrastra fotos o elígelas"
         onClick={() => input.current?.click()}
         onDragOver={(e: DragEvent) => { if (hasFiles(e)) e.preventDefault() }}

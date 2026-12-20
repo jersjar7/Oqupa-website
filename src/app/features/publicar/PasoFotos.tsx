@@ -10,6 +10,7 @@ import type { GridPhoto } from '@/app/components/ui/PhotoGrid'
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { MAX_PHOTOS } from '@/app/features/listings/components/photos/usePhotoQueue'
 import { MIN_PHOTOS } from './wizardModel'
+import { usePhonePublicar } from './phonePublicar'
 
 /** One stable id and preview address per chosen file. */
 function usePreviews(files: File[]): { ids: Map<File, string>; urls: Map<File, string> } {
@@ -61,6 +62,7 @@ export default function PasoFotos({ error }: { error?: string }) {
   const photos = useListingFormStore((s) => s.data.photos)
   const updateData = useListingFormStore((s) => s.updateData)
   const { ids, urls } = usePreviews(photos)
+  const phone = usePhonePublicar()
 
   const setPhotos = (next: File[]) =>
     updateData({ photos: next, photoOrder: next.map((_, index) => ({ type: 'new' as const, index })) })
@@ -101,7 +103,7 @@ export default function PasoFotos({ error }: { error?: string }) {
               })
             }}
             trailing={photos.length < MAX_PHOTOS ? (
-              <PhotoDropZone compact count={photos.length} max={MAX_PHOTOS} onFiles={add} icon="image" />
+              <PhotoDropZone compact count={photos.length} max={MAX_PHOTOS} onFiles={add} icon={phone ? 'camera' : 'image'} solid={phone} />
             ) : undefined}
           />
         )}
