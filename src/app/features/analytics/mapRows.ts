@@ -7,6 +7,7 @@ import { districtCodeOf, districtNameOf } from '@/lib/districtCodes'
 import type { Block, Looked, Places, Series } from './types'
 import { daysBetween } from './selectors'
 import { previousFrom } from './numbers'
+import type { NationalParts } from './pe08Rows'
 
 export interface PlaceRow {
   key: string
@@ -33,6 +34,8 @@ export type DistrictRows =
       total: number
       /** District code → opens, for the map. */
       shaded: Record<string, number>
+      /** PE-08: the rest of Peru and outside Peru, when the rows come in three parts. */
+      national?: NationalParts
     }
 
 const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0)
@@ -139,12 +142,12 @@ export function rampIndex(value: number, max: number): number {
 
 /** A Mapbox fill colour: the shade of each district (or province) shown, the empty colour elsewhere. */
 export function fillExpression(
-  shaded: Record<string, number>, ramp: string[], empty: string, level: 'district' | 'province',
+  shaded: Record<string, number>, ramp: string[], empty: string, level: 'district' | 'province' | 'department',
 ): unknown {
   const entries = Object.entries(shaded).filter(([, v]) => v > 0)
   if (!entries.length) return empty
   const max = Math.max(...entries.map(([, v]) => v))
-  const key = level === 'district' ? ['get', 'ubigeo'] : ['slice', ['get', 'ubigeo'], 0, 6]
+  const key = level === 'province' ? ['slice', ['get', 'ubigeo'], 0, 6] : ['get', 'ubigeo']
   const pairs = entries.flatMap(([k, v]) => [k, ramp[Math.round((rampIndex(v, max) / 4) * (ramp.length - 1))] ?? empty])
   return ['match', key, ...pairs, empty]
 }

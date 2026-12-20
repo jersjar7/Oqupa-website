@@ -43,9 +43,30 @@ export interface PlaceOpens {
   none: number
 }
 
+/**
+ * PE-08 (ADR-096) — the same places in three parts, framed on the listings'
+ * departamento: its districts, the rest of Peru by departamento (never its
+ * districts), outside Peru as one line. A place under 3 people is merged into
+ * `otherDistricts` / `otherDepartments` (themselves only from 3 people).
+ * `opens` only on the owner page. Missing on records built before PE-08.
+ */
+export interface PlaceNationalCounts {
+  districts: Record<string, number>
+  otherDistricts: number
+  departments: Record<string, number>
+  otherDepartments: number
+  abroad: number
+  away: Record<string, number>
+}
+export interface PlaceNational extends PlaceNationalCounts {
+  /** The departamento the map is framed on ('PE20'). */
+  frame: string
+  opens?: PlaceNationalCounts & { none: number }
+}
+
 export type Places =
-  | (Thin & { opens?: PlaceOpens })
-  | { status: 'ok'; n: number; districts: Record<string, number>; away: Record<string, number>; since: string; opens?: PlaceOpens }
+  | (Thin & { opens?: PlaceOpens; national?: PlaceNational })
+  | { status: 'ok'; n: number; districts: Record<string, number>; away: Record<string, number>; since: string; opens?: PlaceOpens; national?: PlaceNational }
 
 /** NEG-06 Mapa · calor — map searches per district, all of Oqupa, districts under 3 left out. */
 export type Looked = Thin | { status: 'ok'; n: number; districts: Record<string, number> }

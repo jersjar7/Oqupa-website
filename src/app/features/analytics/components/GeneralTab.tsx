@@ -2,6 +2,10 @@ import { lazy, Suspense, useMemo } from 'react'
 import { Clock, Map as MapIcon, Signpost } from 'lucide-react'
 import type { Block, PeriodKey, Series } from '../types'
 import { districtRows } from '../mapRows'
+import { nationalRows } from '../pe08Rows'
+import { outlinesUrlFor, usePlaceNames } from '../usePlaceNames'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 import { arrivalRows } from '../numbers'
 import { fmt, moreDataText } from '../words'
 import DashedCard from './DashedCard'
@@ -24,7 +28,16 @@ export const opensWords = (text: string) => text
 
 /** Desde dónde las abrieron — the small district map, how many opens have a place, and the way to the Mapa tab. */
 function PlacesCard({ block, onSeeMap }: { block: Block; onSeeMap: () => void }) {
-  const d = useMemo(() => districtRows(block.places), [block.places])
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
+  const { names, index } = usePlaceNames(peruWide)
+  const opens = block.totals.seen
+  const d = useMemo(() => {
+    const three = peruWide ? nationalRows(block.places, names, opens) : null
+    return three && three.kind === 'rows' ? three : districtRows(block.places)
+  }, [block.places, peruWide, names, opens])
+  const frame = d.kind === 'rows' && d.national ? d.national.frame : 'PE20'
+  const frameName = names.department(frame) ?? 'Piura'
+  const outlines = peruWide ? outlinesUrlFor(frame, index) : undefined
   if (d.kind === 'none' || !d.named) {
     return (
       <DashedCard
@@ -38,15 +51,28 @@ function PlacesCard({ block, onSeeMap }: { block: Block; onSeeMap: () => void })
   return (
     <section className="flex min-w-0 flex-col rounded-[20px] border border-border bg-white p-5 shadow-light sm:p-6" data-testid="analytics-places-card">
       <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Desde dónde las abrieron</h2>
-      <Suspense fallback={<Shape className="mt-3 h-[170px] w-full flex-1 rounded-[16px]" />}>
-        <DistrictMap
-          still
-          level="district"
-          shaded={d.shaded}
-          className="mt-3 min-h-[170px] w-full flex-1"
-          label={`Mapa de Piura: ${d.rows.map((r) => `${r.label} ${fmt(r.value)}`).join(', ')}`}
-        />
-      </Suspense>
+      {peruWide && !outlines
+        ? <Shape className="mt-3 h-[170px] w-full flex-1 rounded-[16px]" />
+        : (
+          <Suspense fallback={<Shape className="mt-3 h-[170px] w-full flex-1 rounded-[16px]" />}>
+            <DistrictMap
+              still
+              level="district"
+              shaded={d.shaded}
+              outlinesUrl={outlines ?? undefined}
+              frame={frame}
+              className="mt-3 min-h-[170px] w-full flex-1"
+              label={`Mapa de ${frameName}: ${d.rows.map((r) => `${r.label} ${fmt(r.value)}`).join(', ')}`}
+            />
+          </Suspense>
+        )}
+      {d.national && (
+        <p className="mt-3 text-sm text-ink" data-testid="analytics-places-three">
+          Departamento de {frameName}: {fmt(d.rows.reduce((t, r) => t + r.value, 0) + d.other)}
+          {' · '}resto del Perú: {fmt(d.national.departments.reduce((t, r) => t + r.value, 0) + d.national.otherDepartments)}
+          {' · '}fuera del Perú: {fmt(d.national.abroad)}
+        </p>
+      )}
       <p className="mt-3 text-sm text-ink">{locatedLine(d)}</p>
       <button
         type="button"
