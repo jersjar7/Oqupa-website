@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+// VAR-03: the page may carry the tab bar (switch phoneListing, off here); keep Firebase out of this file.
+vi.mock('@/app/features/phoneListing/phoneListing', () => ({ usePhoneListing: () => false }))
+vi.mock('@/app/components/shell/PublicTabBar', () => ({ default: () => null }))
+
 import ListingGone from '../ListingGone'
 
 /**

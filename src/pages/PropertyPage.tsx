@@ -79,6 +79,11 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import PhotoGridView from '@/app/features/firstVisit/PhotoGridView'
 import ListingGone from '@/app/features/firstVisit/ListingGone'
+import { PHONE_LISTING_WORDS, firstPaintFor, usePhoneListing } from '@/app/features/phoneListing/phoneListing'
+import PhoneListingLoading from '@/app/features/phoneListing/PhoneListingLoading'
+import PhoneShareSheet from '@/app/features/phoneListing/PhoneShareSheet'
+import AreaCircle from '@/app/features/phoneListing/AreaCircle'
+import ReadMore from '@/app/features/phoneListing/ReadMore'
 import { CONTACT_FLOW_SWITCH, contactStepForDenial, gateWords } from '@/app/features/contact/contactFlow'
 import { ContactSignIn } from '@/app/features/contact/signInSeam'
 import { landingAfterEntrar, useWebAccount } from '@/app/features/entrar/webAccount'
@@ -429,6 +434,8 @@ export default function PropertyPage() {
   // and fetches only those — the 1200 px copies wait for the full-screen gallery.
   const phoneShell = usePhoneShell()
   const shellSwitch = usePhoneShellSwitch()
+  // VAR-03 (switch phoneListing): the drawn phone listing — loading, sheet, gallery bar, area circle.
+  const phoneListing = usePhoneListing()
 
   // Prefetch all gallery images when property data loads
   useEffect(() => {
@@ -443,6 +450,8 @@ export default function PropertyPage() {
   // (w-x-share-phone); a computer opens Oqupa's window (w-x-share).
   const handleShare = async () => {
     if (!listing || !property || !id) return
+    // VAR-03 (m-w-share): at phone width our own sheet opens, with Más for the phone's.
+    if (phoneListing) { setShowShareModal(true); return }
     if (shareMode(navigator, isPhone()) === 'sheet') {
       const title = `${PROPERTY_TYPE_LABELS[property.propertyType] ?? property.propertyType}${property.location?.distrito ? ` en ${property.location.distrito}` : ''} · Oqupa`
       try {
@@ -458,6 +467,7 @@ export default function PropertyPage() {
   }
 
   if (isLoading) {
+    if (phoneListing) return <PhoneListingLoading first={firstPaintFor(id)} />
     // VAR-01: at phone width, grey shapes where the listing will be (never a spinner on an empty page).
     if (shellSwitch) {
       return (
@@ -723,6 +733,7 @@ export default function PropertyPage() {
   const headPeriod = priceWithPeriod(headPrice, listing.operationType, property.rentalDurationType).slice(priceInItsCurrency(headPrice).length).trim()
   const newestAt = housePanel ? houseOffers!.view.newestAt : null
   const mapPoint = listingMoreOn ? listingMapPoint(listing, property) : null
+  const areaPoint = phoneListing ? listingMapPoint(listing, property) : null
   // Whose contact is being opened, for the button that says so.
   const busyId = contactLoading ? (contactTarget?.id ?? listing.id) : null
   const contactOffer = (target: Listing) => {
@@ -782,7 +793,7 @@ export default function PropertyPage() {
           <WhatsAppGlyph size={20} />
           {contactLoading ? 'Abriendo WhatsApp…' : (
             <>
-              <span className="lg:hidden">WhatsApp</span>
+              <span className="lg:hidden">{phoneListing ? PHONE_LISTING_WORDS.contact : 'WhatsApp'}</span>
               <span className="hidden lg:inline">Escríbele por WhatsApp</span>
             </>
           )}
@@ -1015,9 +1026,16 @@ export default function PropertyPage() {
             {listing.description && (
               <section className="lg:mt-1">
                 <h2 className="font-serif text-[22px] font-normal text-ink">{aboutHeading(property.propertyType)}</h2>
-                <p className="mt-2 max-w-[640px] whitespace-pre-line font-sans text-base leading-relaxed text-ink">{listing.description}</p>
+                {phoneListing ? (
+                  <div className="mt-2"><ReadMore text={listing.description} /></div>
+                ) : (
+                  <p className="mt-2 max-w-[640px] whitespace-pre-line font-sans text-base leading-relaxed text-ink">{listing.description}</p>
+                )}
               </section>
             )}
+
+            {/* VAR-03 (m-w-listing-2): where it is, as an area circle — never the exact point. */}
+            {phoneListing && areaPoint && <AreaCircle point={areaPoint} place={location} />}
 
             {/* Reportar, as in the app (ADR-046 #5). Not on your own. */}
             {!listingMoreOn && !isOwner && view !== 'owner-only' && (
@@ -1053,6 +1071,15 @@ export default function PropertyPage() {
           startIndex={galleryStart}
           onClose={() => setGalleryOpen(false)}
           actions={view !== 'owner-only' ? shareButton(true) : null}
+          footer={phoneListing && canContact && !choosing && !reservedOff ? (
+            <button
+              type="button"
+              onClick={() => { setGalleryOpen(false); if (housePanel) setOffersSheetOpen(true); else void handleWhatsAppClick() }}
+              className={`inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-secondary px-5 font-sans text-button font-bold uppercase tracking-[1px] text-white ${FOCUS_RING}`}
+            >
+              <WhatsAppGlyph size={19} /> {PHONE_LISTING_WORDS.contact}
+            </button>
+          ) : undefined}
         />
       )}
 
@@ -1062,7 +1089,17 @@ export default function PropertyPage() {
       )}
 
       {/* Compartir on a computer (w-x-share) */}
-      <ShareListingWindow
+      {phoneListing ? (
+        <PhoneShareSheet
+          isOpen={showShareModal}
+          onClose={() => setShowShareModal(false)}
+          listingId={listing.id}
+          operationType={listing.operationType}
+          title={title}
+          price={priceText}
+          photoUrl={photo}
+        />
+      ) : <ShareListingWindow
         isOpen={showShareModal}
         onClose={() => setShowShareModal(false)}
         listingId={listing.id}
@@ -1070,7 +1107,7 @@ export default function PropertyPage() {
         title={title}
         price={priceText}
         photoUrl={photo}
-      />
+      />}
 
       {showProfileNotFound && <ProfileNotFoundDialog onClose={() => setShowProfileNotFound(false)} />}
 
