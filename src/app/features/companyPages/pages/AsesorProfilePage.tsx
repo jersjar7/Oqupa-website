@@ -32,6 +32,9 @@ import { NoListingsYet, OwnProfileBanner, OwnRatingCount, PageGone, RATERS_TO_SH
 import { asesorPath, propertiesWord, siteOrigin, type AsesorProfile } from '../lib/publicPages'
 import { publicPagesService } from '../services/publicPagesService'
 import { useAboutOn } from '@/app/features/asesorProfile/asesorProfileSwitch'
+import MiniListingCard from '@/app/features/phoneListing/MiniListingCard'
+import { tileOf } from '@/app/features/listings/detail/ListingClosed'
+import { usePhoneProfiles } from '../lib/phoneProfiles'
 
 const FIRST = 6
 
@@ -137,6 +140,61 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
   const count = items ? items.length : profile.listingCount
   const shown = items ? (all ? items : items.slice(0, FIRST)) : null
   const noneYet = states && count === 0
+  // VAR-12 (m-w-agent): at phone width the card and the grid become one centred column.
+  const phone = usePhoneProfiles()
+
+  if (phone) {
+    const rows = items ? (all ? items : items.slice(0, FIRST)) : null
+    return (
+      <div className="min-h-screen bg-background pb-16 pt-16" data-testid="asesor-profile">
+        {own && <div className="px-4 pt-4"><OwnProfileBanner /></div>}
+        <div data-testid="asesor-profile-phone" className="flex flex-col items-center px-4 pt-5 text-center">
+          <Avatar name={profile.name} photoUrl={profile.photoKey ? profilePhoto(profile.photoKey) : undefined} size={96} />
+          <h1 className="mt-3 font-serif text-[27px] font-normal leading-tight text-ink">{profile.name}</h1>
+          <p className="mt-1 font-sans text-sm text-ink-secondary">
+            {profile.inmName ? (
+              <>Asesor en{' '}
+                {companiesOn && profile.inmSlug ? (
+                  <Link to={`/${profile.inmSlug}`} className={`rounded font-medium text-secondary hover:underline ${FOCUS_RING}`}>{profile.inmName}</Link>
+                ) : <span className="font-medium text-ink">{profile.inmName}</span>}
+              </>
+            ) : 'Asesor independiente'}
+          </p>
+          {placesWords && <p className="font-sans text-sm text-ink-secondary">Trabaja en {placesWords}</p>}
+          {profile.mvcsNumber && (
+            <p className="mt-1 inline-flex items-center gap-1.5 font-sans text-sm text-ink-secondary">
+              <BadgeCheck aria-hidden="true" className="h-4 w-4 text-secondary" /> Registro MVCS N.º {profile.mvcsNumber}
+            </p>
+          )}
+          {!noneYet && <p className="mt-1 font-sans text-sm text-ink"><strong className="font-medium">{propertiesWord(count)}</strong></p>}
+          {aboutOn && profile.about && <p data-testid="asesor-about" className="mt-3 whitespace-pre-line font-sans text-[15px] leading-6 text-ink">{profile.about}</p>}
+          {own && typeof rated === 'number' && rated < RATERS_TO_SHOW && <div className="mt-4 w-full"><OwnRatingCount count={rated} /></div>}
+        </div>
+        <section aria-labelledby="sus-propiedades" className="px-4 pt-6">
+          <div className="flex items-baseline justify-between">
+            <h2 id="sus-propiedades" className="font-serif text-[22px] font-normal text-ink">{noneYet ? 'Propiedades' : 'Sus propiedades'}</h2>
+            {!noneYet && <span data-testid="phone-listings-count" className="font-sans text-sm text-ink-secondary">{count}</span>}
+          </div>
+          {!rows && <div className="mt-3 flex flex-col gap-2.5">{[0, 1, 2].map((i) => <ListingTileSkeleton key={i} />)}</div>}
+          {rows && rows.length === 0 && noneYet && <div className="mt-3"><NoListingsYet /></div>}
+          {rows && rows.length === 0 && !noneYet && (
+            <p className="mt-3 rounded-card bg-white p-6 font-sans text-base text-ink-secondary shadow-card">{profile.name} no tiene propiedades publicadas ahora.</p>
+          )}
+          {rows && rows.length > 0 && (
+            <div className="mt-3 flex flex-col gap-2.5">
+              {rows.map((it) => <MiniListingCard key={it.listing.id} id={it.listing.id} tile={tileOf(it)} />)}
+            </div>
+          )}
+          {items && !all && items.length > FIRST && (
+            <div className="mt-5 flex justify-center">
+              <Button variant="outline" size="sm" onClick={() => setAll(true)}>Ver las {items.length} propiedades</Button>
+            </div>
+          )}
+          {!own && <div className="mt-6 border-t border-border pt-2"><ReportPageButton pageKind="asesor" pageId={profile.uid} /></div>}
+        </section>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-background pb-16 pt-20" data-testid="asesor-profile">

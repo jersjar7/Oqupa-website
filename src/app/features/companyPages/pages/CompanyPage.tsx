@@ -29,6 +29,7 @@ import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { profilePhoto, fullSize } from '@/lib/imageUrl'
 import type { ListingWithProperty } from '@/types/explore'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { usePhoneProfiles } from '../lib/phoneProfiles'
 import { useCompanyPage, type CompanyRoute } from '../hooks/useCompanyPage'
 import { NoListingsYet, PageGone } from '../components/ProfileStates'
 import ShareCompanyDialog from '../components/ShareCompanyDialog'
@@ -129,6 +130,8 @@ function CompanyView({ company, feed, items, team, states }: {
 
   // A phone has room for the short words only (concept m-w-store-ios).
   const wide = useIsDesktop()
+  // VAR-12: the drawn phone page — a 72 px logo on the cover, the counts alone on a line, one column.
+  const phone = usePhoneProfiles()
   // PRO-11: nothing yet reads «Propiedades», never «Propiedades · 0» or «0 propiedades».
   const noneYet = states && items.length === 0
   const tabs = [
@@ -138,9 +141,9 @@ function CompanyView({ company, feed, items, team, states }: {
   ]
 
   return (
-    <div className="min-h-screen bg-background pb-16 pt-16 md:pt-20" data-testid="company-page">
+    <div className="min-h-screen bg-background pb-16 pt-16 md:pt-20" data-testid="company-page" {...(phone ? { 'data-phone': '' } : {})}>
       {cover && (
-        <div className="h-[150px] w-full overflow-hidden bg-surface-muted sm:h-[200px]">
+        <div className={`w-full overflow-hidden bg-surface-muted ${phone ? 'h-[118px]' : 'h-[150px] sm:h-[200px]'}`}>
           <img src={cover} alt="" className="h-full w-full object-cover" />
         </div>
       )}
@@ -149,23 +152,38 @@ function CompanyView({ company, feed, items, team, states }: {
         <div className={`flex flex-col gap-4 md:flex-row md:items-end md:justify-between ${cover ? 'pt-0' : 'pt-6 md:pt-8'}`}>
           <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-end md:gap-4">
             {/* Only the logo sits over the cover; the name stays on cream. */}
-            <Avatar name={initialsName(company.name)} photoUrl={logo} size={88} square className={`rounded-[16px]! border-4 border-white shadow-card ${cover ? '-mt-11' : ''}`} />
+            <Avatar name={initialsName(company.name)} photoUrl={logo} size={phone ? 72 : 88} square className={`rounded-[16px]! border-4 ${phone ? 'border-background' : 'border-white shadow-card'} ${cover ? (phone ? '-mt-9' : '-mt-11') : ''}`} />
             <div className="min-w-0 pb-1">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h1 className="font-serif text-[28px] font-normal leading-tight text-ink md:text-[32px]">{company.name}</h1>
-                {company.rucVerified && (
+              {(() => {
+                const badge = company.rucVerified && (
                   <span className="inline-flex h-6 items-center gap-1 rounded-full bg-green-soft px-2.5 font-sans text-xs font-medium uppercase tracking-[0.6px] text-green-d">
                     <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" /> Verificada
                   </span>
-                )}
-              </div>
-              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-sans text-sm text-ink-secondary">
-                {places.length > 0 && <span>{placesLine(places)}</span>}
+                )
+                const name = <h1 className="font-serif text-[28px] font-normal leading-tight text-ink md:text-[32px]">{company.name}</h1>
+                // Phone (m-w-store-ios): the name alone, then Verificada and the place on one line.
+                if (phone) {
+                  return (
+                    <>
+                      {name}
+                      {(badge || places.length > 0) && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          {badge}
+                          {places.length > 0 && <span className="font-sans text-sm text-ink-secondary">{placesLine(places)}</span>}
+                        </div>
+                      )}
+                    </>
+                  )
+                }
+                return <div className="flex flex-wrap items-center gap-x-3 gap-y-1">{name}{badge}</div>
+              })()}
+              <p data-testid="company-counts" className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 font-sans text-sm text-ink-secondary">
+                {!phone && places.length > 0 && <span>{placesLine(places)}</span>}
                 {!(states && feed.listingCount === 0) && (
                   <span><strong className="font-medium text-ink">{feed.listingCount}</strong> {feed.listingCount === 1 ? 'propiedad' : 'propiedades'}</span>
                 )}
                 {teamShown && <span><strong className="font-medium text-ink">{team!.length}</strong> {asesoresWord(team!.length).replace(/^\d+ /, '')}</span>}
-                <span className="break-all">{displayAddress(origin, company)}</span>
+                {!phone && <span className="break-all">{displayAddress(origin, company)}</span>}
               </p>
             </div>
           </div>
@@ -201,7 +219,7 @@ function CompanyView({ company, feed, items, team, states }: {
         />
 
         <div className="mt-5">
-          {tab === 'propiedades' && (noneYet ? <NoListingsYet /> : <CompanyListings company={company} items={items} />)}
+          {tab === 'propiedades' && (noneYet ? <NoListingsYet /> : <CompanyListings company={company} items={items} phone={phone} />)}
           {tab === 'equipo' && teamShown && <CompanyTeam team={team!} />}
           {tab === 'sobre' && <CompanyAbout company={company} items={items} places={places} />}
         </div>
@@ -211,7 +229,7 @@ function CompanyView({ company, feed, items, team, states }: {
   )
 }
 
-function CompanyListings({ company, items }: { company: PublicCompany; items: ListingWithProperty[] }) {
+function CompanyListings({ company, items, phone }: { company: PublicCompany; items: ListingWithProperty[]; phone: boolean }) {
   const isDesktop = useIsDesktop()
   const [op, setOp] = useState<Op>('todas')
   const [phoneMap, setPhoneMap] = useState(false)
@@ -232,12 +250,12 @@ function CompanyListings({ company, items }: { company: PublicCompany; items: Li
   }
 
   const chips = (
-    <div className="flex flex-wrap gap-2">
+    <div className={phone ? 'flex gap-1.5' : 'flex flex-wrap gap-2'}>
       <button type="button" className={chip(op === 'todas')} aria-pressed={op === 'todas'} onClick={() => setOp('todas')}>Todas</button>
       {venta > 0 && <button type="button" className={chip(op === 'venta')} aria-pressed={op === 'venta'} onClick={() => setOp('venta')}>Venta · {venta}</button>}
       {alquiler > 0 && <button type="button" className={chip(op === 'alquiler')} aria-pressed={op === 'alquiler'} onClick={() => setOp('alquiler')}>Alquiler · {alquiler}</button>}
       {!isDesktop && (
-        <button type="button" className={chip(phoneMap)} aria-pressed={phoneMap} onClick={() => setPhoneMap((v) => !v)}>
+        <button type="button" className={`${chip(phoneMap)} ${phone ? 'ml-auto' : ''}`} aria-pressed={phoneMap} onClick={() => setPhoneMap((v) => !v)}>
           <MapIcon aria-hidden="true" className="h-4 w-4" /> Mapa
         </button>
       )}
@@ -268,7 +286,7 @@ function CompanyListings({ company, items }: { company: PublicCompany; items: Li
   )
 
   const list = (
-    <div className={`grid grid-cols-1 gap-4 ${isDesktop ? 'lg:grid-cols-2' : 'min-[560px]:grid-cols-2'}`}>
+    <div className={`grid grid-cols-1 gap-4 ${isDesktop ? 'lg:grid-cols-2' : phone ? '' : 'min-[560px]:grid-cols-2'}`}>
       {shown.map((item) => (
         <ExplorarListCard key={item.listing.id} item={item} highlighted={selectedId === item.listing.id} onHover={isDesktop ? setHoveredId : undefined} linkState={linkState} />
       ))}
