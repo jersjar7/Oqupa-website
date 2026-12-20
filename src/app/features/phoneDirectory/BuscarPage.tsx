@@ -5,7 +5,7 @@
 // computer, there is no such page: the address goes to Explorar.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Building2, MapPin, User, X } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Building2, MapPin, SearchX, User, X } from 'lucide-react'
 import { useCapabilitySwitch, useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { usePhoneWidth } from '@/app/components/shell/phoneShell'
 import Avatar from '@/app/components/ui/Avatar'
@@ -130,15 +130,18 @@ function Buscar() {
       </div>
       <div className="flex-1 overflow-y-auto px-2 pb-6 pt-1">
         {failed && (
-          <div className="flex items-center justify-between gap-3 p-3">
-            <p className="text-[15px] leading-5 text-ink">No se pudo buscar</p>
-            <button type="button" onClick={() => setAttempt((n) => n + 1)} className={`font-sans text-[15px] font-medium text-secondary underline underline-offset-[3px] ${FOCUS_RING}`}>Reintentar</button>
+          <div role="alert" className="flex flex-col items-center gap-3 px-6 pt-12 text-center">
+            <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-full bg-green-soft text-secondary"><AlertCircle className="size-5" strokeWidth={2} /></span>
+            <p className="text-[15px] leading-5 text-ink">No se pudo buscar.</p>
+            <button type="button" onClick={() => setAttempt((n) => n + 1)}
+              className={`inline-flex h-10 items-center rounded-full border-[1.5px] border-secondary bg-white px-5 font-sans text-[13px] font-bold uppercase tracking-[1px] text-secondary ${FOCUS_RING}`}>Reintentar</button>
           </div>
         )}
         {q && rows !== null && rows.length === 0 && (
-          <div className="p-3">
+          <div className="flex flex-col items-center gap-2 px-6 pt-12 text-center">
+            <span aria-hidden="true" className="mb-1 flex size-12 items-center justify-center rounded-full bg-green-soft text-secondary"><SearchX className="size-5" strokeWidth={2} /></span>
             <p className="font-serif text-[19px] font-normal leading-[25px] text-ink">{`Sin resultados para «${q}»`}</p>
-            <p className="mt-1 text-[15px] leading-5 text-ink-secondary">Busca por el nombre del distrito o de la urbanización.</p>
+            <p className="text-[15px] leading-5 text-ink-secondary">Prueba con otro distrito, una urbanización o el nombre de una inmobiliaria.</p>
           </div>
         )}
         {rows && rows.length > 0 && (

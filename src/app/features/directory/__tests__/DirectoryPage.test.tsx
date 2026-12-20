@@ -94,7 +94,7 @@ describe('Asesores tab', () => {
     expect(await screen.findByText('Lucía Paredes')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Asesores en Piura')
     expect(screen.getByText('Independiente')).toBeTruthy()
-    expect(screen.getByText('1 propiedad')).toBeTruthy()
+    for (const card of screen.getAllByTestId('asesor-card')) expect(within(card).queryByText(/propiedad/)).toBeNull() // B30: no «N propiedades» per person
     expect(screen.getByRole('button', { name: 'Independientes' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Venta' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Verificada' })).toBeNull()
@@ -137,8 +137,48 @@ describe('keyboard', () => {
     await screen.findByText('Algarrobo')
     fireEvent.click(screen.getByRole('button', { name: /Piura/ }))
     const box = await screen.findByRole('textbox', { name: 'Busca un departamento' })
-    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    fireEvent.keyDown(box, { key: 'ArrowDown' }); fireEvent.keyDown(box, { key: 'ArrowDown' }) // Piura leads (B30), then Amazonas, Cusco
     fireEvent.keyDown(box, { key: 'Enter' })
     await waitFor(() => expect(lastCall()).toMatchObject({ departamento: 'PE08' }))
+  })
+})
+
+describe('FIX-Q-w-dir states (B33, B34, B35)', () => {
+  it('loading draws six grey cards, no numbers', () => {
+    h.list.mockReturnValue(new Promise(() => {}))
+    show('/inmobiliarias?ver=asesores')
+    const sk = screen.getByTestId('directory-loading')
+    expect(sk.getAttribute('aria-busy')).toBe('true')
+    expect(sk.children).toHaveLength(6)
+    expect(sk.textContent).toBe('')
+  })
+  it('a failure says it in one line with REINTENTAR, which asks again', async () => {
+    h.list.mockRejectedValueOnce(new Error('x')).mockResolvedValue(answer([ase('u1', 'Lucía Paredes')]))
+    show('/inmobiliarias?ver=asesores')
+    expect((await screen.findByRole('alert')).textContent).toContain('No pudimos cargar el directorio.')
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Lucía Paredes')).toBeTruthy()
+    expect(h.list).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+  it('no inmobiliarias: one line, like the asesores one', async () => {
+    h.list.mockResolvedValue(answer([], { totales: { inmobiliarias: 0, asesores: 0 } }))
+    show()
+    expect(await screen.findByText('Aún no hay inmobiliarias en Piura.')).toBeTruthy()
+  })
+})
+
+describe('FIX-Q-w-dir review fixes', () => {
+  it('the department menu lists the chosen one first', async () => {
+    h.list.mockResolvedValue(answer([ase('u1', 'Lucía Paredes')]))
+    show('/inmobiliarias?ver=asesores')
+    await screen.findByText('Lucía Paredes')
+    fireEvent.click(screen.getByRole('button', { name: /Piura/ }))
+    expect(within(await screen.findByRole('listbox', { name: 'Busca un departamento' })).getAllByRole('option')[0]!.textContent).toBe('Piura')
+  })
+  it('the first load shows grey pills instead of the chips', () => {
+    h.list.mockReturnValue(new Promise(() => {}))
+    show('/inmobiliarias?ver=asesores')
+    expect(screen.getByTestId('chips-skeleton')).toBeTruthy()
   })
 })

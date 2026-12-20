@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // VAR-16 (concept m-w-inm): the Directorio at phone width, behind `phoneDirectory`.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({ phone: true,
@@ -79,5 +79,26 @@ describe('Inmobiliarias at phone width', () => {
     expect(screen.getAllByText('11 propiedades · 2 asesores')).toHaveLength(2)
     expect(screen.getByTestId('negocio-tile')).toBeTruthy()
     expect(screen.getByRole('combobox')).toBeTruthy()
+  })
+})
+
+describe('FIX-Q-w-dir at phone width (L126, L127, L128)', () => {
+  it('Asesores: a card per person, name and where they work, no property count, SEGUIR', async () => {
+    h.list.mockResolvedValue(answer([{ kind: 'asesor', id: 'u1', nombre: 'Lucía Paredes', path: '/a/u1', photoKey: null, inmobiliaria: 'Sol del Norte', independiente: false, propiedades: 14 }]))
+    show('/inmobiliarias?ver=asesores')
+    expect(await screen.findByText('Lucía Paredes')).toBeTruthy()
+    expect(within(screen.getByTestId('asesor-card')).queryByText(/propiedad/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Seguir a Lucía Paredes' })).toBeTruthy()
+  })
+  it('no inmobiliarias: the title and the line that says what to do', async () => {
+    h.list.mockResolvedValue(answer([], { totales: { inmobiliarias: 0, asesores: 0 } }))
+    show()
+    expect(await screen.findByText('Aún no hay inmobiliarias en Piura')).toBeTruthy()
+    expect(screen.getByText('Cambia de departamento para ver las de otros lugares.')).toBeTruthy()
+  })
+  it('loading: grey shapes where the cards go', () => {
+    h.list.mockReturnValue(new Promise(() => {}))
+    show()
+    expect(screen.getByTestId('directory-loading').children.length).toBeGreaterThan(0)
   })
 })

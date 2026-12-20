@@ -4,7 +4,7 @@
 // per card (ACC-09). Behind the `directoryWeb` switch (routing in DirectoryRoute).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, ChevronDown, MapPin, Search } from 'lucide-react'
+import { AlertCircle, Building2, Check, ChevronDown, MapPin, Search } from 'lucide-react'
 import SearchBox, { type SearchResult } from '@/app/components/ui/SearchBox'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { CHIP, CHIP_IDLE, CHIP_ON } from '@/app/components/ui/Chip'
@@ -15,7 +15,7 @@ import { PeruPlaces } from '@/lib/map/peruPlaces'
 import { HOME_DEFAULT_VIEW } from '@/lib/map/myLocation'
 import { card as cardUrl, profilePhoto } from '@/lib/imageUrl'
 import {
-  asesorWhere, followKey, inmLine, operacionesLabel, pageSubtitle, pageTitle, plural,
+  asesorWhere, followKey, inmLine, operacionesLabel, pageSubtitle, pageTitle,
   type AsesorCard, type DirectoryCard, type DirectoryTab, type InmCard, type ListAnswer, type ListQuery,
 } from './directoryModel'
 import { listDirectory, readFollowing, searchPeople, setFollow } from './directoryService'
@@ -107,19 +107,37 @@ function VerifiedMark() {
   )
 }
 
-function AsesorCardView({ c, follow }: { c: AsesorCard; follow: FollowProps }) {
+function AsesorCardView({ c, follow, phone }: { c: AsesorCard; follow: FollowProps; phone?: boolean }) {
   return (
-    <article className="flex items-center gap-3.5 rounded-card bg-white p-4 shadow-card" data-testid="asesor-card">
-      <Link to={c.path} className={`flex min-w-0 flex-1 items-center gap-3.5 rounded-[12px] ${FOCUS_RING}`}>
-        <Avatar name={c.nombre} photoUrl={c.photoKey ? profilePhoto(c.photoKey) : undefined} size={58} />
+    <article className={`flex items-center rounded-card bg-white shadow-card ${phone ? 'gap-3 p-3.5' : 'gap-3.5 p-4'}`} data-testid="asesor-card">
+      <Link to={c.path} className={`flex min-w-0 flex-1 items-center rounded-[12px] ${phone ? 'gap-3' : 'gap-3.5'} ${FOCUS_RING}`}>
+        <Avatar name={c.nombre} photoUrl={c.photoKey ? profilePhoto(c.photoKey) : undefined} size={phone ? 44 : 58} />
         <span className="min-w-0">
           <span className="block font-sans text-[17px] font-medium leading-[22px] text-ink [overflow-wrap:anywhere]">{c.nombre}</span>
-          <span className="block text-[15px] leading-5 text-ink-secondary">{asesorWhere(c)}</span>
-          <span className="block whitespace-nowrap text-[15px] leading-5 text-ink-secondary">{plural(c.propiedades, 'propiedad', 'propiedades')}</span>
+          <span className={`block text-[15px] leading-5 text-ink-secondary ${phone ? 'truncate' : ''}`}>{asesorWhere(c)}</span>
         </span>
       </Link>
-      <FollowButton {...follow} name={c.nombre} />
+      <FollowButton {...follow} name={c.nombre} plain={phone} />
     </article>
+  )
+}
+
+/** B33 / L128: grey shapes where the cards go, no numbers. */
+function DirectorySkeleton({ tab, phone }: { tab: DirectoryTab; phone: boolean }) {
+  const n = phone ? 3 : 6
+  return (
+    <div className={GRID} aria-busy="true" data-testid="directory-loading">
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} aria-hidden="true" className="flex flex-col gap-3 rounded-card bg-white p-4 shadow-card">
+          <div className="flex items-center gap-3">
+            <span className={`size-12 shrink-0 bg-surface-muted ${tab === 'asesores' ? 'rounded-full' : 'rounded-[12px]'}`} />
+            <span className="flex min-w-0 flex-1 flex-col gap-2"><span className="h-3.5 w-[55%] rounded-md bg-surface-muted" /><span className="h-3 w-[35%] rounded-md bg-surface-muted" /></span>
+            {!phone && <span className="h-11 w-24 rounded-full bg-surface-muted" />}
+          </div>
+          {tab === 'inmobiliarias' && <div className="grid grid-cols-3 gap-2">{[0, 1, 2].map((k) => <span key={k} className="aspect-[4/3] rounded-[10px] bg-surface-muted" />)}</div>}
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -199,6 +217,7 @@ export default function DirectoryPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const ticket = useRef(0)
+  const [attempt, setAttempt] = useState(0)
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const openEntrar = useEntrarStore((s) => s.openEntrar)
   // VAR-16: the drawn phone page (m-w-inm), behind `phoneDirectory`.
@@ -234,7 +253,7 @@ export default function DirectoryPage() {
       },
       () => { if (mine === ticket.current) setLoad({ status: 'error' }) },
     )
-  }, [query, dep])
+  }, [query, dep, attempt])
 
   const loadMore = useCallback(() => {
     if (!next.siguiente || loadingMore) return
@@ -266,8 +285,10 @@ export default function DirectoryPage() {
   const depName = (dep && places?.departmentName(dep)) || ''
   const depOptions = useMemo(() => {
     if (!places) return []
-    return places.departmentCodes.map((code) => ({ code, name: places.departmentName(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, 'es'))
-  }, [places])
+    // B30: the chosen department leads the list, ticked; the rest are alphabetical.
+    return places.departmentCodes.map((code) => ({ code, name: places.departmentName(code) ?? code }))
+      .sort((a, b) => (a.code === dep ? -1 : b.code === dep ? 1 : a.name.localeCompare(b.name, 'es')))
+  }, [places, dep])
   const distOptions = useMemo(() => {
     if (!places || !dep) return []
     return places.provincesOf(dep).flatMap((p) => places.districtsOf(p))
@@ -316,6 +337,9 @@ export default function DirectoryPage() {
             </button>
           ))}
         </div>
+        {load.status !== 'ok' && counts === null ? (
+          <div className="flex items-center gap-2.5" aria-hidden="true" data-testid="chips-skeleton"><span className="h-11 w-24 rounded-full bg-surface-muted" /><span className="h-11 w-24 rounded-full bg-surface-muted" /></div>
+        ) : (
         <div className="-mx-4 flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:overflow-visible md:px-0 md:pb-0">
           <div className="relative shrink-0">
             <button type="button" aria-haspopup="dialog" aria-expanded={menu === 'dep'} onClick={() => setMenu(menu === 'dep' ? null : 'dep')} className={chip(menu === 'dep')}>
@@ -350,20 +374,29 @@ export default function DirectoryPage() {
             <button type="button" aria-pressed={verificada} onClick={() => setVerificada(!verificada)} className={chip(verificada)}>Verificada</button>
           )}
         </div>
+        )}
       </div>
 
       {note && <p role="alert" className="mt-4 text-[15px] leading-5 text-error-strong">{note}</p>}
 
       <div className="mt-6">
-        {load.status === 'loading' && (
-          <div className={GRID} aria-busy="true" data-testid="directory-loading">
-            {[0, 1, 2].map((i) => <div key={i} className="h-[120px] rounded-card bg-surface-muted md:h-[160px]" />)}
+        {load.status === 'loading' && <DirectorySkeleton tab={tab} phone={phone} />}
+        {load.status === 'error' && (
+          <div role="alert" className="flex items-center gap-3 rounded-card bg-white p-3.5 shadow-card">
+            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-red-soft text-error-strong"><AlertCircle className="size-[18px]" strokeWidth={2} /></span>
+            <p className="min-w-0 flex-1 text-[15px] text-ink">{LOAD_FAILED}</p>
+            <button type="button" onClick={() => setAttempt((n) => n + 1)}
+              className={`${PILL_SM} border-[1.5px] border-secondary bg-white text-secondary hover:bg-green-soft ${FOCUS_RING}`}>Reintentar</button>
           </div>
         )}
-        {load.status === 'error' && (
-          <p role="alert" className="text-base text-ink">{LOAD_FAILED}</p>
+        {empty && phone && tab === 'inmobiliarias' && (
+          <div className="flex flex-col items-center gap-2 px-4 pt-14 text-center" data-testid="directory-empty">
+            <span aria-hidden="true" className="mb-2 flex size-14 items-center justify-center rounded-full bg-green-soft text-secondary"><Building2 className="size-6" strokeWidth={2} /></span>
+            <p className="font-serif text-[22px] font-normal leading-7 text-ink">{`Aún no hay inmobiliarias en ${depName}`}</p>
+            <p className="text-[15px] leading-5 text-ink-secondary">Cambia de departamento para ver las de otros lugares.</p>
+          </div>
         )}
-        {empty && (
+        {empty && !(phone && tab === 'inmobiliarias') && (
           <div className="flex items-center gap-2.5 pt-2" data-testid="directory-empty">
             <MapPin aria-hidden="true" className="h-5 w-5 text-secondary" strokeWidth={2} />
             <p className="text-base text-ink">{tab === 'asesores' ? `Aún no hay asesores en ${depName}.` : `Aún no hay inmobiliarias en ${depName}.`}</p>
@@ -373,7 +406,7 @@ export default function DirectoryPage() {
           <ul className={`${GRID} list-none`}>
             {items.map((c) => (
               <li key={`${c.kind}:${c.id}`} className="contents">
-                {c.kind === 'inmobiliaria' ? <InmCardView c={c} follow={followFor(c)} phone={phone} /> : <AsesorCardView c={c} follow={followFor(c)} />}
+                {c.kind === 'inmobiliaria' ? <InmCardView c={c} follow={followFor(c)} phone={phone} /> : <AsesorCardView c={c} follow={followFor(c)} phone={phone} />}
               </li>
             ))}
             {tab === 'inmobiliarias' && !phone && <li className="contents"><NegocioTile /></li>}
