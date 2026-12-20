@@ -51,7 +51,7 @@ html.nm-lock,html.nm-lock body{overflow:hidden;height:100%}
 .nm .m-chips{display:flex;gap:8px;margin-bottom:12px}
 .nm .m-chip{flex:1;min-height:40px;border-radius:24px;border:1.5px solid #3a6a5544;background:#fff;color:var(--green);font:700 12px/1 Gotham;text-transform:uppercase;letter-spacing:1px}
 .nm .m-chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
-.nm .mapbox{position:relative;height:min(52svh,440px);min-height:300px;border-radius:18px;overflow:hidden;background:#EEF1E6;box-shadow:0 0 0 1px var(--line)}
+.nm .mapbox{position:relative;height:min(58svh,480px);min-height:320px;border-radius:18px;overflow:hidden;background:#EEF1E6;box-shadow:0 0 0 1px var(--line)}
 .nm .mapcanvas{position:absolute;inset:0}
 .nm .mapbox .pin{min-height:30px;padding:0 11px;border-radius:20px;background:var(--green);color:#fff;border:1.5px solid #fff;font:700 12px/1 Gotham;white-space:nowrap;box-shadow:0 2px 7px #182e2340;cursor:pointer;transition:background .15s,opacity .2s}
 .nm .mapbox .pin.rent{background:#fff;color:var(--green);border:2px solid var(--green)}
@@ -69,7 +69,7 @@ html.nm-lock,html.nm-lock body{overflow:hidden;height:100%}
 .nm .m-minicard .m-tx{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
 .nm .m-minicard strong{font:400 22px/1.1 'Roboto Serif',serif;letter-spacing:-.04em;color:var(--green)}
 .nm .m-minicard span.m-kind{font-size:14px;margin-top:5px}
-.nm .m-minicard .m-go{align-self:center;margin-right:6px;min-height:38px;padding:0 16px}
+.nm .m-minicard .m-go{align-self:center;margin-right:6px;min-height:42px;padding:0 20px}
 .nm .m-openmap{margin-top:12px}
 .nm .m-row3{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:18px -16px 0;padding:2px 16px 14px;scrollbar-width:none;scroll-padding-left:16px}
 .nm .m-row3::-webkit-scrollbar{display:none}
@@ -92,7 +92,7 @@ html.nm-lock,html.nm-lock body{overflow:hidden;height:100%}
 .nm .m-stores{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .nm .m-stores .m-btn{padding:0 8px;font-size:12px;gap:6px}
 .nm .m-stores svg{width:16px;height:16px;fill:#fff;flex:none}
-.nm .m-stay{display:block;text-align:center;margin-top:16px}
+.nm .m-stay{display:block;width:100%;text-align:center;margin-top:6px;padding:14px 0 2px}
 
 /* ---- the second cover ---- */
 .nm #m-recap{position:relative;height:54svh;min-height:400px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 20px 26px;color:#fff;background:linear-gradient(90deg,#03140d99 0,#03140d33 34%,transparent 55%),linear-gradient(0deg,#03150e 0,#03150e 140px,transparent 235px),linear-gradient(#0004,transparent 16%),url(/landing/hero-graded.webp) 80% 0/auto 322px no-repeat #03150e}
@@ -112,6 +112,12 @@ html.nm-lock,html.nm-lock body{overflow:hidden;height:100%}
 .nm #business-showcase .story-chip.is-active{color:#152F26}
 .nm #business-showcase .feature-list li:before{color:var(--story-accent)}
 .nm #ai-showcase{--story-surface:#ffffff}
+.nm #ai-showcase .chip-rail .story-chip{color:#e3ece5;border-color:#e3f3dd80}
+.nm #ai-showcase .chip-rail .story-chip.is-active{background:#ffcd60;border-color:#ffcd60;color:#152F26}
+.nm #ai-showcase .lateral-viewport{border-color:#e3f3dd80}
+.nm #ai-showcase .story-footer{color:#e3ece5}
+.nm #ai-showcase .story-progress{background:#e3f3dd55}
+.nm #ai-showcase .story-progress span{background:#ffcd60}
 .nm #analytics-showcase{--story-surface:var(--color-cream)}
 .nm .m-brandbox{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
 .nm .m-brandbox label{display:block;font:500 11px Gotham;text-transform:uppercase;letter-spacing:.1em;color:var(--green);margin-bottom:9px}
