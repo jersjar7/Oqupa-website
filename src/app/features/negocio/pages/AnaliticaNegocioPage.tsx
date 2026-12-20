@@ -14,6 +14,8 @@ import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import { PhoneProActions, usePhonePro } from '@/app/components/shell/phonePro'
+import { PeriodSelect } from '@/app/features/analytics/components/PhoneAnalitica'
 import Avatar from '@/app/components/ui/Avatar'
 import { DataTable } from '@/app/components/ui/DataTable'
 import EmptyState from '@/app/components/ui/EmptyState'
@@ -54,6 +56,9 @@ const asBlock = (p: NonNullable<Periods[PeriodKey]>) => ({
 })
 
 function PeriodButtons({ value, onChange }: { value: PeriodKey; onChange: (p: PeriodKey) => void }) {
+  // m-w-stats: on a phone with the drawn shell the period is «30 días ▾» in the title row.
+  const pro = usePhonePro()
+  if (pro) return <PhoneProActions><PeriodSelect value={value} onChange={onChange} /></PhoneProActions>
   return (
     <div role="group" aria-label="Periodo" className="inline-flex rounded-full border border-border bg-white p-1">
       {PERIODS.map((p) => (
@@ -128,6 +133,7 @@ const TEAM_NOTE = (
 
 function AdminView({ inmId, inmName }: { inmId: string; inmName: string }) {
   const uid = useAuthStore((s: { user: { id?: string } | null }) => s.user?.id)
+  const pro = usePhonePro()
   const [tab, setTab] = useState<Tab>('general')
   const [period, setPeriod] = useState<PeriodKey>('30')
   const [team, setTeam] = useState<TeamAnalytics | 'none' | 'error' | null>(null)
@@ -163,7 +169,7 @@ function AdminView({ inmId, inmName }: { inmId: string; inmName: string }) {
     <div className={PAGE}>
       {ready && block && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <AnalyticsTabs<Tab> value={tab} onChange={setTab} tabs={ADMIN_TABS} />
+          <AnalyticsTabs<Tab> value={tab} onChange={setTab} tabs={ADMIN_TABS} phone={pro} />
           <PeriodButtons value={period} onChange={setPeriod} />
         </div>
       )}
@@ -172,6 +178,7 @@ function AdminView({ inmId, inmName }: { inmId: string; inmName: string }) {
           <>
             <TotalsCards
               many
+              phone={pro ? 'analitica' : false}
               block={asBlock(block)}
               period={period}
               countingSince={ready.countingSince.counts}

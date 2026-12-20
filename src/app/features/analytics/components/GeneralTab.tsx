@@ -17,6 +17,8 @@ import { locatedLine } from './PlacesPanel'
 import { placesMissingLine } from './MapTab'
 import { Shape } from './AnalyticsSkeleton'
 import { FOCUS_RING } from '@/app/components/ui/states'
+import { usePhonePro } from '@/app/components/shell/phonePro'
+import { OnComputerNote } from './PhoneAnalitica'
 
 const DistrictMap = lazy(() => import('./DistrictMap'))
 
@@ -102,12 +104,14 @@ export default function GeneralTab({ block, series, period, countingSince, whats
   onSeeMap: () => void
   fixedWidth?: number
 }) {
+  const pro = usePhonePro()
   const heatOk = block.heat?.status === 'ok'
   const arrivals = arrivalRows(block.sources, block.totals.seen)
   return (
     <div className="space-y-5" data-testid="analytics-general">
       <TotalsCards
         many
+        phone={pro ? 'analitica' : false}
         block={block}
         period={period}
         countingSince={countingSince}
@@ -117,6 +121,7 @@ export default function GeneralTab({ block, series, period, countingSince, whats
       />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-stretch print:block print:space-y-5">
         <OpensTrend series={series} block={block} period={period} fixedWidth={fixedWidth} marks={block.marks} listingNames={listingNames} />
+        {pro && <OnComputerNote />}
         <Funnel totals={block.totals} many whatsappFrom={block.whatsappFrom} />
       </div>
       <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-[300px_minmax(0,1fr)_360px] print:block print:space-y-5">

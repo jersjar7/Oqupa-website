@@ -5,6 +5,7 @@ import { trendCompare, type ComparePoint } from '../mapRows'
 import { fmt, shortDay } from '../words'
 import { token } from '../tokens'
 import DashedCard from './DashedCard'
+import { usePhonePro } from '@/app/components/shell/phonePro'
 
 const MARK_WORDS: Record<string, string> = {
   'price-down': 'bajaste el precio',
@@ -50,6 +51,8 @@ export default function OpensTrend({ series, block, period, fixedWidth, marks, l
   fixedWidth?: number
 }) {
   const { points, compare } = trendCompare(series, block)
+  // m-w-stats: the legend under the chart, «Estos 30 días» and «Antes».
+  const pro = usePhonePro()
   if (!points.length) {
     return <DashedCard title="Las abrieron, por día" icon={<ChartLine className="h-6 w-6" strokeWidth={1.8} />} line="Aparece desde el primer día contado." testId="analytics-trend" />
   }
@@ -75,10 +78,12 @@ export default function OpensTrend({ series, block, period, fixedWidth, marks, l
     <section className="min-w-0 rounded-[20px] border border-border bg-white p-5 shadow-light sm:p-7" data-testid="analytics-trend">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Las abrieron, por día</h2>
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-secondary">
-          <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-[3px] w-5 rounded-full bg-secondary" />Estos {period} días</span>
-          {compare && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-5 border-t-2 border-dashed border-ink-tertiary" />Los {period} días anteriores</span>}
-        </p>
+        {!pro && (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-secondary">
+            <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-[3px] w-5 rounded-full bg-secondary" />Estos {period} días</span>
+            {compare && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-5 border-t-2 border-dashed border-ink-tertiary" />Los {period} días anteriores</span>}
+          </p>
+        )}
       </div>
       <div className="mt-4 h-[200px] w-full sm:h-[220px]" role="img" aria-label={label}>
         <ResponsiveContainer width={fixedWidth ?? '100%'} height="100%">
@@ -93,6 +98,12 @@ export default function OpensTrend({ series, block, period, fixedWidth, marks, l
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      {pro && (
+        <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[16px] text-ink" data-testid="trend-legend">
+          <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-[4px] w-6 rounded-full bg-secondary" />Estos {period} días</span>
+          {compare && <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-[3px] w-6 rounded-full bg-ink-tertiary" />Antes</span>}
+        </p>
+      )}
       {/* The same numbers for screen readers. */}
       <table className="sr-only">
         <caption>Veces que las abrieron por día</caption>
