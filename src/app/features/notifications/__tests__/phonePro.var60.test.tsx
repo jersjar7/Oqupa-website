@@ -54,6 +54,14 @@ describe('Notificaciones with the phone shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Marcar todo como leído' }))
     await waitFor(() => expect(feed.markAllNotificationsRead).toHaveBeenCalled())
   })
+  it('nothing yet (W-L131): «Aún no tienes avisos» and the small line, no card', () => {
+    renderPage()
+    act(() => feed.push([]))
+    expect(screen.getByRole('heading', { name: 'Aún no tienes avisos' })).toBeTruthy()
+    expect(screen.getByText('Cuando haya algo para ti, lo verás aquí.')).toBeTruthy()
+    expect(screen.queryByText('Sin notificaciones')).toBeNull()
+    expect(document.querySelector('[data-empty-card]')).toBeNull()
+  })
   it('switch off: the link row with Ajustes, as before', () => {
     pro.on = false
     renderPage()

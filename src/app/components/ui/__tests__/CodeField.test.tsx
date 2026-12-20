@@ -81,9 +81,11 @@ describe('CodeField', () => {
     render(<Harness />)
     fireEvent.change(box(), { target: { value: '482917' } })
     fireEvent.click(screen.getByText('wrong'))
-    expect(screen.getByText('El código no es correcto')).toBeTruthy()
+    expect(screen.getByText('Ese código no es. Revísalo e inténtalo otra vez.')).toBeTruthy()
     expect(box().getAttribute('aria-invalid')).toBe('true')
-    expect(box().getAttribute('aria-describedby')).toContain(screen.getByText('El código no es correcto').closest('[id]')!.id)
+    expect(box().getAttribute('aria-describedby')).toContain(screen.getByText('Ese código no es. Revísalo e inténtalo otra vez.').closest('[id]')!.id)
+    // W-L136: the help link is there at once, not after a minute.
+    expect(screen.getByRole('button', { name: '¿No te llegó el código?' })).toBeTruthy()
     act(() => { vi.advanceTimersByTime(300) })
     expect(box().value).toBe('')
   })

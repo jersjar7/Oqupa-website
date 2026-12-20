@@ -152,7 +152,7 @@ export default function GoogleCalendarCard({ uid }: { uid: string }) {
       <Modal isOpen={confirming} onClose={() => { if (!busy) setConfirming(false) }} title="Desconectar Google Calendar">
         <p className="text-base text-ink-secondary">
           {status.state === 'needs_reconnect'
-            ? 'Oqupa ya no tiene acceso: el calendario «Visitas de Oqupa» queda en tu Google Calendar y puedes borrarlo allí. Tus visitas siguen en Oqupa.'
+            ? 'Oqupa ya no tiene acceso a tu Google Calendar. El calendario «Visitas de Oqupa» se queda en tu Google: puedes borrarlo allí. Tus visitas siguen en Oqupa.'
             : 'Borraremos el calendario «Visitas de Oqupa» de tu Google Calendar. Tus visitas siguen en Oqupa.'}
         </p>
         <DialogActions>

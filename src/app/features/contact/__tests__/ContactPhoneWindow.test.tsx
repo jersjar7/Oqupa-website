@@ -112,7 +112,7 @@ describe('the code, one field, checks itself', () => {
     const onVerified = await toCodeStep()
     verify.mockRejectedValue(Object.assign(new Error('x'), { code: 'auth/invalid-verification-code' }))
     fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '111111' } })
-    await screen.findByText('El código no es correcto')
+    await screen.findByText('Ese código no es. Revísalo e inténtalo otra vez.')
     expect(onVerified).not.toHaveBeenCalled()
   })
 

@@ -108,6 +108,18 @@ describe('m-w-team — Equipo with the phone shell', () => {
     // the pending invitation closes the list
     expect(items[items.length - 1]!.textContent).toContain('+51 900 *** 104')
   })
+  it('a member’s ⋯ opens a bottom sheet: who, Cambiar rol, Quitar del equipo, CANCELAR (W-L132)', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Bea Paz' }))
+    const sheet = screen.getByRole('dialog', { name: 'Opciones de Bea Paz' })
+    expect(sheet.querySelector('[data-grabber]')).toBeTruthy()
+    expect(within(sheet).getByText('Bea Paz')).toBeTruthy()
+    expect(within(sheet).getByText('Asesor')).toBeTruthy()
+    expect(within(sheet).getByRole('button', { name: 'Cambiar rol' })).toBeTruthy()
+    expect(within(sheet).getByRole('button', { name: 'Quitar del equipo' })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog', { name: 'Opciones de Bea Paz' })).toBeNull()
+  })
   it('a request says «Asesor · hace 1 hora» and offers the three answers', async () => {
     renderPage()
     const card = (await screen.findByText('Eva Soto pide unirse')).closest('div[data-request]') as HTMLElement

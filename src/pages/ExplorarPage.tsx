@@ -431,6 +431,8 @@ export default function ExplorarPage() {
   })
   // m-w-empty: filters on and nothing of it here — a card over the map.
   const emptyFiltersCard = phoneNew && !isLoading && !error && !emptyPlace && !spotItems && mapBounds != null && visible.length === 0 && activeCount > 0
+  // W-L135 (m-w-empty-plain): the same card when nothing is filtered — only the wider zone to offer.
+  const emptyZoneCard = phoneNew && !isLoading && !error && !emptyPlace && !spotItems && mapBounds != null && visible.length === 0 && activeCount === 0
   const listBody = isLoading ? (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
       {Array.from({ length: 6 }).map((_, i) => <ListingTileSkeleton key={i} />)}
@@ -702,7 +704,26 @@ export default function ExplorarPage() {
         </div>
       )}
 
-      {!isLoading && !phonePanelOpen && !emptyPlace && !emptyFiltersCard && (
+      {emptyZoneCard && !listOpen && !phonePanelOpen && (
+        <div
+          data-consent-avoid
+          data-testid="empty-zone-card"
+          role="status"
+          className="fixed inset-x-[10px] z-40 rounded-3xl bg-white px-[18px] pb-4 pt-5 text-center shadow-float"
+          style={{ bottom: 'calc(var(--phone-tabbar, 0px) + env(safe-area-inset-bottom, 0px) + 12px)' }}
+        >
+          <span aria-hidden="true" className="mx-auto flex size-[60px] items-center justify-center rounded-full bg-green-soft">
+            <SearchX className="h-7 w-7 text-secondary" strokeWidth={2} />
+          </span>
+          <h2 className="mt-2 font-serif text-[22px] font-normal leading-7 text-ink">{PHONE_EXPLORAR_WORDS.emptyZone}</h2>
+          <p className="mt-1 text-[15px] leading-5 text-ink-secondary">{PHONE_EXPLORAR_WORDS.emptyZoneLine}</p>
+          <div className="mt-3.5">
+            <Button variant="main" size="sm" className="w-full tracking-[0.5px]!" onClick={() => { if (mapBounds) cameraRef.current?.fitBounds(expandBounds(mapBounds, 2)) }}>{PHONE_EXPLORAR_WORDS.widenArea}</Button>
+          </div>
+        </div>
+      )}
+
+      {!isLoading && !phonePanelOpen && !emptyPlace && !emptyFiltersCard && !emptyZoneCard && (
         <div
           data-consent-avoid
           className="fixed left-1/2 z-40 -translate-x-1/2 transition-[bottom] duration-[250ms] ease-out"

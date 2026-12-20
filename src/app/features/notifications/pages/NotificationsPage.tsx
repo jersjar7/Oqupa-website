@@ -82,7 +82,15 @@ export default function NotificationsPage() {
       )}
       {failed && <p role="alert" className="mb-3 text-[15px] leading-5 text-error-strong">{MARK_ALL_ERROR}</p>}
 
-      {status === 'ready' && items.length === 0 && drawn ? (
+      {status === 'ready' && items.length === 0 && pro ? (
+        // W-L131 (m-w-notifs-empty): on a phone, no card — the bell, «Aún no tienes avisos», one small line.
+        <EmptyState
+          icon={<Bell className="h-[26px] w-[26px]" strokeWidth={2} />}
+          title="Aún no tienes avisos"
+          line="Cuando haya algo para ti, lo verás aquí."
+          className="py-12"
+        />
+      ) : status === 'ready' && items.length === 0 && drawn ? (
         <div data-empty-card="" className="rounded-[18px] bg-white px-5 py-12 shadow-card inset-ring-1 inset-ring-border sm:py-14">
           <EmptyState
             icon={<Bell className="h-[26px] w-[26px]" strokeWidth={2} />}
