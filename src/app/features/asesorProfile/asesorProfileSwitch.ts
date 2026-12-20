@@ -27,7 +27,9 @@ export function useAsesorProfileAccess(): 'loading' | 'off' | 'on' {
 
 /** «Sobre mí» is edited here and shown on the public page. */
 export function useAboutOn(): boolean {
-  return useCapabilitySwitchState(ASESOR_PROFILE_SWITCH) === true
-    && useCapabilitySwitchState(ASESOR_ABOUT_SWITCH) === true
-    && useCapabilitySwitchState('asesorProfiles') === true
+  // Every hook runs on every render (rules of hooks); `&&` between hook calls skipped some.
+  const profile = useCapabilitySwitchState(ASESOR_PROFILE_SWITCH)
+  const about = useCapabilitySwitchState(ASESOR_ABOUT_SWITCH)
+  const profiles = useCapabilitySwitchState('asesorProfiles')
+  return profile === true && about === true && profiles === true
 }
