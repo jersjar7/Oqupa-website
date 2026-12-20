@@ -66,10 +66,10 @@ export function MyRatingCard({ asesorUid }: { asesorUid: string }) {
   }
   return (
     <>
-      <div data-testid="my-rating" className="mt-3 w-full rounded-card bg-surface-muted px-3.5 py-2.5 text-left">
-        <div className="flex items-center gap-2">
-          <span className="font-sans text-[15px] font-medium text-ink">{RatingWords.mineTitle}</span>
-          <span role="img" aria-label={`${mine.stars} de 5`} className="inline-flex">
+      <div data-testid="my-rating" className="mb-3 mt-3 w-full rounded-card bg-surface-muted px-3.5 py-2.5 text-left">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0">
+          <span className="whitespace-nowrap font-sans text-[15px] font-medium text-ink">{RatingWords.mineTitle}</span>
+          <span role="img" aria-label={`${mine.stars} de 5`} className="inline-flex flex-none">
             {[1, 2, 3, 4, 5].map((n) => (
               <Star key={n} aria-hidden="true" className={`size-4 ${n <= mine.stars ? 'fill-ink text-ink' : 'text-ink-secondary'}`} />
             ))}
