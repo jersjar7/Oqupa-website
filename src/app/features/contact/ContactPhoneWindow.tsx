@@ -24,6 +24,8 @@ import { getPhoneAuthError } from '@/lib/authErrors'
 import { reportPhoneStepFailure } from '@/services/phoneStepFailures'
 import { CONTACT_GATE_STEPS, logContactGateStep } from '@/app/features/listings/contactFunnel'
 import { SUPPORT_WHATSAPP_URL } from '@/app/features/help/HelpOptions'
+import { usePhoneContact } from '@/app/features/phoneContact/phoneContact'
+import PhonePageShell from '@/app/features/phoneContact/PhonePageShell'
 import { CONTACT_STATES_COPY as S, codeTroubleFor, maskedEmailOf, takenLine } from './contactPathStates'
 
 const RECAPTCHA_ID = 'contact-phone-recaptcha'
@@ -53,6 +55,8 @@ export default function ContactPhoneWindow({
   onUseOtherAccount?: () => void
 }) {
   const { firebaseUser, user, refreshUser } = useAuthStore()
+  // VAR-08 (switch phoneContact): on a phone the two steps are pages, as drawn.
+  const page = usePhoneContact()
   const [step, setStep] = useState<'phone' | 'code'>('phone')
   const [digits, setDigits] = useState('')
   const [submitCount, setSubmitCount] = useState(0)
@@ -243,15 +247,9 @@ export default function ContactPhoneWindow({
     setVerificationId(null)
   }
 
-  return (
-    <Modal
-      isOpen={open}
-      onClose={() => { if (status !== 'checking') onClose() }}
-      ariaLabel="Confirma tu celular"
-      placement="sheet"
-      dataAttributes={{ 'data-window': 'contact-phone' }}
-    >
-      {step === 'code' && !taken && (
+  const content = (
+    <>
+      {!page && step === 'code' && !taken && (
         <button
           type="button"
           onClick={backToNumber}
@@ -261,18 +259,21 @@ export default function ContactPhoneWindow({
           <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" /> Atrás
         </button>
       )}
-      <StepHeader title="Entrar" current={step === 'phone' ? 1 : 2} total={2} />
+      {!page && <StepHeader title="Entrar" current={step === 'phone' ? 1 : 2} total={2} />}
 
       {step === 'phone' ? (
         <form
           noValidate
+          className={page ? 'flex flex-1 flex-col' : undefined}
           onSubmit={(e) => { e.preventDefault(); void send() }}
         >
-          <h2 className="mt-5 font-serif text-[28px] font-normal leading-[34px] text-ink">¿Cuál es tu celular?</h2>
+          <h2 className={`${page ? 'mt-8' : 'mt-5'} font-serif text-[28px] font-normal leading-[34px] text-ink`}>¿Cuál es tu celular?</h2>
           <p className="mt-1.5 font-sans text-base leading-6 text-ink-secondary">
             {forcePhone
               ? 'Confírmalo otra vez con un código por SMS. Tu número nunca aparece en público.'
-              : 'Te enviamos un código por SMS. Tu número nunca aparece en público.'}
+              : page
+                ? 'Te enviamos un código por SMS para confirmar que eres tú. Tu número nunca aparece en público.'
+                : 'Te enviamos un código por SMS. Tu número nunca aparece en público.'}
           </p>
           <div className="mt-5">
             <PhoneField
@@ -280,6 +281,7 @@ export default function ContactPhoneWindow({
               value={digits}
               onValueChange={(d) => { setDigits(d); setSendError(null) }}
               submitCount={submitCount}
+              chip={page}
               autoFocus
             />
           </div>
@@ -289,7 +291,7 @@ export default function ContactPhoneWindow({
               {sendError.hint && <p className="mt-1 text-ink-secondary">{sendError.hint}</p>}
             </div>
           )}
-          <Button type="submit" variant="main" className="mt-5 w-full" isLoading={sending} disabled={sending || cooldown > 0}>
+          <Button type="submit" variant="main" className={`${page ? 'mt-auto pt-0' : 'mt-5'} w-full`} isLoading={sending} disabled={sending || cooldown > 0}>
             {cooldown > 0 ? `Espera ${cooldown} s` : 'Enviar código'}
           </Button>
         </form>
@@ -306,7 +308,7 @@ export default function ContactPhoneWindow({
         />
       ) : (
         <div>
-          <h2 className="mt-5 font-serif text-[28px] font-normal leading-[34px] text-ink">Escribe el código</h2>
+          <h2 className={`${page ? 'mt-8' : 'mt-5'} font-serif text-[28px] font-normal leading-[34px] text-ink`}>Escribe el código</h2>
           <p className="mt-1.5 font-sans text-base leading-6 text-ink-secondary">
             Lo enviamos al <b className="font-medium whitespace-nowrap text-ink">+51 {formatPhoneDigits(digits)}</b>.
           </p>
@@ -315,6 +317,7 @@ export default function ContactPhoneWindow({
               key={codeKey}
               status={status}
               wide
+              bare={page}
               autoFocus
               onComplete={(code) => { void check(code) }}
               onInput={() => { if (status === 'wrong') setStatus('idle') }}
@@ -365,6 +368,34 @@ export default function ContactPhoneWindow({
         </div>
       )}
       <div id={RECAPTCHA_ID} />
+    </>
+  )
+
+  if (page) {
+    return (
+      <PhonePageShell
+        isOpen={open}
+        onClose={() => { if (status !== 'checking') onClose() }}
+        onBack={step === 'code' && !taken ? backToNumber : undefined}
+        ariaLabel="Confirma tu celular"
+        page={step === 'phone' ? 'phone' : 'code'}
+        step={step === 'phone' ? 1 : 2}
+        total={2}
+      >
+        {content}
+      </PhonePageShell>
+    )
+  }
+
+  return (
+    <Modal
+      isOpen={open}
+      onClose={() => { if (status !== 'checking') onClose() }}
+      ariaLabel="Confirma tu celular"
+      placement="sheet"
+      dataAttributes={{ 'data-window': 'contact-phone' }}
+    >
+      {content}
     </Modal>
   )
 }

@@ -87,6 +87,8 @@ interface PhoneFieldProps extends Omit<TextFieldProps, 'value' | 'defaultValue' 
   onValueChange: (digits: string) => void
   /** Required by default: an empty field says "Escribe tu celular". */
   optional?: boolean
+  /** VAR-08 (m-w-phone1): «🇵🇪 +51» as its own box beside the number, with no label above. */
+  chip?: boolean
 }
 
 /**
@@ -94,16 +96,17 @@ interface PhoneFieldProps extends Omit<TextFieldProps, 'value' | 'defaultValue' 
  * shown 3-3-3. Leaving it short says "Son 9 dígitos".
  */
 const PhoneField = forwardRef<HTMLInputElement, PhoneFieldProps>(function PhoneField(
-  { value, onValueChange, optional = false, ...props },
+  { value, onValueChange, optional = false, chip = false, ...props },
   ref,
 ) {
-  return (
+  const field = (
     <TextField
       ref={ref}
       type="tel"
       inputMode="numeric"
       autoComplete="tel-national"
-      prefix={<><span>+51</span><span aria-hidden="true" className="h-[22px] w-px bg-separator" /></>}
+      prefix={chip ? undefined : <><span>+51</span><span aria-hidden="true" className="h-[22px] w-px bg-separator" /></>}
+      labelHidden={chip}
       value={formatPhoneDigits(value)}
       onChange={(e) => {
         const el = e.currentTarget
@@ -126,6 +129,26 @@ const PhoneField = forwardRef<HTMLInputElement, PhoneFieldProps>(function PhoneF
       {...props}
     />
   )
+  if (!chip) return field
+  return (
+    <div className="flex items-start gap-3">
+      <span data-testid="phone-chip" className="flex h-[52px] shrink-0 items-center gap-2.5 rounded-chip bg-white px-4 font-sans text-base text-ink inset-ring-1 inset-ring-separator">
+        <PeruFlag />
+        <span>+51</span>
+      </span>
+      <div className="min-w-0 flex-1">{field}</div>
+    </div>
+  )
 })
+
+function PeruFlag() {
+  return (
+    <svg aria-hidden="true" width="20" height="14" viewBox="0 0 20 14" className="shrink-0 rounded-[2px]">
+      <rect width="20" height="14" fill="#fff" />
+      <rect width="6.5" height="14" fill="#D91023" />
+      <rect x="13.5" width="6.5" height="14" fill="#D91023" />
+    </svg>
+  )
+}
 
 export default PhoneField
