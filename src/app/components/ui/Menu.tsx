@@ -14,6 +14,8 @@ export type MenuEntry =
       trailing?: ReactNode
       /** Second line under the label. */
       description?: string
+      /** Let the second line wrap instead of cutting it (a sentence, not a hint). */
+      wrapDescription?: boolean
       /** danger = Eliminar (alert red); accent = a green link row; quiet = Cerrar sesión. */
       tone?: 'default' | 'danger' | 'accent' | 'quiet'
       /** Set on one-of-many menus (period, switcher): the row is a menuitemradio. */
@@ -178,7 +180,7 @@ export default function Menu({
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate ${checkedLook === 'fill' ? 'font-medium' : ''}`}>{e.label}</span>
                   {/* The status menu's lines wrap (PUB-23: «Deja de recibir contactos. Avisamos a los otros que la ofrecen», board b-w-status-notif); other menus keep one line. */}
-                  {e.description && <span className={`block text-[15px] leading-5 text-ink-secondary ${checkedLook === 'fill' ? '' : 'truncate'}`}>{e.description}</span>}
+                  {e.description && <span className={`block text-[15px] leading-5 text-ink-secondary ${checkedLook === 'fill' || e.wrapDescription ? '' : 'truncate'}`}>{e.description}</span>}
                 </span>
                 {e.trailing && <span className="shrink-0 text-[15px] text-ink-secondary">{e.trailing}</span>}
                 {radio && e.checked && checkedLook === 'tick' && <Check aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-secondary" strokeWidth={2.4} />}

@@ -472,7 +472,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
         onSelect: () => { setAssignError(null); setAssigning([r.id]) },
       }] : []),
       ...(r.aTuCargo ? [{
-        id: 'handback', label: `Devolver a ${inmName}`, description: 'Dejas de estar a cargo', icon: <Undo2 className="h-[19px] w-[19px]" />,
+        id: 'handback', label: `Devolver a ${inmName}`, description: 'Dejas de estar a cargo', wrapDescription: true, icon: <Undo2 className="h-[19px] w-[19px]" />,
         onSelect: () => setHanding({ id: r.id, refusal: null, error: null }),
       }] : []),
       ...(groupsOn ? [{

@@ -199,11 +199,11 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
   function inviteEntries(i: TeamInvitation): MenuEntry[] {
     return [
       ...(links.get(i.inviteId) ? [{
-        id: 'copy', label: 'Copiar enlace', description: 'Para mandárselo tú por WhatsApp', icon: <Copy className={ic} />,
+        id: 'copy', label: 'Copiar enlace', description: 'Para mandárselo tú por WhatsApp', wrapDescription: true, icon: <Copy className={ic} />,
         onSelect: () => void copyKept(i),
       }] : []),
       {
-        id: 'cancel', label: 'Cancelar invitación', description: 'Libera el lugar al instante', icon: <X className={ic} />, tone: 'danger' as const,
+        id: 'cancel', label: 'Cancelar invitación', description: 'Libera el lugar al instante', wrapDescription: true, icon: <X className={ic} />, tone: 'danger' as const,
         onSelect: () => { setRowError(null); setDialog({ kind: 'cancel', invitation: i }) },
       },
     ]
@@ -329,7 +329,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
                 <Menu
                   label={`Opciones de la invitación a ${i.maskedPhone}`}
                   align="right"
-                  panelClassName="w-[290px]"
+                  panelClassName="w-[330px] max-w-[calc(100vw-32px)]"
                   entries={inviteEntries(i)}
                   renderTrigger={({ ref, open: _o, ...t }) => (
                     <button ref={ref} type="button" aria-label={`Opciones de la invitación a ${i.maskedPhone}`} {...t} className={MENU_BUTTON}>
@@ -416,7 +416,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
                     <Menu
                       label={`Opciones de la invitación a ${i.maskedPhone}`}
                       align="right"
-                      panelClassName="w-[290px]"
+                      panelClassName="w-[330px] max-w-[calc(100vw-32px)]"
                       entries={inviteEntries(i)}
                       renderTrigger={({ ref, open: _o, ...t }) => (
                         <button ref={ref} type="button" aria-label={`Opciones de la invitación a ${i.maskedPhone}`} {...t} className={MENU_BUTTON}>
@@ -542,6 +542,7 @@ function MemberMenu({ team, m, propiedadesOn, busy, pro = false, onSus, onRole, 
       id: 'attends',
       label: 'También atiende compradores',
       description: 'Recibe los mensajes de WhatsApp de las casas que le asignes.',
+      wrapDescription: true,
       icon: <MessageCircle className={ic} />,
       trailing: m.attends ? <Check aria-hidden="true" className="h-[18px] w-[18px] text-secondary" strokeWidth={2.4} /> : undefined,
       onSelect: () => { if (!busy) onAttends(!m.attends) },
@@ -570,7 +571,7 @@ function MemberMenu({ team, m, propiedadesOn, busy, pro = false, onSus, onRole, 
     <Menu
       label={`Opciones de ${m.name}`}
       align="right"
-      panelClassName="w-[270px]"
+      panelClassName="w-[320px] max-w-[calc(100vw-32px)]"
       entries={entries}
       renderTrigger={({ ref, open: _o, ...t }) => (
         <button ref={ref} type="button" aria-label={`Opciones de ${m.name}`} {...t} className={MENU_BUTTON}>
