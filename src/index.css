@@ -228,6 +228,13 @@ body {
   }
 }
 
+/* VAR-60: a page that draws its own phone header (Ajustes) hides the site's. */
+@media (max-width: 767.98px) {
+  html[data-phone-pro-own] [data-site-header] {
+    display: none;
+  }
+}
+
 /* Sonner toast overrides for brand consistency */
 [data-sonner-toaster] [data-sonner-toast] {
   --normal-bg: #FFF9F0;

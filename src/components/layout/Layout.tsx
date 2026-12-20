@@ -10,6 +10,7 @@ import OfflineScreen, { useLostConnection } from '@/app/components/shell/Offline
 import GetAppStrip from '@/app/components/shell/GetAppStrip'
 import { useSmartAppBanner } from '@/app/components/shell/getApp'
 import { hidesTabBar, usePhoneShellRoot, usePhoneShellSwitch } from '@/app/components/shell/phoneShell'
+import { usePhonePro } from '@/app/components/shell/phonePro'
 
 import { useEntrarStore } from '@/app/features/entrar/entrarStore'
 import { usePublishResumeStore } from '@/app/features/publicar/publishDoor'
@@ -41,6 +42,8 @@ export default function Layout() {
   // piece below is drawn under 768 px only; the computer is unchanged.
   const shell = usePhoneShellSwitch()
   const withTabs = shell && !hidesTabBar(location.pathname)
+  // VAR-60: Ajustes is under Tú, as drawn (m-w-settings).
+  const tuActive = usePhonePro() && location.pathname.startsWith('/ajustes')
   usePhoneShellRoot(shell, withTabs)
   useSmartAppBanner(shell, location.pathname)
   const { lost, retry } = useLostConnection()
@@ -89,7 +92,7 @@ export default function Layout() {
         </>
       ) : <Footer />)}
 
-      {withTabs && <PublicTabBar />}
+      {withTabs && <PublicTabBar tuActive={tuActive} />}
 
       {firstVisitOn && lost && (
         <div className="pointer-events-none fixed inset-x-0 top-[84px] z-[60] mx-auto hidden max-w-6xl px-6 md:block">
