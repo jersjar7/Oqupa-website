@@ -31,6 +31,9 @@ export const sortLabel = (sort: ListSort): string => EXPLORAR_SORTS.find((s) => 
 /** "128 propiedades" / "1 propiedad". */
 export const propertiesCount = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'propiedad' : 'propiedades'}`
 
+/** LAND-W (A33): the landing's list heading, «Propiedades cerca de ti · 6». */
+export const nearYouHeading = (n: number): string => `Propiedades cerca de ti · ${n.toLocaleString('en-US')}`
+
 /** The Filtros window's button: what the filters leave in this part of the map. */
 export const showResultsLabel = (n: number): string => (n === 0 ? 'Ninguna propiedad aquí' : `Ver ${propertiesCount(n)}`)
 

@@ -13,6 +13,7 @@ import Layout from '../Layout'
 
 vi.mock('@/components/layout/Header', () => ({ default: () => <header /> }))
 vi.mock('@/components/layout/Footer', () => ({ default: () => <footer data-testid="footer" /> }))
+vi.mock('@/app/features/landing/landingLogic', () => ({ useNewLandingActive: () => false }))
 vi.mock('@/app/components/shell/PublicTabBar', () => ({ default: () => <nav /> }))
 
 const at = (path: string) =>

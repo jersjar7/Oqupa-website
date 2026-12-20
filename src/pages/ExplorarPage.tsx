@@ -63,7 +63,7 @@ import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH, showEmptyPlace } from '@/lib/map/pe
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import { DistrictResolver } from '@/lib/map/districtResolver'
 import {
-  EXPLORAR_SORTS, LOCATION_DENIED_MESSAGE, bedroomsChipLabel, geolocationPermission, locateWithAsk, loadLayers, phoneButtonBottom, priceChipLabel, propertiesCount,
+  EXPLORAR_SORTS, LOCATION_DENIED_MESSAGE, bedroomsChipLabel, geolocationPermission, locateWithAsk, loadLayers, phoneButtonBottom, priceChipLabel, propertiesCount, nearYouHeading,
   publishedByChipLabel, saveLayers, seeListLabel, sortLabel, typeChipLabel, type MapLayersChoice,
 } from '@/lib/map/explorar'
 import { exploreLoadErrorMessage } from '@/lib/exploreEmptyState'
@@ -82,7 +82,13 @@ const LOGO_RESERVE = 36
 
 const chip = (on: boolean) => `${CHIP} ${FOCUS_RING} ${on ? CHIP_ON : CHIP_IDLE}`
 
-export default function ExplorarPage() {
+/**
+ * LAND-W: `embedded` draws the computer's map and list as a section of the new
+ * oqupa.com landing (a fixed-height block in the page, not the whole screen),
+ * with the drawn heading «Propiedades cerca de ti · N». Everything else (the
+ * map, the filters, the listings) is this same page.
+ */
+export default function ExplorarPage({ embedded = false }: { embedded?: boolean } = {}) {
   const location = useLocation()
   const navigate = useNavigate()
   const isDesktop = useIsDesktop()
@@ -415,8 +421,8 @@ export default function ExplorarPage() {
   const listHeader = (
     <div data-testid="map-list-header" className="flex items-center justify-between gap-3">
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-        <span className={`whitespace-nowrap font-serif font-normal text-ink ${phoneNew ? 'text-[19px] leading-6' : 'text-[22px] leading-7'}`}>{propertiesCount(listItems.length)}</span>
-        <span className="whitespace-nowrap text-[15px] text-ink-secondary">{spotItems ? 'en este punto' : allDefault ? MAP_ALL_WORDS.zone : 'en esta zona del mapa'}</span>
+        <span className={`${embedded ? 'min-w-0' : 'whitespace-nowrap'} font-serif font-normal text-ink ${phoneNew ? 'text-[19px] leading-6' : 'text-[22px] leading-7'}`}>{embedded ? nearYouHeading(listItems.length) : propertiesCount(listItems.length)}</span>
+        {!embedded && <span className="whitespace-nowrap text-[15px] text-ink-secondary">{spotItems ? 'en este punto' : allDefault ? MAP_ALL_WORDS.zone : 'en esta zona del mapa'}</span>}
       </p>
       <div className="shrink-0">{sortMenu}</div>
     </div>
@@ -550,7 +556,7 @@ export default function ExplorarPage() {
   // --- computer --------------------------------------------------------------------
   if (isDesktop) {
     return (
-      <div className="fixed inset-x-0 bottom-0 top-16 flex sm:top-[72px]">
+      <div className={embedded ? 'relative flex h-full w-full' : 'fixed inset-x-0 bottom-0 top-16 flex sm:top-[72px]'}>
         <aside className="relative flex w-[46%] min-w-[340px] max-w-[660px] shrink-0 flex-col border-r border-border bg-cream">
           <div className="flex flex-col gap-3 px-6 pb-3 pt-4">
             <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={directoryOn ? 'Zona, inmobiliaria o asesor' : PLACE_SEARCH_PLACEHOLDER} keyHint={directoryOn} className="max-w-none" />

@@ -13,7 +13,8 @@ import { join, relative, resolve } from 'node:path'
  * own defined terms and are not checked.
  */
 const SRC = resolve(__dirname, '../..')
-const LEGAL = new Set(['pages/TermsPage.tsx', 'pages/PrivacyPage.tsx'])
+// LAND-W: the new landing's copy is the approved Batch R drawing (A32–A55), which says «propietarios» («Para propietarios», ADR-073's lines).
+const LEGAL = new Set(['pages/TermsPage.tsx', 'pages/PrivacyPage.tsx', 'app/features/landing/NewLanding.tsx', 'app/features/landing/landingContent.ts'])
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

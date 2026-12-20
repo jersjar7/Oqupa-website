@@ -13,7 +13,9 @@ let placeName: string | null = 'Lambayeque'
 vi.mock('@/lib/map/peruPlaces', () => ({ PeruPlaces: { load: async () => ({ departmentNameAt: () => placeName }) } }))
 vi.mock('@/components/explore/mapbox/mapCamera', () => ({ loadMapboxCamera: () => null }))
 vi.mock('@/pages/LandingPage', () => ({ default: () => <p>landing</p> }))
-vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => false, useMediaQuery: () => false }))
+let desktop = false
+vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => desktop, useMediaQuery: () => desktop }))
+vi.mock('@/app/features/landing/NewLanding', () => ({ default: () => <p>new landing</p> }))
 let webgl = true
 let mapThrows = false
 vi.mock('../webgl', () => ({ webglAvailable: () => webgl }))
@@ -29,6 +31,7 @@ beforeEach(() => {
   state = true
   webgl = true
   mapThrows = false
+  desktop = false
 })
 
 describe('the first visit', () => {
@@ -124,5 +127,20 @@ describe('the tab bar and the cookie card follow the map', () => {
     expect(mapa(true).match('/')).toBe(true)
     expect(mapa(false).match('/')).toBe(false)
     expect(mapa(false).match('/explorar')).toBe(true)
+  })
+})
+
+describe('LAND-W: the new landing (switch newLanding, computer only)', () => {
+  it('on a computer with the switch on, / is the new landing, before the map', () => {
+    desktop = true
+    show()
+    expect(screen.getByText('new landing')).toBeTruthy()
+    expect(screen.queryByText('map')).toBeNull()
+  })
+  it('on a phone nothing changes: the map as before', () => {
+    desktop = false
+    show()
+    expect(screen.queryByText('new landing')).toBeNull()
+    expect(screen.getByText('map')).toBeTruthy()
   })
 })

@@ -18,6 +18,7 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import OfflineBar from '@/app/features/firstVisit/OfflineBar'
 import { MAP_FIRST_SWITCH } from '@/app/features/mapFirst/mapFirst'
+import { useNewLandingActive } from '@/app/features/landing/landingLogic'
 
 // DISC-11: loaded the first time someone presses "Entrar".
 const EntrarModal = lazy(() => import('@/app/features/entrar/EntrarModal'))
@@ -32,11 +33,13 @@ export default function Layout() {
 
   // VAR-02 (ADR-099 #1): with `mapFirstHome` on, `/` is the map, not the landing page.
   const mapFirst = useCapabilitySwitch(MAP_FIRST_SWITCH)
+  // LAND-W: the new oqupa.com landing (computer, `newLanding` on) draws its own top bar and footer.
+  const newLanding = useNewLandingActive() && location.pathname === '/'
   const isLanding = location.pathname === '/' && !mapFirst
   const headerVariant = isLanding ? 'full' : 'minimal'
   // Non-landing pages have no hero element, so force compact header
   const effectiveIsScrolled = isLanding ? isScrolled : true
-  const isExplore = location.pathname === '/explorar' || (mapFirst && location.pathname === '/')
+  const isExplore = location.pathname === '/explorar' || (mapFirst && !newLanding && location.pathname === '/')
 
   // VAR-01: the phone website's shell, behind the phoneShell switch. Every
   // piece below is drawn under 768 px only; the computer is unchanged.
@@ -60,10 +63,12 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col pb-[var(--phone-tabbar,0px)]">
-      <Header
-        variant={headerVariant}
-        isScrolled={effectiveIsScrolled}
-      />
+      {!newLanding && (
+        <Header
+          variant={headerVariant}
+          isScrolled={effectiveIsScrolled}
+        />
+      )}
 
       <GetAppStrip enabled={shell && !isExplore} />
 
@@ -84,7 +89,7 @@ export default function Layout() {
 
       {/* The explore page is a full-screen map: a footer behind it only ever
           showed through as a strip under the header (2026-10-25). */}
-      {!isExplore && (shell ? (
+      {!isExplore && !newLanding && (shell ? (
         <>
           {/* Offline: the message alone above the tab bar, as in the concept. */}
           {!offline && <PhoneFooter />}
