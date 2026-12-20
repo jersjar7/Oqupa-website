@@ -27,7 +27,7 @@ interface Props {
   candidates: ListingWithProperty[] | undefined
 }
 
-function tileOf({ listing, property }: ListingWithProperty): ListingTileData {
+export function tileOf({ listing, property }: ListingWithProperty): ListingTileData {
   const ref = property.media?.photoKeys?.[0] ?? property.media?.propertyPhotoUrls?.[0]
   return {
     href: `/property/${listing.id}`,

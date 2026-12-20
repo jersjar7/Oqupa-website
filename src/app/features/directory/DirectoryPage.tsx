@@ -27,15 +27,16 @@ const GRID = 'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'
 const PILL = 'inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 font-sans text-sm font-bold uppercase tracking-[1px] transition-colors'
 const PILL_SM = 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 font-sans text-[13px] font-bold uppercase tracking-[1px] transition-colors'
 
-function FollowButton({ following, busy, onToggle, name }: { following: boolean; busy: boolean; onToggle: () => void; name: string }) {
+export function FollowButton({ following, busy, onToggle, name, block }: { following: boolean; busy: boolean; onToggle: () => void; name: string; block?: boolean }) {
+  const size = block ? 'h-[46px] grow basis-0 text-sm' : ''
   return following ? (
     <button type="button" onClick={onToggle} disabled={busy} aria-pressed="true" aria-label={`Siguiendo a ${name}`}
-      className={`${PILL_SM} bg-green-soft text-green-d hover:bg-green-soft2 ${FOCUS_RING}`}>
+      className={`${PILL_SM} ${size} bg-green-soft text-green-d hover:bg-green-soft2 ${FOCUS_RING}`}>
       <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />Siguiendo
     </button>
   ) : (
     <button type="button" onClick={onToggle} disabled={busy} aria-pressed="false" aria-label={`Seguir a ${name}`}
-      className={`${PILL_SM} border-[1.5px] border-secondary bg-white text-secondary hover:bg-green-soft ${FOCUS_RING}`}>
+      className={`${PILL_SM} ${size} border-[1.5px] border-secondary bg-white text-secondary hover:bg-green-soft ${FOCUS_RING}`}>
       Seguir
     </button>
   )

@@ -7,13 +7,16 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 
 const svc = vi.hoisted(() => ({ resolveSlug: vi.fn(), getProfile: vi.fn(), getListingsByIds: vi.fn(), reportPage: vi.fn() }))
 const sw = vi.hoisted(() => ({ asesorProfiles: true as boolean, companyPages: true as boolean }))
+const fol = vi.hoisted(() => ({ uid: 'carla' as string | null, set: vi.fn(), read: vi.fn(), openEntrar: vi.fn() }))
+vi.mock('@/app/features/directory/directoryService', () => ({ setFollow: (...a: unknown[]) => fol.set(...a), readFollowing: (...a: unknown[]) => fol.read(...a) }))
+vi.mock('@/app/features/entrar/entrarStore', () => ({ useEntrarStore: (sel: (s: unknown) => unknown) => sel({ openEntrar: fol.openEntrar }) }))
 vi.mock('../../services/publicPagesService', () => ({ publicPagesService: svc, PAGE_REPORT_REASONS: ['Otro'] }))
 vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitchState: (n: string) => (n === 'asesorProfiles' ? sw.asesorProfiles : n === 'companyPages' ? sw.companyPages : false),
   useCapabilitySwitch: () => false,
 }))
 vi.mock('@/hooks/useDocumentMeta', () => ({ useDocumentMeta: () => {} }))
-vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: null, user: null }) }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: fol.uid ? { uid: fol.uid } : null, user: null }) }))
 vi.mock('@/hooks/useListingCounts', () => ({ useCountShownWhenVisible: () => () => {} }))
 vi.mock('@/components/lists/SaveButton', () => ({ default: () => <button type="button">Guardar</button> }))
 
@@ -42,6 +45,7 @@ const renderAt = (path: string) => render(
 
 beforeEach(() => {
   vi.clearAllMocks()
+  fol.uid = 'carla'; fol.read.mockResolvedValue(new Set()); fol.set.mockResolvedValue({ ok: true })
   sw.asesorProfiles = true
   sw.companyPages = true
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) { this.setAttribute('open', '') }
