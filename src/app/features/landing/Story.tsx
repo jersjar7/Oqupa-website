@@ -9,7 +9,8 @@ import { useOpenView } from './ImageViewer'
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n))
 
-export default function Story({ id, label, items, reverse = false }: { id: string; label: string; items: readonly StorySlide[]; reverse?: boolean }) {
+/** `topInset`: px of fixed bar over the top of the page that the pinned stage must stay clear of (the phone landing's top bar). */
+export default function Story({ id, label, items, reverse = false, topInset = 0 }: { id: string; label: string; items: readonly StorySlide[]; reverse?: boolean; topInset?: number }) {
   const openView = useOpenView()
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -47,7 +48,7 @@ export default function Story({ id, label, items, reverse = false }: { id: strin
     const root = rootRef.current
     const stage = stageRef.current
     if (!root || !stage) return
-    const vh = window.innerHeight
+    const vh = window.innerHeight - topInset
     root.classList.remove('is-flow')
     root.style.height = ''
     const h = Math.ceil(stage.getBoundingClientRect().height)
@@ -62,13 +63,13 @@ export default function Story({ id, label, items, reverse = false }: { id: strin
     }
     g.flow = false
     setFlow(false)
-    g.pinTop = Math.max(4, Math.min(110, (vh - h) / 2))
-    g.step = Math.max(220, Math.min(540, vh * 0.57))
+    g.pinTop = topInset + Math.max(4, Math.min(110, (vh - h) / 2))
+    g.step = Math.max(220, Math.min(540, vh * (window.innerWidth <= 620 ? 0.64 : 0.57)))
     g.runway = Math.ceil(h + g.step * (n - 1 + 0.55))
     root.style.setProperty('--pin-top', g.pinTop + 'px')
     root.style.height = g.runway + 'px'
     update()
-  }, [n, update])
+  }, [n, update, topInset])
 
   useLayoutEffect(() => {
     measure()

@@ -8,8 +8,12 @@ import { PRICES } from '@/app/features/inmobiliaria/lib/joinPay'
 
 export const NEW_LANDING_SWITCH = 'newLanding'
 
-/** The new landing is for a computer; the phone keeps today's page until LAND-M. */
-export const showNewLanding = (switchState: boolean | 'loading', isDesktop: boolean): boolean => switchState === true && isDesktop
+/** Which new landing `/` shows: the computer one from 768 px up, the phone one (LAND-M) below; none while the switch is off or unread. */
+export const landingKind = (switchState: boolean | 'loading', isDesktop: boolean): 'computer' | 'phone' | null =>
+  switchState !== true ? null : isDesktop ? 'computer' : 'phone'
+
+/** Whether `/` is the new landing (either layout). */
+export const showNewLanding = (switchState: boolean | 'loading', isDesktop: boolean): boolean => landingKind(switchState, isDesktop) !== null
 
 /** Whether `/` is the new landing right now (false while the switch is still being read). */
 export function useNewLandingActive(): boolean {
