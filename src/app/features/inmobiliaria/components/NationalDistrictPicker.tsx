@@ -23,7 +23,7 @@ import {
 const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?? ''
 export const NONE_CHOSEN = 'Elige al menos un distrito.'
 export const LOAD_FAILED = 'No pudimos abrir la lista de distritos. Inténtalo de nuevo.'
-const HEADER = 'sticky top-0 z-[1] bg-white pt-3 pb-1 font-sans text-sm font-medium uppercase tracking-[0.5px] text-ink-secondary'
+const HEADER = 'sticky top-0 z-[1] bg-white pt-3 pb-2 font-sans text-sm font-medium uppercase tracking-[0.5px] text-ink-secondary'
 const countLabel = (n: number) => `${n} ${n === 1 ? 'distrito' : 'distritos'}`
 
 interface Props {
@@ -202,10 +202,10 @@ function PickerBody({ n, initial, onDone, onCancel }: { n: NationalDistrictChoic
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-1.5">
           <div className="flex items-start gap-2.5">
-            <Button variant="outline" className="grow md:grow-0" onClick={onCancel}>Cancelar</Button>
+            <Button variant="outline" className="min-w-0 shrink-0 px-4 sm:px-6 md:grow-0" onClick={onCancel}>Cancelar</Button>
             <Button
               variant="main"
-              className="grow md:min-w-[220px] md:grow-0"
+              className="min-w-0 grow px-4 sm:px-6 md:min-w-[220px] md:grow-0"
               disabled={chosen.length === 0}
               reason={chosen.length === 0 ? NONE_CHOSEN : undefined}
               onClick={() => { if (chosen.length > 0) onDone(chosen) }}

@@ -287,10 +287,10 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
         </Suspense>
         <ErrorLine text={shown('latitude')} />
         {missesDistrict && (
-          <div className="mt-3.5 flex flex-wrap items-center gap-3 rounded-card bg-white px-4 py-3 shadow-card sm:px-5">
+          <div className="mt-3.5 flex items-center gap-2.5 rounded-card bg-white py-3 pr-3 pl-4 shadow-card sm:gap-3 sm:px-5">
             <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
-            <p className="min-w-0 flex-1 font-sans text-base font-medium text-ink">¿En qué distrito está?</p>
-            <Button variant="outline" size="sm" onClick={() => setPickerOpen(true)}>Elegir el distrito</Button>
+            <p className="min-w-0 flex-1 font-sans text-[15px] leading-5 font-medium text-ink sm:text-base">¿En qué distrito está?</p>
+            <Button variant="outline" size="sm" className="shrink-0 px-3.5 sm:px-[18px]" onClick={() => setPickerOpen(true)}>Elegir el distrito</Button>
           </div>
         )}
         {!missesDistrict && pinned && !findingDistrict && !data.distrito && (
