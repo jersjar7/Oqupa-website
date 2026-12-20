@@ -98,7 +98,7 @@ export function TotalsCards({
       {shown.map((c) => (
         <li key={c.key} className={`${CARD} flex flex-col px-3.5 py-4 sm:p-5 ${three ? 'last:col-span-2 lg:last:col-span-1' : ''}`}>
           <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span data-value="" className={`font-serif font-normal leading-none text-ink sm:text-[40px] ${phone ? 'text-[40px]' : 'text-[30px]'}`}>
+            <span data-value="" className={`font-serif font-normal leading-none text-ink sm:text-[40px] ${phone ? 'text-[40px] [font-variant-numeric:lining-nums]' : 'text-[30px]'}`}>
               {c.value === null ? '—' : fmt(c.value)}
             </span>
             {c.value !== null && !phone && <span className="text-[15px] text-ink-secondary">{c.value === 1 ? 'vez' : 'veces'}</span>}

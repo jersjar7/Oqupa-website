@@ -507,7 +507,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
       )}
       <div className={pro ? '-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&>*]:shrink-0' : 'flex flex-wrap items-center gap-2'} data-testid="props-filters">
         {FILTERS.filter((f) => f.id !== 'rented' || counts.rented > 0).map((f) => (
-          <FilterChip key={f.id} selected={status === f.id} onToggle={() => { setStatus(f.id); clearSelection() }}>
+          <FilterChip key={f.id} noCheck={pro} selected={status === f.id} onToggle={() => { setStatus(f.id); clearSelection() }}>
             {f.label} {rows ? fmt(counts[f.id]) : ''}
           </FilterChip>
         ))}

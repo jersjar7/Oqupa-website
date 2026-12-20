@@ -264,7 +264,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
             const mine = m.uid === team.me.uid
             const l = listings instanceof Map ? listings.get(m.uid) ?? { count: 0, districts: [] } : null
             const line = [roleBadge(m), l ? (l.count === 1 ? '1 propiedad' : `${l.count} propiedades`) : null].filter(Boolean).join(' · ')
-            const marks = [m.titular ? 'Titular' : null, m.defaultAssignee ? 'Atiende por defecto' : null].filter(Boolean).join(' · ')
+            const marks = [m.defaultAssignee ? 'Atiende por defecto' : null].filter(Boolean).join(' · ')
             return (
               <li key={m.uid} className="flex items-center gap-3 py-3.5">
                 <Avatar name={m.name} photoUrl={m.photoKey ? thumbnail(m.photoKey) : undefined} size={56} />

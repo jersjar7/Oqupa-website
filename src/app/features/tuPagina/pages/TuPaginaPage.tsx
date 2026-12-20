@@ -165,7 +165,7 @@ export function TuPaginaView({
             <p className="break-all font-sans text-base font-medium text-ink">{displayAddress(origin, company)}</p>
             <p className="mt-0.5 font-sans text-sm text-ink-secondary">Tu QR no cambia.</p>
           </div>
-          <div className="flex w-full max-w-[300px] flex-col gap-2.5">
+          <div className={`flex w-full flex-col gap-2.5 ${phone ? '' : 'max-w-[300px]'}`}>
             {printOn && feed.shortCode && (
               <Button variant="main" onClick={() => setPrinting(true)}>
                 <Printer aria-hidden="true" className="h-[18px] w-[18px]" /> Imprimir QR

@@ -28,7 +28,9 @@ export interface NotificationItem {
  * icon on a soft green circle, as the app's list; the listing photo sits on
  * the right when there is one.
  */
-export function NotificationRow({ item, onOpen, demo, clampDetail = false, className = '' }: {
+export function NotificationRow({ item, onOpen, demo, clampDetail = false, className = '', phone = false }: {
+  /** VAR-60 (m-w-notifs): the phone page's row — the time in lower case, «hace 3 h». */
+  phone?: boolean
   item: NotificationItem
   onOpen: (id: string) => void
   demo?: Extract<DemoState, 'hover' | 'focus'>
@@ -55,7 +57,7 @@ export function NotificationRow({ item, onOpen, demo, clampDetail = false, class
         {item.detail && (
           <span className={`mt-0.5 break-words text-[15px] leading-5 text-ink-secondary ${clampDetail ? 'line-clamp-2' : 'block'}`}>{item.detail}</span>
         )}
-        <span className="mt-0.5 block text-[14px] leading-5 text-ink-tertiary">{item.time}</span>
+        <span className={`mt-0.5 block text-[14px] leading-5 text-ink-tertiary ${phone ? 'lowercase' : ''}`}>{item.time}</span>
         {item.unread && <span className="sr-only">No leída</span>}
       </span>
       {item.thumbUrl && (

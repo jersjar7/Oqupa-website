@@ -16,13 +16,15 @@ interface FilterChipProps {
   /** Nothing to find with it here: muted, and this line says why. */
   unavailableReason?: string
   demo?: Extract<DemoState, 'hover' | 'focus'>
+  /** VAR-60 (m-w-props): the phone's selected chip is green without the check. */
+  noCheck?: boolean
 }
 
 /**
  * A quick filter over the map (UI-03, board b-w-chips-seg). Toggles on click;
  * selected is green with a check.
  */
-export function FilterChip({ selected, onToggle, children, unavailableReason, demo }: FilterChipProps) {
+export function FilterChip({ selected, onToggle, children, unavailableReason, demo, noCheck = false }: FilterChipProps) {
   const reasonId = useId()
   const chip = (
     <button
@@ -37,7 +39,7 @@ export function FilterChip({ selected, onToggle, children, unavailableReason, de
         unavailableReason ? 'cursor-not-allowed bg-surface-muted text-ink-tertiary' : selected ? CHIP_ON : CHIP_IDLE
       }`}
     >
-      {selected && !unavailableReason && <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />}
+      {selected && !unavailableReason && !noCheck && <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />}
       {children}
     </button>
   )

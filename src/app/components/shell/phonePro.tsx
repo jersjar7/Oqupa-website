@@ -92,7 +92,7 @@ export function PhoneProTitle({ title, subtitle, onSlot }: { title: string; subt
         <h1 className="min-w-0 break-words font-serif text-[34px] font-normal leading-[1.1] text-ink">{title}</h1>
         <div ref={onSlot} className="flex shrink-0 items-center gap-2 empty:hidden" />
       </div>
-      {subtitle && <p className="mt-1.5 text-[17px] leading-6 text-ink-secondary">{subtitle}</p>}
+      {subtitle && <p className="mt-1.5 text-[16px] leading-6 text-ink-secondary">{subtitle}</p>}
     </div>
   )
 }

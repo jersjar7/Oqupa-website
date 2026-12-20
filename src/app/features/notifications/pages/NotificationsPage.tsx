@@ -99,7 +99,7 @@ export default function NotificationsPage() {
                 <ul className={`flex flex-col ${pro ? '' : 'divide-y divide-border'}`}>
                   {g.items.map((r) => (
                     <li key={r.id} className="py-1">
-                      <NotificationRow item={rows.get(r.id)!} onOpen={onOpen} />
+                      <NotificationRow item={rows.get(r.id)!} onOpen={onOpen} phone={pro} />
                     </li>
                   ))}
                 </ul>

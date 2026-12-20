@@ -228,11 +228,11 @@ function GroupTile({ card }: { card: GroupCard }) {
       <dl className="flex gap-4 sm:gap-7">
         <div className="flex flex-col-reverse">
           <dt className="mt-1 whitespace-nowrap text-sm text-ink-secondary">Se mostraron</dt>
-          <dd className="font-serif text-[22px] font-normal leading-none text-ink" data-num="shown">{fmt(card.shown)}</dd>
+          <dd className="font-serif text-[22px] font-normal leading-none text-ink [font-variant-numeric:lining-nums]" data-num="shown">{fmt(card.shown)}</dd>
         </div>
         <div className="flex flex-col-reverse">
           <dt className="mt-1 whitespace-nowrap text-sm text-ink-secondary">Las abrieron</dt>
-          <dd className="font-serif text-[22px] font-normal leading-none text-ink" data-num="seen">{fmt(card.seen)}</dd>
+          <dd className="font-serif text-[22px] font-normal leading-none text-ink [font-variant-numeric:lining-nums]" data-num="seen">{fmt(card.seen)}</dd>
         </div>
       </dl>
       <div className="hidden border-t border-separator md:mt-3.5 md:block" />

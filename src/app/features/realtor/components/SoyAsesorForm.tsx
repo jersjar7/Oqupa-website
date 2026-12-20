@@ -179,7 +179,7 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
           <p className="font-sans text-[20px] font-bold text-ink">Soy asesor</p>
         </div>
       )}
-      <h1 className={`font-serif font-normal text-ink ${pro ? 'text-[34px] leading-[1.1]' : 'text-[28px] leading-[34px] sm:text-[34px] sm:leading-[42px]'}`}>
+      <h1 className={`font-serif font-normal text-ink ${pro ? 'text-[30px] leading-[1.15]' : 'text-[28px] leading-[34px] sm:text-[34px] sm:leading-[42px]'}`}>
         Cuéntanos de tu trabajo
       </h1>
       <p className="mt-1 font-sans text-base leading-6 text-ink-secondary">Tu perfil de asesor en el mapa.</p>

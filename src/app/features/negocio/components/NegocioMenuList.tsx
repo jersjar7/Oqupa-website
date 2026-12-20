@@ -2,15 +2,21 @@
 // for a phone: back to Tú, who she is, one row per page (a lock where her plan
 // ended). The page around it: pages/NegocioMenuPage.tsx.
 import { Link } from 'react-router-dom'
-import { ChevronRight, Lock } from 'lucide-react'
+import { ChartNoAxesColumn, ChevronRight, Folder, House, Inbox, LayoutDashboard, Lock, Store, Users, type LucideIcon } from 'lucide-react'
+import { usePhonePro } from '@/app/components/shell/phonePro'
 import type { NavItem } from '@/app/components/shell/navItems'
 import Avatar from '@/app/components/ui/Avatar'
 import BackLink from '@/app/components/ui/BackLink'
 import { FOCUS_RING } from '@/app/components/ui/states'
 
 const PAGE = 'mx-auto w-full max-w-xl px-4 py-5 sm:px-6 sm:py-8'
+/** m-w-negocio's own glyphs, on a phone with the drawn shell. */
+const DRAWN_ICONS: Record<string, LucideIcon> = {
+  resumen: LayoutDashboard, propiedades: House, grupos: Folder, analitica: ChartNoAxesColumn, equipoInm: Users, oportunidades: Inbox, tuPagina: Store,
+}
 
 export default function NegocioMenuList({ name, line, logoUrl, items }: { name: string; line: string; logoUrl?: string; items: Array<Pick<NavItem, 'id' | 'label' | 'to' | 'icon' | 'locked'>> }) {
+  const pro = usePhonePro()
   return (
     <div className={PAGE}>
       <BackLink to="/app/profile">Tú</BackLink>
@@ -23,7 +29,7 @@ export default function NegocioMenuList({ name, line, logoUrl, items }: { name: 
       </div>
       <ul aria-label={name} className="mt-4 rounded-[20px] border border-border bg-white px-3.5 shadow-light">
         {items.map((it) => {
-          const Icon = it.icon
+          const Icon = (pro && DRAWN_ICONS[it.id]) || it.icon
           return (
             <li key={it.id} className="border-b border-separator last:border-b-0">
               <Link
