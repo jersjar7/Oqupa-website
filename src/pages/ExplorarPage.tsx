@@ -17,6 +17,7 @@
 // «Todas», dollars to buy, soles a month to rent (lib/map/priceByOperation).
 // FIX-P-w (batch P): to rent, the Plazo picks a month or a night; «Todos» has none.
 import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Check, ChevronDown, List, Map as MapIcon, MapPin, MapPinOff, SearchX, SlidersHorizontal } from 'lucide-react'
@@ -331,7 +332,8 @@ export default function ExplorarPage() {
     <div className="-mx-1 flex gap-2 overflow-x-auto py-0.5 pl-1 pr-8 [mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <button type="button" onClick={() => setFiltersOpen(true)} aria-label={activeCount ? `Filtros, ${activeCount} activos` : 'Filtros'} className={chip(false)}>
         <SlidersHorizontal aria-hidden="true" className="h-[17px] w-[17px]" />
-        Filtros
+        {/* m-w-home: on a phone the button is the icon alone (its name is for screen readers). */}
+        {!phoneNew && 'Filtros'}
         {activeCount > 0 && <span className="rounded-full bg-secondary px-1.5 py-px font-sans text-xs font-bold text-white">{activeCount}</span>}
       </button>
       <button type="button" aria-pressed={!bothKinds && isVenta} onClick={() => setOperation('venta')} className={chip(!bothKinds && isVenta)}>Comprar</button>
@@ -400,8 +402,8 @@ export default function ExplorarPage() {
 
   const listHeader = (
     <div data-testid="map-list-header" className="flex items-center justify-between gap-3">
-      <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-        <span className="whitespace-nowrap font-serif text-[22px] font-normal leading-7 text-ink">{propertiesCount(listItems.length)}</span>
+      <p className={`flex min-w-0 items-baseline gap-x-1.5 ${phoneNew ? '' : 'flex-wrap'}`}>
+        <span className={`whitespace-nowrap font-serif font-normal text-ink ${phoneNew ? 'text-[19px] leading-6' : 'text-[22px] leading-7'}`}>{propertiesCount(listItems.length)}</span>
         <span className="whitespace-nowrap text-[15px] text-ink-secondary">{spotItems ? 'en este punto' : allDefault ? MAP_ALL_WORDS.zone : 'en esta zona del mapa'}</span>
       </p>
       {sortMenu}
@@ -564,6 +566,45 @@ export default function ExplorarPage() {
     )
   }
 
+  // m-w-filters, m-w-locask: a dark layer over the whole page (header and tab bar too) and the
+  // sheet over it; a tap on the layer closes the sheet. On the page itself it would sit under the
+  // tab bar (the page is its own stacking layer), so it is drawn on the document.
+  const sheetLayer = (
+    <>
+      {phoneNew && (
+        <div
+          data-testid="sheet-scrim"
+          aria-hidden="true"
+          className="fixed inset-0 z-[55] bg-ink/40"
+          onClick={() => (filtersOpen ? closeFilters() : answerAsk(false))}
+        />
+      )}
+      <div
+        className={`fixed inset-x-0 flex flex-col ${phoneNew ? 'z-[56]' : 'z-40 max-h-[calc(100%-200px)]'}`}
+        style={phoneNew ? { bottom: 0, maxHeight: 'calc(100dvh - 24px)' } : { bottom: 'var(--phone-tabbar, 0px)', maxHeight: 'calc(100dvh - var(--phone-tabbar, 0px) - 200px)' }}
+        ref={phonePanelRef}
+      >
+        {filtersOpen ? (
+          <FiltrosPanel
+            variant="sheet"
+            allOperations={allDefault}
+            filters={filters}
+            countFor={countFor}
+            onClose={closeFilters}
+            onApply={(next) => {
+              handleDismiss()
+              setSpotItems(null)
+              setFilters(next)
+              setFiltersOpen(false)
+            }}
+          />
+        ) : (
+          <LocationAskCard variant="sheet" handle={phoneNew} onYes={() => answerAsk(true)} onNo={() => answerAsk(false)} />
+        )}
+      </div>
+    </>
+  )
+
   // --- phone: the map first (ADR-030) ------------------------------------------------
   return (
     <div className="fixed inset-x-0 top-16 sm:top-[72px]" style={{ bottom: 'var(--phone-tabbar, 0px)' }}>
@@ -582,18 +623,11 @@ export default function ExplorarPage() {
       {/* The list of what the map shows, over the map (the map stays as it was). */}
       {listOpen && (
         <div ref={panelRef} className={`absolute inset-0 z-30 overflow-y-auto bg-cream pb-28 ${phoneNew ? '' : 'px-4 pt-3'}`}>
-          {phoneNew ? (
-            // m-w-list-ios: the chips and the count stay put while the cards scroll.
-            <div className="sticky top-0 z-10 border-b border-border bg-cream px-3 pb-2.5 pt-2.5">
-              <div className="mb-2.5">{chipRow}</div>
-              {!emptyPlace && listHeader}
-            </div>
-          ) : (
-            <>
-              <div className="mb-3">{chipRow}</div>
-              {!emptyPlace && listHeader}
-            </>
-          )}
+          {/* m-w-list-ios: with the switch on, the chips and the count stay put while the cards scroll. */}
+          <div className={phoneNew ? 'sticky top-0 z-10 border-b border-border bg-cream px-3 py-2.5' : ''}>
+            <div className={phoneNew ? 'mb-2.5' : 'mb-3'}>{chipRow}</div>
+            {!emptyPlace && listHeader}
+          </div>
           <div className={phoneNew ? 'mt-3.5 px-3' : 'mt-3'}>
             {ceilingNote}
             {listBody}
@@ -629,8 +663,8 @@ export default function ExplorarPage() {
           <h2 className="mt-2 font-serif text-[22px] font-normal leading-7 text-ink">{PHONE_EXPLORAR_WORDS.emptyTitle}</h2>
           <p className="mt-1 text-[15px] leading-5 text-ink-secondary">{emptyFiltersSummary(filters)}</p>
           <div className="mt-3.5 flex gap-2">
-            <Button variant="outline" size="sm" className="flex-1" onClick={() => { handleDismiss(); setFilters(clearedFilters(chosenFilters)) }}>{PHONE_EXPLORAR_WORDS.clearFilters}</Button>
-            <Button variant="main" size="sm" className="flex-1" onClick={() => { if (mapBounds) cameraRef.current?.fitBounds(expandBounds(mapBounds, 2)) }}>{PHONE_EXPLORAR_WORDS.widenArea}</Button>
+            <Button variant="outline" size="sm" className="min-w-0 flex-1 px-2! tracking-[0.5px]!" onClick={() => { handleDismiss(); setFilters(clearedFilters(chosenFilters)) }}>{PHONE_EXPLORAR_WORDS.clearFilters}</Button>
+            <Button variant="main" size="sm" className="min-w-0 flex-1 px-2! tracking-[0.5px]!" onClick={() => { if (mapBounds) cameraRef.current?.fitBounds(expandBounds(mapBounds, 2)) }}>{PHONE_EXPLORAR_WORDS.widenArea}</Button>
           </div>
         </div>
       )}
@@ -660,41 +694,7 @@ export default function ExplorarPage() {
         <MobileListingSheet item={selectedItem} onClose={handleDismiss} onHeightChange={setSheetHeight} drawn={phoneNew} />
       )}
 
-      {phonePanelOpen && phoneNew && (
-        // m-w-filters, m-w-locask: a dark layer over the page (the header and the tab bar too)
-        // and the sheet over it; a tap on the layer is the sheet's close.
-        <div
-          data-testid="sheet-scrim"
-          aria-hidden="true"
-          className="fixed inset-0 z-[55] bg-ink/40"
-          onClick={() => (filtersOpen ? closeFilters() : answerAsk(false))}
-        />
-      )}
-      {phonePanelOpen && (
-        <div
-          className={`fixed inset-x-0 flex flex-col ${phoneNew ? 'z-[56]' : 'z-40 max-h-[calc(100%-200px)]'}`}
-          style={phoneNew ? { bottom: 0, maxHeight: 'calc(100dvh - 24px)' } : { bottom: 'var(--phone-tabbar, 0px)', maxHeight: 'calc(100dvh - var(--phone-tabbar, 0px) - 200px)' }}
-          ref={phonePanelRef}
-        >
-          {filtersOpen ? (
-            <FiltrosPanel
-              variant="sheet"
-              allOperations={allDefault}
-              filters={filters}
-              countFor={countFor}
-              onClose={closeFilters}
-              onApply={(next) => {
-                handleDismiss()
-                setSpotItems(null)
-                setFilters(next)
-                setFiltersOpen(false)
-              }}
-            />
-          ) : (
-            <LocationAskCard variant="sheet" handle={phoneNew} onYes={() => answerAsk(true)} onNo={() => answerAsk(false)} />
-          )}
-        </div>
-      )}
+      {phonePanelOpen && (phoneNew ? createPortal(sheetLayer, document.body) : sheetLayer)}
     </div>
   )
 }

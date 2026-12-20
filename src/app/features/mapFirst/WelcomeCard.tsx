@@ -6,6 +6,7 @@ import { Briefcase, ChevronRight, X } from 'lucide-react'
 import Button from '@/app/components/ui/Button'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
+import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 import { WELCOME_WORDS, closeWelcome } from './mapFirst'
 
 export default function WelcomeCard() {
@@ -23,6 +24,7 @@ export default function WelcomeCard() {
         : 'inset-x-[10px] rounded-3xl px-5 pb-4 pt-5'}`}
       style={desktop ? undefined : { bottom: 'calc(var(--phone-tabbar, 0px) + env(safe-area-inset-bottom, 0px) + 10px)' }}
     >
+      {desktop && <img src={logo} alt="Oqupa" className="mb-3 h-9 w-auto" />}
       <div className="flex items-start justify-between gap-3">
         <h2 id="welcome-title" className={`font-serif font-normal text-ink ${desktop ? 'text-[34px] leading-[40px]' : 'text-2xl leading-[30px]'}`}>
           {WELCOME_WORDS.title}

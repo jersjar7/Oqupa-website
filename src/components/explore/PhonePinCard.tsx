@@ -41,7 +41,7 @@ export default function PhonePinCard({ item, onClose }: { item: ListingWithPrope
             <span className="truncate font-sans text-[17px] font-bold leading-[22px] text-ink">{tile.price}</span>
             <SaveButton listingId={listing.id} variant="plain" className="-mr-2 -mt-2 shrink-0" />
           </div>
-          <span className="truncate text-sm text-ink">{listingFacts(tile)}</span>
+          <span className="truncate text-sm text-ink">{listingFacts({ ...tile, bathrooms: undefined })}</span>
           <span className="truncate text-sm text-ink-secondary">{listingLocationLine(item)}</span>
           {item.house && item.house.count > 1 && (
             <span className="mt-1 inline-flex h-7 items-center gap-1.5 self-start rounded-full bg-green-soft px-2.5 font-sans text-[13px] font-medium text-green-d">
