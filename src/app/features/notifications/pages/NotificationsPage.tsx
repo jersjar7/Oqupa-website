@@ -18,6 +18,7 @@ import { NOTIFICATIONS_PAGE_PATH } from '@/lib/notificationPath'
 import { useNotificationFeed } from '../useNotificationFeed'
 import { groupNotifications, NOTIFS_EMPTY_LINE, NOTIFS_EMPTY_TITLE } from '../notificationWords'
 import { useConceptAlign } from '@/lib/conceptAlign'
+import { usePhonePro } from '@/app/components/shell/phonePro'
 import { toRowItem } from '../notificationView'
 import { MARK_ALL_ERROR } from '../components/NotificationBell'
 import { NOTIFICATION_PREFS_SWITCH, NOTIFICATION_SETTINGS_PATH } from '../notificationPrefsSwitch'
@@ -31,6 +32,8 @@ export default function NotificationsPage() {
   // ALN-03: empty as drawn (w-notifs-empty) — a bell, the line on what will
   // arrive here, in a white card.
   const drawn = useConceptAlign()
+  // VAR-60 (m-w-notifs): the drawn phone page.
+  const pro = usePhonePro()
   const navigate = useNavigate()
   const [failed, setFailed] = useState(false)
 
@@ -50,7 +53,13 @@ export default function NotificationsPage() {
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 py-5 sm:px-6 sm:py-7">
-      {(unread > 0 || prefsOn) && (
+      {pro && unread > 0 && status === 'ready' && (
+        <div data-testid="unread-line" className="mb-3 flex items-center justify-between gap-3">
+          <span className="text-[17px] text-ink-secondary">{unread === 1 ? '1 sin leer' : `${unread} sin leer`}</span>
+          <button type="button" onClick={() => { void onMarkAll() }} className={`${LINK} text-[17px] font-bold`}>Marcar todo como leído</button>
+        </div>
+      )}
+      {!pro && (unread > 0 || prefsOn) && (
         <div className="mb-3 flex flex-wrap items-center justify-end gap-x-6 gap-y-1">
           {unread > 0 && status === 'ready' && (
             <button type="button" onClick={() => { void onMarkAll() }} className={LINK}>Marcar todo como leído</button>
@@ -87,7 +96,7 @@ export default function NotificationsPage() {
             groups.map((g, gi) => (
               <div key={g.label} className={gi > 0 ? 'mt-4' : ''}>
                 <h2 className="px-3 pb-1.5 font-sans text-[13px] font-medium uppercase tracking-[1px] text-ink-secondary">{g.label}</h2>
-                <ul className="flex flex-col divide-y divide-border">
+                <ul className={`flex flex-col ${pro ? '' : 'divide-y divide-border'}`}>
                   {g.items.map((r) => (
                     <li key={r.id} className="py-1">
                       <NotificationRow item={rows.get(r.id)!} onOpen={onOpen} />

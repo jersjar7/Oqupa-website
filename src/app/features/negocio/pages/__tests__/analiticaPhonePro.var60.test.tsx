@@ -31,7 +31,7 @@ vi.mock('@/app/features/inmobiliaria/services/membershipService', async (orig) =
 
 import AnaliticaNegocioPage from '../AnaliticaNegocioPage'
 import { PhoneProSlotProvider } from '@/app/components/shell/phonePro'
-import { teamAnalyticsFrom, memberAnalyticsFrom } from '../../lib/teamAnalytics'
+import { teamAnalyticsFrom } from '../../lib/teamAnalytics'
 
 const P = (shown: number, seen: number, saved: number, whatsapp: number | null) => ({
   from: '2026-11-14', to: '2026-12-13', totals: { shown, seen, saved, whatsapp }, previous: null,
