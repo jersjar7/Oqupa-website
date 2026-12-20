@@ -52,11 +52,12 @@ function SavedTile({ item }: { item: ListingWithProperty }) {
   )
 }
 
-function Propiedades({ uid }: { uid: string }) {
-  const ids = useFavoritesStore((s) => s.ids)
+type Loaded = ReturnType<typeof useListListings>
+
+function Propiedades({ uid, ids, loaded }: { uid: string; ids: string[]; loaded: Loaded }) {
   const loading = useFavoritesStore((s) => s.isLoading)
   const loadFailed = useFavoritesStore((s) => s.loadFailed)
-  const { items, isLoading, failedIds = [], retry } = useListListings(ids)
+  const { items, isLoading, failedIds = [], retry } = loaded
   const couldNotLoad = !isLoading && items.length === 0 && failedIds.length > 0
 
   if (loadFailed || couldNotLoad) {
@@ -182,7 +183,8 @@ function Siguiendo({ feed, failed, retry }: { feed: Feed | null; failed: boolean
 export default function GuardadosViews() {
   useSetPageMeta({ title: 'Guardados' })
   const firebaseUser = useAuthStore((s) => s.firebaseUser)
-  const savedCount = useFavoritesStore((s) => s.ids.length)
+  const ids = useFavoritesStore((s) => s.ids)
+  const loaded = useListListings(ids)
   const [params, setParams] = useSearchParams()
   const view: GuardadosView = params.get('vista') === 'siguiendo' ? 'siguiendo' : 'propiedades'
   const [feed, setFeed] = useState<Feed | null>(null)
@@ -196,6 +198,11 @@ export default function GuardadosViews() {
   useEffect(load, [load])
 
   if (!uid) return null
+  // The count is the cards drawn: a saved house that was removed, hidden or
+  // blocked is not drawn, so it is not counted (as on the app). While loading,
+  // or when nothing could load, the saved total stands.
+  const unsettled = loaded.isLoading || (loaded.items.length === 0 && (loaded.failedIds ?? []).length > 0)
+  const savedCount = unsettled ? ids.length : loaded.items.length
   const followCount = feed ? feed.sources.length : null
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
@@ -209,7 +216,7 @@ export default function GuardadosViews() {
           ]}
         />
       </div>
-      {view === 'propiedades' ? <Propiedades uid={uid} /> : <Siguiendo feed={feed} failed={failed} retry={load} />}
+      {view === 'propiedades' ? <Propiedades uid={uid} ids={ids} loaded={loaded} /> : <Siguiendo feed={feed} failed={failed} retry={load} />}
     </div>
   )
 }

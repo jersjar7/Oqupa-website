@@ -26,6 +26,9 @@ interface SaveButtonProps {
 
 // One Guardados, the app's store (ADR-046 #1): an empty heart saves and a full
 // heart un-saves, in one tap, like the app. No named lists.
+// The app's toast with an action stays 8 s (oqupa_toast.dart snackBarWithAction).
+const UNDO_TOAST_MS = 8000
+
 export default function SaveButton({ listingId, className = '', variant = 'card', savedTone }: SaveButtonProps) {
   const authUser = useAuthStore((s) => s.firebaseUser)
   // Until the account is fully set up, hearts save in the browser; the saves
@@ -59,6 +62,7 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
       // The app's words (favorites_bloc).
       if (undoOn) {
         toast.success('Quitado de Guardados', {
+          duration: UNDO_TOAST_MS, // sonner pauses it while hovered or focused
           action: { label: 'Deshacer', onClick: () => { void favoritesService.add(uid, listingId).catch(() => toast.error('No se pudo guardar')) } },
         })
       } else toast.success('Quitado de Guardados')

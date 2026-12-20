@@ -36,6 +36,8 @@ describe('the heart in Guardados', () => {
     const [msg, opts] = h.toast.success.mock.calls[0]!
     expect(msg).toBe('Quitado de Guardados')
     expect(opts.action.label).toBe('Deshacer')
+    // The app's action toast stays 8 s (oqupa_toast snackBarWithAction); sonner's 4 s was gone before a tap.
+    expect(opts.duration).toBeGreaterThanOrEqual(8000)
     opts.action.onClick()
     expect(favoritesService.add).toHaveBeenCalledWith('u1', 'L1')
   })
