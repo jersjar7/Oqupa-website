@@ -11,6 +11,7 @@ import { useListingFormStore } from '@/stores/listingFormStore'
 import { parseLocaleNumber } from '@/lib/localeNumber'
 import { formatLocaleNumberText, formatSavedNumber, useGroupedNumberBox } from '@/lib/groupedNumber'
 import type { Currency } from '@/types/enums'
+import { usePhonePublicar } from './phonePublicar'
 import { CURRENCY_WORD, priceLabel, type StepErrors } from './wizardModel'
 import { publisherCard, type AsesorOption, type Attends, type HouseOwnership, type PublishAs } from './publishAs'
 
@@ -137,6 +138,8 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
   const amountError = showErrors ? errors.amount : undefined
   const company = publishAs?.kind === 'company'
   const card = publishAs ? publisherCard(publishAs, personName, attends) : null
+  // VAR-06: the phone draws the price alone, and the help card with its icon (m-w-pub4).
+  const phone = usePhonePublicar()
 
   return (
     <div>
@@ -147,7 +150,7 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
       )}
 
       <div className={`${section ? '' : 'mt-5'} flex flex-col gap-2.5`}>
-        <span id="precio-label" className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">{priceLabel(data)}</span>
+        {!phone && <span id="precio-label" className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">{priceLabel(data)}</span>}
         <div className="flex items-start gap-2.5">
           <CurrencyChoice narrow={section} value={data.currency} onChange={(c) => updateData({ currency: c })} />
           <div className={`min-w-0 flex-1 ${section ? '' : 'sm:max-w-[300px]'} [&_label]:sr-only [&_input]:text-[20px] [&_input]:font-medium`}>
@@ -164,13 +167,13 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
             />
           </div>
         </div>
-        {!amountError && <p className="text-[15px] leading-5 text-ink-secondary">Escribe solo números; ponemos las comas.</p>}
+        {!amountError && !phone && <p className="text-[15px] leading-5 text-ink-secondary">Escribe solo números; ponemos las comas.</p>}
       </div>
 
       {/* Company listings never ask for help (11 §4). */}
       {!company && !section && (
         <div className="mt-6 flex items-center gap-3 rounded-card bg-white p-4 shadow-card sm:p-5">
-          <span aria-hidden="true" className="hidden size-11 shrink-0 items-center justify-center rounded-[12px] bg-green-soft text-green-d min-[400px]:flex">
+          <span aria-hidden="true" data-testid="help-icon" className={`${phone ? 'flex' : 'hidden min-[400px]:flex'} size-11 shrink-0 items-center justify-center rounded-[12px] bg-green-soft text-green-d`}>
             <Handshake className="h-[22px] w-[22px]" strokeWidth={1.9} />
           </span>
           <div className="min-w-0 flex-1 cursor-pointer" onClick={() => updateData({ wantsRealtorHelp: !data.wantsRealtorHelp })}>

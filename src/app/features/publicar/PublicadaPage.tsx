@@ -23,6 +23,11 @@ import ShareFormatModal from '@/components/ShareFormatModal'
 import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
 import type { PropertyType } from '@/types/enums'
+import { useAuthStore } from '@/stores/authStore'
+import Avatar from '@/app/components/ui/Avatar'
+import { profilePhoto } from '@/lib/imageUrl'
+import { useOwnPhotoRef } from '@/app/features/profilePhoto/profilePhotoSwitch'
+import { usePhonePublicar } from './phonePublicar'
 import { previewCard, publishedSentence, type PreviewCard } from './wizardModel'
 import { INITIAL_DATA as INITIAL_FORM_DATA } from '@/stores/listingFormStore'
 import { JOIN_REFUSED_TITLE, joinRefusedLine } from './sharedHouse/houseMatch'
@@ -81,6 +86,10 @@ export default function PublicadaPage() {
   const [missing, setMissing] = useState(false)
   const [sharing, setSharing] = useState(false)
   const shareKitOn = useCapabilitySwitch('shareKit')
+  // VAR-06 (m-w-pubdone): on a phone the card comes right after the words, and her avatar is in the header.
+  const phone = usePhonePublicar()
+  const { user } = useAuthStore()
+  const ownPhoto = useOwnPhotoRef(user)
   // PUB-21b: the server's answer to her join, when one was sent from this tab.
   const [joinRefused, setJoinRefused] = useState<string | null>(null)
   useEffect(() => {
@@ -117,6 +126,11 @@ export default function PublicadaPage() {
         <Link to="/" aria-label="Oqupa, inicio" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary">
           <img src={logo} alt="Oqupa" className="h-7 w-auto lg:h-8" />
         </Link>
+        {phone && user && (
+          <span data-testid="publicada-avatar" className="ml-auto">
+            <Avatar name={user.name?.trim() || user.email || ''} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} size={44} />
+          </span>
+        )}
         </div>
       </header>
 
@@ -128,7 +142,7 @@ export default function PublicadaPage() {
           </div>
         ) : state ? (
           <>
-            <div className="flex flex-col lg:w-[440px] lg:shrink-0">
+            <div data-testid="publicada-copy" className={phone ? 'contents' : 'flex flex-col lg:w-[440px] lg:shrink-0'}>
               <span aria-hidden="true" className="flex size-[72px] items-center justify-center rounded-full bg-secondary lg:size-[88px]">
                 <Check className="h-9 w-9 text-white lg:h-11 lg:w-11" strokeWidth={2.6} />
               </span>
@@ -158,7 +172,7 @@ export default function PublicadaPage() {
                 Ir a Mis propiedades<ArrowRight aria-hidden="true" className="hidden h-4 w-4 lg:block" strokeWidth={2.2} />
               </Link>
             </div>
-            <div className="mt-6 w-full lg:mt-0 lg:w-[380px]">
+            <div data-testid="publicada-card" className={`mt-6 w-full lg:mt-0 lg:w-[380px] ${phone ? 'order-5' : ''}`}>
               <ListingTile
                 listing={{ href: `/property/${state.listingId}`, photoUrl: state.photoKey ? cardImage(state.photoKey) : undefined, ...state.card }}
                 preview={{ badge: 'Nuevo', byLine: state.byLine, byCompany: state.byCompany, photoClassName: 'h-[180px] sm:h-[230px]' }}

@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({ answer: null as Promise<unknown> | null }))
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: () => false }))
 vi.mock('@/services/firestoreService', () => ({ firestoreService: { getListingWithProperty: () => new Promise(() => {}) } }))
 vi.mock('../sharedHouse/houseService', () => ({ joinAnswerFor: () => h.answer }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: () => ({ user: null }) }))
 vi.mock('@/components/ShareFormatModal', () => ({ default: () => null }))
 
 import PublicadaPage from '../PublicadaPage'

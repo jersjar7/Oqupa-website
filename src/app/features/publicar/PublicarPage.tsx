@@ -20,7 +20,7 @@
 // on production; off, the wizard is exactly what it was.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, Check, X } from 'lucide-react'
+import { AlertCircle, Check, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
@@ -44,6 +44,7 @@ import PasoDetalles from './PasoDetalles'
 import PasoUbicacion from './PasoUbicacion'
 import { usePinOutside } from './pinOutside'
 import PasoPrecio from './PasoPrecio'
+import { usePhonePublicar } from './phonePublicar'
 import { STEP_COUNT, STEP_NAMES, TYPE_WORD, dealOf, firstIncompleteStep, hasDraft, previewCard, priceText, publishFailedLine, stepErrors, type StepErrors } from './wizardModel'
 import { clearDraftAnswered, draftAnswered, draftSummary, markDraftAnswered } from './publishDoor'
 import { DraftResumeDialog } from './DraftResumeDialog'
@@ -179,6 +180,7 @@ export default function PublicarPage() {
   const checkRef = useRef(0)
 
   const [showErrors, setShowErrors] = useState(false)
+  const phonePublicar = usePhonePublicar()
   const [publishError, setPublishError] = useState<string | null>(null)
   const [sessionClosed, setSessionClosed] = useState(false)
   // GAP-03 (D19): publishing failed and can be tried again — said by the button.
@@ -700,7 +702,7 @@ export default function PublicarPage() {
               solid
               className="h-[52px] min-w-[180px] lg:min-w-[220px]"
             >
-              <span className="inline-flex items-center gap-2"><Check aria-hidden="true" className="h-5 w-5" strokeWidth={2.4} />Publicar</span>
+              <span className="inline-flex items-center gap-2">{phonePublicar ? <Plus aria-hidden="true" className="h-5 w-5" strokeWidth={2.4} /> : <Check aria-hidden="true" className="h-5 w-5" strokeWidth={2.4} />}Publicar</span>
             </FillingButton>
           )}
         </div>
