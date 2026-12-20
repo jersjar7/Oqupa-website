@@ -110,7 +110,7 @@ function SourceMark({ s, size }: { s: FeedSource; size: number }) {
 const sourceCount = (n: number) => (n === 1 ? 'Sigues a 1 cuenta' : `Sigues a ${n} cuentas`)
 
 // L129: «Sigues a 3 cuentas», their faces, then what is new in two columns.
-function SiguiendoPhone({ feed, rows, now, loading }: { feed: Feed; rows: { f: FeedItem; item: ListingWithProperty }[]; now: number; loading: boolean }) {
+function SiguiendoPhone({ feed, rows, loading }: { feed: Feed; rows: { f: FeedItem; item: ListingWithProperty }[]; loading: boolean }) {
   return (
     <div>
       <h2 className="font-sans text-sm text-ink-secondary">{sourceCount(feed.sources.length)}</h2>
@@ -129,7 +129,7 @@ function SiguiendoPhone({ feed, rows, now, loading }: { feed: Feed; rows: { f: F
             {rows.map(({ f, item }) => (
               <li key={f.listingId} className="min-w-0">
                 <div className="relative" data-testid="siguiendo-tile">
-                  <ListingTile listing={{ ...explorarTile(item), destacado: f.boosted }} badge={isNuevo(f.publishedAt, now) ? 'Nuevo' : undefined} className="h-full" compact photoClassName="h-[132px]" />
+                  <ListingTile listing={{ ...explorarTile(item), destacado: f.boosted }} className="h-full" compact photoClassName="h-[132px]" />
                   <SaveButton listingId={item.listing.id} variant="plain" savedTone="green" className="absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card before:absolute before:-inset-[3px] before:content-['']" />
                 </div>
               </li>
@@ -182,7 +182,7 @@ function SiguiendoList({ feed, phone }: { feed: Feed; phone: boolean }) {
     .map((f: FeedItem) => ({ f, item: byId.get(f.listingId), src: sourceByKey.get(f.source.key) }))
     .filter((r): r is { f: FeedItem; item: ListingWithProperty; src: FeedSource | undefined } => !!r.item)
 
-  if (phone) return <SiguiendoPhone feed={feed} rows={rows} now={now} loading={isLoading && rows.length === 0} />
+  if (phone) return <SiguiendoPhone feed={feed} rows={rows} loading={isLoading && rows.length === 0} />
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
       <aside className="w-full shrink-0 rounded-card bg-white p-5 shadow-card lg:w-[360px]" aria-label="Sigues a">
