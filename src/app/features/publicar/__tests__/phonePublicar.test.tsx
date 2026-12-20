@@ -79,6 +79,31 @@ describe('Paso 1 · Fotos', () => {
     expect(input.accept).toBe('image/*')
     expect(input.hasAttribute('capture')).toBe(false)
   })
+  it('m-w-pub1-empty: no photos yet on a phone — the big dashed box with camera and «Mínimo 3 fotos», the tip says «la casa», SIGUIENTE off', async () => {
+    h.on = true
+    openWizard()
+    const zone = await screen.findByTestId('photo-drop-zone')
+    expect(zone.querySelector('.lucide-camera')).toBeTruthy()
+    expect(zone.textContent).toContain('Arrastra fotos o elígelas')
+    expect(zone.textContent).toContain('Mínimo 3 fotos')
+    expect(screen.getByText('Fotos con luz de día y de cada ambiente ayudan a que la gente entienda la casa.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Siguiente' }).getAttribute('aria-disabled')).toBe('true')
+    expect(screen.queryByText('Agrega al menos 3 fotos.')).toBeNull()
+  })
+  it('on a phone with 3 photos SIGUIENTE is on', async () => {
+    h.on = true
+    useListingFormStore.getState().updateData({ photos: [photo(), photo(), photo()] })
+    openWizard()
+    await screen.findByTestId('photo-drop-zone')
+    expect(screen.getByRole('button', { name: 'Siguiente' }).getAttribute('aria-disabled')).toBeNull()
+  })
+  it('on a computer with no photos: unchanged — no hint, tip says «el lugar»', async () => {
+    h.on = true; h.phone = false
+    openWizard()
+    const zone = await screen.findByTestId('photo-drop-zone')
+    expect(zone.textContent).not.toContain('Mínimo 3 fotos')
+    expect(screen.getByText(/entienda el lugar\./)).toBeTruthy()
+  })
   it('off: the dashed image cell as before', async () => {
     useListingFormStore.getState().updateData({ photos: [photo(), photo(), photo()] })
     openWizard()

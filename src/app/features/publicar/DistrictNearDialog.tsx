@@ -24,7 +24,7 @@ interface Props {
 
 export default function DistrictNearDialog({ isOpen, latitude, longitude, onPick, onClose }: Props) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="¿En qué distrito está?">
+    <Modal isOpen={isOpen} onClose={onClose} title="¿En qué distrito está?" placement="sheet" grabber>
       {isOpen && <Body latitude={latitude} longitude={longitude} onPick={onPick} />}
     </Modal>
   )

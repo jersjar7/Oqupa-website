@@ -31,6 +31,8 @@ interface PhotoDropZoneProps {
   icon?: 'image' | 'camera'
   /** VAR-06: the compact cell with a solid edge, as the phone's drawing has it (m-w-pub1). */
   solid?: boolean
+  /** FIX-Q-w-pub: a small line under the label of the big empty zone («Mínimo 3 fotos», m-w-pub1-empty). */
+  hint?: string
 }
 
 const hasFiles = (e: { dataTransfer?: DataTransfer | null }) =>
@@ -49,7 +51,7 @@ const DEMO_WRONG = photoDropNotice({ chosen: 2, unusable: 1, room: PHOTO_MAX, ma
  * never opens it in place of the page. Keyboard: the zone is a button
  * (Enter/Space opens the file chooser).
  */
-export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, className = '', compact = false, icon = 'image', solid = false }: PhotoDropZoneProps) {
+export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, className = '', compact = false, icon = 'image', solid = false, hint }: PhotoDropZoneProps) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<{ text: string; refused: boolean } | null>(null)
@@ -161,6 +163,7 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
       >
         <Icon aria-hidden="true" className={`h-7 w-7 ${tone}`} strokeWidth={1.9} />
         <span className={`font-sans text-base font-medium text-balance ${tone}`}>{label}</span>
+        {hint && !compact && <span className="text-[13px] leading-4 text-ink-tertiary">{hint}</span>}
       </button>
       {/* Read out, and shown under the zone: what happened to the photos not added. */}
       <p role="status" className={`text-[15px] leading-5 ${shown?.refused ? 'text-error-strong' : 'text-ink-secondary'} ${shown ? '' : 'sr-only'}`}>
