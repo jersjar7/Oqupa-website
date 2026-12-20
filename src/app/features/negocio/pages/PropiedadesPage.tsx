@@ -691,7 +691,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
                         <span className="block truncate text-[17px] text-ink-secondary">{placeLine(r)}</span>
                         <span className="mt-1 flex items-center gap-1.5 text-[15px] text-ink-secondary">
                           {admin && r.asesorUid && <Avatar name={member?.name ?? 'Asesor'} photoUrl={member?.photoKey ? thumbnail(member.photoKey) : undefined} size={24} />}
-                          <span className="min-w-0 truncate">
+                          <span className="flex min-w-0 flex-wrap gap-x-1">
                             {admin ? <>{r.asesorUid ? (member ? firstName(member.name) : 'Fuera del equipo') : 'Sin asesor'} · </> : null}
                             <span className={r.status === 'active' ? 'text-secondary' : ''}>{word}</span>
                           </span>

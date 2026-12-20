@@ -666,7 +666,7 @@ export default function ExplorarPage() {
             {listBody}
             <div ref={sentinelRef} className="h-1" />
           </div>
-          <ExplorarFooter className="mt-8 border-t border-border pt-3" />
+          <ExplorarFooter className={`mt-8 border-t border-border pt-3 ${phoneNew ? 'px-3' : ''}`} />
         </div>
       )}
 

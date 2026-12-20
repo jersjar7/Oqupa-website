@@ -68,6 +68,8 @@ interface StatusChipProps {
   demo?: Extract<DemoState, 'hover' | 'focus'>
   defaultOpen?: boolean
   inline?: boolean
+  /** Which edge the popup lines up with; a chip at the right of a phone card uses «right». */
+  align?: 'left' | 'right'
   demoHoverId?: ListingStatus
 }
 
@@ -78,14 +80,15 @@ interface StatusChipProps {
  * UI-03 Menu: opens on click, ↑ ↓ move, Enter chooses, Esc closes.
  */
 export default function StatusChip({
-  status, onChange, gender = 'f', options = ALL_STATUSES, saving = false, shared = false, onConfirmSame, demo, defaultOpen, inline, demoHoverId,
+  status, onChange, gender = 'f', options = ALL_STATUSES, saving = false, shared = false, onConfirmSame, demo, defaultOpen, inline, demoHoverId, align = 'left',
 }: StatusChipProps) {
   const label = statusLabel(status, gender)
   const lines = shared ? SHARED_LINES : LINES
   return (
     <Menu
       label="Estado de la propiedad"
-      panelClassName="w-[300px]"
+      panelClassName="w-[300px] max-w-[calc(100vw-32px)]"
+      align={align}
       checkedLook="fill"
       defaultOpen={defaultOpen}
       inline={inline}

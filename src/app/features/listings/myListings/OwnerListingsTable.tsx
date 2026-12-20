@@ -436,6 +436,7 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
       shared={shared}
       onConfirmSame={shared && chip === 'available' ? () => void confirmAvailable() : undefined}
       defaultOpen={menuOpenKey !== undefined}
+      align={phoneCard ? 'right' : 'left'}
     />
   ) : null
 
@@ -715,8 +716,8 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
         <div className="flex gap-3">
           <span className="shrink-0 [&>img]:h-[72px] [&>img]:w-[88px] [&>span]:h-[72px] [&>span]:w-[88px]">{thumb}</span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 truncate font-sans text-[17px] font-bold text-ink">{price}</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <p className="whitespace-nowrap font-sans text-[17px] font-bold text-ink">{price}</p>
               <span className="shrink-0 [&_button[aria-haspopup=menu]]:-mr-2 [&_button[aria-haspopup=menu]]:bg-transparent [&_button[aria-haspopup=menu]]:px-2 [&_button[aria-haspopup=menu]]:text-[13px] [&_button[aria-haspopup=menu]]:inset-ring-0 [&_button[aria-haspopup=menu]>svg:last-child]:hidden">{statusChip}</span>
             </div>
             <p className="truncate text-[15px] text-ink-secondary">{place}</p>
