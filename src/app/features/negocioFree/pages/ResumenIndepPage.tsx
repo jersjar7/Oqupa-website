@@ -226,9 +226,11 @@ function ProfileCard({ uid }: { uid: string }) {
     void publicPagesService.getProfile(uid).then((p) => { if (live) setSlug(p?.slug ?? null) }).catch(() => {})
     return () => { live = false }
   }, [on, uid])
+  // PRO-16: with Tu perfil y QR on, this card opens it (his page is one tap away from there).
+  const editable = useCapabilitySwitch('webAsesorProfile')
   if (!on || !slug) return null
   return (
-    <Link to={asesorPath(slug)} className={LINK_CARD}>
+    <Link to={editable ? '/app/perfil' : asesorPath(slug)} className={LINK_CARD}>
       <IconBubble><IdCard className="h-5 w-5" /></IconBubble>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-sans text-base font-medium text-ink">{`oqupa.com${asesorPath(slug)}`}</span>

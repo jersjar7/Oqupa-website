@@ -90,6 +90,12 @@ export type Capabilities = {
    * switches). Not a permission.
    */
   indepNegocio?: { join: boolean } | null
+  /**
+   * PRO-16: «Tu perfil y QR» is shown — an independent asesor while
+   * `webAsesorProfile` and the profile switches are on (read in
+   * useShellCapabilities). Not a permission.
+   */
+  showTuPerfil?: boolean
   // everyone is implicitly a property owner
 }
 

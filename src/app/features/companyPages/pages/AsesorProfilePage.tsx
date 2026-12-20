@@ -31,6 +31,7 @@ import ReportPageButton from '../components/ReportPageButton'
 import { NoListingsYet, OwnProfileBanner, OwnRatingCount, PageGone, RATERS_TO_SHOW } from '../components/ProfileStates'
 import { asesorPath, propertiesWord, siteOrigin, type AsesorProfile } from '../lib/publicPages'
 import { publicPagesService } from '../services/publicPagesService'
+import { useAboutOn } from '@/app/features/asesorProfile/asesorProfileSwitch'
 
 const FIRST = 6
 
@@ -106,6 +107,8 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
   const own = states && !!myUid && myUid === profile.uid
   // His own count, as last published (undefined while it loads, null when not readable).
   const [rated, setRated] = useState<number | null | undefined>(undefined)
+  // PRO-16: «Sobre mí», only while its switches are on and he wrote one — no heading, no gap otherwise.
+  const aboutOn = useAboutOn()
   const placesWords = places.length > 1 ? `${places.slice(0, -1).join(', ')} y ${places[places.length - 1]}` : places[0]
 
   useDocumentMeta({
@@ -158,6 +161,7 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
             </p>
           )}
           {!noneYet && <p className="mt-3 font-sans text-sm text-ink"><strong className="font-medium">{propertiesWord(count)}</strong> en Oqupa</p>}
+          {aboutOn && profile.about && <p data-testid="asesor-about" className="mt-3 whitespace-pre-line font-sans text-[15px] leading-6 text-ink">{profile.about}</p>}
           {own && typeof rated === 'number' && rated < RATERS_TO_SHOW && <div className="mt-4 w-full"><OwnRatingCount count={rated} /></div>}
           <p className="mt-4 break-all font-sans text-sm text-ink-secondary">{`${origin.replace(/^https?:\/\//, '')}${asesorPath(profile.slug!)}`}</p>
           {!own && (
