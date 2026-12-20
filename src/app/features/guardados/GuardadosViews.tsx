@@ -4,7 +4,7 @@
 // follows, and what is new from them). No saved searches (ADR-085).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronRight, Heart, Plus, Users } from 'lucide-react'
+import { ChevronRight, CircleAlert, Heart, Plus, Users } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useFavoritesStore } from '@/stores/favoritesStore'
 import { useListListings } from '@/hooks/useListListings'
@@ -41,6 +41,31 @@ function Empty({ icon, title, line, to, action }: { icon: React.ReactNode; title
   )
 }
 
+// C92 / L130: the failed card. A computer gets one wide row; a phone gets the
+// icon circle, the line and Reintentar, centred.
+function LoadFailed({ text, onRetry, phone }: { text: string; onRetry: () => void; phone: boolean }) {
+  const retry = (
+    <button type="button" onClick={onRetry}
+      className="min-h-11 shrink-0 rounded-full border-[1.5px] border-secondary px-6 font-sans text-xs font-bold uppercase tracking-[1px] text-secondary">Reintentar</button>
+  )
+  if (phone) {
+    return (
+      <div data-testid="load-failed" className="flex flex-col items-center px-4 py-12 text-center">
+        <span aria-hidden="true" className="flex size-[56px] items-center justify-center rounded-full bg-secondary/10 text-secondary"><CircleAlert className="size-7" strokeWidth={1.8} /></span>
+        <p className="mt-4 max-w-[280px] font-sans text-sm text-ink">{text}</p>
+        <div className="mt-4">{retry}</div>
+      </div>
+    )
+  }
+  return (
+    <div data-testid="load-failed" role="alert" className="flex items-center gap-3 rounded-card bg-white p-3 shadow-card">
+      <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-error/10 text-error"><CircleAlert className="size-5" strokeWidth={1.8} /></span>
+      <p className="min-w-0 flex-1 font-sans text-sm text-ink">{text}</p>
+      {retry}
+    </div>
+  )
+}
+
 const iconCircle = (child: React.ReactNode) => (
   <span aria-hidden="true" className="flex size-[88px] items-center justify-center rounded-full bg-secondary/10 text-secondary">{child}</span>
 )
@@ -65,13 +90,9 @@ function Propiedades({ uid, ids, loaded, phone }: { uid: string; ids: string[]; 
   const couldNotLoad = !isLoading && items.length === 0 && failedIds.length > 0
 
   if (loadFailed || couldNotLoad) {
-    return (
-      <div className="flex flex-col items-center gap-4 px-4 py-20 text-center">
-        <p className="font-sans text-base text-ink-secondary">{loadFailed ? 'No pudimos cargar tus guardados. Vuelve a intentarlo.' : 'Sin conexión. Revisa tu internet y vuelve a intentarlo.'}</p>
-        <button type="button" onClick={loadFailed ? () => useFavoritesStore.getState().initialize(uid) : retry}
-          className="min-h-11 rounded-full border-[1.5px] border-secondary px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary">Reintentar</button>
-      </div>
-    )
+    return <LoadFailed phone={phone}
+      text={loadFailed ? 'No pudimos cargar tus guardados. Vuelve a intentarlo.' : 'Sin conexión. Revisa tu internet y vuelve a intentarlo.'}
+      onRetry={loadFailed ? () => useFavoritesStore.getState().initialize(uid) : retry} />
   }
   if (loading || (isLoading && items.length === 0)) {
     return <div className={grid}>{[0, 1, 2, 3].map((i) => <ListingTileSkeleton key={i} />)}</div>
@@ -86,7 +107,72 @@ function SourceMark({ s, size }: { s: FeedSource; size: number }) {
   return <Avatar name={s.name} photoUrl={photoOf(s)} size={size} square={s.kind === 'inmobiliaria'} className="font-serif" />
 }
 
-function SiguiendoList({ feed }: { feed: Feed }) {
+const sourceCount = (n: number) => (n === 1 ? 'Sigues a 1 cuenta' : `Sigues a ${n} cuentas`)
+
+// L129: «Sigues a 3 cuentas», their faces, then what is new in two columns.
+function SiguiendoPhone({ feed, rows, loading }: { feed: Feed; rows: { f: FeedItem; item: ListingWithProperty }[]; loading: boolean }) {
+  return (
+    <div>
+      <h2 className="font-sans text-sm text-ink-secondary">{sourceCount(feed.sources.length)}</h2>
+      <ul className="mt-3 flex gap-4 overflow-x-auto" aria-label="Sigues a">
+        {feed.sources.map((s) => {
+          const href = sourceHref(s)
+          const body = (<><SourceMark s={s} size={52} /><span className="mt-1 block w-[84px] truncate text-center font-sans text-xs text-ink-secondary">{s.name}</span></>)
+          return <li key={s.key} className="shrink-0">{href ? <Link to={href} className={`flex flex-col items-center rounded-[12px] ${FOCUS_RING}`}>{body}</Link> : <div className="flex flex-col items-center">{body}</div>}</li>
+        })}
+      </ul>
+      <h3 className="mt-5 font-sans text-xs font-medium uppercase tracking-[1px] text-ink-secondary">Nuevas de quienes sigues</h3>
+      {loading
+        ? <div className={`mt-3 ${GRID_PHONE}`}>{[0, 1].map((i) => <ListingTileSkeleton key={i} />)}</div>
+        : (
+          <ul className={`mt-3 ${GRID_PHONE}`}>
+            {rows.map(({ f, item }) => (
+              <li key={f.listingId} className="min-w-0">
+                <div className="relative" data-testid="siguiendo-tile">
+                  <ListingTile listing={{ ...explorarTile(item), destacado: f.boosted }} className="h-full" compact photoClassName="h-[132px]" />
+                  <SaveButton listingId={item.listing.id} variant="plain" savedTone="green" className="absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card before:absolute before:-inset-[3px] before:content-['']" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+    </div>
+  )
+}
+
+function SiguiendoSkeleton({ phone }: { phone: boolean }) {
+  const bar = 'rounded-md bg-surface-strong'
+  const dot = 'rounded-full bg-surface-strong'
+  if (phone) {
+    return (
+      <div aria-hidden="true" data-testid="siguiendo-skeleton-sources">
+        <div className={`h-3 w-28 ${bar}`} />
+        <div className="mt-3 flex gap-4">{[0, 1, 2].map((i) => <div key={i} className="flex flex-col items-center gap-2"><div className={`size-[52px] ${dot}`} /><div className={`h-2.5 w-14 ${bar}`} /></div>)}</div>
+        <div className={`mt-5 h-3 w-40 ${bar}`} />
+        <div className={`mt-3 ${GRID_PHONE}`}>{[0, 1].map((i) => <ListingTileSkeleton key={i} />)}</div>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <aside aria-hidden="true" data-testid="siguiendo-skeleton-sources" className="w-full shrink-0 rounded-card bg-white p-5 shadow-card lg:w-[360px]">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex items-center gap-3 py-3">
+            <div className={`size-[52px] shrink-0 ${dot}`} />
+            <div className="flex-1"><div className={`h-3.5 w-3/5 ${bar}`} /><div className={`mt-2 h-3 w-2/5 opacity-60 ${bar}`} /></div>
+          </div>
+        ))}
+      </aside>
+      <div className="min-w-0 flex-1 grid gap-x-4 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i}><div className={`mb-2 h-3 w-1/2 ${bar}`} /><ListingTileSkeleton /></div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function SiguiendoList({ feed, phone }: { feed: Feed; phone: boolean }) {
   const [now] = useState(() => Date.now())
   const ids = useMemo(() => feed.items.map((i) => i.listingId), [feed])
   const { items: loaded, isLoading } = useListListings(ids)
@@ -96,6 +182,7 @@ function SiguiendoList({ feed }: { feed: Feed }) {
     .map((f: FeedItem) => ({ f, item: byId.get(f.listingId), src: sourceByKey.get(f.source.key) }))
     .filter((r): r is { f: FeedItem; item: ListingWithProperty; src: FeedSource | undefined } => !!r.item)
 
+  if (phone) return <SiguiendoPhone feed={feed} rows={rows} loading={isLoading && rows.length === 0} />
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
       <aside className="w-full shrink-0 rounded-card bg-white p-5 shadow-card lg:w-[360px]" aria-label="Sigues a">
@@ -160,28 +247,21 @@ function SiguiendoList({ feed }: { feed: Feed }) {
   )
 }
 
-function Siguiendo({ feed, failed, retry }: { feed: Feed | null; failed: boolean; retry: () => void }) {
-  if (failed) {
-    return (
-      <div className="flex flex-col items-center gap-4 px-4 py-20 text-center">
-        <p className="font-sans text-base text-ink-secondary">{FEED_FAILED}</p>
-        <button type="button" onClick={retry} className="min-h-11 rounded-full border-[1.5px] border-secondary px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary">Reintentar</button>
-      </div>
-    )
-  }
-  if (!feed) return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <ListingTileSkeleton key={i} />)}</div>
+function Siguiendo({ feed, failed, retry, phone }: { feed: Feed | null; failed: boolean; retry: () => void; phone: boolean }) {
+  if (failed) return <LoadFailed phone={phone} text={FEED_FAILED} onRetry={retry} />
+  if (!feed) return <SiguiendoSkeleton phone={phone} />
   if (!feed.following || feed.sources.length === 0) {
     return <Empty icon={iconCircle(<Users className="size-10" strokeWidth={1.8} />)} title="Todavía no sigues a nadie"
       line="Sigue a una inmobiliaria o a un asesor y sus propiedades nuevas aparecerán aquí, la más reciente primero." to="/inmobiliarias" action="Ver inmobiliarias" />
   }
   if (feed.items.length === 0) {
-    const faces = feed.sources.slice(0, 2)
+    const faces = feed.sources.slice(0, feed.sources.length >= 3 ? 3 : 2)
     return <Empty
-      icon={<span aria-hidden="true" className="flex items-center">{faces.map((s, i) => (
+      icon={<span aria-hidden="true" data-testid="quiet-faces" className="flex items-center">{faces.map((s, i) => (
         <span key={s.key} className={i > 0 ? '-ml-2 rounded-full ring-4 ring-background' : ''}><SourceMark s={s} size={64} /></span>))}</span>}
       title="Nada nuevo por ahora" line={quietLine(feed.sources)} to="/inmobiliarias" action="Ver inmobiliarias" />
   }
-  return <SiguiendoList feed={feed} />
+  return <SiguiendoList feed={feed} phone={phone} />
 }
 
 export default function GuardadosViews() {
@@ -216,12 +296,12 @@ export default function GuardadosViews() {
           label="Guardados" className="w-full sm:w-[420px]" value={view}
           onChange={(v) => setParams(v === 'siguiendo' ? { vista: 'siguiendo' } : {}, { replace: true })}
           options={[
-            { value: 'propiedades', label: phone ? 'Propiedades' : `Propiedades · ${savedCount}` },
+            { value: 'propiedades', label: phone || !feed ? 'Propiedades' : `Propiedades · ${savedCount}` },
             { value: 'siguiendo', label: phone || followCount === null ? 'Siguiendo' : `Siguiendo · ${followCount}` },
           ]}
         />
       </div>
-      {view === 'propiedades' ? <Propiedades uid={uid} ids={ids} loaded={loaded} phone={phone} /> : <Siguiendo feed={feed} failed={failed} retry={load} />}
+      {view === 'propiedades' ? <Propiedades uid={uid} ids={ids} loaded={loaded} phone={phone} /> : <Siguiendo feed={feed} failed={failed} retry={load} phone={phone} />}
     </div>
   )
 }
