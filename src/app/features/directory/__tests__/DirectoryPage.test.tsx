@@ -23,6 +23,7 @@ vi.mock('@/lib/map/peruPlaces', () => {
     provincesOf(d: string) { return d === 'PE20' ? ['PE2001'] : [] }
     districtsOf() { return ['PE200101', 'PE200104'] }
     search() { return [] }
+    departmentsAround() { return ['PE20'] }
   }
   return { PeruPlaces: P }
 })
@@ -138,6 +139,6 @@ describe('keyboard', () => {
     const box = await screen.findByRole('textbox', { name: 'Busca un departamento' })
     fireEvent.keyDown(box, { key: 'ArrowDown' })
     fireEvent.keyDown(box, { key: 'Enter' })
-    await waitFor(() => expect(lastCall()).toMatchObject({ departamento: 'PE01' }))
+    await waitFor(() => expect(lastCall()).toMatchObject({ departamento: 'PE08' }))
   })
 })
