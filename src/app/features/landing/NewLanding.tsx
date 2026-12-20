@@ -27,7 +27,7 @@ import './landing.css'
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Fades a block in the first time it scrolls into view (the prototype's reveal). */
-function Reveal({ as: Tag = 'div', className = '', children }: { as?: 'div' | 'article'; className?: string; children: ReactNode }) {
+export function Reveal({ as: Tag = 'div', className = '', children }: { as?: 'div' | 'article'; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [seen, setSeen] = useState(false)
   useEffect(() => {
@@ -48,7 +48,7 @@ function SavedLink() {
   return <Link className="saved-nav" to={firebaseUser ? '/app/lists' : '/guardados'} aria-label="Guardados">♡ <span>{count}</span></Link>
 }
 
-function EntrarLink() {
+export function EntrarLink() {
   const { firebaseUser, isInitialized } = useAuthStore()
   const web = useWebAccount()
   const open = useEntrarStore((s) => s.openEntrar)
@@ -241,7 +241,7 @@ export function MobileSection() {
   )
 }
 
-function ChatDemo() {
+export function ChatDemo() {
   const [shown, setShown] = useState(0)
   const logRef = useRef<HTMLDivElement>(null)
   const step = nextChatStep(shown)

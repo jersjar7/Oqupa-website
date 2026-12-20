@@ -44,7 +44,8 @@ export default function Layout() {
   // VAR-01: the phone website's shell, behind the phoneShell switch. Every
   // piece below is drawn under 768 px only; the computer is unchanged.
   const shell = usePhoneShellSwitch()
-  const withTabs = shell && !hidesTabBar(location.pathname)
+  // LAND-M: the phone landing is its own page: no tab bar and no app strip (it has its own app invite).
+  const withTabs = shell && !hidesTabBar(location.pathname) && !newLanding
   // VAR-60: Ajustes is under Tú, as drawn (m-w-settings).
   const tuActive = usePhonePro() && location.pathname.startsWith('/ajustes')
   usePhoneShellRoot(shell, withTabs)
@@ -70,7 +71,7 @@ export default function Layout() {
         />
       )}
 
-      <GetAppStrip enabled={shell && !isExplore} />
+      <GetAppStrip enabled={shell && !isExplore && !newLanding} />
 
       {/* GAP-01: while the offline bar shows on a computer, the page moves down to make room for it. */}
       <main className={`flex-1 max-md:pt-[var(--getapp-strip,0px)] ${firstVisitOn && lost ? 'md:pt-[94px]' : ''}`}>

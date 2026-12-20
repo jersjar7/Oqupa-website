@@ -1,17 +1,24 @@
 import { describe, it, expect } from 'vitest'
 import {
-  NEW_LANDING_SWITCH, showNewLanding, teamMonthlyUsd, clampSeats, brandSlug, nextChatStep, CHAT_SCRIPT,
+  NEW_LANDING_SWITCH, showNewLanding, landingKind, teamMonthlyUsd, clampSeats, brandSlug, nextChatStep, CHAT_SCRIPT,
   activeSceneFor, chipScrollTarget, storyPosition,
 } from '../landingLogic'
 import { approxSoles, formatUsd } from '@/app/components/ui/PaymentReview'
 
 describe('the newLanding switch', () => {
   it('is named newLanding', () => expect(NEW_LANDING_SWITCH).toBe('newLanding'))
-  it('shows only on a computer, with the switch on and read', () => {
+  it('shows, on a computer or a phone, only with the switch on and read', () => {
     expect(showNewLanding(true, true)).toBe(true)
-    expect(showNewLanding(true, false)).toBe(false) // phone keeps today's page (LAND-M)
+    expect(showNewLanding(true, false)).toBe(true) // LAND-M: the phone has its own landing
     expect(showNewLanding(false, true)).toBe(false)
+    expect(showNewLanding(false, false)).toBe(false)
     expect(showNewLanding('loading', true)).toBe(false)
+  })
+  it('picks the computer landing from 768 px up and the phone landing below', () => {
+    expect(landingKind(true, true)).toBe('computer')
+    expect(landingKind(true, false)).toBe('phone')
+    expect(landingKind(false, false)).toBeNull()
+    expect(landingKind('loading', false)).toBeNull()
   })
 })
 

@@ -5,8 +5,10 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 let state: boolean | 'loading' = 'loading'
+// LAND-W / LAND-M: the newLanding switch is read apart from mapFirstHome (off unless a test turns it on).
+let landing: boolean | 'loading' = false
 vi.mock('@/lib/capabilitySwitches', () => ({
-  useCapabilitySwitchState: () => state,
+  useCapabilitySwitchState: (name?: string) => (name === 'newLanding' ? landing : state),
   useCapabilitySwitch: () => state === true,
 }))
 let placeName: string | null = 'Lambayeque'
@@ -16,6 +18,7 @@ vi.mock('@/pages/LandingPage', () => ({ default: () => <p>landing</p> }))
 let desktop = false
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => desktop, useMediaQuery: () => desktop }))
 vi.mock('@/app/features/landing/NewLanding', () => ({ default: () => <p>new landing</p> }))
+vi.mock('@/app/features/landing/PhoneLanding', () => ({ default: () => <p>phone landing</p> }))
 let webgl = true
 let mapThrows = false
 vi.mock('../webgl', () => ({ webglAvailable: () => webgl }))
@@ -29,6 +32,7 @@ beforeEach(() => {
   localStorage.clear()
   mod.__resetWelcomeForTests()
   state = true
+  landing = false
   webgl = true
   mapThrows = false
   desktop = false
@@ -130,17 +134,32 @@ describe('the tab bar and the cookie card follow the map', () => {
   })
 })
 
-describe('LAND-W: the new landing (switch newLanding, computer only)', () => {
+describe('LAND-W / LAND-M: the new landing (switch newLanding), computer and phone', () => {
   it('on a computer with the switch on, / is the new landing, before the map', () => {
+    landing = true
     desktop = true
     show()
     expect(screen.getByText('new landing')).toBeTruthy()
     expect(screen.queryByText('map')).toBeNull()
   })
-  it('on a phone nothing changes: the map as before', () => {
+  it('on a phone with the switch on, / is the phone landing, before the map', async () => {
+    landing = true
+    desktop = false
+    show()
+    expect(await screen.findByText('phone landing')).toBeTruthy()
+    expect(screen.queryByText('new landing')).toBeNull()
+    expect(screen.queryByText('map')).toBeNull()
+  })
+  it('with the switch off nothing changes: the map as before', () => {
     desktop = false
     show()
     expect(screen.queryByText('new landing')).toBeNull()
+    expect(screen.queryByText('phone landing')).toBeNull()
     expect(screen.getByText('map')).toBeTruthy()
+  })
+  it('still reading the newLanding switch: nothing yet', () => {
+    landing = 'loading'
+    const { container } = show()
+    expect(container.textContent).toBe('')
   })
 })
