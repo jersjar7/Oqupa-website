@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Building2, Heart, House, ImageOff, Users } from 'lucide-react'
+import Avatar from './Avatar'
 import DestacadoBadge from './DestacadoBadge'
 import { FOCUS_RING, type DemoState } from './states'
 
@@ -43,6 +44,10 @@ interface ListingTileProps {
   /** /components page only: hover is drawn on the card, focus on its link. */
   demo?: Extract<DemoState, 'hover' | 'focus'>
   className?: string
+  /** DISC-33: the yellow badge on a live card (Guardados > Siguiendo: «Nuevo»). */
+  badge?: string
+  /** DISC-33: who offers it, last line of a live card (an asesor's face or an inmobiliaria's logo). */
+  by?: { name: string; photoUrl?: string; company?: boolean }
   /**
    * PUB-08 "Así la verán": the card as buyers will see it, not a link —
    * a taller photo, the yellow NUEVO badge, who offers it, and the heart
@@ -69,7 +74,7 @@ interface ListingTileProps {
  * their own look until a page moves to this one.
  */
 export default function ListingTile({
-  listing: l, onToggleSave, saved = false, closedLabel, onHoverChange, demo, className = '', preview,
+  listing: l, onToggleSave, saved = false, closedLabel, onHoverChange, demo, className = '', preview, badge, by,
 }: ListingTileProps) {
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [l.photoUrl])
@@ -108,9 +113,9 @@ export default function ListingTile({
             />
           )}
           <div className="absolute left-2.5 top-2.5 flex gap-1.5">
-            {preview?.badge && (
+            {(badge ?? preview?.badge) && (
               <span className="inline-flex h-6 items-center rounded-full bg-accent px-[9px] font-sans text-[11.5px] font-bold uppercase leading-none tracking-[0.6px] text-ink">
-                {preview.badge}
+                {badge ?? preview?.badge}
               </span>
             )}
             {l.destacado && !closed && <DestacadoBadge withStar />}
@@ -139,6 +144,12 @@ export default function ListingTile({
           </div>
           <span className="text-[15px] leading-5">{listingFacts(l)}</span>
           <span className="truncate text-[15px] leading-5 text-ink-secondary">{l.address}</span>
+          {by && !preview && (
+            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[15px] leading-5 text-ink-secondary">
+              <Avatar name={by.name} photoUrl={by.photoUrl} size={20} square={by.company} className="font-serif" />
+              <span className="truncate">{by.name}</span>
+            </span>
+          )}
           {preview?.byLine && (
             <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[15px] leading-5 text-ink-secondary">
               <ByIcon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />

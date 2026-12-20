@@ -28,9 +28,9 @@ vi.mock('@/services/favoritesService', () => ({ favoritesService: { remove: (...
 vi.mock('@/hooks/useListListings', () => ({ useListListings: (ids: string[]) => { state.askedFor = ids; return state.loaded } }))
 vi.mock('@/components/explore/PropertyCard', () => ({ default: ({ item }: { item: { listing: { id: string } } }) => <div>CARD {item.listing.id}</div> }))
 
-import AccountGuardadosPage from '../AccountGuardadosPage'
+import LegacyGuardados from '../LegacyGuardados'
 
-const renderPage = () => render(<MemoryRouter><AccountGuardadosPage /></MemoryRouter>)
+const renderPage = () => render(<MemoryRouter><LegacyGuardados /></MemoryRouter>)
 
 beforeEach(() => {
   state.store = { ids: [], isLoading: false, loadFailed: false }
@@ -41,7 +41,7 @@ beforeEach(() => {
   state.initialize.mockReset()
 })
 
-describe('AccountGuardadosPage', () => {
+describe('LegacyGuardados', () => {
   it('"Guardados" once, from the panel; no second heading', () => {
     renderPage()
     expect(state.meta).toEqual({ title: 'Guardados' })
