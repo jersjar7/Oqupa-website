@@ -285,8 +285,10 @@ export default function DirectoryPage() {
   const depName = (dep && places?.departmentName(dep)) || ''
   const depOptions = useMemo(() => {
     if (!places) return []
-    return places.departmentCodes.map((code) => ({ code, name: places.departmentName(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, 'es'))
-  }, [places])
+    // B30: the chosen department leads the list, ticked; the rest are alphabetical.
+    return places.departmentCodes.map((code) => ({ code, name: places.departmentName(code) ?? code }))
+      .sort((a, b) => (a.code === dep ? -1 : b.code === dep ? 1 : a.name.localeCompare(b.name, 'es')))
+  }, [places, dep])
   const distOptions = useMemo(() => {
     if (!places || !dep) return []
     return places.provincesOf(dep).flatMap((p) => places.districtsOf(p))
@@ -335,6 +337,9 @@ export default function DirectoryPage() {
             </button>
           ))}
         </div>
+        {load.status !== 'ok' && counts === null ? (
+          <div className="flex items-center gap-2.5" aria-hidden="true" data-testid="chips-skeleton"><span className="h-11 w-24 rounded-full bg-surface-muted" /><span className="h-11 w-24 rounded-full bg-surface-muted" /></div>
+        ) : (
         <div className="-mx-4 flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:overflow-visible md:px-0 md:pb-0">
           <div className="relative shrink-0">
             <button type="button" aria-haspopup="dialog" aria-expanded={menu === 'dep'} onClick={() => setMenu(menu === 'dep' ? null : 'dep')} className={chip(menu === 'dep')}>
@@ -369,6 +374,7 @@ export default function DirectoryPage() {
             <button type="button" aria-pressed={verificada} onClick={() => setVerificada(!verificada)} className={chip(verificada)}>Verificada</button>
           )}
         </div>
+        )}
       </div>
 
       {note && <p role="alert" className="mt-4 text-[15px] leading-5 text-error-strong">{note}</p>}

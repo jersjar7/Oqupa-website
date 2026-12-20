@@ -137,7 +137,7 @@ describe('keyboard', () => {
     await screen.findByText('Algarrobo')
     fireEvent.click(screen.getByRole('button', { name: /Piura/ }))
     const box = await screen.findByRole('textbox', { name: 'Busca un departamento' })
-    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    fireEvent.keyDown(box, { key: 'ArrowDown' }); fireEvent.keyDown(box, { key: 'ArrowDown' }) // Piura leads (B30), then Amazonas, Cusco
     fireEvent.keyDown(box, { key: 'Enter' })
     await waitFor(() => expect(lastCall()).toMatchObject({ departamento: 'PE08' }))
   })
@@ -165,5 +165,20 @@ describe('FIX-Q-w-dir states (B33, B34, B35)', () => {
     h.list.mockResolvedValue(answer([], { totales: { inmobiliarias: 0, asesores: 0 } }))
     show()
     expect(await screen.findByText('Aún no hay inmobiliarias en Piura.')).toBeTruthy()
+  })
+})
+
+describe('FIX-Q-w-dir review fixes', () => {
+  it('the department menu lists the chosen one first', async () => {
+    h.list.mockResolvedValue(answer([ase('u1', 'Lucía Paredes')]))
+    show('/inmobiliarias?ver=asesores')
+    await screen.findByText('Lucía Paredes')
+    fireEvent.click(screen.getByRole('button', { name: /Piura/ }))
+    expect(within(await screen.findByRole('listbox', { name: 'Busca un departamento' })).getAllByRole('option')[0]!.textContent).toBe('Piura')
+  })
+  it('the first load shows grey pills instead of the chips', () => {
+    h.list.mockReturnValue(new Promise(() => {}))
+    show('/inmobiliarias?ver=asesores')
+    expect(screen.getByTestId('chips-skeleton')).toBeTruthy()
   })
 })
