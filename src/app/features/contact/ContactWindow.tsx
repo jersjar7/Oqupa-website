@@ -15,6 +15,7 @@ import Modal from '@/app/components/ui/Modal'
 import { WhatsAppGlyph } from '@/app/features/share/WhatsAppGlyph'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { displayPhone, telHref } from '@/app/features/listings/contactReveal'
+import { usePhoneContact, drawnReadyLine } from '@/app/features/phoneContact/phoneContact'
 import { readyMessageLine, waMeUrl, whatsappWebUrl } from './contactFlow'
 
 export interface ContactWindowProps {
@@ -84,10 +85,23 @@ export default function ContactWindow({
 
   const appUrl = waMeUrl(phone, greeting)
   const phoneDevice = device === 'phone'
+  // VAR-08 (switch phoneContact): the sheet as drawn on a phone (m-w-contact).
+  const drawn = usePhoneContact() && phoneDevice
 
   return (
-    <Modal isOpen={open} onClose={onClose} title={personPhotoUrl ? undefined : name} ariaLabel={name} placement="sheet" dataAttributes={{ 'data-window': 'contact' }}>
-      {personPhotoUrl ? (
+    <Modal isOpen={open} onClose={onClose} title={personPhotoUrl || drawn ? undefined : name} ariaLabel={name} placement="sheet" grabber={drawn} hideClose={drawn} dataAttributes={{ 'data-window': 'contact' }}>
+      {drawn ? (
+        // m-w-contact: the person at full size under the grab bar; no × is drawn.
+        <div className="flex items-center gap-3.5">
+          {personPhotoUrl ? (
+            <img src={personPhotoUrl} alt="" className="h-[52px] w-[52px] flex-none rounded-full object-cover" />
+          ) : null}
+          <div className="min-w-0">
+            <h2 className="truncate font-serif text-[24px] font-normal leading-snug text-text-primary">{name}</h2>
+            <p className="font-sans text-base leading-5 text-ink-secondary">{line}</p>
+          </div>
+        </div>
+      ) : personPhotoUrl ? (
         // Concept B10: the photo left of the name and the line, on the close button's row.
         <div className="-mt-10 flex items-center gap-3 pr-10">
           <img src={personPhotoUrl} alt="" className="h-10 w-10 flex-none rounded-full object-cover" />
@@ -121,7 +135,7 @@ export default function ContactWindow({
           <button type="button" onClick={copy} aria-label="Copiar número" className={`mt-1.5 ${GHOST}`}>
             <Copy aria-hidden="true" className="h-[17px] w-[17px]" /> Copiar número
           </button>
-          <p className="mt-2 text-center font-sans text-sm leading-5 text-ink-secondary">{readyMessageLine(greeting)}</p>
+          <p className="mt-2 text-center font-sans text-sm leading-5 text-ink-secondary">{drawn ? drawnReadyLine(greeting) : readyMessageLine(greeting)}</p>
         </>
       ) : (
         <>

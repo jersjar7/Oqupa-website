@@ -86,6 +86,7 @@ import PhoneShareSheet from '@/app/features/phoneListing/PhoneShareSheet'
 import AreaCircle from '@/app/features/phoneListing/AreaCircle'
 import ReadMore from '@/app/features/phoneListing/ReadMore'
 import { CONTACT_FLOW_SWITCH, contactStepForDenial, gateWords } from '@/app/features/contact/contactFlow'
+import { usePhoneContact, drawnGateBody } from '@/app/features/phoneContact/phoneContact'
 import { ContactSignIn } from '@/app/features/contact/signInSeam'
 import { landingAfterEntrar, useWebAccount } from '@/app/features/entrar/webAccount'
 import ContactPhoneWindow from '@/app/features/contact/ContactPhoneWindow'
@@ -276,6 +277,8 @@ export default function PropertyPage() {
   // DISC-21: the contact flow over the listing (switch `webContactFlow`, off
   // on production). Off: the gate and hand-off below, unchanged.
   const contactFlowOn = useCapabilitySwitch(CONTACT_FLOW_SWITCH)
+  // VAR-08 (switch phoneContact): the gate's drawn words on a phone (m-w-gate).
+  const phoneContactOn = usePhoneContact()
   // ONB-04 (switch webContactStates, with webContactFlow): the contact path's
   // drawn states. «Confirma tu correo» lives in DISC-11's Entrar window, so it
   // needs webAccount too; without it the old gate to the steps stays.
@@ -1153,7 +1156,7 @@ export default function PropertyPage() {
             <ContactSignIn
               open={signInOpen}
               title={words.title}
-              body={words.body}
+              body={phoneContactOn ? drawnGateBody(targetOfferer) : words.body}
               returnTo={contactReturnUrl(targetPath)}
               onClose={() => {
                 logContactGateStep(CONTACT_GATE_STEPS.gateDismissed)

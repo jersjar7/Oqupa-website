@@ -22,6 +22,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   suffix?: ReactNode
   /** /components page only. */
   demo?: Extract<DemoState, 'hover' | 'focus'>
+  /** VAR-08 (m-w-phone1): the page draws the field with no label above it; screen readers still read it. */
+  labelHidden?: boolean
   /** Width of the whole field; full width by default. */
   fieldClassName?: string
 }
@@ -36,7 +38,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  */
 const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
   {
-    label, validate, showErrors = false, submitCount = 0, error, hint, warning, prefix, suffix, demo,
+    label, labelHidden = false, validate, showErrors = false, submitCount = 0, error, hint, warning, prefix, suffix, demo,
     fieldClassName = '', id, value, defaultValue, onChange, onBlur, readOnly, disabled,
     className = '', ...props
   },
@@ -78,7 +80,7 @@ const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextFiel
 
   return (
     <div className={`flex w-full flex-col gap-1.5 ${fieldClassName}`}>
-      <label htmlFor={inputId} className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">
+      <label htmlFor={inputId} className={labelHidden ? 'sr-only' : 'font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary'}>
         {label}
       </label>
       <div

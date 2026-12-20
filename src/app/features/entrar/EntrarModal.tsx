@@ -19,6 +19,7 @@ import SignUpPanel, { type SignUpPanelHandle, type SignUpView } from './SignUpPa
 import { SIGNUP_COPY, SIGNUP_TOTAL_STEPS, landingAfterSignUp, useEmailSignUp } from './emailSignUp'
 import { EMAIL_CHANGE_COPY } from '@/lib/emailChange'
 import { CONTACT_STATES_COPY } from '@/app/features/contact/contactPathStates'
+import { usePhoneContact } from '@/app/features/phoneContact/phoneContact'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 
 type Provider = 'google' | 'apple'
@@ -27,7 +28,11 @@ type Provider = 'google' | 'apple'
 // CLAUDE.md: "Google and Apple as matching buttons, email as a link"), as the
 // app's OqupaButton.google / .apple.
 const PROVIDER_SHAPE =
-  'flex h-12 w-full items-center justify-center gap-3 rounded-full font-sans text-base font-bold uppercase tracking-[1px] transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2'
+  'flex h-12 w-full items-center justify-center gap-3 rounded-full font-sans text-base transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2'
+
+// m-w-gate draws the two provider buttons in sentence case, medium weight.
+const PHONE_GATE_LABEL = ' font-medium'
+const PROVIDER_LABEL = ' font-bold uppercase tracking-[1px]'
 
 /**
  * DISC-11 (W-C1) — "Entra a Oqupa" over the page the person is on: Google,
@@ -46,6 +51,8 @@ export default function EntrarModal() {
   // ONB-02b (C61): a guest's ♡ opens it as «Entra para guardar».
   const saving = opener?.purpose === 'save'
   const contact = publishing || saving ? null : opener
+  // VAR-08 (switch phoneContact): the contact gate on a phone is the drawn bottom sheet (m-w-gate).
+  const phoneGate = usePhoneContact() && contact !== null
   const location = useLocation()
   const navigate = useNavigate()
   const { firebaseUser, user, isLoading } = useAuthStore()
@@ -266,6 +273,9 @@ export default function EntrarModal() {
         // Step 2's four fields sit two by two, as drawn.
         size={view === 'signup' && signUpStep === 'name' ? 'lg' : 'md'}
         placement="sheet"
+        // m-w-gate: the title sits on the close row, under the grab bar.
+        title={phoneGate && view === 'providers' ? contact?.title : undefined}
+        grabber={phoneGate && view === 'providers'}
         dataAttributes={{ 'data-sheet': 'entrar' }}
       >
         {view === 'signup' ? (
@@ -296,12 +306,12 @@ export default function EntrarModal() {
           />
         ) : (
         <>
-        {/* Concept C1: the multicolour logo heads the window. */}
-        <img src={logo} alt="Oqupa" className="mb-3 h-7 w-auto" />
-        <h2 className="font-serif text-[28px] font-normal leading-tight text-text-primary">{opener?.title ?? 'Entra a Oqupa'}</h2>
+        {/* Concept C1: the multicolour logo heads the window; the phone gate is drawn without it (m-w-gate). */}
+        {!phoneGate && <img src={logo} alt="Oqupa" className="mb-3 h-7 w-auto" />}
+        {!phoneGate && <h2 className="font-serif text-[28px] font-normal leading-tight text-text-primary">{opener?.title ?? 'Entra a Oqupa'}</h2>}
         {opener ? (
           // Concept B7 / D16: the gate's one line, nothing more.
-          <p className="mt-1.5 font-sans text-base text-text-secondary">{opener.body}</p>
+          <p className={`${phoneGate ? 'mt-0' : 'mt-1.5'} font-sans text-base text-text-secondary`}>{opener.body}</p>
         ) : (
           <p className="mt-1.5 font-sans text-base text-text-secondary">
             Para guardar, seguir, contactar y publicar. Mirar el mapa no necesita cuenta.
@@ -312,7 +322,7 @@ export default function EntrarModal() {
             type="button"
             onClick={() => onProvider('google')}
             disabled={busy !== null || declining}
-            className={`${PROVIDER_SHAPE} bg-white text-ink inset-ring-[1.5px] inset-ring-separator hover:bg-cream-strong`}
+            className={`${PROVIDER_SHAPE}${phoneGate ? PHONE_GATE_LABEL : PROVIDER_LABEL} bg-white text-ink inset-ring-[1.5px] inset-ring-separator hover:bg-cream-strong`}
           >
             <GoogleMark />
             {busy === 'google' ? 'Entrando…' : 'Continuar con Google'}
@@ -321,7 +331,7 @@ export default function EntrarModal() {
             type="button"
             onClick={() => onProvider('apple')}
             disabled={busy !== null || declining}
-            className={`${PROVIDER_SHAPE} bg-ink text-white hover:bg-[color-mix(in_srgb,var(--color-ink)_85%,white)]`}
+            className={`${PROVIDER_SHAPE}${phoneGate ? PHONE_GATE_LABEL : PROVIDER_LABEL} bg-ink text-white hover:bg-[color-mix(in_srgb,var(--color-ink)_85%,white)]`}
           >
             <AppleMark />
             {busy === 'apple' ? 'Entrando…' : 'Continuar con Apple'}
@@ -337,7 +347,7 @@ export default function EntrarModal() {
         </div>
         {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
         {/* D16 draws the publishing gate with no terms line; C61 the saving one. */}
-        {!publishing && !saving && <TermsLine />}
+        {!publishing && !saving && !phoneGate && <TermsLine />}
         </>
         )}
       </Modal>

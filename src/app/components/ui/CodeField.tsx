@@ -48,6 +48,8 @@ interface CodeFieldProps {
   autoFocus?: boolean
   /** Full width of its window (DISC-21, concept B9) instead of 326 px. */
   wide?: boolean
+  /** VAR-08 (m-w-phone2): the field is drawn empty, with no hint text. */
+  bare?: boolean
 }
 
 /**
@@ -58,7 +60,7 @@ interface CodeFieldProps {
  */
 export default function CodeField({
   status, onComplete, onInput, onSuccessShown, onResend, onChangeNumber,
-  initialCode = '', showHelpNow = false, autoFocus = false, wide = false,
+  initialCode = '', showHelpNow = false, autoFocus = false, wide = false, bare = false,
 }: CodeFieldProps) {
   const id = useId()
   const [code, setCode] = useState(initialCode)
@@ -139,7 +141,7 @@ export default function CodeField({
         id={id}
         aria-label="Código de 6 dígitos"
         // Locked, the field is drawn empty (B28): no placeholder.
-        placeholder={status === 'locked' ? undefined : 'Código de 6 dígitos'}
+        placeholder={status === 'locked' || bare ? undefined : 'Código de 6 dígitos'}
         autoComplete="one-time-code"
         inputMode="numeric"
         pattern="[0-9]*"
