@@ -64,6 +64,7 @@ import {
 } from './ownerTable'
 import { newIdempotencyKey, runStatusSteps } from './listingStatusService'
 import { confirmedAtOf, confirmedLine, emailLinkOf, offeredByLine, offersOnSide, othersOn, yourLine, ESTADO_PARAM, SIGUE_PARAM, type EmailLink } from './sharedLines'
+import { usePhoneMisPropiedades } from './phoneMisPropiedades'
 import { useSharedHouses, type HouseSummary } from './useSharedHouses'
 import { usePendingCheck } from './usePendingCheck'
 import { SharedWhoDialog, StillAvailableCard } from './SharedHouseBits'
@@ -132,6 +133,7 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
   // Below 1024 px the sidebar leaves too little room for six columns: rows
   // stack, and nothing ever scrolls sideways.
   const wide = useMediaQuery('(min-width: 1024px)')
+  const phoneCard = usePhoneMisPropiedades()
   const byId = new Map((analytics.status === 'ready' ? analytics.data.listings : []).map((l) => [l.id, l]))
   const loadingNumbers = analytics.status === 'loading'
   const missing = !loadingNumbers && items.some(({ listing }) => !numbersOf(byId.get(listing.id), period))
@@ -145,6 +147,7 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
       key={item.listing.id}
       {...item}
       wide={wide}
+      phoneCard={phoneCard && !wide}
       numbers={numbersOf(byId.get(item.listing.id), period)}
       loadingNumbers={loadingNumbers}
       asesorName={asesorNameOf?.(item.listing)}
@@ -298,6 +301,8 @@ function useEmailLink(items: Item[]): { listingId: string; n: number } | null {
 
 interface RowProps extends Item {
   wide: boolean
+  /** VAR-09: the phone card as drawn (m-w-misprops). */
+  phoneCard?: boolean
   numbers: Record<'shown' | 'seen' | 'saved', number | null> | null
   loadingNumbers: boolean
   asesorName?: string
@@ -308,7 +313,7 @@ interface RowProps extends Item {
 }
 
 /** One listing: its look at either width, its status chip, its ⋯ and the windows they open. */
-function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName, house, menuOpenKey }: RowProps) {
+function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers, asesorName, house, menuOpenKey }: RowProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const toast = useToast()
@@ -469,7 +474,9 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
   ) : null
 
   const badge = boostLive && listing.boostedUntil ? (
-    <span className="inline-flex items-center self-start rounded-md bg-boost px-2 py-1 font-sans text-[11px] font-bold uppercase tracking-wide text-ink">
+    <span className={phoneCard
+      ? 'inline-flex items-center self-start rounded-full bg-boost px-3 py-1.5 font-sans text-[12.5px] font-bold uppercase tracking-wide text-ink'
+      : 'inline-flex items-center self-start rounded-md bg-boost px-2 py-1 font-sans text-[11px] font-bold uppercase tracking-wide text-ink'}>
       {boostUntilLine(listing.boostedUntil)}
     </span>
   ) : null
@@ -693,6 +700,39 @@ function OwnerRow({ listing, property, wide, numbers, loadingNumbers, asesorName
           {windowsAll}
         </td>
       </DataRow>
+    )
+  }
+
+  if (phoneCard) {
+    // m-w-misprops: price and the status (dot + word, no box) on one line, the
+    // place under it, the amber badge, then the three numbers; VER NÚMEROS and ⋯
+    // stay below so the card keeps every action.
+    return (
+      <li className="rounded-card bg-white p-4 shadow-card inset-ring-1 inset-ring-border/70" data-testid="owner-row" data-phone-card="">
+        <div className="flex gap-3">
+          <span className="shrink-0 [&>img]:h-[72px] [&>img]:w-[88px] [&>span]:h-[72px] [&>span]:w-[88px]">{thumb}</span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate font-sans text-[17px] font-bold text-ink">{price}</p>
+              <span className="shrink-0 [&_button[aria-haspopup=menu]]:-mr-2 [&_button[aria-haspopup=menu]]:bg-transparent [&_button[aria-haspopup=menu]]:px-2 [&_button[aria-haspopup=menu]]:text-[13px] [&_button[aria-haspopup=menu]]:inset-ring-0 [&_button[aria-haspopup=menu]>svg:last-child]:hidden">{statusChip}</span>
+            </div>
+            <p className="truncate text-[15px] text-ink-secondary">{place}</p>
+            {badge}
+            {withAsesor}
+          </div>
+        </div>
+        {sharedLines && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">{sharedLines}</div>}
+        <dl className="mt-3 grid grid-cols-3 border-t border-border pt-3">
+          {NUMBER_COLUMNS.map((c, i) => (
+            <div key={c.key} className={`flex min-w-0 flex-col ${i ? 'border-l border-border pl-3' : ''}`}>
+              <dd className="order-1 font-sans text-[22px] font-medium tabular-nums text-ink" data-num={c.key}>{numberCell(c.key)}</dd>
+              <dt className="order-2 text-[14px] text-ink-secondary">{c.label}</dt>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-3 flex items-center gap-2 [&>div]:w-full [&_a]:flex-1">{actions}</div>
+        {windowsAll}
+      </li>
     )
   }
 
