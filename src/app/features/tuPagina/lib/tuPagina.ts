@@ -13,8 +13,8 @@ export const TU_PAGINA_SWITCHES = ['inmobiliarias', 'accountContext', 'companyPa
 
 export const VITRINA_SHOW_LABEL: Record<VitrinaShow, string> = {
   todas: 'Todas las disponibles',
-  venta: 'Solo las de venta',
-  alquiler: 'Solo las de alquiler',
+  venta: 'Solo venta',
+  alquiler: 'Solo alquiler',
 }
 export const secondsLabel = (s: number) => `${s} segundos`
 
