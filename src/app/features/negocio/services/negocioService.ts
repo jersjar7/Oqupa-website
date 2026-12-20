@@ -38,7 +38,7 @@ export interface ListedListing {
 }
 
 /** Propiedades (ACC-06's listing.list), in the inmobiliaria's account; only statuses the numbers count. */
-export async function listCompanyListings(inmId: string): Promise<Result<{ listings: ListedListing[]; truncated: boolean }>> {
+export async function listCompanyListings(inmId: string): Promise<Result<{ listings: ListedListing[]; truncated: boolean; defaultAttendeeName?: string }>> {
   const out = await call({
     command: 'listing.list',
     accountKey: `inm_${inmId}`,
@@ -54,7 +54,21 @@ export async function listCompanyListings(inmId: string): Promise<Result<{ listi
     if (!ID.test(id) || !isRowStatus(r.status)) continue
     listings.push({ id, status: r.status, aTuCargo: r.aTuCargo === true })
   }
-  return { ok: true, listings, truncated: out.data.truncated === true }
+  // FIX-Q-w-team: who attends by default — named to the member who has a house in charge (she reads no team).
+  const named = text(out.data.defaultAttendeeName).trim()
+  return { ok: true, listings, truncated: out.data.truncated === true, ...(named && named.length <= 120 ? { defaultAttendeeName: named } : {}) }
+}
+
+/** «Devolver»: the member in charge gives one house back to the inmobiliaria (representation.handBack). The same key on a retry. */
+export async function handBackListing(inmId: string, listingId: string, idempotencyKey: string): Promise<Result<object>> {
+  const out = await call({
+    command: 'representation.handBack',
+    accountKey: `inm_${inmId}`,
+    target: { kind: 'listing', id: listingId },
+    args: {},
+    idempotencyKey,
+  })
+  return out.ok ? { ok: true } : out
 }
 
 /** «Asignar asesor» on one listing. The same key on a retry: a lost answer is never a second change. */

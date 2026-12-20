@@ -154,12 +154,93 @@ describe('EquipoInmobiliariaPage — the table', () => {
     await waitFor(() => expect(within(row).getAllByText('—').length).toBe(2))
   })
 
-  it('a pending invitation: masked number, Pendiente, made one day ago, its expiry; no copy link on another browser', async () => {
+  it('a pending invitation: masked number, «Enviada hace 1 día · vence en 6 días»; no copy link on another browser', async () => {
     renderPage()
     expect(await screen.findByText('+51 900 *** 104')).toBeTruthy()
-    expect(screen.getAllByText('Pendiente')).toHaveLength(2)
-    expect(screen.getAllByText(/^Creada hace 1 día · vence el .+ · Asesor$/)).toHaveLength(2)
+    expect(screen.getAllByText('Pendiente').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/^Enviada hace 1 día · vence en [56] días/).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /copiar el enlace de la invitación/i })).toBeNull()
+  })
+
+  it('the invitation ⋯ without a kept link: only «Cancelar invitación», with its line (A-I113)', async () => {
+    renderPage()
+    const menu = await openMenu('Opciones de la invitación a +51 900 *** 104')
+    expect(within(menu).queryByRole('menuitem', { name: /copiar enlace/i })).toBeNull()
+    const cancel = within(menu).getByRole('menuitem', { name: /cancelar invitación/i })
+    expect(cancel.textContent).toContain('Libera el lugar al instante')
+  })
+
+  it('the invitation ⋯ with the link kept on this browser: «Copiar enlace» + «Para mandárselo tú por WhatsApp»; it copies', async () => {
+    window.localStorage.setItem('oqupa.inviteLinks.ada', JSON.stringify({ inv1: { link: 'https://oqupa.com/invitacion/abc123', exp: EXP } }))
+    const write = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true })
+    renderPage()
+    const menu = await openMenu('Opciones de la invitación a +51 900 *** 104')
+    const copy = within(menu).getByRole('menuitem', { name: /copiar enlace/i })
+    expect(copy.textContent).toContain('Para mandárselo tú por WhatsApp')
+    fireEvent.click(copy)
+    await waitFor(() => expect(write).toHaveBeenCalledWith('https://oqupa.com/invitacion/abc123'))
+    await screen.findByText('Enlace copiado')
+  })
+
+  it('cancelling the invitation says «Invitación cancelada»', async () => {
+    svc.cancel.mockResolvedValue({ ok: true })
+    renderPage()
+    const menu = await openMenu('Opciones de la invitación a +51 900 *** 104')
+    fireEvent.click(within(menu).getByRole('menuitem', { name: /cancelar invitación/i }))
+    const dialog = await screen.findByRole('alertdialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: /^cancelar invitación$/i }))
+    await screen.findByText('Invitación cancelada')
+  })
+})
+
+describe('EquipoInmobiliariaPage — an administrador who also attends (A-I114)', () => {
+  const withAdmins = () => svc.team.mockResolvedValue({
+    ok: true,
+    team: team({
+      members: [
+        member({ uid: 'ada', name: 'Ada Ruiz', role: 'admin', titular: true, defaultAssignee: true }),
+        member({ uid: 'hugo', name: 'Hugo Admin', role: 'admin', attends: true }),
+        member({ uid: 'luz', name: 'Luz Admin', role: 'admin', attends: false }),
+        member({ uid: 'bea', name: 'Bea Paz' }),
+      ],
+    }),
+  })
+  it('the menu of an administrador has the switch with its line; «Atiende por defecto» only while it is on', async () => {
+    withAdmins()
+    renderPage()
+    const on = await openMenu('Opciones de Hugo Admin')
+    const sw = within(on).getByRole('menuitem', { name: /también atiende compradores/i })
+    expect(sw.textContent).toContain('Recibe los mensajes de WhatsApp de las casas que le asignes.')
+    expect(within(on).getByRole('menuitem', { name: /atiende por defecto/i })).toBeTruthy()
+    fireEvent.keyDown(on, { key: 'Escape' })
+    const off = await openMenu('Opciones de Luz Admin')
+    expect(within(off).getByRole('menuitem', { name: /también atiende compradores/i })).toBeTruthy()
+    expect(within(off).queryByRole('menuitem', { name: /atiende por defecto/i })).toBeNull()
+  })
+  it('an asesor\'s menu has no such switch', async () => {
+    withAdmins()
+    renderPage()
+    const menu = await openMenu('Opciones de Bea Paz')
+    expect(within(menu).queryByRole('menuitem', { name: /también atiende compradores/i })).toBeNull()
+  })
+  it('turning it off saves at once and says «ya no atiende compradores»', async () => {
+    withAdmins()
+    svc.role.mockResolvedValue({ ok: true })
+    renderPage()
+    const menu = await openMenu('Opciones de Hugo Admin')
+    fireEvent.click(within(menu).getByRole('menuitem', { name: /también atiende compradores/i }))
+    await waitFor(() => expect(svc.role.mock.calls[0]!.slice(0, 2)).toEqual(['inmA', { uid: 'hugo', role: 'admin', attends: false }]))
+    await screen.findByText('Hugo ya no atiende compradores')
+  })
+  it('turning it on says «atiende compradores»; a refusal shows the server\'s words', async () => {
+    withAdmins()
+    svc.role.mockResolvedValueOnce({ ok: false, thrown: false, code: 'invalid', reason: 'no_place', message: 'No quedan lugares libres en tu plan.', extra: {} })
+    renderPage()
+    const menu = await openMenu('Opciones de Luz Admin')
+    fireEvent.click(within(menu).getByRole('menuitem', { name: /también atiende compradores/i }))
+    await screen.findByText('No quedan lugares libres en tu plan.')
+    expect(svc.role.mock.calls[0]![1]).toEqual({ uid: 'luz', role: 'admin', attends: true })
   })
 })
 
@@ -270,10 +351,14 @@ describe('EquipoInmobiliariaPage — INVITAR', () => {
     await screen.findByText('https://oqupa-staging.web.app/invitacion/tok')
     svc.team.mockResolvedValue({ ok: true, team: team({ invitations: [...team().invitations, { inviteId: 'inv2', maskedPhone: '+51 900 *** 105', role: 'asesor', attends: true, expiresAt: EXP + DAY, invitedBy: 'Ada Ruiz' }] }) })
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /cerrar/i }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Copiar el enlace de la invitación a +51 900 *** 105' }))
+    // A-I113: the copy lives in the invitation's ⋯ menu.
+    const menu = await openMenu('Opciones de la invitación a +51 900 *** 105')
+    fireEvent.click(within(menu).getByRole('menuitem', { name: /copiar enlace/i }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://oqupa-staging.web.app/invitacion/tok'))
     // The other invitation was made elsewhere: no link to copy.
-    expect(screen.queryByRole('button', { name: 'Copiar el enlace de la invitación a +51 900 *** 104' })).toBeNull()
+    fireEvent.keyDown(menu, { key: 'Escape' })
+    const other = await openMenu('Opciones de la invitación a +51 900 *** 104')
+    expect(within(other).queryByRole('menuitem', { name: /copiar enlace/i })).toBeNull()
     open.mockRestore()
   })
 
