@@ -235,6 +235,9 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
       {whoAttends && !section && <QuienAtiende who={whoAttends} attends={attends} />}
 
       {preview && <div className="mt-6 lg:hidden">{preview}</div>}
+      {phone && preview && !company && !section && (
+        <p data-testid="direct-caption" className="mt-3 text-[15px] leading-5 text-ink-secondary">Dirá Dueño directo porque nadie más ofrece esta casa.</p>
+      )}
 
       {showErrors && errors._publish && (
         <p role="alert" className="mt-4 flex items-start gap-1.5 font-sans text-[15px] leading-5 text-error-strong">
