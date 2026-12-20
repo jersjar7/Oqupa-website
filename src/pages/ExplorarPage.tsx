@@ -40,6 +40,9 @@ import { searchPlaces, PLACE_SEARCH_PLACEHOLDER, type PlaceHit } from '@/compone
 import { PeruPlaces } from '@/lib/map/peruPlaces'
 import { ExplorarFooter } from '@/components/layout/Footer'
 import SearchBox, { type SearchResult } from '@/app/components/ui/SearchBox'
+import { DIRECTORY_SWITCH } from '@/app/features/directory/directoryModel'
+import { searchPeople } from '@/app/features/directory/directoryService'
+import { peopleRows, withGroups } from '@/app/features/directory/searchRows'
 import Menu from '@/app/components/ui/Menu'
 import Modal from '@/app/components/ui/Modal'
 import { ListingTileSkeleton } from '@/app/components/ui/ListingTile'
@@ -219,6 +222,9 @@ export default function ExplorarPage() {
   // line on the padlock, with the drawn icon; the map stays on Piura.
   const firstVisitOn = useCapabilitySwitch(FIRST_VISIT_SWITCH)
   const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
+  // DISC-31: with `directoryWeb` on, the one search also finds inmobiliarias and asesores.
+  const directoryOn = useCapabilitySwitch(DIRECTORY_SWITCH)
+  const peoplePaths = useRef(new Map<string, string>())
   const locate = useCallback(
     (): Promise<LatLng | null> =>
       locateWithAsk({
@@ -260,11 +266,18 @@ export default function ExplorarPage() {
     }
     const b = boundsRef.current
     const near = b ? { lat: (b.south + b.north) / 2, lng: (b.west + b.east) / 2 } : undefined
-    const { results, hits } = await searchPlaces(q, { token: TOKEN, national, countOf, near })
-    hitsRef.current = hits
-    return results
-  }, [peruWide])
+    const [placed, found] = await Promise.all([
+      searchPlaces(q, { token: TOKEN, national, countOf, near }),
+      directoryOn ? searchPeople(q).catch(() => []) : Promise.resolve([]),
+    ])
+    hitsRef.current = placed.hits
+    const people = peopleRows(found)
+    peoplePaths.current = people.paths
+    return withGroups(placed.results, people.rows)
+  }, [peruWide, directoryOn])
   const openPlace = useCallback(async (r: SearchResult) => {
+    const page = peoplePaths.current.get(r.id)
+    if (page) { navigate(page); return }
     const hit = hitsRef.current.get(r.id)
     if (!hit) return
     handleDismiss()
@@ -282,7 +295,7 @@ export default function ExplorarPage() {
     } catch {
       /* the outlines could not be read: the map stays where it is */
     }
-  }, [handleDismiss])
+  }, [handleDismiss, navigate])
   const openFirstPlace = useCallback(async (q: string) => {
     const results = await runSearch(q).catch(() => [])
     if (results[0]) void openPlace(results[0])
@@ -501,7 +514,7 @@ export default function ExplorarPage() {
       <div className="fixed inset-x-0 bottom-0 top-16 flex sm:top-[72px]">
         <aside className="relative flex w-[46%] min-w-[340px] max-w-[660px] shrink-0 flex-col border-r border-border bg-cream">
           <div className="flex flex-col gap-3 px-6 pb-3 pt-4">
-            <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={PLACE_SEARCH_PLACEHOLDER} className="max-w-none" />
+            <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={directoryOn ? 'Zona, inmobiliaria o asesor' : PLACE_SEARCH_PLACEHOLDER} keyHint={directoryOn} className="max-w-none" />
             {chipRow}
             {/* A28: the empty place is the one line — no «0 propiedades», no Ordenar. */}
             {!emptyPlace && listHeader}
@@ -551,7 +564,7 @@ export default function ExplorarPage() {
       {!listOpen && (
         <div className="pointer-events-none absolute inset-x-0 top-0" style={{ zIndex: MAP_FILTERS_Z }}>
           <div className="pointer-events-auto flex flex-col gap-2 bg-gradient-to-b from-cream via-cream/90 to-cream/0 px-3 pb-4 pt-3">
-            <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={PLACE_SEARCH_PLACEHOLDER} surface="floating" className="max-w-none" />
+            <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={directoryOn ? 'Zona, inmobiliaria o asesor' : PLACE_SEARCH_PLACEHOLDER} keyHint={directoryOn} surface="floating" className="max-w-none" />
             {chipRow}
           </div>
         </div>
