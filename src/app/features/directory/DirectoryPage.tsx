@@ -1,5 +1,5 @@
-// DISC-31 — the Directorio (concept w-inm «Inmobiliarias en Piura», w-x-agents
-// «Asesores en Piura», w-x-deptmenu, w-x-agents-empty). One page, two tabs,
+// DISC-31 — the Directorio (concept w-inm «Inmobiliarias en <departamento>», w-x-agents
+// «Asesores en <departamento>», w-x-deptmenu, w-x-agents-empty). One page, two tabs,
 // alphabetical, from the server's list answer (ACC-10b). Seguir / Siguiendo
 // per card (ACC-09). Behind the `directoryWeb` switch (routing in DirectoryRoute).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -12,9 +12,10 @@ import Avatar from '@/app/components/ui/Avatar'
 import { useAuthStore } from '@/stores/authStore'
 import { useEntrarStore } from '@/app/features/entrar/entrarStore'
 import { PeruPlaces } from '@/lib/map/peruPlaces'
+import { HOME_DEFAULT_VIEW } from '@/lib/map/myLocation'
 import { card as cardUrl, profilePhoto } from '@/lib/imageUrl'
 import {
-  PIURA, asesorWhere, followKey, inmLine, operacionesLabel, pageSubtitle, pageTitle, plural,
+  asesorWhere, followKey, inmLine, operacionesLabel, pageSubtitle, pageTitle, plural,
   type AsesorCard, type DirectoryCard, type DirectoryTab, type InmCard, type ListAnswer, type ListQuery,
 } from './directoryModel'
 import { listDirectory, readFollowing, searchPeople, setFollow } from './directoryService'
@@ -177,7 +178,8 @@ type Load = { status: 'loading' } | { status: 'error' } | { status: 'ok'; data: 
 export default function DirectoryPage() {
   const [params, setParams] = useSearchParams()
   const tab: DirectoryTab = params.get('ver') === 'asesores' ? 'asesores' : 'inmobiliarias'
-  const [dep, setDep] = useState(PIURA)
+  // PE-10: the departamento the map opens on (Explorar's own frame), once the names are read; none = all of Peru.
+  const [dep, setDep] = useState<string | null | undefined>(undefined)
   const [distrito, setDistrito] = useState<string | null>(null)
   const [operacion, setOperacion] = useState<'venta' | 'alquiler' | null>(null)
   const [verificada, setVerificada] = useState(false)
@@ -197,7 +199,12 @@ export default function DirectoryPage() {
   const openEntrar = useEntrarStore((s) => s.openEntrar)
 
   useEffect(() => { document.title = 'Directorio - Oqupa' }, [])
-  useEffect(() => { void PeruPlaces.load().then(setPlaces).catch(() => undefined) }, [])
+  useEffect(() => {
+    void PeruPlaces.load().then(
+      (p) => { setPlaces(p); setDep((d) => (d === undefined ? p.departmentsAround(HOME_DEFAULT_VIEW.lat, HOME_DEFAULT_VIEW.lng)[0] ?? null : d)) },
+      () => setDep((d) => (d === undefined ? null : d)),
+    )
+  }, [])
   useEffect(() => {
     if (!uid) { setFollowed(new Set()); return }
     let live = true
@@ -206,11 +213,12 @@ export default function DirectoryPage() {
   }, [uid])
 
   const query: ListQuery = useMemo(() => ({
-    tab, departamento: dep, ...(distrito ? { distrito } : {}),
+    tab, ...(dep ? { departamento: dep } : {}), ...(distrito ? { distrito } : {}),
     ...(operacion ? { operacion } : {}), ...(verificada ? { verificada: true } : {}), ...(independientes ? { independientes: true } : {}),
   }), [tab, dep, distrito, operacion, verificada, independientes])
 
   useEffect(() => {
+    if (dep === undefined) return
     const mine = ++ticket.current
     setLoad({ status: 'loading' }); setMore([])
     listDirectory(query).then(
@@ -220,7 +228,7 @@ export default function DirectoryPage() {
       },
       () => { if (mine === ticket.current) setLoad({ status: 'error' }) },
     )
-  }, [query])
+  }, [query, dep])
 
   const loadMore = useCallback(() => {
     if (!next.siguiente || loadingMore) return
@@ -249,14 +257,13 @@ export default function DirectoryPage() {
     setBusy(null)
   }
 
-  const depName = places?.departmentName(dep) ?? (dep === PIURA ? 'Piura' : '')
+  const depName = (dep && places?.departmentName(dep)) || ''
   const depOptions = useMemo(() => {
-    if (!places) return [{ code: PIURA, name: 'Piura' }]
-    const all = places.departmentCodes.map((code) => ({ code, name: places.departmentName(code) ?? code }))
-    return [...all.filter((o) => o.code === PIURA), ...all.filter((o) => o.code !== PIURA).sort((a, b) => a.name.localeCompare(b.name, 'es'))]
+    if (!places) return []
+    return places.departmentCodes.map((code) => ({ code, name: places.departmentName(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, 'es'))
   }, [places])
   const distOptions = useMemo(() => {
-    if (!places) return []
+    if (!places || !dep) return []
     return places.provincesOf(dep).flatMap((p) => places.districtsOf(p))
       .map((code) => ({ code, name: places.districtName(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, 'es'))
   }, [places, dep])
@@ -306,9 +313,9 @@ export default function DirectoryPage() {
         <div className="-mx-4 flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:overflow-visible md:px-0 md:pb-0">
           <div className="relative shrink-0">
             <button type="button" aria-haspopup="dialog" aria-expanded={menu === 'dep'} onClick={() => setMenu(menu === 'dep' ? null : 'dep')} className={chip(menu === 'dep')}>
-              <MapPin aria-hidden="true" className="h-4 w-4" strokeWidth={2} />{depName || 'Departamento'}<ChevronDown aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+              <MapPin aria-hidden="true" className="h-4 w-4" strokeWidth={2} />{depName || 'Perú'}<ChevronDown aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
             </button>
-            {menu === 'dep' && <PlaceMenu label="Busca un departamento" options={depOptions} selected={dep} onPick={pickDep} onClose={() => setMenu(null)} />}
+            {menu === 'dep' && <PlaceMenu label="Busca un departamento" options={depOptions} selected={dep ?? null} onPick={pickDep} onClose={() => setMenu(null)} />}
           </div>
           {tab === 'inmobiliarias' ? (
             <>

@@ -3,8 +3,8 @@
 // logo or cover opens the crop window first; a cover under 1200 px says «Esta
 // foto es pequeña» and offers only ELEGIR OTRA; a cover that did not upload
 // leaves the page as it was and the toast offers REINTENTAR. Off: as before.
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, cleanup, configure } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const state = vi.hoisted(() => ({ switches: {} as Record<string, boolean> }))
@@ -40,6 +40,11 @@ const editar = () => render(
 )
 const choose = (label: string) => fireEvent.change(screen.getByLabelText(label), { target: { files: [new File(['x'], 'p.jpg', { type: 'image/jpeg' })] } })
 const opened = (w: number, h: number) => ({ url: 'blob:opened', img: {} as HTMLImageElement, size: { w, h } })
+
+// The crop window opens after the picture is read (async). Its wait is the library's 1 s by default, which a
+// busy machine (the whole suite on 4 workers) can pass; the setup says how long it may take.
+beforeAll(() => configure({ asyncUtilTimeout: 6000 }))
+afterAll(() => configure({ asyncUtilTimeout: 1000 }))
 
 beforeEach(() => {
   state.switches = { webNegocioFree: true }

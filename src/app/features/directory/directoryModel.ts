@@ -6,7 +6,6 @@
 export const DIRECTORY_SWITCH = 'directoryWeb'
 
 export type DirectoryTab = 'inmobiliarias' | 'asesores'
-export const PIURA = 'PE20'
 
 export interface InmCard {
   kind: 'inmobiliaria'
