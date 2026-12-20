@@ -278,6 +278,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
                   m={m}
                   propiedadesOn={propiedadesOn}
                   busy={busy !== null}
+                  pro={pro}
                   onSus={() => navigate(`/app/listings?asesor=${encodeURIComponent(m.uid)}`)}
                   onRole={() => setDialog({ kind: 'role', member: m, promote: m.role === 'asesor' })}
                   onDefault={() => void makeDefault(m)}
@@ -359,6 +360,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
                     m={m}
                     propiedadesOn={propiedadesOn}
                     busy={busy !== null}
+                    pro={pro}
                     onSus={() => navigate(`/app/listings?asesor=${encodeURIComponent(m.uid)}`)}
                     onRole={() => setDialog({ kind: 'role', member: m, promote: m.role === 'asesor' })}
                     onDefault={() => void makeDefault(m)}
@@ -512,8 +514,8 @@ function RoleBadge({ m }: { m: { role: Role; attends: boolean } }) {
   return <TagBadge tone={m.role === 'admin' && m.attends ? 'green' : 'neutral'}>{roleBadge(m)}</TagBadge>
 }
 
-function MemberMenu({ team, m, propiedadesOn, busy, onSus, onRole, onDefault, onRemove }: {
-  team: Team; m: TeamMember; propiedadesOn: boolean; busy: boolean
+function MemberMenu({ team, m, propiedadesOn, busy, pro = false, onSus, onRole, onDefault, onRemove }: {
+  team: Team; m: TeamMember; propiedadesOn: boolean; busy: boolean; pro?: boolean
   onSus: () => void; onRole: () => void; onDefault: () => void; onRemove: () => void
 }) {
   const change = mayChange(team, m)
@@ -523,7 +525,7 @@ function MemberMenu({ team, m, propiedadesOn, busy, onSus, onRole, onDefault, on
   if (change) {
     second.push({
       id: 'role',
-      label: m.role === 'asesor' ? 'Rol: hacer administrador' : 'Rol: cambiar',
+      label: pro ? 'Cambiar rol' : m.role === 'asesor' ? 'Rol: hacer administrador' : 'Rol: cambiar',
       icon: <Shield className={ic} />,
       onSelect: onRole,
     })
@@ -546,6 +548,7 @@ function MemberMenu({ team, m, propiedadesOn, busy, onSus, onRole, onDefault, on
     entries.push({ id: 'remove', label: 'Quitar del equipo', icon: <UserMinus className={ic} />, tone: 'danger', onSelect: onRemove })
   }
   if (entries.length === 0) return null
+  if (pro) return <MemberSheet m={m} entries={entries} />
   return (
     <Menu
       label={`Opciones de ${m.name}`}
@@ -558,6 +561,46 @@ function MemberMenu({ team, m, propiedadesOn, busy, onSus, onRole, onDefault, on
         </button>
       )}
     />
+  )
+}
+
+/** W-L132 (m-w-team-menu): on a phone a member's ⋯ opens a bottom sheet: who she is, the rows, CANCELAR. */
+function MemberSheet({ m, entries }: { m: TeamMember; entries: MenuEntry[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" aria-label={`Opciones de ${m.name}`} aria-haspopup="dialog" onClick={() => setOpen(true)} className={MENU_BUTTON}>
+        <Ellipsis aria-hidden="true" className="h-5 w-5" />
+      </button>
+      <Modal isOpen={open} onClose={() => setOpen(false)} placement="sheet" grabber hideClose ariaLabel={`Opciones de ${m.name}`}>
+        <div className="flex items-center gap-3">
+          <Avatar name={m.name} photoUrl={m.photoKey ? thumbnail(m.photoKey) : undefined} size={44} />
+          <div className="min-w-0">
+            <p className="break-words font-serif text-[18px] font-normal leading-tight text-ink">{m.name}</p>
+            <p className="text-[14px] leading-5 text-ink-secondary">{m.role === 'admin' ? 'Administrador' : 'Asesor'}</p>
+          </div>
+        </div>
+        <div className="mt-3">
+          {entries.map((e) => {
+            if (e.kind === 'separator') return <div key={e.id} role="separator" className="mx-1 my-1 h-px bg-border" />
+            if (e.kind === 'heading' || e.kind === 'custom') return null
+            return (
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => { setOpen(false); e.onSelect() }}
+                className={`flex min-h-[48px] w-full cursor-pointer items-center gap-3 rounded-[12px] px-1 text-left font-sans text-base ${e.tone === 'danger' ? 'text-error-strong' : 'text-ink'} ${FOCUS_RING}`}
+              >
+                {e.icon && <span aria-hidden="true" className="flex shrink-0 items-center">{e.icon}</span>}
+                <span className="min-w-0 flex-1">{e.label}</span>
+                {e.trailing && <span className="shrink-0">{e.trailing}</span>}
+              </button>
+            )
+          })}
+        </div>
+        <Button variant="outline" className="mt-3 w-full" onClick={() => setOpen(false)}>Cancelar</Button>
+      </Modal>
+    </>
   )
 }
 

@@ -227,7 +227,8 @@ describe('Mi perfil: the Google Calendar card', () => {
     expect(screen.getByRole('button', { name: /Conectar de nuevo/i })).toBeTruthy()
     // Nothing can be deleted at Google without access: the dialog says so.
     fireEvent.click(screen.getByRole('button', { name: 'Desconectar' }))
-    expect(await screen.findByText(/queda en tu Google Calendar y puedes borrarlo allí/)).toBeTruthy()
+    // W-C94, word for word.
+    expect(await screen.findByText('Oqupa ya no tiene acceso a tu Google Calendar. El calendario «Visitas de Oqupa» se queda en tu Google: puedes borrarlo allí. Tus visitas siguen en Oqupa.')).toBeTruthy()
     expect(screen.queryByText(/Borraremos/)).toBeNull()
   })
 

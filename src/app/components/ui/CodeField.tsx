@@ -177,7 +177,7 @@ export default function CodeField({
         )}
         {status === 'wrong' && (
           <span className="flex items-center gap-1.5 text-[15px] leading-5 text-error-strong">
-            <AlertCircle aria-hidden="true" className="h-[17px] w-[17px] text-error" />El código no es correcto
+            <AlertCircle aria-hidden="true" className="h-[17px] w-[17px] text-error" />Ese código no es. Revísalo e inténtalo otra vez.
           </span>
         )}
         {status === 'right' && (
@@ -197,7 +197,7 @@ export default function CodeField({
           </span>
         )}
       </div>
-      {helpReady && !stopped && (
+      {(helpReady || status === 'wrong') && !stopped && (
         <div className="flex flex-col items-start gap-2">
           <button
             type="button"

@@ -136,6 +136,17 @@ describe('Explorar at phone width (phoneExplorar)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ver lista · 1/ }))
     expect(screen.getByTestId('xf').className).toContain('px-3')
   })
+  it('a zone with no properties and no filters: «No hay propiedades aquí», one button (W-L135)', async () => {
+    await show()
+    await act(async () => { boundsOut.fn?.({ south: 10, north: 11, west: 10, east: 11 }) })
+    const card = screen.getByTestId('empty-zone-card')
+    expect(within(card).getByRole('heading', { name: 'No hay propiedades aquí' })).toBeTruthy()
+    expect(within(card).getByText('Prueba en una zona más grande.')).toBeTruthy()
+    expect(within(card).queryByRole('button', { name: 'Quitar filtros' })).toBeNull()
+    fireEvent.click(within(card).getByRole('button', { name: 'Ampliar la zona' }))
+    expect(fitBounds).toHaveBeenCalledWith({ south: 9.5, north: 11.5, west: 9.5, east: 11.5 })
+    expect(screen.queryByTestId('empty-filters-card')).toBeNull()
+  })
   it('off: no empty card on the map', async () => {
     phoneOn = false
     await show()
