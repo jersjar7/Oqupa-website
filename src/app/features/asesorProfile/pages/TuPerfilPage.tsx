@@ -46,7 +46,7 @@ const PAGE = 'mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8'
 const CARD = 'min-w-0 rounded-[20px] border border-border bg-white shadow-light'
 const LABEL = 'font-sans text-sm font-medium uppercase text-ink-secondary'
 const FIELD = 'h-12 w-full rounded-xl border bg-white px-3.5 font-sans text-base text-ink focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20'
-const OUTLINE_LINK = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary inset-ring-[1.5px] inset-ring-secondary transition-colors hover:bg-green-soft ${FOCUS_RING}`
+const OUTLINE_LINK = `min-h-11 items-center justify-center gap-2 rounded-full bg-white px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary inset-ring-[1.5px] inset-ring-secondary transition-colors hover:bg-green-soft ${FOCUS_RING}`
 
 export default function TuPerfilPage() {
   const access = useAsesorProfileAccess()
@@ -176,7 +176,7 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
 
   return (
     <div className={`${PAGE} flex flex-col gap-4 sm:gap-5`} data-testid="tu-perfil">
-      <div className="flex items-center justify-between gap-3 sm:justify-end">
+      <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-background px-4 py-1.5 sm:-mx-6 sm:justify-end sm:px-6 lg:-mx-8 lg:px-8">
         <span className="sm:hidden"><BackLink to="/app">{W.back}</BackLink></span>
         <div className="flex items-center gap-2.5">
           {slug && <Link to={asesorPath(slug)} className={`${OUTLINE_LINK} hidden sm:inline-flex`}><Eye aria-hidden="true" className="h-[18px] w-[18px]" /> {W.viewMine}</Link>}
@@ -199,7 +199,7 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
             : <Avatar name={profile.name} photoUrl={photoKey ? profilePhoto(photoKey) : undefined} size={72} />}
 
           <fieldset className="flex flex-col gap-3">
-            <legend className={`${LABEL} tracking-[0.4px]`}>{W.nameLabel}</legend>
+            <legend className={`${LABEL} mb-2 tracking-[0.4px]`}>{W.nameLabel}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               <NameField id="first" label={W.first} value={parts.first} error={partErrors.first} onChange={(v) => setPart('first', v)} />
               <NameField id="others" label={W.others} optional value={parts.others} error={partErrors.others} onChange={(v) => setPart('others', v)} />
@@ -235,7 +235,7 @@ function Editor({ uid, profile }: { uid: string; profile: AsesorProfile }) {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className={`grid gap-4 ${mvcs ? 'sm:grid-cols-2' : ''}`}>
             <div className="flex flex-col gap-1.5">
               <span className={LABEL}>{W.districtsLabel}</span>
               <button

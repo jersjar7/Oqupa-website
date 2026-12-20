@@ -5,16 +5,14 @@
 //                     `realtorServiceZones`, as codes), the two keys the owner
 //                     may already write; the server rebuilds the profile.
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore'
-import { getFunctions, httpsCallable } from 'firebase/functions'
-import { db } from '@/lib/firebase'
+import { httpsCallable } from 'firebase/functions'
+import { db, functions } from '@/lib/firebase'
 import { authService } from '@/services/authService'
 import { aboutOutcome, type AboutOutcome } from '../lib/asesorProfileLib'
 
-const REGION = 'southamerica-east1'
-
 export async function saveAbout(about: string): Promise<AboutOutcome> {
   try {
-    const fn = httpsCallable<{ about: string }, unknown>(getFunctions(undefined, REGION), 'saveAsesorAbout')
+    const fn = httpsCallable<{ about: string }, unknown>(functions, 'saveAsesorAbout')
     const { data } = await fn({ about })
     return aboutOutcome(data, null)
   } catch (e) {
