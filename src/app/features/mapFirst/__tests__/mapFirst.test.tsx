@@ -9,6 +9,9 @@ vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitchState: () => state,
   useCapabilitySwitch: () => state === true,
 }))
+let placeName: string | null = 'Lambayeque'
+vi.mock('@/lib/map/peruPlaces', () => ({ PeruPlaces: { load: async () => ({ departmentNameAt: () => placeName }) } }))
+vi.mock('@/components/explore/mapbox/mapCamera', () => ({ loadMapboxCamera: () => null }))
 vi.mock('@/pages/LandingPage', () => ({ default: () => <p>landing</p> }))
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => false, useMediaQuery: () => false }))
 vi.mock('@/pages/ExplorePage', () => ({ default: () => <p>map</p> }))
@@ -35,15 +38,15 @@ describe('the first visit', () => {
     expect(screen.getByText('landing')).toBeTruthy()
     expect(screen.queryByText('map')).toBeNull()
   })
-  it('on: the map with the welcome card over it', () => {
+  it('on: the map with the welcome card over it', async () => {
     show()
     expect(screen.getByText('map')).toBeTruthy()
-    expect(screen.getByRole('dialog', { name: /Las casas de Piura, en un mapa\./ })).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Las casas de Lambayeque, en un mapa.' })).toBeTruthy()
     expect(mod.isWelcomeShowing()).toBe(true)
   })
-  it('EMPEZAR A EXPLORAR closes it, leaves the map, and it never returns', () => {
+  it('EMPEZAR A EXPLORAR closes it, leaves the map, and it never returns', async () => {
     const view = show()
-    fireEvent.click(screen.getByRole('button', { name: 'Empezar a explorar' }))
+    fireEvent.click((await screen.findByRole('button', { name: 'Empezar a explorar' })))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByText('map')).toBeTruthy()
     expect(mod.isWelcomeShowing()).toBe(false)
@@ -51,17 +54,18 @@ describe('the first visit', () => {
     view.unmount()
     mod.__resetWelcomeForTests()
     show()
+    await act(async () => {})
     expect(screen.queryByRole('dialog')).toBeNull()
   })
-  it('the X closes it the same way', () => {
+  it('the X closes it the same way', async () => {
     show()
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    fireEvent.click((await screen.findByRole('button', { name: 'Cerrar' })))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(localStorage.getItem(mod.WELCOME_SEEN_KEY)).toBe('1')
   })
-  it('Mira cómo goes to the asesor sign-up', () => {
+  it('Mira cómo goes to the asesor sign-up', async () => {
     show()
-    expect(screen.getByRole('link', { name: /Mira cómo/ }).getAttribute('href')).toBe('/app/realtor-registration')
+    expect((await screen.findByRole('link', { name: /Mira cómo/ })).getAttribute('href')).toBe('/app/realtor-registration')
   })
   it('a browser that remembers the welcome shows the map alone', () => {
     localStorage.setItem(mod.WELCOME_SEEN_KEY, '1')
@@ -70,11 +74,28 @@ describe('the first visit', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     act(() => {})
   })
-  it('works when storage is blocked', () => {
+  it('works when storage is blocked', async () => {
     const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
     show()
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(await screen.findByRole('dialog')).toBeTruthy()
     spy.mockRestore()
+  })
+})
+
+describe('the welcome title follows the place the map opens on (ADR-096)', () => {
+  it('names the place, in title case', () => {
+    expect(mod.welcomeTitle('Lambayeque')).toBe('Las casas de Lambayeque, en un mapa.')
+    expect(mod.welcomeTitle('LA LIBERTAD')).toBe('Las casas de La Libertad, en un mapa.')
+    expect(mod.welcomeTitle('Madre de Dios')).toBe('Las casas de Madre de Dios, en un mapa.')
+  })
+  it('no place known: the same sentence without one', () => {
+    expect(mod.welcomeTitle(null)).toBe('Las casas, en un mapa.')
+  })
+  it('the card says it', async () => {
+    placeName = null
+    show()
+    expect(await screen.findByRole('dialog', { name: 'Las casas, en un mapa.' })).toBeTruthy()
+    placeName = 'Lambayeque'
   })
 })
 

@@ -8,7 +8,6 @@ export const MAP_FIRST_SWITCH = 'mapFirstHome'
 export const WELCOME_SEEN_KEY = 'oqupa.welcomeSeen'
 
 export const WELCOME_WORDS = {
-  title: 'Las casas de Piura, en un mapa.',
   bodyPhone: 'Mirar es gratis y sin cuenta. Publicar también es gratis.',
   bodyComputer: 'Casas, departamentos y terrenos en venta y alquiler. Mirar es gratis y sin cuenta. Publicar también es gratis.',
   start: 'Empezar a explorar',
@@ -17,6 +16,21 @@ export const WELCOME_WORDS = {
   /** Where «Mira cómo» goes: the asesor sign-up (a visitor signs in first and comes back to it). */
   proPath: '/app/realtor-registration',
 } as const
+
+/**
+ * The drawn sentence, with the place the map opens on (ADR-096: all of Peru, so
+ * no fixed city). With no place known: «Las casas, en un mapa.»
+ */
+export function welcomeTitle(place: string | null): string {
+  const clean = place?.trim()
+  return clean ? `Las casas de ${titleCase(clean)}, en un mapa.` : 'Las casas, en un mapa.'
+}
+
+const SMALL = new Set(['de', 'del', 'la', 'las', 'los', 'y'])
+function titleCase(name: string): string {
+  if (name !== name.toUpperCase()) return name
+  return name.toLowerCase().split(' ').map((w, i) => (i > 0 && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ')
+}
 
 function seenBefore(): boolean {
   try {
