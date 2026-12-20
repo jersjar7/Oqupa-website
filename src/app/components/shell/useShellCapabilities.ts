@@ -17,6 +17,7 @@ import { LIBRO_SWITCH } from '@/app/features/reclamos/libroSwitch'
 import { OPS_SWITCH } from '@/app/features/equipoOqupa/opsSwitch'
 import { useIndepNegocio } from '@/app/features/negocioFree/negocioFreeSwitch'
 import { useInmobiliariaCreateOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
+import { useAsesorProfileAccess } from '@/app/features/asesorProfile/asesorProfileSwitch'
 import { capabilitiesFor, effectiveCapabilities, type Capabilities } from './capabilities'
 import { useViewAs } from './viewAsContext'
 
@@ -48,6 +49,8 @@ export function useShellCapabilities(): Capabilities {
   // PRO-14: an independent asesor's Negocio (switch webNegocioFree); «Unirme» needs the RUC search and joining on.
   const indep = useIndepNegocio()
   const createOn = useInmobiliariaCreateOn()
+  // PRO-16: Tu perfil y QR for an independent asesor, while webAsesorProfile is on.
+  const tuPerfil = useAsesorProfileAccess()
   const base = effectiveCapabilities(rawCaps, viewAs)
   return {
     ...base, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor,
@@ -60,6 +63,7 @@ export function useShellCapabilities(): Capabilities {
     showReclamos: libroOn && base.hasReclamosArea === true,
     showEquipoOqupa: opsOn && base.hasTeamArea === true,
     showTuPagina: tuPagina.status === 'on' && viewAs === 'self',
+    showTuPerfil: tuPerfil === 'on' && base.isRealtor,
     indepNegocio: indep === 'on' && base.isRealtor ? { join: joinOn && createOn } : null,
   }
 }

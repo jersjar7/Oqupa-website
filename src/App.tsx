@@ -19,6 +19,7 @@ import AiPrivacyPage from '@/app/features/aiHelp/AiPrivacyPage'
 // MetricsPage is lazy-loaded — it pulls in recharts (~120KB gzipped) and is
 // only used by the team-internal /app/numbers dashboard tab. No reason to
 // ship it in the main bundle for every visitor.
+const TuPerfilPage = lazy(() => import('@/app/features/asesorProfile/pages/TuPerfilPage'))
 const MetricsPage = lazy(() => import('@/app/features/metrics/pages/MetricsPage'))
 // Owner Analítica (ADR-058): charts and the district map load only when opened.
 const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/AnalyticsPage'))
@@ -345,6 +346,8 @@ export default function App() {
             {/* ACC-05: Equipo — places, invitations, requests, roles (membershipJoin; the server checks admin). */}
             <Route path="inmobiliaria/equipo" element={<VerifiedGuard><EquipoInmobiliariaPage /></VerifiedGuard>} />
             {/* NEG-22: Tu página y QR, Editar página (NEG-23's Imprimir QR opens from it, behind qrPrint). */}
+            {/* PRO-16: an independent asesor's Tu perfil y QR (concept w-editagent), behind webAsesorProfile. */}
+            <Route path="perfil" element={<VerifiedGuard><RealtorGuard><Suspense fallback={null}><TuPerfilPage /></Suspense></RealtorGuard></VerifiedGuard>} />
             <Route path="pagina/*" element={<VerifiedGuard><Suspense fallback={null}><TuPaginaRoutes /></Suspense></VerifiedGuard>} />
             {/* IA-17: Instagram and Facebook "Próximamente" previews in Canales, behind the channelPreviews switch (off); each page checks it. */}
             <Route path={CHANNEL_PREVIEW_ROUTES.instagram} element={<VerifiedGuard><InstagramPreviewPage /></VerifiedGuard>} />

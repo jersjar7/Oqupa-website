@@ -30,7 +30,10 @@ export interface ProfilePhotoEditorProps {
 const SIZE = 72
 
 export function initialsOf(name: string): string {
-  return name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '·'
+  // First and last word, as Avatar and the app (PRO-02) draw it.
+  const words = name.split(/\s+/).filter(Boolean)
+  const pick = words.length > 1 ? [words[0]!, words[words.length - 1]!] : words.slice(0, 1)
+  return pick.map((w) => Array.from(w)[0] ?? '').join('').toUpperCase() || '·'
 }
 
 export default function ProfilePhotoEditor({ name, photoKey, gateway, onSaved, onBusyChange }: ProfilePhotoEditorProps) {

@@ -13,6 +13,7 @@ import {
   Users,
   BookOpen,
   QrCode,
+  IdCard,
   Sun,
   Folder,
   type LucideIcon,
@@ -70,6 +71,8 @@ const ITEMS = {
   // NEG-17: an inmobiliaria's admin manages her team here.
   equipoInm:          { id: 'equipoInm',          label: 'Equipo',        to: '/app/inmobiliaria/equipo',      icon: Users } as NavItem,
   // NEG-22: an inmobiliaria's admin — her page's link and QR, Modo vitrina, Editar página.
+  // PRO-16: an independent asesor's profile page and QR (concept w-editagent, after Oportunidades).
+  tuPerfil:           { id: 'tuPerfil',           label: 'Tu perfil y QR', to: '/app/perfil',                  icon: IdCard } as NavItem,
   tuPagina:           { id: 'tuPagina',           label: 'Tu página y QR', to: '/app/pagina',                  icon: QrCode } as NavItem,
 }
 
@@ -118,6 +121,13 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
   groups = withoutOwnListingsForMember(groups, caps)
   // PRO-14 (F45): an independent asesor's Negocio — the drawn pages first.
   if (caps.indepNegocio && !caps.isMember) groups = groups.map((g) => ({ ...g, items: indepOrder(g.items.flatMap(indepSwap)) }))
+  // PRO-16: Tu perfil y QR for an independent asesor, right after Oportunidades (concept w-editagent).
+  if (caps.showTuPerfil && !caps.isMember) {
+    groups = groups.map((g) => {
+      const i = g.items.findIndex((it) => it.id === 'oportunidades')
+      return i === -1 ? g : { ...g, items: [...g.items.slice(0, i + 1), ITEMS.tuPerfil, ...g.items.slice(i + 1)] }
+    })
+  }
   // NEG-17: Equipo for an inmobiliaria's admin, after Propiedades (or Actividad), while membershipJoin is on.
   if (caps.showEquipo && caps.isMember) {
     let placed = false

@@ -15,6 +15,7 @@ import { AlertCircle, Building2, ChevronRight, IdCard, Inbox } from 'lucide-reac
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { useAsesorProfileAccess } from '@/app/features/asesorProfile/asesorProfileSwitch'
 import { useAvailableLeads, useClaimStatus } from '@/hooks/useRealtorLeads'
 import { useUserListingsWithProperties } from '@/hooks/useListings'
 import { DataRow, DataTable, TableLoadingRows } from '@/app/components/ui/DataTable'
@@ -226,9 +227,11 @@ function ProfileCard({ uid }: { uid: string }) {
     void publicPagesService.getProfile(uid).then((p) => { if (live) setSlug(p?.slug ?? null) }).catch(() => {})
     return () => { live = false }
   }, [on, uid])
+  // PRO-16: with Tu perfil y QR on, this card opens it (his page is one tap away from there).
+  const editable = useAsesorProfileAccess() === 'on'
   if (!on || !slug) return null
   return (
-    <Link to={asesorPath(slug)} className={LINK_CARD}>
+    <Link to={editable ? '/app/perfil' : asesorPath(slug)} className={LINK_CARD}>
       <IconBubble><IdCard className="h-5 w-5" /></IconBubble>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-sans text-base font-medium text-ink">{`oqupa.com${asesorPath(slug)}`}</span>
