@@ -7,7 +7,7 @@ import TrustStrip from '@/components/landing/TrustStrip'
 import SolutionSection from '@/components/landing/SolutionSection'
 import ShowcaseSection from '@/components/landing/ShowcaseSection'
 import PricingSection from '@/components/landing/PricingSection'
-import PiuraOnlyBanner from '@/components/landing/PiuraOnlyBanner'
+import MarketBanner from '@/components/landing/MarketBanner'
 
 interface LayoutContext {
   heroRef: React.RefObject<HTMLElement | null>
@@ -21,7 +21,7 @@ export default function LandingPage() {
   useDocumentMeta({
     title: 'Oqupa - Tu próximo hogar ya está en el mapa',
     description:
-      'Oqupa reúne los avisos de Piura en un mapa y te conecta por WhatsApp con dueños que confirmaron su teléfono y correo.',
+      'Oqupa reúne los avisos en un mapa y te conecta por WhatsApp con dueños que confirmaron su teléfono y correo.',
     url: 'https://oqupa.com',
   })
 
@@ -36,7 +36,7 @@ export default function LandingPage() {
       url: 'https://oqupa.com',
       logo: 'https://oqupa.com/favicon.png',
       description:
-        'Oqupa reúne los avisos de Piura en un mapa y te conecta por WhatsApp con dueños que confirmaron su teléfono y correo.',
+        'Oqupa reúne los avisos en un mapa y te conecta por WhatsApp con dueños que confirmaron su teléfono y correo.',
       address: {
         '@type': 'PostalAddress',
         addressLocality: 'Piura',
@@ -64,7 +64,7 @@ export default function LandingPage() {
       <TrustStrip />
       <SolutionSection />
       <PricingSection />
-      <PiuraOnlyBanner />
+      <MarketBanner />
     </>
   )
 }

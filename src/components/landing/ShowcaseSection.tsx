@@ -95,12 +95,12 @@ export default function ShowcaseSection() {
           {/* Text Column */}
           <div className="flex flex-col gap-8 rounded-2xl bg-secondary/5 p-6 md:bg-transparent md:p-0 md:rounded-none">
             <h2 className="font-serif text-2xl font-normal leading-tight text-secondary md:text-[clamp(24px,2.5vw,36px)]">
-              La Nueva Forma de Encontrar Propiedades en Piura
+              La Nueva Forma de Encontrar Propiedades
             </h2>
 
             <p className="font-sans font-normal text-lg leading-relaxed text-text-secondary">
-              Oqupa reúne en un mapa las propiedades en venta y alquiler de
-              Piura, y te conecta por WhatsApp con quien las publica.
+              Oqupa reúne en un mapa las propiedades en venta y alquiler, y
+              te conecta por WhatsApp con quien las publica.
             </p>
 
             <div className="flex flex-col gap-6">

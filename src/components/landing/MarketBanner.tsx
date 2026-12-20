@@ -1,8 +1,13 @@
 import { MapPin } from 'lucide-react'
 import { useAnimateOnScroll } from '@/hooks/useAnimateOnScroll'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
+import { marketBannerWords } from '@/lib/peruWords'
 
-export default function PiuraOnlyBanner() {
+/** PE-10: where Oqupa began and, once the fence is down, where it works. */
+export default function MarketBanner() {
   const { ref, isVisible } = useAnimateOnScroll()
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
 
   return (
     <section className="bg-secondary/5 py-6 lg:py-10">
@@ -17,10 +22,7 @@ export default function PiuraOnlyBanner() {
         <MapPin className="mx-auto h-8 w-8 text-secondary" />
 
         <p className="mt-4 text-lg leading-relaxed text-text-secondary">
-          Lanzamos en{' '}
-          <span className="font-bold text-text-primary">Piura</span>{' '}
-          y aprendemos de nuestros clientes antes de expandirnos a más
-          departamentos.
+          {marketBannerWords(peruWide)}
         </p>
       </div>
     </section>

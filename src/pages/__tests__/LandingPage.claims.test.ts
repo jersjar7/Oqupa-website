@@ -17,7 +17,7 @@ const FILES = [
   'src/components/landing/SolutionSection.tsx',
   'src/components/landing/ShowcaseSection.tsx',
   'src/components/landing/PricingSection.tsx',
-  'src/components/landing/PiuraOnlyBanner.tsx',
+  'src/components/landing/MarketBanner.tsx',
 ]
 const homepage = FILES.map((f) => readFileSync(resolve(__dirname, '../../..', f), 'utf8')).join('\n')
 
@@ -45,7 +45,7 @@ describe('Homepage claims', () => {
 
   it('the search-engine description matches the page', () => {
     const description =
-      'Oqupa reúne los avisos de Piura en un mapa y te conecta por WhatsApp con dueños que confirmaron su teléfono y correo.'
+      'Oqupa reúne los avisos en un mapa y te conecta por WhatsApp con dueños que confirmaron su teléfono y correo.'
     expect(homepage.split(description).length - 1).toBe(2) // page meta + JSON-LD
   })
 

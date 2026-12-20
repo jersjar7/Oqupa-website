@@ -83,7 +83,7 @@ export default function ExplorarPage() {
   useDocumentMeta({
     title: 'Explorar Propiedades - Oqupa',
     description:
-      'Explora propiedades en venta y alquiler en Piura. Encuentra casas, departamentos, terrenos y más en el mapa interactivo de Oqupa.',
+      'Explora propiedades en venta y alquiler. Encuentra casas, departamentos, terrenos y más en el mapa interactivo de Oqupa.',
     url: `${window.location.origin}/explorar`,
   })
 

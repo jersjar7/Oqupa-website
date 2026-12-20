@@ -105,7 +105,7 @@ describe('a link to an inmobiliaria that closed (w-gone-agency)', () => {
     svc.getCompany.mockResolvedValue(null)
     renderAt('/norte-hogar')
     expect(await screen.findByRole('heading', { name: 'Esta inmobiliaria ya no está en Oqupa' })).toBeTruthy()
-    expect(screen.getByText('Hay otras en el directorio de Piura.')).toBeTruthy()
+    expect(screen.getByText('Hay otras en el directorio.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ver inmobiliarias' }).getAttribute('href')).toBe('/inmobiliarias')
     // Nothing of the closed page is shown.
     expect(document.body.textContent).not.toMatch(/Norte Hogar/)
@@ -143,7 +143,7 @@ describe('a link to an asesor who left (w-gone-agent)', () => {
     svc.getProfile.mockResolvedValue(null)
     renderAt('/a/miguel-castro')
     expect(await screen.findByRole('heading', { name: 'Este asesor ya no está en Oqupa' })).toBeTruthy()
-    expect(screen.getByText('Hay otros en el directorio de Piura.')).toBeTruthy()
+    expect(screen.getByText('Hay otros en el directorio.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ver asesores' }).getAttribute('href')).toBe('/inmobiliarias?ver=asesores')
   })
 
