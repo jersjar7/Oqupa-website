@@ -109,7 +109,7 @@ function OwnerAskWindow({
       <AsesorMonogram name={ask.asesorName ?? ''} size={desktop ? 48 : 44} />
       <div className="min-w-0">
         {/* Balanced lines as E10. */}
-        <h2 ref={titleRef} tabIndex={-1} className="font-serif text-[20px] font-normal leading-[26px] text-ink [text-wrap:balance] focus:outline-none">{OWNER_ASK_COPY.title(ask)}</h2>
+        <h2 ref={titleRef} tabIndex={-1} className="font-serif text-[22px] font-normal leading-[28px] text-ink [text-wrap:balance] focus:outline-none">{OWNER_ASK_COPY.title(ask)}</h2>
         <p className="mt-0.5 text-[13px] leading-[18px] text-ink-secondary">{OWNER_ASK_COPY.helps(ask)}</p>
       </div>
     </div>

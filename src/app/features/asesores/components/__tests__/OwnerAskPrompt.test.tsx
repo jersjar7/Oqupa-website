@@ -164,4 +164,12 @@ describe('OwnerAskPrompt', () => {
     await act(async () => { finish({ ok: true }) })
     await waitFor(() => expect(p.onKept).toHaveBeenCalled())
   })
+
+  it('the title is Header 2 (22 px serif, balanced lines) as E10 and L90 draw it', async () => {
+    svc.mine.mockResolvedValue([ASK])
+    render(<OwnerAskPrompt {...props()} />)
+    const h = await screen.findByText('Miguel Castro ahora trabaja en Sol del Norte')
+    expect(h.className).toContain('text-[22px]')
+    expect(h.className).toContain('text-wrap:balance')
+  })
 })
