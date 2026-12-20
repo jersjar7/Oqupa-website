@@ -42,6 +42,7 @@ vi.mock('@/lib/map/districtResolver', () => ({
     shared: () => ({
       districtAt: async (lat: number) => {
         if (lat === -9.5) return new Promise(() => {}) // never answers
+        if (lat === -12.5) return { code: null, district: null, unavailable: false } // outside every district, files read
         if (lat === -4.148) return { code: null, district: null, unavailable: false }
         if (lat > -6.5 && lat < -4) return { code: 'PE200104', district: { distrito: 'Castilla', provincia: 'Piura', departamento: 'Piura' }, unavailable: false }
         if (nat.offline) return { code: null, district: null, unavailable: true }
@@ -61,6 +62,7 @@ vi.mock('../CenterPinMap', () => ({
       <button type="button" onClick={() => onChange(-12.1255, -77.0294)}>pin en Lima</button>
       <button type="button" onClick={() => onChange(-4.148, -81.062)}>pin en la costa de Piura</button>
       <button type="button" onClick={() => onChange(-9.5, -77.5)}>pin sin respuesta</button>
+      <button type="button" onClick={() => onChange(-12.5, -77.2)}>pin en el mar de Lima</button>
       <button type="button" onClick={() => onOutside?.(true)}>pin en Ecuador</button>
       <button type="button" onClick={() => onOutside?.(false)}>pin en Perú</button>
     </div>
@@ -155,6 +157,18 @@ describe('Publicar Paso 3, PE-01', () => {
     act(() => { (screen.getByText('pin en la costa de Piura') as HTMLButtonElement).click() })
     expect(await screen.findByRole('button', { name: 'Elegir el distrito' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Buscar de nuevo' })).toBeNull()
+  })
+
+  it('FIX-Q-w-pub: a point outside every district (files read) offers the district list, not «Buscar de nuevo», and SIGUIENTE waits (D22)', async () => {
+    geo.fail = false
+    useListingFormStore.getState().updateData({ calle: 'Jr. Moquegua 412' })
+    openOnStep3()
+    await screen.findByText('pin en el mar de Lima')
+    act(() => { (screen.getByText('pin en el mar de Lima') as HTMLButtonElement).click() })
+    expect(await screen.findByRole('button', { name: 'Elegir el distrito' })).toBeTruthy()
+    expect(screen.getByText('Falta el distrito')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Buscar de nuevo' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Siguiente' }).getAttribute('aria-disabled')).toBe('true')
   })
 
   it('PE-04: a lookup that never answers gives up after the deadline (hostile review r2 #2)', async () => {

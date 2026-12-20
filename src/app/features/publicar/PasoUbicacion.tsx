@@ -19,7 +19,6 @@ import { useListingFormStore } from '@/stores/listingFormStore'
 import { PIURA_CENTER } from '@/lib/constants'
 import { searchAddresses, MIN_SEARCH_LENGTH, type AddressResult } from '@/lib/map/addressSearch'
 import { DistrictResolver, NationalDistrictResolver } from '@/lib/map/districtResolver'
-import { PeruPlaces } from '@/lib/map/peruPlaces'
 import { publishBorder } from '@/lib/map/departamentoBorder'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { PERU_FENCE_WORDS, PERU_WIDE_SWITCH, placeLine, searchPeruAddresses } from '@/lib/map/peruFence'
@@ -44,9 +43,9 @@ async function nationalDistrict(lat: number, lng: number): Promise<{ district: P
   try {
     const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('late')), DISTRICT_LOOKUP_TIMEOUT_MS) })
     const hit = await Promise.race([NationalDistrictResolver.shared().districtAt(lat, lng), late])
-    if (hit.district || hit.unavailable) return { district: hit.district, retry: hit.unavailable }
-    const around = (await PeruPlaces.load()).departmentsAround(lat, lng)
-    return { district: null, retry: !(around.length > 0 && around.every((d) => d === 'PE20')) }
+    // A point outside every district, with every outline read, is an answer:
+    // the district list is offered (FIX-Q-w-pub). Only «could not read» retries.
+    return { district: hit.district, retry: hit.unavailable }
   } catch {
     return { district: null, retry: true }
   } finally {

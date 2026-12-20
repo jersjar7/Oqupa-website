@@ -688,7 +688,7 @@ export default function PublicarPage() {
             </span>
           )}
           {step < STEP_COUNT ? (
-            <Button variant="main" className="min-w-[160px] lg:min-w-[220px]" onClick={next} disabled={checking || (step === 3 && pinOutside)} aria-busy={checking || undefined}>Siguiente</Button>
+            <Button variant="main" className="min-w-[160px] lg:min-w-[220px]" onClick={next} disabled={checking || (step === 3 && pinOutside) || (step === 1 && phonePublicar && data.photos.length === 0)} aria-busy={checking || undefined}>Siguiente</Button>
           ) : (
             <FillingButton
               type="button"

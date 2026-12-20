@@ -24,7 +24,7 @@ interface Props {
 
 export default function DistrictNearDialog({ isOpen, latitude, longitude, onPick, onClose }: Props) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="¿En qué distrito está?">
+    <Modal isOpen={isOpen} onClose={onClose} title="¿En qué distrito está?" placement="sheet" grabber>
       {isOpen && <Body latitude={latitude} longitude={longitude} onPick={onPick} />}
     </Modal>
   )
@@ -57,7 +57,7 @@ function Body({ latitude, longitude, onPick }: Omit<Props, 'isOpen' | 'onClose'>
         />
       </label>
       <h3 className={HEADER}>{q ? 'Distritos' : 'Cerca del punto'}</h3>
-      <div className="max-h-[50vh] overflow-y-auto overscroll-contain md:max-h-[320px]">
+      <div className="max-h-[232px] overflow-y-auto overscroll-contain md:max-h-[320px]">
         {codes.length === 0 ? (
           <p className="py-4 text-[15px] text-ink-secondary">{`Sin resultados para «${q}»`}</p>
         ) : codes.map((c) => (

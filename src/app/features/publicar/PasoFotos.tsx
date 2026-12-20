@@ -82,7 +82,7 @@ export default function PasoFotos({ error }: { error?: string }) {
 
       <div className="mt-5">
         {photos.length === 0 ? (
-          <PhotoDropZone count={0} max={MAX_PHOTOS} onFiles={add} className="[&>button]:h-[220px] lg:[&>button]:h-[260px]" />
+          <PhotoDropZone count={0} max={MAX_PHOTOS} onFiles={add} className="[&>button]:h-[220px] lg:[&>button]:h-[260px]" icon={phone ? 'camera' : 'image'} hint={phone ? `Mínimo ${MIN_PHOTOS} fotos` : undefined} />
         ) : (
           <PhotoGrid
             layout="cover"
@@ -120,7 +120,7 @@ export default function PasoFotos({ error }: { error?: string }) {
 
       <div className="mt-5 flex items-start gap-3 rounded-[16px] bg-yellow-soft px-4 py-3.5">
         <Lightbulb aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" strokeWidth={2} />
-        <p className="text-[15px] leading-[22px] text-ink">Fotos con luz de día y de cada ambiente ayudan a que la gente entienda el lugar.</p>
+        <p className="text-[15px] leading-[22px] text-ink">Fotos con luz de día y de cada ambiente ayudan a que la gente entienda {phone ? 'la casa' : 'el lugar'}.</p>
       </div>
     </div>
   )
