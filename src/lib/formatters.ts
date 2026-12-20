@@ -43,3 +43,8 @@ export function getPriceSuffix(
   const key = rentalDurationType || 'longTerm'
   return RENTAL_DURATION_PRICE_SUFFIX[key] ?? '/mes'
 }
+
+/** The one way a price is written: "S/. 185,000", "US$ 185,000" (whole units, commas). */
+export function formatMoney(amount: number, currency: Currency): string {
+  return `${CURRENCY_SYMBOLS[currency]} ${Math.round(amount).toLocaleString('en-US')}`
+}

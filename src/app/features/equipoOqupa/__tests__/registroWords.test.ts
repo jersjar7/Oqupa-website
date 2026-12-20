@@ -19,7 +19,7 @@ describe('registroWords', () => {
     expect(decisionWord(e('libro.hoja', 'answered', { onTime: true }))).toBe('Envió la respuesta')
     expect(decisionWord(e('libro.hoja', 'answered', { onTime: false, handledAs: 'queja' }))).toBe('Respondió la queja · fuera de plazo')
     expect(decisionWord(e('libro.hoja', 'refunded', { amount: 499, currency: 'usd' }))).toBe('Reembolsó US$ 4.99')
-    expect(decisionWord(e('libro.hoja', 'refundRequested', { amount: 1500, currency: 'PEN' }))).toBe('Pidió el reembolso de S/ 15.00')
+    expect(decisionWord(e('libro.hoja', 'refundRequested', { amount: 1500, currency: 'PEN' }))).toBe('Pidió el reembolso de S/. 15.00')
   })
 
   it('an unknown code is never shown raw', () => {

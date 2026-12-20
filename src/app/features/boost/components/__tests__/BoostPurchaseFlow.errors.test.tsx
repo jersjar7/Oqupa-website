@@ -89,7 +89,7 @@ describe('BoostPurchaseFlow — refused checkout messages', () => {
   // 'tierNotOnSale'. The owner reads the server's Spanish sentence and lands
   // back on the 30-day option, so one tap continues.
   describe('a tier that is no longer sold', () => {
-    const ONE_BOOST = 'Ahora el destacado es de 30 días por S/ 29.90. Elige 30 días para continuar.'
+    const ONE_BOOST = 'Ahora el destacado es de 30 días por S/. 29.90. Elige 30 días para continuar.'
 
     it('shows the server sentence on the 30-day option, not the generic error', async () => {
       await refuseWith(functionsError('invalid-argument', ONE_BOOST, { reason: 'tierNotOnSale' }))
@@ -106,7 +106,7 @@ describe('BoostPurchaseFlow — refused checkout messages', () => {
     it('quotes a changed price the server sends', async () => {
       const other = 'Ahora el destacado es de 30 días por S/ 24.90. Elige 30 días para continuar.'
       await refuseWith(functionsError('invalid-argument', other, { reason: 'tierNotOnSale' }))
-      expect(screen.getByTestId('tier-notice').textContent).toBe(other)
+      expect(screen.getByTestId('tier-notice').textContent).toBe(other.replace('S/ ', 'S/. '))
     })
 
     it('never passes through other server text under that reason', async () => {

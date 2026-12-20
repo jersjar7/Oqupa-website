@@ -84,7 +84,7 @@ describe('PUB-21b: who else offers it (E18 «Lo ofrecen 2 · Miguel y tú», E19
   })
   it('a private owner is only «Dueño directo» — never a name', () => {
     expect(offererOf({ role: 'owner', ownerDisplayName: 'Rosa Pérez', ownerId: 'r1', price: { amount: 950, currency: 'PEN' }, operationType: 'alquiler' })).toEqual({
-      kind: 'owner', name: 'Dueño directo', short: 'el dueño', line: 'Dueño directo · S/ 950 al mes', uid: null, inmId: null,
+      kind: 'owner', name: 'Dueño directo', short: 'el dueño', line: 'Dueño directo · S/. 950 al mes', uid: null, inmId: null,
     })
   })
   it('«Miguel y tú», «Miguel, Rosa y tú», «Miguel, Rosa, tú y 1 más»', () => {

@@ -414,11 +414,11 @@ export default function ExplorarPage() {
 
   const listHeader = (
     <div data-testid="map-list-header" className="flex items-center justify-between gap-3">
-      <p className={`flex min-w-0 items-baseline gap-x-1.5 ${phoneNew ? '' : 'flex-wrap'}`}>
+      <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
         <span className={`whitespace-nowrap font-serif font-normal text-ink ${phoneNew ? 'text-[19px] leading-6' : 'text-[22px] leading-7'}`}>{propertiesCount(listItems.length)}</span>
         <span className="whitespace-nowrap text-[15px] text-ink-secondary">{spotItems ? 'en este punto' : allDefault ? MAP_ALL_WORDS.zone : 'en esta zona del mapa'}</span>
       </p>
-      {sortMenu}
+      <div className="shrink-0">{sortMenu}</div>
     </div>
   )
 
@@ -442,9 +442,22 @@ export default function ExplorarPage() {
       </span>
       <p className="max-w-[300px] font-sans text-[17px] leading-[24px] text-ink">{PERU_FENCE_WORDS.emptyPlace}</p>
     </div>
+  ) : listItems.length === 0 && phoneNew && !spotItems && activeCount > 0 ? (
+    // m-w-empty, reached from the open list: the same card as on the map.
+    <div data-testid="empty-filters-list" className="mx-auto mt-6 max-w-sm rounded-3xl bg-white px-[18px] pb-4 pt-5 text-center shadow-float">
+      <span aria-hidden="true" className="mx-auto flex size-[60px] items-center justify-center rounded-full bg-green-soft">
+        <SearchX className="h-7 w-7 text-secondary" strokeWidth={2} />
+      </span>
+      <h2 className="mt-2 font-serif text-[22px] font-normal leading-7 text-ink">{PHONE_EXPLORAR_WORDS.emptyTitle}</h2>
+      <p className="mt-1 text-[15px] leading-5 text-ink-secondary">{emptyFiltersSummary(filters)}</p>
+      <div className="mt-3.5 flex gap-2">
+        <Button variant="outline" size="sm" className="min-w-0 flex-1 px-2! tracking-[0.5px]!" onClick={() => { handleDismiss(); setFilters(clearedFilters(chosenFilters)) }}>{PHONE_EXPLORAR_WORDS.clearFilters}</Button>
+        <Button variant="main" size="sm" className="min-w-0 flex-1 px-2! tracking-[0.5px]!" onClick={() => { setListOpen(false); if (mapBounds) cameraRef.current?.fitBounds(expandBounds(mapBounds, 2)) }}>{PHONE_EXPLORAR_WORDS.widenArea}</Button>
+      </div>
+    </div>
   ) : listItems.length === 0 ? (
     <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-      <h3 className="font-serif text-2xl font-normal text-ink">{bothKinds ? MAP_ALL_WORDS.emptyAll : emptyListTitle(isVenta)}</h3>
+      <h3 className="font-serif text-2xl font-normal text-ink">{phoneNew && !spotItems ? PHONE_EXPLORAR_WORDS.emptyNoFilters : bothKinds ? MAP_ALL_WORDS.emptyAll : emptyListTitle(isVenta)}</h3>
       <p className="text-[15px] leading-relaxed text-ink-secondary">{pointerWords(pointer).emptyListZoomOutHint}</p>
       {offer && (
         <button type="button" onClick={() => setOperation(otherOperation)} className={`cursor-pointer rounded text-[15px] font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>
@@ -454,13 +467,14 @@ export default function ExplorarPage() {
     </div>
   ) : (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
-      {sorted.map((item) => (
+      {sorted.map((item, i) => (
         <ExplorarListCard
           key={item.listing.id}
           item={item}
           highlighted={(hoveredId ?? selectedId) === item.listing.id}
           onHover={isDesktop ? setListHoverId : undefined}
           phone={phoneNew}
+          first={i === 0}
         />
       ))}
     </div>

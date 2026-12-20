@@ -443,10 +443,10 @@ function Dinero({ data, range }: TabProps) {
     <>
       <Glance
         items={[
-          { label: 'Ingresos por boost', value: `S/ ${num(revenue.value, 2)}`, detail: 'lo pagado, el día que se pagó; sin el equipo' },
+          { label: 'Ingresos por boost', value: `S/. ${num(revenue.value, 2)}`, detail: 'lo pagado, el día que se pagó; sin el equipo' },
           { label: 'Empezaron a pagar', value: num(started.value), detail: <Change stat={started} /> },
           { label: 'Terminaron de pagar', value: num(paid.value), detail: <Change stat={paid} /> },
-          { label: 'Reembolsos', value: `S/ ${num(refunds.value ?? 0, 2)}`, detail: `${refundN} reembolso${refundN === 1 ? '' : 's'}, el día que se devolvió` },
+          { label: 'Reembolsos', value: `S/. ${num(refunds.value ?? 0, 2)}`, detail: `${refundN} reembolso${refundN === 1 ? '' : 's'}, el día que se devolvió` },
         ]}
         footnote="Cuántos ven la oferta de boost y en qué paso abandonan el pago llega con el plan de métricas."
       />

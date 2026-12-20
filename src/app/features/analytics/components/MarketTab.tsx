@@ -86,7 +86,7 @@ export default function MarketTab({ market, frame = 'PE20' }: { market: Market |
   const listed = side === 'venta' ? 'En venta' : 'En alquiler'
   const describe = (code: string): Describe | null => {
     const r = m.rows.find((x) => x.code === code)
-    return r && r.price !== null ? { title: r.name, line: `S/ ${fmt(r.price)} por m² · ${fmt(r.homes ?? 0)} ${side === 'venta' ? 'en venta' : 'en alquiler'}` } : null
+    return r && r.price !== null ? { title: r.name, line: `S/. ${fmt(r.price)} por m² · ${fmt(r.homes ?? 0)} ${side === 'venta' ? 'en venta' : 'en alquiler'}` } : null
   }
   const anyPrice = Object.keys(m.shaded).length > 0
 
@@ -120,7 +120,7 @@ export default function MarketTab({ market, frame = 'PE20' }: { market: Market |
               className={MAP_BOX}
               outlinesUrl={outlines ?? undefined}
               frame={department}
-              label={`Mapa de ${deptName}: precio pedido por m² por distrito, ${side}. ${m.rows.filter((r) => r.price !== null).map((r) => `${r.name} S/ ${fmt(r.price as number)}`).join(', ') || 'pocos datos'}`}
+              label={`Mapa de ${deptName}: precio pedido por m² por distrito, ${side}. ${m.rows.filter((r) => r.price !== null).map((r) => `${r.name} S/. ${fmt(r.price as number)}`).join(', ') || 'pocos datos'}`}
             />}
           </Suspense>
           {anyPrice

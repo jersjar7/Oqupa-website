@@ -41,7 +41,7 @@ export function matchesQuery(listing: OwnerListing, shownName: string, query: st
 /** "US$ 185,000" / "S/ 1,500". */
 export function priceText(price: OwnerListing['price']): string | null {
   if (!price || !(price.amount > 0)) return null
-  const symbol = price.currency === 'USD' ? 'US$' : price.currency === 'PEN' ? 'S/' : null
+  const symbol = price.currency === 'USD' ? 'US$' : price.currency === 'PEN' ? 'S/.' : null
   return symbol ? `${symbol} ${Math.round(price.amount).toLocaleString('en-US')}` : null
 }
 

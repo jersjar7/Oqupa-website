@@ -29,9 +29,11 @@ vi.mock('@/hooks/useMapSearchReport', () => ({ useMapSearchReport: () => {} }))
 vi.mock('@/app/features/sharedHouses/useSharedHouses', () => ({ useSharedHouseMap: () => new Map(), useOneHouseOnePin: (i: unknown) => i }))
 vi.mock('@/components/lists/SaveButton', () => ({ default: () => <button type="button" aria-label="Guardar" /> }))
 const fitBounds = vi.fn()
+const boundsOut = vi.hoisted(() => ({ fn: null as null | ((b: object) => void) }))
 vi.mock('@/components/explore/ExploreMap', () => ({
   default: function MockMap(p: { onBoundsChanged: (b: object) => void; onSelect: (id: string) => void; locate: () => Promise<unknown>; cameraRef: { current: unknown } }) {
     const { onBoundsChanged, cameraRef } = p
+    boundsOut.fn = onBoundsChanged
     useEffect(() => {
       onBoundsChanged({ south: -6, north: -4, west: -81, east: -80 })
       cameraRef.current = { fitBounds, flyTo: () => {} }
@@ -101,6 +103,33 @@ describe('Explorar at phone width (phoneExplorar)', () => {
     await filterToNothing()
     fireEvent.click(screen.getByRole('button', { name: 'Ampliar la zona' }))
     expect(fitBounds).toHaveBeenCalledWith({ south: -7, north: -3, west: -81.5, east: -79.5 })
+  })
+  it('the open list with filters that leave nothing: the same drawn card, not «Aquí no hay propiedades»', async () => {
+    await show()
+    fireEvent.click(screen.getByRole('button', { name: /Ver lista · 1/ }))
+    await filterToNothing()
+    expect(screen.queryByText(/Aquí no hay propiedades/)).toBeNull()
+    const card = screen.getByTestId('empty-filters-list')
+    expect(within(card).getByRole('heading', { name: 'No hay propiedades con estos filtros aquí' })).toBeTruthy()
+    expect(within(card).getByRole('button', { name: 'Quitar filtros' })).toBeTruthy()
+    fireEvent.click(within(card).getByRole('button', { name: 'Ampliar la zona' }))
+    expect(fitBounds).toHaveBeenCalled()
+  })
+  it('the open list with no filters and nothing here: «Sin resultados aquí»', async () => {
+    await show()
+    fireEvent.click(screen.getByRole('button', { name: /Ver lista · 1/ }))
+    // Drag the map to a place with no listings: the mock reports new bounds.
+    await act(async () => { boundsOut.fn?.({ south: 10, north: 11, west: 10, east: 11 }) })
+    expect(screen.queryByText(/Aquí no hay propiedades/)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Sin resultados aquí' })).toBeTruthy()
+    expect(screen.queryByTestId('empty-filters-list')).toBeNull()
+  })
+  it('the list header cannot run under the sort button: the count wraps instead', async () => {
+    await show()
+    fireEvent.click(screen.getByRole('button', { name: /Ver lista · 1/ }))
+    const header = screen.getByTestId('map-list-header')
+    expect(header.querySelector('p')!.className).toContain('flex-wrap')
+    expect(within(header).getByRole('button').className).toContain('shrink-0')
   })
   it('off: no empty card on the map', async () => {
     phoneOn = false

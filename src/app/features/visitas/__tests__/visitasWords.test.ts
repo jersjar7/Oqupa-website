@@ -87,9 +87,9 @@ describe('one visit', () => {
     expect(reminderWhen('2026-12-09T13:00:00Z', NOW)).toBe('Miércoles, 8:00')
   })
   it('price and facts, as the app’s listing card', () => {
-    expect(priceLine(visit().listing)).toBe('S/ 333,330')
+    expect(priceLine(visit().listing)).toBe('S/. 333,330')
     expect(priceLine({ ...visit().listing, currency: 'USD', price: 120000 })).toBe('US$ 120,000')
-    expect(priceLine({ ...visit().listing, operationType: 'alquiler', price: 1400 })).toBe('S/ 1,400 al mes')
+    expect(priceLine({ ...visit().listing, operationType: 'alquiler', price: 1400 })).toBe('S/. 1,400 al mes')
     expect(priceLine({ ...visit().listing, price: null })).toBeNull()
     expect(factsLine(visit().listing)).toBe('Casa · 3 hab. · 120 m²')
     expect(factsLine({ ...visit().listing, propertyType: 'departamento', bedrooms: 2, areaM2: 68 })).toBe('Depto. · 2 hab. · 68 m²')

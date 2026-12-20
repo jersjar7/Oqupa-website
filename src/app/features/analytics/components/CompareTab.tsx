@@ -19,7 +19,7 @@ const CARD = 'min-w-0 rounded-[20px] border border-border bg-white shadow-light'
  * webConceptAlign): greens and ink only, as the concept draws.
  */
 
-const solesM2 = (v: number | null) => (v === null ? '—' : `S/ ${fmt(v)}`)
+const solesM2 = (v: number | null) => (v === null ? '—' : `S/. ${fmt(v)}`)
 
 function Swatch({ slot }: { slot: number }) {
   const s = useChartPalette().series[slot]!

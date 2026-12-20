@@ -39,7 +39,7 @@ describe('Números — Dinero', () => {
     fireEvent.click(screen.getByRole('button', { name: /todo/i }))
     // The glance card and the chart title both say Reembolsos.
     expect(screen.getAllByText('Reembolsos').length).toBe(2)
-    expect(screen.getByText('S/ 9.90')).toBeTruthy()
+    expect(screen.getByText('S/. 9.90')).toBeTruthy()
     expect(screen.getByText(/^1 reembolso,/)).toBeTruthy()
   })
 

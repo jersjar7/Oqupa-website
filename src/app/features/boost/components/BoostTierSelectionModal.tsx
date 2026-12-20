@@ -56,7 +56,7 @@ export default function BoostTierSelectionModal({
           </div>
         ) : (
           <p className="font-serif text-[22px] font-normal text-secondary">
-            {`${offer.displayName} · S/ ${offer.feeInSoles.toFixed(2)}`}
+            {`${offer.displayName} · S/. ${offer.feeInSoles.toFixed(2)}`}
           </p>
         )}
       </div>

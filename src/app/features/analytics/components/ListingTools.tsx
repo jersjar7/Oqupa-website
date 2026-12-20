@@ -110,7 +110,7 @@ export function SimilarHomes({ block, listing }: { block: Block; listing: OwnerL
   )
 }
 
-const rangeText = (from: number, to: number | null) => (to === null ? `Desde S/ ${fmt(from)}` : from === 0 ? `Hasta S/ ${fmt(to)}` : `S/ ${fmt(from)} a ${fmt(to)}`)
+const rangeText = (from: number, to: number | null) => (to === null ? `Desde S/. ${fmt(from)}` : from === 0 ? `Hasta S/. ${fmt(to)}` : `S/. ${fmt(from)} a ${fmt(to)}`)
 const CHANGE_WORDS = { start: '', 'price-down': 'Bajaste el precio', 'price-up': 'Subiste el precio' } as const
 
 /** Precio y búsquedas: the price ranges searched in the district, the price changes and what followed, Qué buscan. */

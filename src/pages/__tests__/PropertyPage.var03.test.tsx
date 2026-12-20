@@ -135,10 +135,15 @@ describe('phoneListing switch on, at phone width', () => {
     expect(within(screen.getByRole('dialog')).queryByText('Más')).toBeNull()
   })
 
-  it('más abajo: Ubicación shows the area circle and says the address comes after contacting', () => {
-    renderPage()
+  it('más abajo: Ubicación shows the area circle; the address line only when the address is hidden', () => {
+    mockProperty.listing = { ...LISTING, showExactLocation: false }
+    const { unmount } = renderPage()
     expect(screen.getByRole('heading', { name: 'Ubicación' })).toBeTruthy()
     expect(screen.getByTestId('area-circle').textContent).toContain('La dirección exacta, al contactar')
+    unmount()
+    mockProperty.listing = { ...LISTING, showExactLocation: true }
+    renderPage()
+    expect(screen.getByTestId('area-circle').textContent).not.toContain('La dirección exacta, al contactar')
   })
 
   it('a long description is cut with «Leer más»; a short one is whole', () => {

@@ -303,7 +303,7 @@ function amountText(amount: number | null, currency: Currency | null): string {
   if (typeof amount !== 'number' || !Number.isFinite(amount)) return NOT_GIVEN
   const n = amount.toFixed(2)
   if (currency === 'USD') return `US$ ${n}`
-  if (currency === 'PEN') return `S/ ${n}`
+  if (currency === 'PEN') return `S/. ${n}`
   return n
 }
 

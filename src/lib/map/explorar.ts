@@ -89,6 +89,7 @@ export function explorarTile({ listing, property, house }: ListingWithProperty):
   return {
     href: `/property/${listing.id}`,
     photoUrl: ref ? card(ref) : undefined,
+    ...(ref ? { photoRef: ref } : {}),
     price,
     ...(house ? { offeredBy: house.count } : {}),
     operation: listing.operationType === 'alquiler' ? 'alquiler' : 'venta',

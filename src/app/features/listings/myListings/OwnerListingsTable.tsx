@@ -254,14 +254,12 @@ function useEmailLink(items: Item[]): { listingId: string; n: number } | null {
   const uid = useAuthStore().user?.id
   const [link] = useState<EmailLink | null>(() => emailLinkOf(params))
   const mine = (id: string | null) => (id ? items.find((i) => i.listing.id === id) : undefined)
-  const [open, setOpen] = useState<{ listingId: string; n: number } | null>(() => {
-    const it = link && link.kind !== 'si' ? mine(link.listingId) : undefined
-    return it ? { listingId: it.listing.id, n: 0 } : null
-  })
+  const [open, setOpen] = useState<{ listingId: string; n: number } | null>(null)
   const done = useRef(false)
 
   useEffect(() => {
-    if (done.current || !link || !uid) return
+    // Wait for the account and for the rows: the link is answered once, when both are here.
+    if (done.current || !link || !uid || items.length === 0) return
     done.current = true
     const clean = () => setParams((p) => {
       const next = new URLSearchParams(p)
@@ -277,10 +275,15 @@ function useEmailLink(items: Item[]): { listingId: string; n: number } | null {
     }
     if (link.kind === 'bad') {
       toast.show({ kind: 'error', message: LINK_WORDS.bad })
+      if (it) setOpen({ listingId: it.listing.id, n: 0 })
       clean()
       return
     }
-    if (link.kind === 'no' || !it) { clean(); return }
+    if (link.kind === 'no' || !it) {
+      if (it) setOpen({ listingId: it.listing.id, n: 0 })
+      clean()
+      return
+    }
     // The token leaves the address bar before the call (analytics, history).
     clean()
     void answerSharedCheck({ listingId: it.listing.id, uid, accountKey: accountKeyOf(it.listing, uid), link: link.link }).then((out) => {
@@ -292,9 +295,9 @@ function useEmailLink(items: Item[]): { listingId: string; n: number } | null {
         setOpen((o) => ({ listingId: it.listing.id, n: (o?.n ?? 0) + 1 }))
       }
     })
-  // Once, when the page opens with a link: the items are already loaded here.
+  // Once: as soon as the account and the rows are both here (the rows may arrive after the page opens).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [link, uid])
+  }, [link, uid, items])
 
   return open
 }

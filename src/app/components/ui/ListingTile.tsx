@@ -3,10 +3,15 @@ import { Building2, Heart, House, ImageOff, Users } from 'lucide-react'
 import Avatar from './Avatar'
 import DestacadoBadge from './DestacadoBadge'
 import { FOCUS_RING, type DemoState } from './states'
+import ProgressivePhoto from '@/app/components/shell/ProgressivePhoto'
 
 export interface ListingTileData {
   href: string
   photoUrl?: string
+  /** VAR-01: the R2 key of the photo, so it can load blurred on a slow network. */
+  photoRef?: string
+  /** VAR-01: the listing's stored preview (data URL), shown blurred until the photo is in. */
+  placeholderUrl?: string
   /** Already formatted: "US$ 96,000", "S/ 1,800 al mes". */
   price: string
   /** Absent while not chosen yet (the Publicar preview). */
@@ -64,6 +69,8 @@ interface ListingTileProps {
   badge?: string
   /** VAR-16 (m-w-guardados): the small card, two to a row on a phone: the price, then «Casa · Los Ejidos». */
   compact?: boolean
+  /** VAR-01: the first card of a list says «Tu conexión está lenta» when its photo is late. */
+  announceSlow?: boolean
   /** DISC-33: who offers it, last line of a live card (an asesor's face or an inmobiliaria's logo). */
   by?: { name: string; photoUrl?: string; company?: boolean }
   /**
@@ -92,7 +99,7 @@ interface ListingTileProps {
  * their own look until a page moves to this one.
  */
 export default function ListingTile({
-  listing: l, onToggleSave, saved = false, closedLabel, onHoverChange, demo, className = '', photoClassName, preview, badge, by, compact,
+  listing: l, onToggleSave, saved = false, closedLabel, onHoverChange, demo, className = '', photoClassName, preview, badge, by, compact, announceSlow,
 }: ListingTileProps) {
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [l.photoUrl])
@@ -121,6 +128,16 @@ export default function ListingTile({
             <div data-testid="photo-missing" className="flex h-full w-full items-center justify-center">
               <ImageOff aria-hidden="true" className="h-7 w-7 text-ink-tertiary" strokeWidth={1.8} />
             </div>
+          ) : l.photoRef && !closed ? (
+            <ProgressivePhoto
+              photoRef={l.photoRef}
+              alt=""
+              className="h-full w-full"
+              width={400}
+              placeholderUrl={l.placeholderUrl}
+              announceSlow={announceSlow}
+              onError={() => setBroken(true)}
+            />
           ) : (
             <img
               src={l.photoUrl}

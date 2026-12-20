@@ -22,7 +22,7 @@ const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 
 export const formatUsd = (usd: number) => `US$ ${money(usd)}`
 
 /** "aprox. S/ 18.70" — rounded to 10 céntimos, as the boards do. */
-export const approxSoles = (usd: number) => `aprox. S/ ${money(Math.round(usd * SOLES_PER_USD * 10) / 10)}`
+export const approxSoles = (usd: number) => `aprox. S/. ${money(Math.round(usd * SOLES_PER_USD * 10) / 10)}`
 
 /** "US$ 4.99 · aprox. S/ 18.70" */
 export const usdWithSoles = (usd: number) => `${formatUsd(usd)} · ${approxSoles(usd)}`

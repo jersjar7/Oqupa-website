@@ -184,7 +184,7 @@ describe('one visit — the drawer', () => {
     const d = drawer()
     expect(within(d).getByText('Domingo 13 dic · 10:00')).toBeTruthy()
     expect(within(d).getByText('30 minutos · Castilla')).toBeTruthy()
-    expect(within(d).getByText('S/ 333,330')).toBeTruthy()
+    expect(within(d).getByText('S/. 333,330')).toBeTruthy()
     expect(within(d).getByText('Casa · 3 hab. · 120 m²')).toBeTruthy()
     expect(within(d).getByText('Daniel Prueba')).toBeTruthy()
     expect(within(d).getByText('La agendaste tú · Hoy, 2:20')).toBeTruthy()

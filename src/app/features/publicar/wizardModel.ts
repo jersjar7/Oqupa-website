@@ -12,8 +12,8 @@
 // "Así la verán" card says while the draft fills in.
 import { fullListingSchema, minBedrooms, step1Schema, step2Schema, step3Schema, step4Schema } from '@/schemas/listingSchema'
 import type { ListingFormData } from '@/stores/listingFormStore'
-import { formatSavedNumber } from '@/lib/groupedNumber'
 import type { Currency, PropertyType } from '@/types/enums'
+import { formatMoney } from '@/lib/formatters'
 
 /** The capability switch (config/capabilities, F-07). Off on production. */
 export const PUBLICAR_SWITCH = 'publishWizard'
@@ -204,7 +204,7 @@ export function priceLabel(d: Pick<ListingFormData, 'operationType' | 'rentalDur
 /** "S/ 1,400 al mes", "US$ 185,000", or null before a price. */
 export function priceText(d: Pick<ListingFormData, 'amount' | 'currency' | 'operationType' | 'rentalDurationType'>): string | null {
   if (typeof d.amount !== 'number' || !Number.isFinite(d.amount) || d.amount <= 0) return null
-  const base = `${CURRENCY_WORD[d.currency]} ${formatSavedNumber(d.amount)}`
+  const base = formatMoney(d.amount, d.currency)
   if (d.operationType !== 'alquiler') return base
   return d.rentalDurationType === 'shortTerm' ? `${base} por noche` : `${base} al mes`
 }

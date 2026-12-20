@@ -25,7 +25,7 @@ export function list(over: Partial<HojaList> = {}): HojaList {
 const SECTIONS: HojaOpen['sections'] = [
   { key: 'provider', title: 'Proveedor', rows: [['Razón social', 'Oqupa LLC'], ['RUC', 'En trámite'], ['Domicilio', 'Calle Ejemplo 1'], ['Correo electrónico', 'reclamos@oqupa.com']] },
   { key: 'consumer', title: '1. Identificación del consumidor reclamante', rows: [['Nombre', 'Persona De Prueba Uno'], ['Documento', 'DNI 00000000'], ['Domicilio', 'Calle Los Ejemplos 100, Castilla'], ['Teléfono', '+51 900 000 214'], ['Correo electrónico', 'persona.prueba@example.com'], ['Menor de edad', 'No']] },
-  { key: 'item', title: '2. Identificación del bien contratado', rows: [['Producto o servicio', 'Servicio'], ['Monto reclamado', 'S/ 29.90'], ['Descripción', 'Destacado 30 días']] },
+  { key: 'item', title: '2. Identificación del bien contratado', rows: [['Producto o servicio', 'Servicio'], ['Monto reclamado', 'S/. 29.90'], ['Descripción', 'Destacado 30 días']] },
   { key: 'claim', title: '3. Detalle de la reclamación y pedido del consumidor', rows: [['Tipo', 'Reclamo'], ['Detalle', 'No apareció como destacada durante dos días.'], ['Pedido', 'Que me devuelvan lo que pagué.'], ['Medio de respuesta', 'Por correo electrónico']] },
   { key: 'answer', title: '4. Observaciones y acciones adoptadas por el proveedor', rows: [['Observaciones y acciones adoptadas', 'Pendiente: aún no hemos respondido esta hoja.'], ['Fecha de comunicación de la respuesta', 'Pendiente']] },
 ]
