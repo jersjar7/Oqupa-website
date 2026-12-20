@@ -134,6 +134,7 @@ import PapeleraPage from '@/app/features/papelera/pages/PapeleraPage'
 import CreateInmobiliariaPage from '@/app/features/inmobiliaria/pages/CreateInmobiliariaPage'
 import InvitacionPage from '@/app/features/inmobiliaria/pages/InvitacionPage'
 import EquipoInmobiliariaPage from '@/app/features/inmobiliaria/pages/EquipoInmobiliariaPage'
+import SumarAsesorPage from '@/app/features/inmobiliaria/pages/SumarAsesorPage'
 import InstagramPreviewPage from '@/app/features/channelPreviews/pages/InstagramPreviewPage'
 import AccountsPreviewPage from '@/app/features/channelPreviews/pages/AccountsPreviewPage'
 import ConsentPreviewPage from '@/app/features/channelPreviews/pages/ConsentPreviewPage'
@@ -217,6 +218,9 @@ export default function App() {
           <Route path="/a/:slug" element={<Suspense fallback={null}><AsesorProfilePage /></Suspense>} />
           <Route path="/:slug" element={<Suspense fallback={null}><CompanyBySlugPage /></Suspense>} />
         </Route>
+
+        {/* FIX-Q-w-joinpay: the email's SUMAR button — «Sumar a un asesor» (switch cedePlace; off, the map). */}
+        <Route path="/negocio/equipo/sumar" element={<ErrorBoundary><SumarAsesorPage /></ErrorBoundary>} />
 
         {/* DISC-25: Modo vitrina for the office TV — the whole screen, no site header. */}
         <Route path="/inmobiliaria/:inmId/vitrina" element={<ErrorBoundary><Suspense fallback={null}><VitrinaPage /></Suspense></ErrorBoundary>} />

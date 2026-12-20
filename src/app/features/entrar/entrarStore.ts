@@ -17,9 +17,12 @@ export interface EntrarContact {
    * ONB-02b: 'save' when a guest's ♡ opened it (C61 · w-saveguest) — no
    * terms line, no contact errand, no phone asked; SaveGuestHost saves the
    * house once the window closes with a sign-in.
+   * FIX-Q-w-joinpay: 'join' when the email's SUMAR button opened it (F22,
+   * «Entra para sumar a un asesor») — like 'publish': no terms line, no contact
+   * errand, and signing in goes straight on to `returnTo`.
    * Absent: the contact gate.
    */
-  purpose?: 'contact' | 'publish' | 'save'
+  purpose?: 'contact' | 'publish' | 'save' | 'join'
 }
 
 /** How the window last closed: dismissed, left for the email sign-in page, signed in and

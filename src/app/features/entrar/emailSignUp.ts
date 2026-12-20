@@ -199,5 +199,5 @@ export function firstNameOf(name: string | null | undefined): string | null {
  * from PUBLICAR she goes on to publishing, whose guard asks for it.
  */
 export function landingAfterSignUp(opener: Pick<EntrarContact, 'purpose'> | null): 'stay' | 'publish' {
-  return opener?.purpose === 'publish' ? 'publish' : 'stay'
+  return opener?.purpose === 'publish' || opener?.purpose === 'join' ? 'publish' : 'stay'
 }

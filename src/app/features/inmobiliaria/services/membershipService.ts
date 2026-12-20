@@ -405,3 +405,13 @@ export function roleLine(m: { role: Role; attends: boolean }, byDefault = false)
   if (m.role === 'asesor') return byDefault ? `Asesor · ${attends}` : 'Asesor'
   return m.attends ? `Administrador · ${attends}` : 'Administrador · no atiende'
 }
+
+/**
+ * PRO-00 (switch `cedePlace`): the admin who holds a Gratis inmobiliaria's one
+ * place gives it to someone whose request is open; she stays administrator
+ * and nothing is charged. «CEDERLE MI LUGAR» on «Sumar a un asesor» (F24).
+ */
+export async function cedePlaceTo(inmId: string, uid: string, key: string): Promise<Result<object>> {
+  const out = await call(adminEnvelope(inmId, 'membership.cede', { uid }, key))
+  return out.ok ? { ok: true } : out
+}

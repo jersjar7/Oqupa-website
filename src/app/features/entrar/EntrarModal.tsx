@@ -47,7 +47,7 @@ const PROVIDER_LABEL = ' font-bold uppercase tracking-[1px]'
 export default function EntrarModal() {
   const { isOpen, closeEntrar, contact: opener, start } = useEntrarStore()
   // GAP-03 (D16): PUBLICAR opens the same window with its own words.
-  const publishing = opener?.purpose === 'publish'
+  const publishing = opener?.purpose === 'publish' || opener?.purpose === 'join'
   // ONB-02b (C61): a guest's ♡ opens it as «Entra para guardar».
   const saving = opener?.purpose === 'save'
   const contact = publishing || saving ? null : opener
