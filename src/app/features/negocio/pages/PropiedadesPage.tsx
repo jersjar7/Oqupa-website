@@ -24,16 +24,19 @@
 //                        a strip names the group, one action moves into it
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronUp, CirclePause, Ellipsis, ExternalLink, FolderInput, Info, Pause, Plus, UserRoundCheck, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, CirclePause, Ellipsis, ExternalLink, FolderInput, Info, Pause, Plus, Undo2, UserRoundCheck, X } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { PhoneProActions, usePhonePro } from '@/app/components/shell/phonePro'
 import Avatar from '@/app/components/ui/Avatar'
+import Button from '@/app/components/ui/Button'
 import Checkbox from '@/app/components/ui/Checkbox'
+import ConfirmDialog from '@/app/components/ui/ConfirmDialog'
 import { FilterChip } from '@/app/components/ui/Chip'
 import { DataRow, DataTable, TableLoadingRows } from '@/app/components/ui/DataTable'
 import DestacadoBadge from '@/app/components/ui/DestacadoBadge'
 import EmptyState from '@/app/components/ui/EmptyState'
 import Menu from '@/app/components/ui/Menu'
+import Modal from '@/app/components/ui/Modal'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { STATUS_DOT, statusLabel } from '@/app/components/ui/StatusChip'
 import { ToastProvider, useToast } from '@/app/components/ui/Toast'
@@ -55,7 +58,7 @@ import {
   chipStatus, firstName, matchesStatus, statusCounts, type StatusFilter,
 } from '../lib/negocioNumbers'
 import {
-  assignAsesor, listCompanyListings, loadRows, LOAD_FAILED, newIdempotencyKey, type Row,
+  assignAsesor, handBackListing, listCompanyListings, loadRows, LOAD_FAILED, newIdempotencyKey, type Row,
 } from '../services/negocioService'
 
 export const PAGE_TITLE = 'Propiedades'
@@ -127,6 +130,10 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
   const [assigning, setAssigning] = useState<string[] | null>(null)
   const [saving, setSaving] = useState(false)
   const [assignError, setAssignError] = useState<string | null>(null)
+  // FIX-Q-w-team: «Devolver a <inmobiliaria>» (A-I115 to A-I117) and who takes the house, as the server names her.
+  const [attendee, setAttendee] = useState<string | null>(null)
+  const [handing, setHanding] = useState<{ id: string; refusal: string | null; error: string | null } | null>(null)
+  const [handSaving, setHandSaving] = useState(false)
   // LST-05: groups and the one-request actions, an admin on Negocio only.
   const [plan, setPlan] = useState<string | null>(null)
   const groupsOn = admin && groupsSwitch && plan === 'negocio'
@@ -151,6 +158,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
     setLoadError(null)
     const [listed, team] = await Promise.all([listCompanyListings(inmId), admin ? readTeam(inmId) : Promise.resolve(null)])
     if (!listed.ok) { setLoadError(listed.message); return }
+    setAttendee(listed.defaultAttendeeName ?? null)
     if (team && team.ok) {
       setMembers(team.team.members)
       setPlan(team.team.places.plan)
@@ -320,6 +328,27 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
     void load()
   }
 
+  async function handBack() {
+    if (!handing || handSaving) return
+    const id = handing.id
+    const what = `handback:${id}`
+    setHandSaving(true)
+    const out = await handBackListing(inmId, id, keys.get(what))
+    setHandSaving(false)
+    if (out.ok || !out.thrown) keys.done(what)
+    if (out.ok) {
+      setHanding(null)
+      toast.show({ kind: 'done', message: `Devolviste la casa a ${inmName}` })
+      void load()
+    } else if (out.thrown) {
+      // A lost answer: the question stays, the retry is the same command.
+      setHanding({ id, refusal: null, error: out.message })
+    } else {
+      // The server's own sentence (no titular): the same sheet with the red line and ENTENDIDO.
+      setHanding({ id, refusal: out.message, error: null })
+    }
+  }
+
   async function move(groupId: string) {
     if (!moving) return
     setSaving(true)
@@ -441,6 +470,10 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
       ...(admin ? [{
         id: 'assign', label: 'Asignar asesor', icon: <UserRoundCheck className="h-[19px] w-[19px]" />,
         onSelect: () => { setAssignError(null); setAssigning([r.id]) },
+      }] : []),
+      ...(r.aTuCargo ? [{
+        id: 'handback', label: `Devolver a ${inmName}`, description: 'Dejas de estar a cargo', icon: <Undo2 className="h-[19px] w-[19px]" />,
+        onSelect: () => setHanding({ id: r.id, refusal: null, error: null }),
       }] : []),
       ...(groupsOn ? [{
         id: 'move', label: 'Mover a grupo', icon: <FolderInput className="h-[19px] w-[19px]" />,
@@ -792,6 +825,14 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
         )}
       </div>
 
+      <HandBackDialog
+        inmName={inmName}
+        attendee={attendee}
+        state={handing}
+        saving={handSaving}
+        onConfirm={() => void handBack()}
+        onClose={() => setHanding(null)}
+      />
       {admin && (
         <AssignDialog
           open={assigning !== null}
@@ -829,5 +870,39 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
         </>
       )}
     </div>
+  )
+}
+
+/** «Devolver a Sol del Norte» (A-I116) and, when the server refuses, the same sheet with the red line and ENTENDIDO only (A-I117). */
+function HandBackDialog({ inmName, attendee, state, saving, onConfirm, onClose }: {
+  inmName: string; attendee: string | null; state: { refusal: string | null; error: string | null } | null
+  saving: boolean; onConfirm: () => void; onClose: () => void
+}) {
+  const title = `Devolver a ${inmName}`
+  const sentence = attendee
+    ? `Dejas de estar a cargo. La casa sigue publicada y pasa a ${attendee}, la asesora que atiende por defecto.`
+    : 'Dejas de estar a cargo. La casa sigue publicada y pasa a quien atiende por defecto.'
+  if (state?.refusal) {
+    return (
+      <Modal isOpen onClose={onClose} title={title} placement="sheet" grabber>
+        <p className="text-base text-ink">{sentence}</p>
+        <p role="alert" className="mt-3 rounded-[12px] bg-red-soft px-3 py-2.5 text-[15px] text-error-strong">{state.refusal}</p>
+        <Button variant="main" className="mt-4 w-full" onClick={onClose}>Entendido</Button>
+      </Modal>
+    )
+  }
+  return (
+    <ConfirmDialog
+      open={state !== null}
+      tone="main"
+      title={title}
+      body={sentence}
+      confirmLabel="Devolver"
+      saving={saving}
+      error={state?.error ?? null}
+      onConfirm={onConfirm}
+      onCancel={onClose}
+      stacked
+    />
   )
 }

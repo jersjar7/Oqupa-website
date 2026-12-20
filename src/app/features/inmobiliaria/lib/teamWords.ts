@@ -44,6 +44,27 @@ export function ago(ms: number | null, now: number): string {
 export const invitationCreatedAt = (expiresAt: number | null): number | null =>
   expiresAt === null ? null : expiresAt - INVITE_DAYS_MS
 
+/** "vence en 6 días", "vence en 5 horas", "vence hoy" (A-I113, the app's own words). */
+export function endsIn(at: number, now: number): string {
+  const min = Math.floor((at - now) / 60000)
+  if (min < 60) return 'vence hoy'
+  const h = Math.floor(min / 60)
+  if (h < 24) return `vence en ${h} ${h === 1 ? 'hora' : 'horas'}`
+  const d = Math.floor(h / 24)
+  return `vence en ${d} ${d === 1 ? 'día' : 'días'}`
+}
+
+/** "Enviada hace 1 día · vence en 6 días" — a pending invitation's line (A-I113). */
+export function inviteSentLine(expiresAt: number | null, now: number): string {
+  const made = invitationCreatedAt(expiresAt)
+  const parts = [made !== null ? `Enviada ${ago(made, now)}` : null, expiresAt !== null ? endsIn(expiresAt, now) : null].filter(Boolean)
+  return parts.length ? parts.join(' · ') : 'Invitación'
+}
+
+/** The toast after an administrador's «También atiende compradores» (A-I114). */
+export const attendsToast = (name: string, now: boolean): string =>
+  now ? `${firstName(name)} atiende compradores` : `${firstName(name)} ya no atiende compradores`
+
 /** "(7 lugares: 5 en uso, 1 guardado para una invitación)" — the request card's count. */
 export function placesInBrackets(p: Places): string {
   const parts = [`${p.used} en uso`]

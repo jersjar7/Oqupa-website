@@ -47,7 +47,7 @@ import {
   type Answer, type InviteLink, type Role, type Team, type TeamInvitation, type TeamMember, type TeamRequest,
 } from '../services/membershipService'
 import {
-  ago, canSayYes, districtsLine, fallbackAssignee, firstName, forgetInviteLink, forgetInviteLinks, invitationCreatedAt, keepInviteLink,
+  ago, attendsToast, canSayYes, districtsLine, fallbackAssignee, firstName, forgetInviteLink, forgetInviteLinks, inviteSentLine, keepInviteLink,
   keptInviteLinks, lastPlaceWarning, listingsByPerson, removeListingsLine, requestPlaceLines, roleBadge, teamSubtitle,
   theirListings, type PersonListings,
 } from '../lib/teamWords'
@@ -195,6 +195,32 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
     }
   }
 
+  /** A pending invitation's ⋯ (A-I113): «Copiar enlace» only where the link is kept on this browser. */
+  function inviteEntries(i: TeamInvitation): MenuEntry[] {
+    return [
+      ...(links.get(i.inviteId) ? [{
+        id: 'copy', label: 'Copiar enlace', description: 'Para mandárselo tú por WhatsApp', icon: <Copy className={ic} />,
+        onSelect: () => void copyKept(i),
+      }] : []),
+      {
+        id: 'cancel', label: 'Cancelar invitación', description: 'Libera el lugar al instante', icon: <X className={ic} />, tone: 'danger' as const,
+        onSelect: () => { setRowError(null); setDialog({ kind: 'cancel', invitation: i }) },
+      },
+    ]
+  }
+
+  /** «También atiende compradores» (A-I114): an administrador's own switch, saved at once. */
+  async function setAttends(m: TeamMember, next: boolean) {
+    const what = `attends:${m.uid}:${next}`
+    setBusy(what)
+    const out = await changeRole(inmId, { uid: m.uid, role: 'admin', attends: next }, keys.get(what))
+    setBusy(null)
+    if (out.ok || !out.thrown) keys.done(what)
+    if (out.ok) toast.show({ kind: 'done', message: attendsToast(m.name, next) })
+    else toast.show({ kind: 'error', message: out.message })
+    void load()
+  }
+
   if (!team) {
     return (
       <div className={PAGE}>
@@ -282,15 +308,14 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
                   onSus={() => navigate(`/app/listings?asesor=${encodeURIComponent(m.uid)}`)}
                   onRole={() => setDialog({ kind: 'role', member: m, promote: m.role === 'asesor' })}
                   onDefault={() => void makeDefault(m)}
+                  onAttends={(next) => void setAttends(m, next)}
                   onRemove={() => setDialog({ kind: 'remove', member: m })}
                 />
               </li>
             )
           })}
           {team.invitations.map((i) => {
-            const created = invitationCreatedAt(i.expiresAt)
-            const link = links.get(i.inviteId)
-            const line = ['Pendiente', created !== null ? `Creada ${ago(created, now)}` : null, i.expiresAt !== null ? `vence el ${dayMonth(i.expiresAt)}` : null].filter(Boolean).join(' · ')
+            const line = inviteSentLine(i.expiresAt, now)
             return (
               <li key={i.inviteId} className="flex items-center gap-3 py-3.5">
                 <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface-muted">
@@ -299,20 +324,13 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
                 <span className="min-w-0 flex-1">
                   <span className="block font-sans text-[18px] font-medium leading-tight text-ink">{i.maskedPhone}</span>
                   <span className="mt-0.5 block text-[15px] leading-snug text-ink-secondary">{line}</span>
-                  {link && (
-                    <button type="button" onClick={() => void copyKept(i)} aria-label={`Copiar el enlace de la invitación a ${i.maskedPhone}`} className={`mt-1 inline-flex items-center gap-1.5 rounded font-sans text-[15px] font-medium text-secondary ${FOCUS_RING}`}>
-                      <Copy aria-hidden="true" className="h-4 w-4" strokeWidth={2} /> Copiar enlace
-                    </button>
-                  )}
                   {rowError?.id === i.inviteId && <span role="alert" className="mt-1 block text-[15px] text-error-strong">{rowError.text}</span>}
                 </span>
                 <Menu
                   label={`Opciones de la invitación a ${i.maskedPhone}`}
                   align="right"
-                  entries={[{
-                    id: 'cancel', label: 'Cancelar invitación', icon: <X className={ic} />, tone: 'danger',
-                    onSelect: () => { setRowError(null); setDialog({ kind: 'cancel', invitation: i }) },
-                  }]}
+                  panelClassName="w-[290px]"
+                  entries={inviteEntries(i)}
                   renderTrigger={({ ref, open: _o, ...t }) => (
                     <button ref={ref} type="button" aria-label={`Opciones de la invitación a ${i.maskedPhone}`} {...t} className={MENU_BUTTON}>
                       <Ellipsis aria-hidden="true" className="h-5 w-5" />
@@ -364,6 +382,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
                     onSus={() => navigate(`/app/listings?asesor=${encodeURIComponent(m.uid)}`)}
                     onRole={() => setDialog({ kind: 'role', member: m, promote: m.role === 'asesor' })}
                     onDefault={() => void makeDefault(m)}
+                  onAttends={(next) => void setAttends(m, next)}
                     onRemove={() => setDialog({ kind: 'remove', member: m })}
                   />
                 </td>
@@ -371,13 +390,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
             )
           })}
           {team.invitations.map((i) => {
-            const created = invitationCreatedAt(i.expiresAt)
-            const link = links.get(i.inviteId)
-            const line = [
-              created !== null ? `Creada ${ago(created, now)}` : 'Invitación',
-              i.expiresAt !== null ? `vence el ${dayMonth(i.expiresAt)}` : null,
-              `${roleBadge(i)}`,
-            ].filter(Boolean).join(' · ')
+            const line = [inviteSentLine(i.expiresAt, now), roleBadge(i)].join(' · ')
             return (
               <tr key={i.inviteId} className="h-16 border-b border-border last:border-b-0 [&>td]:px-3 [&>td]:align-middle">
                 <td>
@@ -400,18 +413,11 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
                 </td>
                 <td className="w-12">
                   <span className="flex items-center justify-end gap-1">
-                    {link && (
-                      <Button variant="ghost" size="sm" onClick={() => void copyKept(i)} aria-label={`Copiar el enlace de la invitación a ${i.maskedPhone}`}>
-                        <Copy aria-hidden="true" className="h-4 w-4" strokeWidth={2} /> Copiar enlace
-                      </Button>
-                    )}
                     <Menu
                       label={`Opciones de la invitación a ${i.maskedPhone}`}
                       align="right"
-                      entries={[{
-                        id: 'cancel', label: 'Cancelar invitación', icon: <X className={ic} />, tone: 'danger',
-                        onSelect: () => { setRowError(null); setDialog({ kind: 'cancel', invitation: i }) },
-                      }]}
+                      panelClassName="w-[290px]"
+                      entries={inviteEntries(i)}
                       renderTrigger={({ ref, open: _o, ...t }) => (
                         <button ref={ref} type="button" aria-label={`Opciones de la invitación a ${i.maskedPhone}`} {...t} className={MENU_BUTTON}>
                           <Ellipsis aria-hidden="true" className="h-5 w-5" />
@@ -475,7 +481,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
             setDialog(null)
             if (cancelled) {
               forgetInviteLink(uid, dialog.invitation.inviteId)
-              toast.show({ kind: 'done', message: 'Invitación cancelada. Su lugar queda libre.' })
+              toast.show({ kind: 'done', message: 'Invitación cancelada' })
             }
             void load()
           }}
@@ -514,9 +520,9 @@ function RoleBadge({ m }: { m: { role: Role; attends: boolean } }) {
   return <TagBadge tone={m.role === 'admin' && m.attends ? 'green' : 'neutral'}>{roleBadge(m)}</TagBadge>
 }
 
-function MemberMenu({ team, m, propiedadesOn, busy, pro = false, onSus, onRole, onDefault, onRemove }: {
+function MemberMenu({ team, m, propiedadesOn, busy, pro = false, onSus, onRole, onDefault, onAttends, onRemove }: {
   team: Team; m: TeamMember; propiedadesOn: boolean; busy: boolean; pro?: boolean
-  onSus: () => void; onRole: () => void; onDefault: () => void; onRemove: () => void
+  onSus: () => void; onRole: () => void; onDefault: () => void; onAttends: (next: boolean) => void; onRemove: () => void
 }) {
   const change = mayChange(team, m)
   const entries: MenuEntry[] = []
@@ -528,6 +534,17 @@ function MemberMenu({ team, m, propiedadesOn, busy, pro = false, onSus, onRole, 
       label: pro ? 'Cambiar rol' : m.role === 'asesor' ? 'Rol: hacer administrador' : 'Rol: cambiar',
       icon: <Shield className={ic} />,
       onSelect: onRole,
+    })
+  }
+  // A-I114: an administrador's own switch, saved at once; «Atiende por defecto» only while it is on.
+  if (change && m.role === 'admin') {
+    second.push({
+      id: 'attends',
+      label: 'También atiende compradores',
+      description: 'Recibe los mensajes de WhatsApp de las casas que le asignes.',
+      icon: <MessageCircle className={ic} />,
+      trailing: m.attends ? <Check aria-hidden="true" className="h-[18px] w-[18px] text-secondary" strokeWidth={2.4} /> : undefined,
+      onSelect: () => { if (!busy) onAttends(!m.attends) },
     })
   }
   if (m.attends) {
@@ -592,7 +609,10 @@ function MemberSheet({ m, entries }: { m: TeamMember; entries: MenuEntry[] }) {
                 className={`flex min-h-[48px] w-full cursor-pointer items-center gap-3 rounded-[12px] px-1 text-left font-sans text-base ${e.tone === 'danger' ? 'text-error-strong' : 'text-ink'} ${FOCUS_RING}`}
               >
                 {e.icon && <span aria-hidden="true" className="flex shrink-0 items-center">{e.icon}</span>}
-                <span className="min-w-0 flex-1">{e.label}</span>
+                <span className="min-w-0 flex-1">
+                  {e.label}
+                  {e.description && <span className="block text-[14px] leading-5 text-ink-secondary">{e.description}</span>}
+                </span>
                 {e.trailing && <span className="shrink-0">{e.trailing}</span>}
               </button>
             )

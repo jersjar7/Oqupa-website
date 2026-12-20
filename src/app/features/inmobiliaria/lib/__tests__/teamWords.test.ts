@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import {
   ago, canSayYes, districtsLine, fallbackAssignee, forgetInviteLink, invitationCreatedAt, keepInviteLink, keptInviteLinks,
   lastPlaceWarning, forgetAllInviteLinks, leaveListingsLine, listingsByPerson, removeListingsLine, requestPlaceLines, roleBadge, teamSubtitle,
-  INVITE_DAYS_MS,
+  INVITE_DAYS_MS, endsIn, inviteSentLine, attendsToast,
 } from '../teamWords'
 import type { Places, TeamMember } from '../../services/membershipService'
 
@@ -117,5 +117,26 @@ describe('kept invitation links (this browser only)', () => {
     forgetAllInviteLinks()
     expect(window.localStorage.length).toBe(1)
     expect(window.localStorage.getItem('other')).toBe('x')
+  })
+})
+
+describe('FIX-Q-w-team: the pending invitation line (A-I113)', () => {
+  const H = 60 * 60 * 1000
+  const NOW = Date.parse('2026-12-20T12:00:00Z')
+  it('«Enviada hace 1 día · vence en 6 días»', () => {
+    expect(inviteSentLine(NOW + 6 * 24 * H, NOW)).toBe('Enviada hace 1 día · vence en 6 días')
+  })
+  it('hours and the last day', () => {
+    expect(endsIn(NOW + 5 * H + 1000, NOW)).toBe('vence en 5 horas')
+    expect(endsIn(NOW + 1 * H + 1000, NOW)).toBe('vence en 1 hora')
+    expect(endsIn(NOW + 30 * 60 * 1000, NOW)).toBe('vence hoy')
+    expect(endsIn(NOW + 24 * H + 1000, NOW)).toBe('vence en 1 día')
+  })
+  it('no date known: «Invitación»', () => {
+    expect(inviteSentLine(null, NOW)).toBe('Invitación')
+  })
+  it('the attends toast', () => {
+    expect(attendsToast('Hugo Admin Pérez', true)).toBe('Hugo atiende compradores')
+    expect(attendsToast('Hugo Admin Pérez', false)).toBe('Hugo ya no atiende compradores')
   })
 })
