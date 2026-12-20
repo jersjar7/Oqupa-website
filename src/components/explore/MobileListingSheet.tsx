@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import CompactListingCard from './CompactListingCard'
 import CountedSelectedCard from './CountedSelectedCard'
+import PhonePinCard from './PhonePinCard'
 import type { ListingWithProperty } from '@/types/explore'
 
 interface MobileListingSheetProps {
@@ -17,9 +18,11 @@ interface MobileListingSheetProps {
   /** The sheet's height while open (0 when closed), so the VER LISTA button
    *  can slide up above it (map plan step 4). */
   onHeightChange?: (height: number) => void
+  /** VAR-02 (m-w-pinsel): the drawn card, with the X above it. */
+  drawn?: boolean
 }
 
-export default function MobileListingSheet({ item, onClose, onHeightChange }: MobileListingSheetProps) {
+export default function MobileListingSheet({ item, onClose, onHeightChange, drawn = false }: MobileListingSheetProps) {
   const navigate = useNavigate()
   const containerRef = useRef<HTMLDivElement | null>(null)
 
@@ -84,7 +87,7 @@ export default function MobileListingSheet({ item, onClose, onHeightChange }: Mo
             }}
           >
             <CountedSelectedCard item={item}>
-              <CompactListingCard item={item} />
+              {drawn ? <PhonePinCard item={item} onClose={onClose} /> : <CompactListingCard item={item} />}
             </CountedSelectedCard>
           </div>
         </motion.div>

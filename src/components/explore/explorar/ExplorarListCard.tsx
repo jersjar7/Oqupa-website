@@ -8,16 +8,19 @@ import ListingTile from '@/app/components/ui/ListingTile'
 import SaveButton from '@/components/lists/SaveButton'
 import { useCountShownWhenVisible } from '@/hooks/useListingCounts'
 import { explorarTile } from '@/lib/map/explorar'
+import { listingIsNuevo } from '@/lib/map/nuevo'
 import type { ListingWithProperty } from '@/types/explore'
 
 export default function ExplorarListCard({
-  item, highlighted, onHover, linkState,
+  item, highlighted, onHover, linkState, phone = false,
 }: {
   item: ListingWithProperty
   highlighted: boolean
   onHover?: (id: string | null) => void
   /** DISC-25: router state the opened listing gets («Volver a Sol del Norte»). */
   linkState?: unknown
+  /** VAR-02 (m-w-list-ios): one card per row with a tall photo and NUEVO. */
+  phone?: boolean
 }) {
   const navigate = useNavigate()
   const countRef = useCountShownWhenVisible(item.listing.id, item.listing.ownerId)
@@ -42,6 +45,7 @@ export default function ExplorarListCard({
         listing={tile}
         onHoverChange={onHover ? (h) => onHover(h ? item.listing.id : null) : undefined}
         className="h-full"
+        {...(phone ? { photoClassName: 'h-[190px]', badge: listingIsNuevo(item) ? 'Nuevo' : undefined } : {})}
       />
       <SaveButton listingId={item.listing.id} variant="plain" className="absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card" />
     </div>

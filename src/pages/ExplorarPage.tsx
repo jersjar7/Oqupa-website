@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Check, ChevronDown, List, Map as MapIcon, MapPin, MapPinOff, SlidersHorizontal } from 'lucide-react'
+import { Check, ChevronDown, List, Map as MapIcon, MapPin, MapPinOff, SearchX, SlidersHorizontal } from 'lucide-react'
 import { useExploreListings } from '@/hooks/useExploreListings'
 import { filterListings, useMapFilters } from '@/hooks/useMapFilters'
 import { useMapSearchReport } from '@/hooks/useMapSearchReport'
@@ -36,6 +36,8 @@ import FiltrosPanel from '@/components/explore/explorar/FiltrosPanel'
 import LayersControl from '@/components/explore/explorar/LayersControl'
 import LocationAskCard from '@/components/explore/explorar/LocationAskCard'
 import ExplorarListCard from '@/components/explore/explorar/ExplorarListCard'
+import PhoneMapLoading from '@/components/explore/explorar/PhoneMapLoading'
+import Button from '@/app/components/ui/Button'
 import { searchPlaces, PLACE_SEARCH_PLACEHOLDER, type PlaceHit } from '@/components/explore/explorar/placeSearch'
 import { PeruPlaces } from '@/lib/map/peruPlaces'
 import { ExplorarFooter } from '@/components/layout/Footer'
@@ -48,7 +50,7 @@ import Modal from '@/app/components/ui/Modal'
 import { ListingTileSkeleton } from '@/app/components/ui/ListingTile'
 import { CHIP, CHIP_IDLE, CHIP_ON } from '@/app/components/ui/Chip'
 import { FOCUS_RING } from '@/app/components/ui/states'
-import { activeFilterCount } from '@/lib/map/filterCount'
+import { activeFilterCount, clearedFilters } from '@/lib/map/filterCount'
 import { MAP_FILTERS_Z } from '@/lib/map/mapView'
 import { emptyListOtherOperation, emptyListTitle, listingsInsideBounds, sortListingsForList, type ListSort } from '@/lib/map/listLogic'
 import { penPerUsdForThisVisit, penPerUsdRightNow } from '@/lib/map/exchangeRates'
@@ -64,6 +66,7 @@ import {
   publishedByChipLabel, saveLayers, seeListLabel, sortLabel, typeChipLabel, type MapLayersChoice,
 } from '@/lib/map/explorar'
 import { exploreLoadErrorMessage } from '@/lib/exploreEmptyState'
+import { PHONE_EXPLORAR_SWITCH, PHONE_EXPLORAR_WORDS, emptyFiltersSummary, expandBounds, phoneSortLabel } from '@/lib/map/phoneExplorar'
 import { pointerWords, usePointerKind } from '@/lib/pointerWords'
 import { isAlquilerOnlyType, type PropertyType } from '@/types/enums'
 import type { Bounds } from '@/lib/map/mapPoint'
@@ -82,6 +85,9 @@ export default function ExplorarPage() {
   const navigate = useNavigate()
   const isDesktop = useIsDesktop()
   const pointer = usePointerKind()
+  // VAR-02: the phone's drawn Explorar, behind the `phoneExplorar` switch.
+  const phoneSwitch = useCapabilitySwitch(PHONE_EXPLORAR_SWITCH)
+  const phoneNew = phoneSwitch && !isDesktop
 
   useDocumentMeta({
     title: 'Explorar Propiedades - Oqupa',
@@ -350,7 +356,7 @@ export default function ExplorarPage() {
   const sortMenu = !isDesktop ? (
     <>
       <button type="button" onClick={() => setSortSheetOpen(true)} aria-haspopup="dialog" aria-label={`Ordenar: ${sortLabel(sort)}`} className={sortTriggerClass}>
-        {sortLabel(sort)}
+        {phoneNew ? phoneSortLabel(sort) : sortLabel(sort)}
         <ChevronDown aria-hidden="true" className="h-4 w-4" />
       </button>
       <Modal isOpen={sortSheetOpen} onClose={() => setSortSheetOpen(false)} title="Ordenar" placement="sheet">
@@ -409,6 +415,8 @@ export default function ExplorarPage() {
     peruWide, loading: isLoading, failed: !!error, boundsKnown: mapBounds != null, spotOpen: !!spotItems,
     inView: visible.length, activeFilters: activeCount, otherOperationOffer: !!offer,
   })
+  // m-w-empty: filters on and nothing of it here — a card over the map.
+  const emptyFiltersCard = phoneNew && !isLoading && !error && !emptyPlace && !spotItems && mapBounds != null && visible.length === 0 && activeCount > 0
   const listBody = isLoading ? (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
       {Array.from({ length: 6 }).map((_, i) => <ListingTileSkeleton key={i} />)}
@@ -438,6 +446,7 @@ export default function ExplorarPage() {
           item={item}
           highlighted={(hoveredId ?? selectedId) === item.listing.id}
           onHover={isDesktop ? setListHoverId : undefined}
+          phone={phoneNew}
         />
       ))}
     </div>
@@ -468,12 +477,12 @@ export default function ExplorarPage() {
           </button>
         </div>
       )}
-      {isLoading && (
+      {isLoading && (phoneNew ? <PhoneMapLoading /> : (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-cream/70">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-secondary border-t-transparent" />
         </div>
-      )}
-      <Suspense fallback={<div className="h-full w-full bg-cream" />}>
+      ))}
+      <Suspense fallback={phoneNew ? <PhoneMapLoading /> : <div className="h-full w-full bg-cream" />}>
         <ExploreMap
           items={filtered}
           selectedId={selectedId}
@@ -572,10 +581,20 @@ export default function ExplorarPage() {
 
       {/* The list of what the map shows, over the map (the map stays as it was). */}
       {listOpen && (
-        <div ref={panelRef} className="absolute inset-0 z-30 overflow-y-auto bg-cream px-4 pb-28 pt-3">
-          <div className="mb-3">{chipRow}</div>
-          {!emptyPlace && listHeader}
-          <div className="mt-3">
+        <div ref={panelRef} className={`absolute inset-0 z-30 overflow-y-auto bg-cream pb-28 ${phoneNew ? '' : 'px-4 pt-3'}`}>
+          {phoneNew ? (
+            // m-w-list-ios: the chips and the count stay put while the cards scroll.
+            <div className="sticky top-0 z-10 border-b border-border bg-cream px-3 pb-2.5 pt-2.5">
+              <div className="mb-2.5">{chipRow}</div>
+              {!emptyPlace && listHeader}
+            </div>
+          ) : (
+            <>
+              <div className="mb-3">{chipRow}</div>
+              {!emptyPlace && listHeader}
+            </>
+          )}
+          <div className={phoneNew ? 'mt-3.5 px-3' : 'mt-3'}>
             {ceilingNote}
             {listBody}
             <div ref={sentinelRef} className="h-1" />
@@ -596,7 +615,27 @@ export default function ExplorarPage() {
         </div>
       )}
 
-      {!isLoading && !phonePanelOpen && !emptyPlace && (
+      {emptyFiltersCard && !listOpen && !phonePanelOpen && (
+        <div
+          data-consent-avoid
+          data-testid="empty-filters-card"
+          role="status"
+          className="fixed inset-x-[10px] z-40 rounded-3xl bg-white px-[18px] pb-4 pt-5 text-center shadow-float"
+          style={{ bottom: 'calc(var(--phone-tabbar, 0px) + env(safe-area-inset-bottom, 0px) + 12px)' }}
+        >
+          <span aria-hidden="true" className="mx-auto flex size-[60px] items-center justify-center rounded-full bg-green-soft">
+            <SearchX className="h-7 w-7 text-secondary" strokeWidth={2} />
+          </span>
+          <h2 className="mt-2 font-serif text-[22px] font-normal leading-7 text-ink">{PHONE_EXPLORAR_WORDS.emptyTitle}</h2>
+          <p className="mt-1 text-[15px] leading-5 text-ink-secondary">{emptyFiltersSummary(filters)}</p>
+          <div className="mt-3.5 flex gap-2">
+            <Button variant="outline" size="sm" className="flex-1" onClick={() => { handleDismiss(); setFilters(clearedFilters(chosenFilters)) }}>{PHONE_EXPLORAR_WORDS.clearFilters}</Button>
+            <Button variant="main" size="sm" className="flex-1" onClick={() => { if (mapBounds) cameraRef.current?.fitBounds(expandBounds(mapBounds, 2)) }}>{PHONE_EXPLORAR_WORDS.widenArea}</Button>
+          </div>
+        </div>
+      )}
+
+      {!isLoading && !phonePanelOpen && !emptyPlace && !emptyFiltersCard && (
         <div
           data-consent-avoid
           className="fixed left-1/2 z-40 -translate-x-1/2 transition-[bottom] duration-[250ms] ease-out"
@@ -618,11 +657,25 @@ export default function ExplorarPage() {
       )}
 
       {!listOpen && !phonePanelOpen && (
-        <MobileListingSheet item={selectedItem} onClose={handleDismiss} onHeightChange={setSheetHeight} />
+        <MobileListingSheet item={selectedItem} onClose={handleDismiss} onHeightChange={setSheetHeight} drawn={phoneNew} />
       )}
 
+      {phonePanelOpen && phoneNew && (
+        // m-w-filters, m-w-locask: a dark layer over the page (the header and the tab bar too)
+        // and the sheet over it; a tap on the layer is the sheet's close.
+        <div
+          data-testid="sheet-scrim"
+          aria-hidden="true"
+          className="fixed inset-0 z-[55] bg-ink/40"
+          onClick={() => (filtersOpen ? closeFilters() : answerAsk(false))}
+        />
+      )}
       {phonePanelOpen && (
-        <div className="fixed inset-x-0 z-40 flex max-h-[calc(100%-200px)] flex-col" style={{ bottom: 'var(--phone-tabbar, 0px)', maxHeight: 'calc(100dvh - var(--phone-tabbar, 0px) - 200px)' }} ref={phonePanelRef}>
+        <div
+          className={`fixed inset-x-0 flex flex-col ${phoneNew ? 'z-[56]' : 'z-40 max-h-[calc(100%-200px)]'}`}
+          style={phoneNew ? { bottom: 0, maxHeight: 'calc(100dvh - 24px)' } : { bottom: 'var(--phone-tabbar, 0px)', maxHeight: 'calc(100dvh - var(--phone-tabbar, 0px) - 200px)' }}
+          ref={phonePanelRef}
+        >
           {filtersOpen ? (
             <FiltrosPanel
               variant="sheet"
@@ -638,7 +691,7 @@ export default function ExplorarPage() {
               }}
             />
           ) : (
-            <LocationAskCard variant="sheet" onYes={() => answerAsk(true)} onNo={() => answerAsk(false)} />
+            <LocationAskCard variant="sheet" handle={phoneNew} onYes={() => answerAsk(true)} onNo={() => answerAsk(false)} />
           )}
         </div>
       )}

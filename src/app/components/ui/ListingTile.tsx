@@ -44,6 +44,8 @@ interface ListingTileProps {
   /** /components page only: hover is drawn on the card, focus on its link. */
   demo?: Extract<DemoState, 'hover' | 'focus'>
   className?: string
+  /** VAR-02: a taller photo on the phone's list (m-w-list-ios). Tailwind height class. */
+  photoClassName?: string
   /** DISC-33: the yellow badge on a live card (Guardados > Siguiendo: «Nuevo»). */
   badge?: string
   /** DISC-33: who offers it, last line of a live card (an asesor's face or an inmobiliaria's logo). */
@@ -74,7 +76,7 @@ interface ListingTileProps {
  * their own look until a page moves to this one.
  */
 export default function ListingTile({
-  listing: l, onToggleSave, saved = false, closedLabel, onHoverChange, demo, className = '', preview, badge, by,
+  listing: l, onToggleSave, saved = false, closedLabel, onHoverChange, demo, className = '', photoClassName, preview, badge, by,
 }: ListingTileProps) {
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [l.photoUrl])
@@ -98,7 +100,7 @@ export default function ListingTile({
         data-demo={demo === 'focus' ? 'focus' : undefined}
         className={`block overflow-hidden rounded-card text-ink no-underline ${preview ? '' : FOCUS_RING}`}
       >
-        <div className={`relative overflow-hidden bg-surface-muted ${preview?.photoClassName ?? 'h-[118px]'}`}>
+        <div className={`relative overflow-hidden bg-surface-muted ${preview?.photoClassName ?? photoClassName ?? 'h-[118px]'}`}>
           {noPhoto ? (
             <div data-testid="photo-missing" className="flex h-full w-full items-center justify-center">
               <ImageOff aria-hidden="true" className="h-7 w-7 text-ink-tertiary" strokeWidth={1.8} />
