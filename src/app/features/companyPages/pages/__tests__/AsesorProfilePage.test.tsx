@@ -124,3 +124,23 @@ describe('AsesorProfilePage', () => {
     expect(svc.resolveSlug).not.toHaveBeenCalled()
   })
 })
+
+// PE-06 (ADR-096): an asesor who works in Arequipa — his districts are
+// official codes outside Piura's list; the page names them.
+describe('AsesorProfilePage — districts of any departamento (PE-06)', () => {
+  it('Cayma and Yanahuara are named', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const { PeruPlaces } = await import('@/lib/map/peruPlaces')
+    const nd = await import('@/lib/map/nationalDistricts')
+    nd._setNationalDistrictsForTests(new nd.NationalDistrictChoice(PeruPlaces.fromJson(
+      JSON.parse(readFileSync(resolve(__dirname, '../../../../../../public/boundaries/lugares.json'), 'utf8')))))
+    try {
+      svc.getProfile.mockResolvedValue({ ...PROFILE, districts: ['PE040103', 'PE040126'] })
+      renderAt('/a/lucia-paredes')
+      expect(await screen.findByText('Trabaja en Cayma y Yanahuara')).toBeTruthy()
+    } finally {
+      nd._setNationalDistrictsForTests(null)
+    }
+  })
+})

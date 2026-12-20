@@ -11,8 +11,9 @@
 // when they allow it and are in Piura, but places nothing until they move it
 // or choose an address (ADR-043 D6: no silent pin).
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { AlertCircle, Search } from 'lucide-react'
-import { Switch } from '@/app/components/ui'
+import { AlertCircle, MapPin, Search } from 'lucide-react'
+import { Button, Switch } from '@/app/components/ui'
+import DistrictNearDialog from './DistrictNearDialog'
 import { FIELD_FOCUS, FOCUS_RING } from '@/app/components/ui/states'
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { PIURA_CENTER } from '@/lib/constants'
@@ -89,6 +90,7 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
   const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
   const setPinOutside = usePinOutside((s) => s.setOutside)
   useEffect(() => () => setPinOutside(false), [setPinOutside])
+  const setNoDistrict = usePinOutside((s) => s.setNoDistrict)
 
   const applyDistrict = useCallback((d: PeruDistrict | null) => {
     updateData({ distrito: d?.distrito ?? '', provincia: d?.provincia ?? '', departamento: d?.departamento ?? '' })
@@ -198,6 +200,11 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
   // D3 (redrawn): distrito, provincia y departamento — «Castilla, Piura, Piura».
   const area = data.distrito ? placeLine(data) : ''
   const readBack = !editing && !!data.calle
+  // PE-06 (D22): with the switch on, a placed point with no district (and an
+  // answer, not «Buscar de nuevo») — «Falta el distrito», the card, SIGUIENTE off.
+  const missesDistrict = peruWide && pinned && !findingDistrict && !data.distrito && !outsidePiura
+  useEffect(() => { setNoDistrict(missesDistrict) }, [missesDistrict, setNoDistrict])
+  useEffect(() => () => setNoDistrict(false), [setNoDistrict])
 
   return (
     <div>
@@ -214,9 +221,13 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
             <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
             <span className="flex min-w-0 flex-col">
               <span className="truncate font-sans text-base font-medium text-ink">{data.calle}</span>
-              <span className="truncate text-[15px] leading-5 text-ink-secondary">
-                {findingDistrict ? 'Buscando el distrito…' : area || 'Elige el distrito'}
-              </span>
+              {missesDistrict ? (
+                <span className="truncate text-[15px] leading-5 text-error-strong">Falta el distrito</span>
+              ) : (
+                <span className="truncate text-[15px] leading-5 text-ink-secondary">
+                  {findingDistrict ? 'Buscando el distrito…' : area || 'Elige el distrito'}
+                </span>
+              )}
             </span>
           </button>
         ) : (
@@ -275,7 +286,14 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
           />
         </Suspense>
         <ErrorLine text={shown('latitude')} />
-        {pinned && !findingDistrict && !data.distrito && (
+        {missesDistrict && (
+          <div className="mt-3.5 flex items-center gap-2.5 rounded-card bg-white py-3 pr-3 pl-4 shadow-card sm:gap-3 sm:px-5">
+            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
+            <p className="min-w-0 flex-1 font-sans text-[15px] leading-5 font-medium text-ink sm:text-base">¿En qué distrito está?</p>
+            <Button variant="outline" size="sm" className="shrink-0 px-3.5 sm:px-[18px]" onClick={() => setPickerOpen(true)}>Elegir el distrito</Button>
+          </div>
+        )}
+        {!missesDistrict && pinned && !findingDistrict && !data.distrito && (
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-sans text-[14px] text-error-strong">No sabemos en qué distrito está ese punto.</span>
             {outsidePiura ? (
@@ -293,7 +311,16 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
           <p className="mt-2 text-[15px] leading-5 text-ink-secondary">{findingDistrict ? 'Buscando el distrito…' : area}</p>
         )}
       </div>
-      {pickerOpen && (
+      {peruWide && pinned && (
+        <DistrictNearDialog
+          isOpen={pickerOpen}
+          latitude={data.latitude!}
+          longitude={data.longitude!}
+          onPick={(d) => { applyDistrict(d); setPickerOpen(false) }}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
+      {pickerOpen && !peruWide && (
         <OfficialDistrictPicker onPick={(d) => { applyDistrict(d); setPickerOpen(false) }} onClose={() => setPickerOpen(false)} />
       )}
 

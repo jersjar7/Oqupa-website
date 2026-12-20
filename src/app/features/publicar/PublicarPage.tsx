@@ -94,7 +94,8 @@ export default function PublicarPage() {
   const step = useListingFormStore((s) => s.step)
   const data = useListingFormStore((s) => s.data)
   // PE-01 (D21): SIGUIENTE is off while the pin is across Peru's border.
-  const pinOutside = usePinOutside((s) => s.outside)
+  // PE-06 (D22): and while the point has no district.
+  const pinOutside = usePinOutside((s) => s.outside || s.noDistrict)
   const { setStep, reset, leaveEdit, persistDraft, recordUploadedPhoto, markPublished, claimPublishIdentity, renewPublishIdentity } =
     useListingFormStore()
 

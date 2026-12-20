@@ -21,6 +21,9 @@ import { useMembershipJoinOn } from '@/app/features/inmobiliaria/inmobiliariaSwi
 import { newIdempotencyKey, requestToJoin } from '@/app/features/inmobiliaria/services/membershipService'
 import { isValidRuc, onlyDigits } from '@/app/features/inmobiliaria/lib/ruc'
 import DistrictsPicker from './DistrictsPicker'
+import { useDistrictNames } from '@/app/features/inmobiliaria/lib/officialDistricts'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 import MvcsNumberField from './MvcsNumberField'
 import {
   EXPERIENCE_OPTIONS, applicationFields, countLabel, districtsSummary, soyAsesorSchema,
@@ -54,6 +57,8 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
   useSetPageMeta({ title: 'Soy asesor' })
 
   const [districts, setDistricts] = useState<string[]>([])
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
+  const place = useDistrictNames(districts, peruWide)
   const [experience, setExperience] = useState<ExperienceRange | ''>('')
   const [mvcs, setMvcs] = useState('')
   const [worksWith, setWorksWith] = useState<WorksWith | ''>('')
@@ -176,8 +181,10 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
             } ${FOCUS_RING}`}
           >
             <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-secondary" />
-            <span id="districts-value" className={`min-w-0 flex-1 truncate font-sans text-base ${districts.length ? 'text-ink' : 'text-ink-tertiary'}`}>
-              {districts.length ? districtsSummary(districts) : 'Elige tus distritos'}
+            <span id="districts-value" className={`flex min-w-0 flex-1 flex-col font-sans text-base ${districts.length ? 'text-ink' : 'text-ink-tertiary'}`}>
+              <span className="truncate">{districts.length ? (peruWide ? place.names.join(', ') : districtsSummary(districts)) : 'Elige tus distritos'}</span>
+              {/* PE-06 (C18/F54): the place under the names */}
+              {districts.length > 0 && place.region && <span className="truncate text-[13px] leading-4 text-ink-secondary">{place.region}</span>}
             </span>
             {districts.length > 0 && (
               <span className="hidden shrink-0 font-sans text-[15px] text-ink-secondary min-[400px]:inline">{countLabel(districts.length)}</span>

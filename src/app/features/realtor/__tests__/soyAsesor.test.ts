@@ -92,3 +92,23 @@ describe('helpers', () => {
     expect(countLabel(2)).toBe('2 distritos')
   })
 })
+
+// PE-06 (ADR-096): with `peruWide` on the picker gives official codes of any
+// departamento; the names (switch off, Piura) still pass. Never anything else.
+describe('PE-06: districts of all of Peru', () => {
+  it('codes of Arequipa and Piura are accepted; the application stores them sorted', () => {
+    const r = soyAsesorSchema.parse({ ...VALID, districts: ['PE040126', 'PE040103', 'PE200104'] })
+    expect(applicationFields(r).serviceZones).toEqual(['PE040103', 'PE040126', 'PE200104'])
+  })
+  it('a code no district has, or a code-shaped word, is refused', () => {
+    expect(issues({ ...VALID, districts: ['PE209999'] })).toEqual(['districts: Elige los distritos de la lista.'])
+    expect(issues({ ...VALID, districts: ['040103'] })).toEqual(['districts: Elige los distritos de la lista.'])
+  })
+  it('at most 65 districts (hostile review r1 #6)', () => {
+    const many = Array.from({ length: 66 }, (_, i) => `PE0401${String(i % 29 + 1).padStart(2, '0')}`)
+    expect(soyAsesorSchema.safeParse({ ...VALID, districts: many }).success).toBe(false)
+  })
+  it('a Piura application by name is unchanged', () => {
+    expect(applicationFields(soyAsesorSchema.parse(VALID)).serviceZones).toEqual(['Castilla', 'Piura'])
+  })
+})

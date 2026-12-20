@@ -22,7 +22,7 @@ import PhoneField from '@/app/components/ui/PhoneField'
 import TextField from '@/app/components/ui/TextField'
 import { FIELD_FOCUS, FOCUS_RING } from '@/app/components/ui/states'
 import { ToastProvider, useToast } from '@/app/components/ui/Toast'
-import { namesOf } from '@/app/features/inmobiliaria/lib/officialDistricts'
+import { useDistrictNames } from '@/app/features/inmobiliaria/lib/officialDistricts'
 import {
   companyPath, initialsName, placesLine, propertiesWord, type CompanyFeed, type PublicCompany,
 } from '@/app/features/companyPages/lib/publicPages'
@@ -249,7 +249,7 @@ export function EditarForm({
     navigate('/app/pagina', { state: { saved: true } })
   }
 
-  const places = namesOf(company.districts)
+  const places = useDistrictNames(company.districts, false).names // PE-06: any departamento
 
   return (
     <div className={`${PAGE} flex flex-col gap-4`} data-testid="editar-pagina">

@@ -21,7 +21,7 @@ import Button from '@/app/components/ui/Button'
 import { ListingTileSkeleton } from '@/app/components/ui/ListingTile'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import ExplorarListCard from '@/components/explore/explorar/ExplorarListCard'
-import { namesOf } from '@/app/features/inmobiliaria/lib/officialDistricts'
+import { useDistrictNames } from '@/app/features/inmobiliaria/lib/officialDistricts'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useAuthStore } from '@/stores/authStore'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -101,7 +101,7 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
   const companiesOn = useCapabilitySwitchState('companyPages') === true
   const [items, setItems] = useState<ListingWithProperty[] | null>(null)
   const [all, setAll] = useState(false)
-  const places = namesOf(profile.districts)
+  const places = useDistrictNames(profile.districts, false).names // PE-06: any departamento
   const myUid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const own = states && !!myUid && myUid === profile.uid
   // His own count, as last published (undefined while it loads, null when not readable).

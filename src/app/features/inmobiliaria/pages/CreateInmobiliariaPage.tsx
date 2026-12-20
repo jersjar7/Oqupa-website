@@ -29,7 +29,9 @@ import { initialsName } from '@/app/features/companyPages/lib/publicPages'
 import { useInmobiliariaCreateState } from '../inmobiliariaSwitches'
 import { estadoSentence, isValidRuc, onlyDigits, standingLine, suggestPublicName } from '../lib/ruc'
 import { SLUG_MAX, normalizeSlugInput, slugError, suggestSlug } from '../lib/pageAddress'
-import { countLabel, namesOf } from '../lib/officialDistricts'
+import { countLabel, useDistrictNames } from '../lib/officialDistricts'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import DistrictPicker from '../components/DistrictPicker'
 import JoinRequest from '../components/JoinRequest'
 import { countMyListings } from '../services/myListingsCount'
@@ -375,7 +377,8 @@ function CreateForm() {
 
 /** "Distritos donde trabajan": a field-shaped button that opens the picker. */
 function DistrictsField({ codes, onOpen }: { codes: readonly string[]; onOpen: () => void }) {
-  const names = namesOf(codes)
+  // PE-06 (I53/I79's rule on the website): the place under the names.
+  const { names, region } = useDistrictNames(codes, useCapabilitySwitch(PERU_WIDE_SWITCH))
   return (
     <div className="flex w-full flex-col gap-1.5">
       <span id="districts-label" className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">
@@ -391,7 +394,10 @@ function DistrictsField({ codes, onOpen }: { codes: readonly string[]; onOpen: (
         <span id="districts-value" className="flex min-w-0 grow items-center gap-2.5">
           {names.length > 0 ? (
             <>
-              <span className="min-w-0 grow truncate text-base text-ink">{names.join(', ')}</span>
+              <span className="flex min-w-0 grow flex-col">
+                <span className="truncate text-base text-ink">{names.join(', ')}</span>
+                {region && <span className="truncate text-[13px] leading-4 text-ink-secondary">{region}</span>}
+              </span>
               <span className="hidden shrink-0 text-[15px] text-ink-secondary sm:inline">{countLabel(names.length)}</span>
             </>
           ) : (

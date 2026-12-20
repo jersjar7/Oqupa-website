@@ -23,7 +23,7 @@ import { CHIP, CHIP_IDLE, CHIP_ON } from '@/app/components/ui/Chip'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import ExplorarListCard from '@/components/explore/explorar/ExplorarListCard'
 import { WhatsAppGlyph } from '@/app/features/share/WhatsAppGlyph'
-import { namesOf } from '@/app/features/inmobiliaria/lib/officialDistricts'
+import { useDistrictNames } from '@/app/features/inmobiliaria/lib/officialDistricts'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { profilePhoto, fullSize } from '@/lib/imageUrl'
@@ -107,7 +107,7 @@ function CompanyView({ company, feed, items, team, states }: {
     else next.set('ver', t)
     setParams(next, { replace: true })
   }
-  const places = namesOf(company.districts)
+  const places = useDistrictNames(company.districts, false).names // PE-06: any departamento
   const cover = feed.extras && company.coverKey ? fullSize(company.coverKey) : null
   const logo = company.logoKey ? profilePhoto(company.logoKey) : undefined
 

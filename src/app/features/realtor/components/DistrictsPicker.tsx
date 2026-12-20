@@ -9,6 +9,9 @@ import { Button, Checkbox, Modal } from '@/app/components/ui'
 import { PIURA_DISTRICTS } from '@/lib/map/piuraDistricts'
 import { normalizePlaceName } from '@/lib/map/peruGeography'
 import { countLabel, MESSAGES } from '../soyAsesor'
+import NationalDistrictPicker from '@/app/features/inmobiliaria/components/NationalDistrictPicker'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 
 interface Section {
   provincia: string
@@ -38,6 +41,15 @@ interface Props {
 }
 
 export default function DistrictsPicker({ isOpen, initial, onDone, onClose }: Props) {
+  // PE-06 (H2–H4 / F4): every district of Peru with `peruWide` on — codes.
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
+  if (peruWide) {
+    return <NationalDistrictPicker isOpen={isOpen} title="Tus distritos" initial={initial} onDone={onDone} onCancel={onClose} />
+  }
+  return <PiuraDistrictsPicker isOpen={isOpen} initial={initial} onDone={onDone} onClose={onClose} />
+}
+
+function PiuraDistrictsPicker({ isOpen, initial, onDone, onClose }: Props) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Tus distritos" placement="sheet" surface="cream">
       {/* Mounted only while open: every opening starts from what is saved. */}

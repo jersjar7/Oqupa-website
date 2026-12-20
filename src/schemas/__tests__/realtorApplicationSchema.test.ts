@@ -75,3 +75,10 @@ describe('realtorApplicationSchema', () => {
     })
   })
 })
+
+describe('PE-06: official codes of any departamento', () => {
+  it('accepts codes (Cayma, Yanahuara) as well as Piura\'s names', () => {
+    expect(realtorApplicationSchema.safeParse({ ...VALID, serviceZones: ['PE040103', 'PE040126'] }).success).toBe(true)
+    expect(realtorApplicationSchema.safeParse({ ...VALID, serviceZones: ['PE209999'] }).success).toBe(false)
+  })
+})

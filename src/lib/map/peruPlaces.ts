@@ -84,6 +84,28 @@ export class PeruPlaces {
 
   departmentName(code: string): string | null { return this.deps.get(code)?.name ?? null }
 
+  /** PE-06: a provincia's name ('PE0401' → «Arequipa»), or null. */
+  provinceName(code: string): string | null { return this.provs.get(code) ?? null }
+
+  /** PE-06: a district's name by its code, or null. */
+  districtName(code: string): string | null { return this.dists.get(code)?.name ?? null }
+
+  /** PE-06: a departamento's provincia codes, in code order. */
+  provincesOf(dep: string): string[] {
+    return [...this.provs.keys()].filter((c) => c.length === 6 && c.startsWith(dep)).sort()
+  }
+
+  /** PE-06: a provincia's district codes, in code order. */
+  districtsOf(prov: string): string[] {
+    return [...this.dists.keys()].filter((c) => c.length === 8 && c.startsWith(prov)).sort()
+  }
+
+  /** PE-06: every district code. */
+  get districtCodes(): string[] { return [...this.dists.keys()] }
+
+  /** PE-06: a district's box [west, south, east, north], or null. */
+  boxOf(code: string): [number, number, number, number] | null { return this.dists.get(code)?.box ?? null }
+
   /** The PE-02 file holding a departamento's district outlines. */
   fileOf(departmentCode: string): string | null { return this.deps.get(departmentCode)?.file ?? null }
 

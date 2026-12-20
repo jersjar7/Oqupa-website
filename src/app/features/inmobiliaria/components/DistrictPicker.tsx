@@ -10,6 +10,9 @@ import Button from '@/app/components/ui/Button'
 import { TagChip } from '@/app/components/ui/Chip'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import DistrictPickerMap from './DistrictPickerMap'
+import NationalDistrictPicker from './NationalDistrictPicker'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 import {
   DISTRICT_GROUPS, countLabel, districtLabel, matchDistricts, type OfficialDistrict,
 } from '../lib/officialDistricts'
@@ -25,6 +28,11 @@ interface DistrictPickerProps {
 }
 
 export default function DistrictPicker({ isOpen, initial, onDone, onCancel }: DistrictPickerProps) {
+  // PE-06: every district of Peru with `peruWide` on.
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
+  if (peruWide) {
+    return <NationalDistrictPicker isOpen={isOpen} title="¿En qué distritos trabajan?" initial={initial} onDone={onDone} onCancel={onCancel} />
+  }
   return (
     <Modal isOpen={isOpen} onClose={onCancel} title="¿En qué distritos trabajan?" size="wide" placement="sheet">
       {/* Mounted only while open: each opening starts from what the form holds. */}

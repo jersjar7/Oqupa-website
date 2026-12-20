@@ -13,6 +13,7 @@
 import { z } from 'zod'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { PIURA_DISTRICTS } from '@/lib/map/piuraDistricts'
+import { isPeruDistrictCode } from '@/lib/map/peruDistrictCodes'
 import { isValidRuc } from '@/app/features/inmobiliaria/lib/ruc'
 
 export const SOY_ASESOR_SWITCH = 'soyAsesor'
@@ -54,6 +55,8 @@ export function isValidMvcsNumber(value: string): boolean {
 export const mvcsInput = (text: string): string => text.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12)
 
 const OFFICIAL_NAMES = new Set(PIURA_DISTRICTS.map((d) => d.distrito))
+// PE-06 (`peruWide`): an official code of any departamento, or Piura's name.
+const isOfficial = (z: string) => OFFICIAL_NAMES.has(z) || isPeruDistrictCode(z)
 
 export const MESSAGES = {
   districts: 'Elige al menos un distrito.',
@@ -66,8 +69,9 @@ export const MESSAGES = {
 export const soyAsesorSchema = z
   .object({
     districts: z
-      .array(z.string().refine((name) => OFFICIAL_NAMES.has(name), 'Elige los distritos de la lista.'))
-      .min(1, MESSAGES.districts),
+      .array(z.string().refine(isOfficial, 'Elige los distritos de la lista.'))
+      .min(1, MESSAGES.districts)
+      .max(65, 'Elige hasta 65 distritos.'),
     experience: z.enum(['lt1', '1to5', 'gt5'], { message: MESSAGES.experience }),
     mvcsNumber: z
       .string()

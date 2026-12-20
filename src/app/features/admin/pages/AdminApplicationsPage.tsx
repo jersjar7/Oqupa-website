@@ -15,6 +15,8 @@ import { OPS_SWITCH } from '@/app/features/equipoOqupa/opsSwitch'
 import { useSoyAsesorState } from '@/app/features/realtor/soyAsesor'
 import MvcsCheck from '@/app/features/equipoOqupa/mvcs/MvcsCheck'
 import { mvcsCaseIdFor } from '@/app/features/equipoOqupa/mvcs/mvcsWords'
+import { useNationalDistricts } from '@/lib/map/nationalDistricts'
+import { isPeruDistrictCode } from '@/lib/map/peruDistrictCodes'
 
 type FilterStatus = RealtorApplicationStatus | 'all'
 
@@ -282,7 +284,7 @@ export default function AdminApplicationsPage() {
                             {app.serviceZones.length > 0 && (
                               <span className="flex items-center gap-2">
                                 <MapPin className="h-4 w-4 flex-shrink-0 text-text-tertiary" />
-                                {app.serviceZones.join(', ')}
+                                <ZonesText zones={app.serviceZones} />
                               </span>
                             )}
                           </div>
@@ -393,4 +395,11 @@ export default function AdminApplicationsPage() {
       </Modal>
     </div>
   )
+}
+
+/** PE-06: an application's districts — codes (any departamento) named with
+ *  their departamento, the names old apps send as written. */
+function ZonesText({ zones }: { zones: readonly string[] }) {
+  const n = useNationalDistricts(zones.some(isPeruDistrictCode))
+  return <>{zones.map((z) => (n && isPeruDistrictCode(z) ? n.teamLabel(z) : z)).join(', ')}</>
 }
