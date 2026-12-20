@@ -70,6 +70,12 @@ describe('the search', () => {
     const found = n.search('miraflores').filter((c) => n.name(c) === 'Miraflores')
     expect(new Set(found.map((c) => n.line(c)))).toEqual(new Set(['Lima, Lima', 'Arequipa, Arequipa', 'Yauyos, Lima', 'Huamalíes, Huánuco']))
   })
+  it('FIX-Q-w-dist (F93): the districts named exactly «Miraflores» come first, then the longer names', () => {
+    const names = n.search('miraflores').map((c) => n.name(c))
+    expect(names.slice(0, 4)).toEqual(['Miraflores', 'Miraflores', 'Miraflores', 'Miraflores'])
+    expect(names.slice(4)).toContain('San Juan de Miraflores')
+    expect(names.slice(4)).not.toContain('Miraflores')
+  })
   it('an urbanización answers with its district: Urb. Miraflores is Castilla', () => {
     expect(searchUrbanizaciones('miraflores')[0]).toEqual({ district: CASTILLA, urbanizacion: 'Miraflores' })
     expect(searchUrbanizaciones('urb. el chipe')[0]).toEqual({ district: PIURA, urbanizacion: 'El Chipe' })
