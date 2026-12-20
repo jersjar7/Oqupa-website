@@ -56,6 +56,17 @@ export function changeLine(
   return { text: `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))} vs. ${BEFORE[period]}`, up: diff > 0 }
 }
 
+/**
+ * VAR-60: the change as a whole percent, as the phone's cards draw it
+ * («+12%»). Nothing when there is no before to compare with (or it was 0).
+ */
+export function percentLine(current: number | null, previous: number | null | undefined): { text: string; up: boolean | null } | null {
+  if (current === null || previous === null || previous === undefined || previous === 0) return null
+  const pct = Math.round(((current - previous) / previous) * 100)
+  if (pct === 0) return { text: '0%', up: null }
+  return { text: `${pct > 0 ? '+' : '−'}${Math.abs(pct)}%`, up: pct > 0 }
+}
+
 /** One line under the four totals when the period before started before counting did. */
 export function noComparisonText(period: PeriodKey, countingSince: string): string {
   return `Sin comparación con ${THE[period]} ${BEFORE[period]}: contamos desde el ${shortDay(countingSince)}.`
