@@ -47,15 +47,16 @@ describe('Guardados, two views', () => {
     h.ids = ['a', 'b']; h.items = [tileItem('a'), tileItem('b')]
     h.feed = { status: 'ok', following: true, items: [], sources: [src('inm_1', 'Sol del Norte'), src('u2', 'Miguel Castro', 'asesor')] }
     renderAt()
-    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Propiedades · 2', 'Siguiendo'])
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Propiedades', 'Siguiendo'])
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Siguiendo · 2' })).toBeTruthy())
     expect(screen.queryByText(/búsquedas/i)).toBeNull()
     expect(screen.getAllByTestId('saved-tile')).toHaveLength(2)
   })
 
-  it('the count equals the cards drawn: a saved house nobody can see is not counted', () => {
+  it('the count equals the cards drawn: a saved house nobody can see is not counted', async () => {
     h.ids = ['a', 'b']; h.items = [tileItem('a')]
     renderAt()
+    await waitFor(() => expect(screen.getAllByRole('radio')[0]!.textContent).toBe('Propiedades · 1'))
     expect(screen.getAllByTestId('saved-tile')).toHaveLength(1)
     expect(screen.getAllByRole('radio')[0]!.textContent).toBe('Propiedades · 1')
   })
@@ -105,6 +106,29 @@ describe('Guardados, two views', () => {
     renderAt('/app/lists?vista=siguiendo')
     await waitFor(() => expect(screen.getByText('No pudimos cargar Siguiendo. Vuelve a intentarlo.')).toBeTruthy())
     expect(screen.getByRole('button', { name: /reintentar/i })).toBeTruthy()
+  })
+
+  it('C91: while Siguiendo loads, grey shapes for who she follows and the news, and no numbers on the tabs', () => {
+    h.feed = null
+    renderAt('/app/lists?vista=siguiendo')
+    expect(screen.getByTestId('siguiendo-skeleton-sources')).toBeTruthy()
+    expect(screen.getAllByTestId('listing-tile-skeleton').length).toBe(3)
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Propiedades', 'Siguiendo'])
+  })
+
+  it('C92: the failed card has an alert icon, the line and Reintentar; no numbers on the tabs', async () => {
+    h.feed = null
+    renderAt('/app/lists?vista=siguiendo')
+    await waitFor(() => expect(screen.getByTestId('load-failed')).toBeTruthy())
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Propiedades', 'Siguiendo'])
+  })
+
+  it('C93: quiet with three or more accounts shows three faces and counts them', async () => {
+    h.feed = { status: 'ok', following: true, items: [], sources: ['A', 'B', 'C', 'D', 'E'].map((n) => src('k' + n, n, 'asesor')) }
+    renderAt('/app/lists?vista=siguiendo')
+    await waitFor(() => expect(screen.getByText('Sigues a 5 cuentas. Cuando publiquen algo, aparecerá aquí.')).toBeTruthy())
+    expect(screen.getByTestId('quiet-faces').children).toHaveLength(3)
+    expect(screen.getByRole('radio', { name: 'Siguiendo · 5' })).toBeTruthy()
   })
 
   it('choosing Siguiendo switches the view', async () => {
