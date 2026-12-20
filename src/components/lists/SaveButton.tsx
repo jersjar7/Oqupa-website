@@ -9,6 +9,8 @@ import { isAccountReady } from '@/lib/accountReady'
 import { favoritesService } from '@/services/favoritesService'
 import { Spinner } from '@/app/components/ui'
 import { useEntrarStore } from '@/app/features/entrar/entrarStore'
+import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { GUARDADOS_SWITCH } from '@/app/features/guardados/guardadosModel'
 import { rememberPendingSave, saveGateOpener, useSaveGuestState } from '@/app/features/saveGuest/saveGuest'
 
 interface SaveButtonProps {
@@ -18,11 +20,13 @@ interface SaveButtonProps {
    *  heart — faded red outline, full red once saved — on a white card (the
    *  slim map card; Jerson, 2026-10-25). 'page': the labelled button. */
   variant?: 'card' | 'plain' | 'page'
+  /** DISC-33: a saved heart is brand green (the drawn Guardados), not red. */
+  savedTone?: 'green'
 }
 
 // One Guardados, the app's store (ADR-046 #1): an empty heart saves and a full
 // heart un-saves, in one tap, like the app. No named lists.
-export default function SaveButton({ listingId, className = '', variant = 'card' }: SaveButtonProps) {
+export default function SaveButton({ listingId, className = '', variant = 'card', savedTone }: SaveButtonProps) {
   const authUser = useAuthStore((s) => s.firebaseUser)
   // Until the account is fully set up, hearts save in the browser; the saves
   // move in when it is ready (hostile review 2026-10-25).
@@ -39,6 +43,8 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
   const arrived = useFavoritesStore((s) => !!authUser && s.loadedUid === authUser.uid)
   const loadFailed = useFavoritesStore((s) => s.loadFailed === true)
   const [busy, setBusy] = useState(false)
+  // DISC-33 (switch guardadosWeb): taking a house out of Guardados offers Deshacer.
+  const undoOn = useCapabilitySwitchState(GUARDADOS_SWITCH) === true
 
   // Someone mid set-up may already have saves in the account from before: a
   // listing there shows saved, and its heart un-saves it there (re-review).
@@ -51,7 +57,11 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
     try {
       await favoritesService.remove(uid, listingId)
       // The app's words (favorites_bloc).
-      toast.success('Quitado de Guardados')
+      if (undoOn) {
+        toast.success('Quitado de Guardados', {
+          action: { label: 'Deshacer', onClick: () => { void favoritesService.add(uid, listingId).catch(() => toast.error('No se pudo guardar')) } },
+        })
+      } else toast.success('Quitado de Guardados')
     } catch {
       toast.error('No se pudo quitar de Guardados. Vuelve a intentarlo.')
     } finally {
@@ -136,7 +146,7 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
         <Heart
           strokeWidth={2.25}
           className={`h-5 w-5 transition-colors ${
-            saved ? 'fill-error text-error' : 'fill-transparent text-error/60'
+            saved ? (savedTone === 'green' ? 'fill-secondary text-secondary' : 'fill-error text-error') : 'fill-transparent text-error/60'
           }`}
         />
       ) : (
