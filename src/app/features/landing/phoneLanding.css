@@ -26,7 +26,7 @@ html.nm-lock,html.nm-lock body{overflow:hidden;height:100%}
 
 /* ---- the hero (first visit only): photo, then a solid green foot with the words ---- */
 .nm .m-cover{color:#fff;background:linear-gradient(0deg,var(--hero-ground) 0,var(--hero-ground) var(--solid),transparent calc(var(--solid) + var(--fade))),url(/landing/hero-graded.webp) 68% 0/auto var(--ph) no-repeat var(--hero-ground);--hero-ground:#0e2219}
-.nm #m-hero{position:relative;height:calc(100vh - 56px);height:calc(100svh - 56px);min-height:520px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 22px calc(36px + var(--consent-banner-space,0px));--ph:68%;--solid:42%;--fade:150px}
+.nm #m-hero{position:relative;height:calc(100vh - 56px);height:calc(100svh - 56px);min-height:520px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 22px calc(36px + var(--consent-banner-space,0px));--ph:calc(68% - var(--consent-banner-space,0px) * .9);--solid:calc(42% + var(--consent-banner-space,0px));--fade:150px}
 .nm #m-hero h1{font-size:38px;line-height:1.12}
 .nm #m-hero h1 i{color:#fff}
 .nm #m-hero p.m-sub{margin-top:16px;font-size:16px;line-height:1.5;max-width:21em;color:#fff}
@@ -77,12 +77,12 @@ html.nm-lock,html.nm-lock body{overflow:hidden;height:100%}
 .nm .m-invite h2{font-size:24px;line-height:1.2}
 .nm .m-invite p.m-l{margin:12px 0 18px;color:var(--muted);font-size:16px}
 .nm .m-stores{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.nm .m-stores a{padding:0 8px;gap:6px}
+.nm .m-stores a{padding:0 8px;gap:6px;min-width:0}
 .nm .m-stores svg{width:16px;height:16px;fill:#fff;flex:none}
 .nm .m-stay{display:flex;width:100%;justify-content:center;margin-top:8px;padding:14px 0 2px}
 
 /* ---- the second cover: photo above, the words on solid green below ---- */
-.nm #m-recap{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:278px 20px 30px;color:var(--color-cream);background:url(/landing/hero-graded.webp) 78% 0/auto 278px no-repeat var(--green)}
+.nm #m-recap{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:300px 20px 30px;color:var(--color-cream);background:linear-gradient(0deg,var(--green) 0,var(--green) 22px,transparent 100px) 0 0/100% 278px no-repeat,url(/landing/hero-graded.webp) 78% 0/auto 278px no-repeat var(--green)}
 .nm #m-recap .m-label{color:var(--color-cream);margin-bottom:10px}
 .nm #m-recap h2{font-size:30px;line-height:1.16;max-width:12em}
 .nm #m-recap h2 i{color:var(--color-cream)}

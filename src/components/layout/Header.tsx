@@ -469,7 +469,7 @@ export default function Header({
                 )
               )}
               <NegocioLink className="whitespace-nowrap font-sans text-xs font-medium uppercase text-secondary transition-colors duration-200 hover:text-primary lg:text-sm" />
-              <GuardadosLink />
+              <GuardadosLink always={bar} />
               <NotificationBell />
               <PublishCta className="whitespace-nowrap md:px-4 md:text-sm lg:px-6 lg:text-base">{bar ? '+ Publicar' : undefined}</PublishCta>
               <AuthBlock />

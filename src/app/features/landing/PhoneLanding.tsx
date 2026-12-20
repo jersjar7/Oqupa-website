@@ -28,7 +28,7 @@ import {
 } from './phoneLandingLogic'
 import Card from '@/app/components/ui/Card'
 import { CHIP, CHIP_IDLE, CHIP_ON } from '@/app/components/ui/Chip'
-import { M_BAR_ENTRAR, M_INK, M_MAIN, M_ON_GREEN, M_OUTLINE, M_PUBLISH, TEXT_LINK } from './landingButtons'
+import { M_BAR_ENTRAR, M_MAIN, M_ON_GREEN, M_OUTLINE, M_PUBLISH, TEXT_LINK } from './landingButtons'
 import './landing.css'
 import './phoneLanding.css'
 
@@ -134,8 +134,8 @@ function AppInvite() {
         <h2>Para la experiencia completa, descarga la app</h2>
         <p className="m-l">Con la app tienes el mapa completo, los filtros, tus casas guardadas y alertas cuando aparezca algo para ti.</p>
         <div className="m-stores">
-          <a className={M_INK} href={APP_STORE_URL} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c1.5-2 4-2.5 5-1-1.5 1-1.5 3 .5 4-.7 3-2.5 6-4.5 6-1 0-1.5-.6-2.5-.6S8.5 16 7.5 16C5.5 16 3 12.5 3 9.5 3 6.5 5.500 5.500 7.500 5.500c1.200 0 2.700.9 3.500.9.5 0 .7-.2 1-.4z" /></svg>App Store</a>
-          <a className={M_INK} href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-14 9z" /></svg>Google Play</a>
+          <a className={M_MAIN} href={APP_STORE_URL} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c1.5-2 4-2.5 5-1-1.5 1-1.5 3 .5 4-.7 3-2.5 6-4.5 6-1 0-1.5-.6-2.5-.6S8.5 16 7.5 16C5.5 16 3 12.5 3 9.5 3 6.5 5.500 5.500 7.500 5.500c1.200 0 2.700.9 3.500.9.5 0 .7-.2 1-.4z" /></svg>App Store</a>
+          <a className={M_MAIN} href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-14 9z" /></svg>Google Play</a>
         </div>
         <button type="button" className={`${TEXT_LINK} m-stay`} onClick={() => scrollToId('m-recap')}>Seguir en la web</button>
       </Card>
@@ -278,7 +278,7 @@ function PlansSection() {
           <ul><li>Publicaciones sin límite</li><li>Perfil con mapa, lista y código QR</li><li>Los números de cada propiedad</li></ul>
           <PublishCta unstyled className={`${M_OUTLINE} w-full`}>Empezar gratis</PublishCta>
         </Card>
-        <Card padding="none" className="m-pc m-main">
+        <Card padding="none" className="m-pc m-main border-2! border-secondary!">
           <h3>Negocio</h3>
           <div className="m-price">{formatUsd(PRICES.negocio)} <small>al mes · {approxSoles(PRICES.negocio)}</small></div>
           <p>Incluye 1 asesor. {formatUsd(PRICES.extra)} por asesor adicional al mes ({approxSoles(PRICES.extra)}).</p>

@@ -25,6 +25,8 @@ import { createFooterSurprise } from './footerSurprise'
 import { BTN_INK, BTN_MAIN, BTN_ON_GREEN, BTN_OUTLINE, BTN_PUBLISH, TEXT_LINK } from './landingButtons'
 import './landing.css'
 
+/** A plan button's label may wrap on a narrow tablet instead of spilling out of the button. */
+const WRAP = 'h-auto! min-h-12 whitespace-normal! py-3 text-center'
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Fades a block in the first time it scrolls into view (the prototype's reveal). */
@@ -346,21 +348,21 @@ export function PlansSection() {
           <div className="price">US$ 0 <small>para siempre</small></div>
           <p>Para empezar a publicar.</p>
           <ul className="feature-list"><li>Publicaciones sin límite</li><li>Perfil con mapa, lista y código QR</li><li>Los números de cada propiedad</li><li>Si eres asesor, hasta 1 propietario al mes que solicita ayuda</li></ul>
-          <PublishCta unstyled className={BTN_OUTLINE}>Empezar gratis</PublishCta>
+          <PublishCta unstyled className={`${BTN_OUTLINE} ${WRAP}`}>Empezar gratis</PublishCta>
         </Card></Reveal>
-        <Reveal as="article" className="price-wrap"><Card padding="none" className="price-card primary-plan">
+        <Reveal as="article" className="price-wrap"><Card padding="none" className="price-card primary-plan border-2! border-secondary!">
           <h3>Negocio</h3>
           <div className="price">{formatUsd(PRICES.negocio)} <small>al mes · {approxSoles(PRICES.negocio)}</small></div>
           <p>Incluye 1 asesor · {formatUsd(PRICES.extra)} por asesor adicional al mes ({approxSoles(PRICES.extra)}).</p>
           <ul className="feature-list"><li>Todo lo de Gratis</li><li>Tu equipo y propiedades en un solo panel</li><li>Analítica de toda tu cartera e informes</li><li>Edición masiva de propiedades</li><li>Hasta 5 propietarios que piden ayuda para todo el equipo, según disponibilidad</li></ul>
-          <Link className={BTN_MAIN} to="/app/inmobiliaria/crear">Activar Negocio</Link>
+          <Link className={`${BTN_MAIN} ${WRAP}`} to="/app/inmobiliaria/crear">Activar Negocio</Link>
         </Card></Reveal>
         <Reveal as="article" className="price-wrap"><Card padding="none" className="price-card">
           <h3>Asistente IA</h3>
           <div className="price">{formatUsd(PRICES.asistente)} <small>por asesor al mes · {approxSoles(PRICES.asistente)}</small></div>
           <p>Complemento de Negocio que puedes activar por asesor.</p>
           <ul className="feature-list"><li>Responde por WhatsApp Business</li><li>Agenda visitas en tu calendario</li><li>Te avisa cuando necesitan de ti</li><li>Hasta 950 mensajes al mes por asesor</li></ul>
-          <Link className={BTN_OUTLINE} to="/app/asistente">Agregar Asistente IA</Link>
+          <Link className={`${BTN_OUTLINE} ${WRAP}`} to="/app/asistente">Agregar Asistente IA</Link>
         </Card></Reveal>
       </div>
       <div className="price-note">IGV incluido. Se cobra en dólares con tarjeta; los soles son solo una referencia. Cancela Negocio o Asistente IA cuando quieras.</div>

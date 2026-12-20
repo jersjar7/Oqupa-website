@@ -101,7 +101,7 @@
 .nl .slide-image{padding:6px;border-radius:14px;cursor:zoom-in;background:#fff}
 .nl .slide-image img{display:block;width:100%;height:auto;aspect-ratio:1.6;max-height:54svh;object-fit:contain;border-radius:8px;background:var(--color-cream)}
 .nl .story-footer{display:flex;align-items:center;gap:16px;margin:14px 2px 0;color:var(--story-muted)}
-.nl .story-hint{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:12px;font-weight:500}
+.nl .story-hint{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.1em}
 .nl .story-hint svg{width:15px;height:15px;flex:none}
 .nl .story-progress{height:3px;background:var(--story-line);border-radius:10px;overflow:hidden;flex:1}
 .nl .story-progress span{display:block;width:100%;height:100%;background:var(--story-accent);transform:scaleX(var(--progress,0));transform-origin:0 50%;border-radius:10px}
@@ -249,7 +249,8 @@ html:has(.nl){scroll-behavior:smooth}
 .nl .calculator{grid-template-columns:1fr 1fr}
 .nl .calc-total{grid-column:2;border:0;padding:0}
 .nl .calc-controls{grid-column:2;grid-row:1;justify-content:flex-start}
-.nl .boost{gap:16px}
+.nl .boost{gap:16px;flex-wrap:wrap}
+.nl .boost div:nth-child(2){flex:1 1 260px}
 .nl .channels{grid-template-columns:1fr 1.25fr}
 .nl .channel-row span:last-child{white-space:normal}
 .nl .price{font-size:34px}
@@ -261,12 +262,14 @@ html:has(.nl){scroll-behavior:smooth}
 .nl .mobile-feature{grid-template-columns:1fr;gap:30px}
 .nl .mobile-copy{max-width:600px}
 .nl .mobile-views{max-width:640px;margin:0 auto;width:100%}
-.nl .feature-split{gap:4%;grid-template-columns:1fr 1.2fr}
+
+.nl .feature-split,.nl .report-feature,.nl .live-demo,.nl .channels,.nl .assistant-scene{grid-template-columns:1fr;gap:28px}
+.nl .hero p{max-width:24em}
 .nl .price-grid{gap:12px}
 .nl .price-card{padding:22px 18px}
 .nl .price{font-size:30px}
 .nl .price-card .feature-list{font-size:14px}
-.nl .assistant-scene{gap:4%;padding:28px}
+.nl .assistant-scene{padding:28px}
 .nl .assistant-device{gap:8px}
 .nl .phone-frame{border-radius:18px;border-width:4px}
 .nl .footer-grid{gap:4%}
@@ -288,7 +291,9 @@ html:has(.nl){scroll-behavior:smooth}
 .nl .slide-image img{max-height:min(30svh,300px)}
 .nl .lateral-viewport{border-radius:18px}
 .nl .chip-rail{padding:6px 2px 11px;gap:7px}
-.nl .story-hint,.nl .story-count{font-size:12px}
+.nl .story-hint{white-space:normal;font-size:11px;line-height:1.25;letter-spacing:.06em;min-width:0}
+.nl .story-count{font-size:12px}
+.nl .story-progress{min-width:24px}
 .nl .story-footer{gap:9px;margin-top:10px}
 }
 @media(prefers-reduced-motion:reduce){

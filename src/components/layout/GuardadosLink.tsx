@@ -8,12 +8,13 @@ import { useDeviceSavesStore } from '@/stores/deviceSavesStore'
 import { isAccountReady } from '@/lib/accountReady'
 import { useSaveGuest } from '@/app/features/saveGuest/saveGuest'
 
-export default function GuardadosLink() {
+/** `always`: the landing page's top bar shows the heart from the start, as drawn (concept A32–A55). */
+export default function GuardadosLink({ always = false }: { always?: boolean } = {}) {
   // ONB-02b (webSaveGuest): any account saves in Guardados, finished or not.
   const saveGuest = useSaveGuest()
   const firebaseUser = useAuthStore((s) => (saveGuest ? !!s.firebaseUser : isAccountReady(s.firebaseUser, s.user)))
   const count = useDeviceSavesStore((s) => s.ids.length)
-  if (!firebaseUser && count === 0) return null
+  if (!always && !firebaseUser && count === 0) return null
   return (
     <Link
       to={firebaseUser ? '/app/lists' : '/guardados'}
