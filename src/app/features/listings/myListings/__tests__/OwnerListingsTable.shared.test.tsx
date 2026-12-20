@@ -218,6 +218,39 @@ describe('the email\'s links', () => {
   })
 })
 
+describe('the email\'s links, when the rows arrive after the page opens (go-live proof)', () => {
+  function setupLate(url: string) {
+    const ui = (items: Item[]) => (
+      <MemoryRouter initialEntries={[url]}>
+        <ToastProvider>
+          <Routes>
+            <Route path="/app/listings" element={<><OwnerListingsTable items={items} analytics={ready} period="30" /><Spy /></>} />
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>
+    )
+    const r = render(ui([]))
+    return { later: (items: Item[]) => r.rerender(ui(items)) }
+  }
+
+  it('NO: waits for the rows, then opens that row\'s status menu once, with no «otra cuenta» message', async () => {
+    const { later } = setupLate('/app/listings?estado=A')
+    expect(screen.queryByText(/otra cuenta/)).toBeNull()
+    later([item('A', { houseId: 'H1' } as Partial<Listing>)])
+    expect(await screen.findByRole('menu')).toBeTruthy()
+    expect(screen.queryByText(/otra cuenta/)).toBeNull()
+    await waitFor(() => expect(lastSearch).toBe(''))
+  })
+
+  it('SÍ: waits for the rows, then answers once', async () => {
+    ans.fn.mockResolvedValue({ ok: true })
+    const { later } = setupLate(`/app/listings?sigue=${LINK}&estado=A`)
+    expect(ans.fn).not.toHaveBeenCalled()
+    later([item('A', { houseId: 'H1' } as Partial<Listing>)])
+    await waitFor(() => expect(ans.fn).toHaveBeenCalledTimes(1))
+  })
+})
+
 const MIGUEL = { kind: 'asesor' as const, name: 'Miguel Castro', short: 'Miguel', line: 'Asesor independiente · US$ 99,000', uid: 'miguel', inmId: null }
 const withOthers = () => ({
   summary: { venta: { onPinCount: 2 } },
