@@ -8,6 +8,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Building2, MapPin, User, X } from 'lucide-react'
 import { useCapabilitySwitch, useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { usePhoneWidth } from '@/app/components/shell/phoneShell'
+import Avatar from '@/app/components/ui/Avatar'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { highlightMatch, SEARCH_DEBOUNCE_MS, type SearchResult } from '@/app/components/ui/SearchBox'
 import { searchPlaces, type PlaceHit } from '@/components/explore/explorar/placeSearch'
@@ -39,9 +40,13 @@ function Row({ r, q, active, onPick }: { r: SearchResult; q: string; active: boo
   return (
     <li role="option" aria-selected={active}>
       <button type="button" onClick={onPick} className={`flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left ${active ? 'bg-surface-muted' : ''} ${FOCUS_RING}`}>
-        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-green-soft text-secondary">
-          <Icon className="size-5" strokeWidth={2} />
-        </span>
+        {r.kind === 'zone' ? (
+          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-green-soft text-secondary">
+            <Icon className="size-5" strokeWidth={2} />
+          </span>
+        ) : (
+          <Avatar name={r.title} size={40} square={r.kind === 'agency'} className="font-serif" />
+        )}
         <span className="min-w-0 flex-1">
           <span className="block truncate font-sans text-[17px] font-medium leading-6 text-ink">{highlightMatch(r.title, q)}</span>
           {r.subtitle && <span className="block truncate text-[15px] leading-5 text-ink-secondary">{r.subtitle}</span>}
@@ -78,7 +83,7 @@ function Buscar() {
         const people = peopleRows(found)
         paths.current = people.paths
         const all = withGroups(placed.results, people.rows)
-        setRows(all); setActive(all.length ? 0 : -1)
+        setRows(all); setActive(-1)
       } catch {
         if (mine === ticket.current) { setRows(null); setFailed(true) }
       }
@@ -105,10 +110,14 @@ function Buscar() {
         </button>
         <div className="flex h-[46px] min-w-0 flex-1 items-center gap-2 rounded-full px-4 inset-ring-2 inset-ring-secondary">
           <input
-            autoFocus type="search" enterKeyHint="search" aria-label="Buscar" placeholder={BUSCAR_WORDS.placeholder} value={query}
+            autoFocus type="text" inputMode="search" enterKeyHint="search" aria-label="Buscar" placeholder={BUSCAR_WORDS.placeholder} value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') { e.preventDefault(); const r = rows?.[active >= 0 ? active : 0]; if (r) void pick(r) }
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault()
+                const n = rows?.length ?? 0
+                if (n) setActive((a) => (e.key === 'ArrowDown' ? Math.min(a + 1, n - 1) : Math.max(a - 1, 0)))
+              } else if (e.key === 'Enter') { e.preventDefault(); const r = rows?.[active >= 0 ? active : 0]; if (r) void pick(r) }
             }}
             className="min-w-0 flex-1 bg-transparent font-sans text-base text-ink outline-none placeholder:text-ink-tertiary"
           />

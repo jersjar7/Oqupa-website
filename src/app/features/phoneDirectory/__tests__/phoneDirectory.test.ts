@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { compactTileLine, phoneInmLine, PHONE_DIRECTORY_SUBTITLE, BUSCAR_PATH } from '../phoneDirectory'
+import { compactPrice, compactTileLine, phoneInmLine, PHONE_DIRECTORY_SUBTITLE, BUSCAR_PATH } from '../phoneDirectory'
 
 describe('VAR-16 words', () => {
   it('tile line 2 is the drawn «42 propiedades · Piura»', () => {
@@ -9,7 +9,14 @@ describe('VAR-16 words', () => {
   })
   it('the small saved card says the type and the place only', () => {
     expect(compactTileLine('Casa', 'Los Ejidos, Piura')).toBe('Casa · Los Ejidos')
-    expect(compactTileLine('Depto.', '')).toBe('Depto.')
+    expect(compactTileLine('Departamento', 'Santa Isabel, Piura')).toBe('Depto. · Santa Isabel')
+    expect(compactTileLine('Terreno', '')).toBe('Terreno')
+  })
+  it('the price of the small card is short: US$ 182k, S/ 2,200/mes', () => {
+    expect(compactPrice('Desde US$ 182,000')).toBe('Desde US$ 182k')
+    expect(compactPrice('US$ 320,000')).toBe('US$ 320k')
+    expect(compactPrice('S/ 2,200 al mes')).toBe('S/ 2,200/mes')
+    expect(compactPrice('US$ 96,500')).toBe('US$ 96,500')
   })
   it('the drawn subtitle and path', () => {
     expect(PHONE_DIRECTORY_SUBTITLE).toBe('Todas las que publican en Oqupa.')

@@ -50,7 +50,7 @@ function SavedTile({ item, phone }: { item: ListingWithProperty; phone?: boolean
   return (
     <div className="relative" data-testid="saved-tile">
       <ListingTile listing={tile} className="h-full" compact={phone} photoClassName={phone ? 'h-[132px]' : undefined} />
-      <SaveButton listingId={item.listing.id} variant="plain" savedTone="green" className="absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card" />
+      <SaveButton listingId={item.listing.id} variant="plain" savedTone="green" className={`absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card ${phone ? "before:absolute before:-inset-[3px] before:content-['']" : ''}`} />
     </div>
   )
 }

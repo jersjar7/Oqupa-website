@@ -28,12 +28,12 @@ const GRID = 'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'
 const PILL = 'inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 font-sans text-sm font-bold uppercase tracking-[1px] transition-colors'
 const PILL_SM = 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 font-sans text-[13px] font-bold uppercase tracking-[1px] transition-colors'
 
-export function FollowButton({ following, busy, onToggle, name, block }: { following: boolean; busy: boolean; onToggle: () => void; name: string; block?: boolean }) {
-  const size = block ? 'h-[46px] grow basis-0 text-sm' : ''
+export function FollowButton({ following, busy, onToggle, name, block, plain }: { following: boolean; busy: boolean; onToggle: () => void; name: string; block?: boolean; plain?: boolean }) {
+  const size = block ? 'h-[46px] grow basis-0 text-sm' : plain ? 'px-3.5! tracking-[0.5px]!' : ''
   return following ? (
     <button type="button" onClick={onToggle} disabled={busy} aria-pressed="true" aria-label={`Siguiendo a ${name}`}
       className={`${PILL_SM} ${size} bg-green-soft text-green-d hover:bg-green-soft2 ${FOCUS_RING}`}>
-      <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />Siguiendo
+      {!plain && <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />}Siguiendo
     </button>
   ) : (
     <button type="button" onClick={onToggle} disabled={busy} aria-pressed="false" aria-label={`Seguir a ${name}`}
@@ -64,10 +64,10 @@ function InmCardView({ c, follow, phone }: { c: InmCard; follow: FollowProps; ph
               <span className="font-sans text-[17px] font-medium leading-[22px] text-ink [overflow-wrap:anywhere]">{c.nombre}</span>
               {c.verificada && <VerifiedMark />}
             </span>
-            {where && <span className="block text-[15px] leading-5 text-ink-secondary">{where}</span>}
+            {where && <span className={`block leading-5 text-ink-secondary ${phone ? 'truncate text-sm' : 'text-[15px]'}`}>{where}</span>}
           </span>
         </Link>
-        <FollowButton {...follow} name={c.nombre} />
+        <FollowButton {...follow} name={c.nombre} plain={phone} />
       </div>
       {c.portadas.length > 0 && (
         <Link to={c.path} tabIndex={-1} aria-hidden="true" className="grid grid-cols-3 gap-2">

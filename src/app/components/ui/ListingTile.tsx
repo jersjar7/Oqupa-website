@@ -32,10 +32,18 @@ export function listingFacts(l: Pick<ListingTileData, 'typeLabel' | 'bedrooms' |
   return f.join(' · ')
 }
 
+/** m-w-guardados: «US$ 182,000» is «US$ 182k», «S/ 2,200 al mes» is «S/ 2,200/mes» (the drawn small card). */
+export function compactPrice(price: string): string {
+  return price
+    .replace(/(\d{1,3}(?:,\d{3})+)/g, (m) => { const n = Number(m.replace(/,/g, '')); return n >= 10_000 && n % 1000 === 0 ? `${n / 1000}k` : m })
+    .replace(/ al mes$/, '/mes')
+}
+
 /** m-w-guardados, the small card: «Casa · Los Ejidos» (the type and the first place of the address). */
 export function compactTileLine(typeLabel: string, address: string): string {
   const place = address.split(',')[0]?.trim() ?? ''
-  return place ? `${typeLabel} · ${place}` : typeLabel
+  const type = typeLabel === 'Departamento' ? 'Depto.' : typeLabel
+  return place ? `${type} · ${place}` : type
 }
 
 interface ListingTileProps {
@@ -145,7 +153,7 @@ export default function ListingTile({
         <div className="flex flex-col gap-0.5 px-3.5 pb-3 pt-2.5">
           <div className="flex items-baseline justify-between gap-2">
             {/* A long price («Desde US$ 182,000») steps down a size and never wraps (concept wcard). */}
-            <span className={`min-w-0 truncate font-sans font-bold leading-[23px] ${l.price.length > 14 ? 'text-[16.5px]' : 'text-[18px]'} ${closed ? 'text-ink-secondary' : 'text-ink'}`}>{l.price}</span>
+            <span className={`min-w-0 truncate font-sans font-bold leading-[23px] ${l.price.length > 14 ? 'text-[16.5px]' : 'text-[18px]'} ${closed ? 'text-ink-secondary' : 'text-ink'}`}>{compact ? compactPrice(l.price) : l.price}</span>
             {l.operation && !compact && (
               <span className="shrink-0 font-sans text-label font-medium uppercase tracking-[0.6px] text-ink-secondary">
                 {l.operation === 'venta' ? 'Venta' : 'Alquiler'}

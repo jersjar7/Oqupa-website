@@ -29,7 +29,7 @@ export function phoneInmLine(c: Pick<InmCard, 'propiedades' | 'distritos'>): str
   return c.distritos.length ? `${n} · ${c.distritos.join(' · ')}` : n
 }
 
-export { compactTileLine } from '@/app/components/ui/ListingTile'
+export { compactTileLine, compactPrice } from '@/app/components/ui/ListingTile'
 
 export const BUSCAR_WORDS = {
   placeholder: 'Zona, inmobiliaria o asesor',
