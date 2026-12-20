@@ -8,13 +8,14 @@
 // that inmobiliaria to let him in ("Pedir entrar" by its RUC): one admin's SÍ
 // makes him a member. With joining off, the RUC is only recorded for the
 // team and he is told how joining works today (an invitation).
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertCircle, CheckCircle2, ChevronRight, MapPin } from 'lucide-react'
+import { AlertCircle, CheckCircle2, ChevronRight, MapPin, X } from 'lucide-react'
 import { Button, ChoiceGroup, SegmentedControl, TextField } from '@/app/components/ui'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import { usePhonePro } from '@/app/components/shell/phonePro'
 import { firestoreService } from '@/services/firestoreService'
 import { AnalyticsLogger } from '@/lib/analytics'
 import { useMembershipJoinOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
@@ -55,6 +56,14 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
   const joinOn = useMembershipJoinOn()
   // The concept's top bar is the dashboard's: «Soy asesor».
   useSetPageMeta({ title: 'Soy asesor' })
+  // VAR-60 (m-w-agentapply): on a phone with the drawn shell this screen draws all of itself — ✕ and the title on
+  // top, the send button pinned — and the dashboard's bar and tabs step aside (index.css).
+  const pro = usePhonePro()
+  useEffect(() => {
+    if (!pro) return
+    document.documentElement.setAttribute('data-phone-soyasesor', '')
+    return () => document.documentElement.removeAttribute('data-phone-soyasesor')
+  }, [pro])
 
   const [districts, setDistricts] = useState<string[]>([])
   const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
@@ -161,8 +170,16 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
   const rucOk = isValidRuc(ruc)
 
   return (
-    <div className="mx-auto w-full max-w-[600px] px-4 py-8 sm:px-6">
-      <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink sm:text-[34px] sm:leading-[42px]">
+    <div className={`mx-auto w-full max-w-[600px] px-4 sm:px-6 ${pro ? 'pb-32 pt-3' : 'py-8'}`}>
+      {pro && (
+        <div className="relative mb-6 flex min-h-12 items-center justify-center">
+          <button type="button" aria-label="Cerrar" onClick={() => navigate('/app/profile')} className={`absolute left-0 flex size-12 items-center justify-center rounded-full ${FOCUS_RING}`}>
+            <X aria-hidden="true" className="h-6 w-6 text-ink" />
+          </button>
+          <p className="font-sans text-[20px] font-bold text-ink">Soy asesor</p>
+        </div>
+      )}
+      <h1 className={`font-serif font-normal text-ink ${pro ? 'text-[38px] leading-[1.1]' : 'text-[28px] leading-[34px] sm:text-[34px] sm:leading-[42px]'}`}>
         Cuéntanos de tu trabajo
       </h1>
       <p className="mt-1 font-sans text-base leading-6 text-ink-secondary">Tu perfil de asesor en el mapa.</p>
@@ -211,7 +228,7 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
         </div>
 
         {/* The MVCS number: what he typed, until the team confirms it */}
-        <MvcsNumberField value={mvcs} onChange={setMvcs} error={errorOf('mvcsNumber')} />
+        <MvcsNumberField value={mvcs} onChange={setMvcs} error={errorOf('mvcsNumber')} {...(pro ? { label: 'N.º de registro (MVCS)' } : {})} />
 
         {/* Independent or with an inmobiliaria */}
         <div className="flex flex-col gap-1.5">
@@ -254,7 +271,10 @@ export default function SoyAsesorForm({ applicant, onAlready }: Props) {
           </p>
         )}
 
-        <div className="flex sm:justify-end">
+        <div
+          className={pro ? 'fixed inset-x-0 bottom-0 z-20 border-t border-separator bg-cream px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3' : 'flex sm:justify-end'}
+          {...(pro ? { 'data-phone-bar': '' } : {})}
+        >
           <Button type="submit" variant="main" isLoading={busy} className="w-full sm:w-auto sm:min-w-[200px]">
             Enviar solicitud
           </Button>

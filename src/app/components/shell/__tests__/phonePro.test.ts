@@ -9,10 +9,10 @@ const person = { kind: 'person' } as const
 
 describe('phoneProFrame', () => {
   it('wears the drawn shell only on the pages this item draws', () => {
-    for (const p of ['/app', '/app/negocio', '/app/listings', '/app/grupos', '/app/grupos/g1', '/app/analitica', '/app/inmobiliaria/equipo', '/app/pagina', '/app/pagina/editar', '/app/notificaciones', '/app/realtor-registration']) {
+    for (const p of ['/app', '/app/negocio', '/app/listings', '/app/grupos', '/app/grupos/g1', '/app/analitica', '/app/inmobiliaria/equipo', '/app/pagina', '/app/pagina/editar', '/app/notificaciones']) {
       expect(phoneProFrame(p, member), p).not.toBeNull()
     }
-    for (const p of ['/app/profile', '/app/payments', '/app/leads', '/app/listings/new', '/app/analitica/informes', '/app/equipo-oqupa']) {
+    for (const p of ['/app/profile', '/app/payments', '/app/leads', '/app/listings/new', '/app/analitica/informes', '/app/equipo-oqupa', '/app/realtor-registration']) {
       expect(phoneProFrame(p, member), p).toBeNull()
     }
   })
@@ -30,10 +30,9 @@ describe('phoneProFrame', () => {
     expect(phoneProFrame('/app/notificaciones', member)?.back).toBeNull()
     expect(phoneProFrame('/app', person)?.back).toBeNull()
   })
-  it('Negocio draws its own heading, Soy asesor its own whole frame', () => {
+  it('Negocio draws its own heading', () => {
     expect(phoneProFrame('/app/negocio', member)?.title).toBe(false)
     expect(phoneProFrame('/app/listings', member)?.title).toBe(true)
-    expect(phoneProFrame('/app/realtor-registration', member)).toEqual({ own: true, back: null, title: false, tabs: false })
   })
   it('only Notificaciones leaves the Tú tab unlit', () => {
     expect(phoneProFrame('/app/notificaciones', member)?.tuActive).toBe(false)

@@ -156,7 +156,7 @@ export default function AjustesPage() {
             </nav>
           )}
 
-          <div className={`flex flex-wrap gap-x-8 gap-y-2 ${pro ? 'mt-5 flex-col' : 'mt-6'}`}>
+          <div className={`flex flex-wrap gap-x-8 gap-y-2 ${pro ? 'mt-5 flex-col items-start' : 'mt-6'}`}>
             <button type="button" onClick={signOut.ask} className={`min-h-11 font-sans font-medium text-secondary hover:text-secondary-hover ${pro ? 'text-[18px] font-bold' : 'text-base'}`}>
               Cerrar sesión
             </button>

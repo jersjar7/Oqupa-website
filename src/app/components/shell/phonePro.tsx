@@ -29,8 +29,6 @@ export function usePhonePro(): boolean {
 }
 
 export interface PhoneProFrame {
-  /** The page draws its whole frame (no header, no title, no tabs). */
-  own?: boolean
   /** «← label», or null for the logo. */
   back: { label: string; to: string } | null
   /** The shell draws the page's title (the page's own meta). */
@@ -44,7 +42,6 @@ const BUSINESS = [/^\/app$/, /^\/app\/listings$/, /^\/app\/grupos(\/|$)/, /^\/ap
 
 /** How the phone shell frames this page; null: the page keeps the dashboard's frame. */
 export function phoneProFrame(pathname: string, ctx: AccountContext | null): PhoneProFrame | null {
-  if (pathname === '/app/realtor-registration') return { own: true, back: null, title: false, tabs: false }
   if (pathname === '/app/negocio') return { back: null, title: false, tabs: true, tuActive: true }
   if (pathname === '/app/notificaciones') return { back: null, title: true, tabs: true, tuActive: false }
   if (!BUSINESS.some((re) => re.test(pathname))) return null

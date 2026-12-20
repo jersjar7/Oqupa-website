@@ -128,7 +128,7 @@ function DashboardShellInner() {
         {signOut.dialog}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
           {frame ? (
-            !frame.own && <PhoneProHeader back={frame.back} name={userName} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} />
+            <PhoneProHeader back={frame.back} name={userName} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} />
           ) : (
             <Topbar
               title={meta.title}
@@ -138,7 +138,7 @@ function DashboardShellInner() {
               wrapTitle={phoneShell}
             />
           )}
-          {!frame?.own && <VerificationBanner />}
+          <VerificationBanner />
           {/* Room for the cookie banner too, so the publish wizard's buttons can
               always scroll clear of it (--consent-banner-space is 0 when it is closed). */}
           <main className="flex-1 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom,0px)+var(--consent-banner-space,0px))] md:pb-[var(--consent-banner-space,0px)] print:overflow-visible print:pb-0">

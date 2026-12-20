@@ -235,6 +235,14 @@ body {
   }
 }
 
+/* VAR-60 (m-w-agentapply): Soy asesor draws its whole phone screen — the dashboard's top bar and tabs step aside. */
+@media (max-width: 767.98px) {
+  html[data-phone-soyasesor] [data-topbar],
+  html[data-phone-soyasesor] nav[aria-label='Navegación móvil'] {
+    display: none;
+  }
+}
+
 /* Sonner toast overrides for brand consistency */
 [data-sonner-toaster] [data-sonner-toast] {
   --normal-bg: #FFF9F0;
