@@ -122,6 +122,7 @@ describe('VAR-09 phone card', () => {
     expect(price.className).not.toContain('truncate')
     expect(price.className).toContain('whitespace-nowrap')
     expect(price.parentElement!.className).toContain('flex-wrap')
+    expect(screen.getByRole('button', { name: 'Estado: Disponible' }).closest('.ml-auto')).not.toBeNull()
   })
 
   it('⋯ still opens its menu', () => {
