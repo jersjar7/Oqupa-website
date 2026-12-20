@@ -1,8 +1,12 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { ACCOUNT_BLOCKS_SWITCH } from '@/app/features/blocking/blockedOwnersStore'
 import { accountMenu } from './accountMenu'
+import { PhoneProHeader, usePhonePro } from '@/app/components/shell/phonePro'
+import { useAuthStore } from '@/stores/authStore'
+import { useOwnPhotoRef } from '@/app/features/profilePhoto/profilePhotoSwitch'
+import { profilePhoto } from '@/lib/imageUrl'
 
 /**
  * DISC-11 (W-C3) — the Ajustes title and its left menu around one account
@@ -10,8 +14,28 @@ import { accountMenu } from './accountMenu'
  * `activeTo` keeps «Cuenta» lit on a page under it.
  */
 export default function AjustesShell({ children, activeTo }: { children: ReactNode; activeTo?: string }) {
+  // VAR-60 (m-w-settings): on a phone with the drawn shell, its own header («← Tú», her photo) and a large title; the menu is a list the page draws.
+  const pro = usePhonePro()
+  const { user } = useAuthStore()
+  const ownPhoto = useOwnPhotoRef(user)
+  useEffect(() => {
+    if (!pro) return
+    document.documentElement.setAttribute('data-phone-pro-own', '')
+    return () => document.documentElement.removeAttribute('data-phone-pro-own')
+  }, [pro])
   // BLK-01: «Usuarios bloqueados» while blocks follow the account.
   const menu = accountMenu(useCapabilitySwitch(ACCOUNT_BLOCKS_SWITCH))
+  if (pro) {
+    return (
+      <>
+        <PhoneProHeader back={{ label: 'Tú', to: '/app/profile' }} name={user?.name?.trim() || user?.email || 'Tú'} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} />
+        <div className="px-4 pb-10 pt-5">
+          <h1 className="font-serif text-[34px] font-normal leading-[1.1] text-ink">Ajustes</h1>
+          <section className="mt-4 min-w-0">{children}</section>
+        </div>
+      </>
+    )
+  }
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-28 sm:px-6 md:pt-32 lg:px-8">
       <h1 className="font-serif text-[28px] font-normal text-text-primary md:text-[32px]">Ajustes</h1>

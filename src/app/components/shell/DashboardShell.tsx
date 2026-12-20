@@ -18,7 +18,9 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { useLostConnection } from './OfflineScreen'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import OfflineBar from '@/app/features/firstVisit/OfflineBar'
-import { usePhoneWidth } from './phoneShell'
+import { usePhoneWidth, usePhoneShellRoot } from './phoneShell'
+import { PhoneProHeader, PhoneProSlotProvider, PhoneProTitle, phoneProFrame, usePhonePro } from './phonePro'
+import PublicTabBar from './PublicTabBar'
 import { useConceptAlign } from '@/lib/conceptAlign'
 
 // Default title/subtitle per route — pages can override via useSetPageMeta().
@@ -78,6 +80,12 @@ function DashboardShellInner() {
   const conceptAlign = useConceptAlign()
   const phoneWidth = usePhoneWidth()
   const phoneShell = conceptAlign && phoneWidth
+  // VAR-60: the drawn phone frame (header, large title, the app's tabs), behind `phonePro`.
+  const location = useLocation()
+  const pro = usePhonePro()
+  const frame = pro ? phoneProFrame(location.pathname, account ?? null) : null
+  const [proSlot, setProSlot] = useState<HTMLElement | null>(null)
+  usePhoneShellRoot(Boolean(frame?.tabs), Boolean(frame?.tabs))
 
   // GAP-01 (w-offline): offline on a computer, the page stays with the dark
   // bar on top; REINTENTAR with the connection back draws the page again.
@@ -119,13 +127,17 @@ function DashboardShellInner() {
         />
         {signOut.dialog}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
-          <Topbar
-            title={meta.title}
-            subtitle={meta.subtitle}
-            accessArea={meta.accessArea}
-            caps={rawCaps}
-            wrapTitle={phoneShell}
-          />
+          {frame ? (
+            <PhoneProHeader back={frame.back} name={userName} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} />
+          ) : (
+            <Topbar
+              title={meta.title}
+              subtitle={meta.subtitle}
+              accessArea={meta.accessArea}
+              caps={rawCaps}
+              wrapTitle={phoneShell}
+            />
+          )}
           <VerificationBanner />
           {/* Room for the cookie banner too, so the publish wizard's buttons can
               always scroll clear of it (--consent-banner-space is 0 when it is closed). */}
@@ -135,11 +147,14 @@ function DashboardShellInner() {
                 <OfflineBar onRetry={() => { if (retry()) setAttempt((n) => n + 1) }} />
               </div>
             )}
-            <Fragment key={attempt}><Outlet /></Fragment>
+            {frame?.title && <PhoneProTitle title={meta.title} subtitle={meta.subtitle} onSlot={setProSlot} />}
+            <PhoneProSlotProvider value={frame?.title ? proSlot : null}>
+              <Fragment key={attempt}><Outlet /></Fragment>
+            </PhoneProSlotProvider>
           </main>
         </div>
       </div>
-      <BottomTabs caps={effective} />
+      {frame ? (frame.tabs && <PublicTabBar tuActive={frame.tuActive} />) : <BottomTabs caps={effective} />}
     </div>
   )
 }

@@ -9,8 +9,11 @@
 // TV address on one line — and the page not ready yet (w-vitset-notready F35).
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Copy, Eye, Pencil, Printer, Store } from 'lucide-react'
+import { ChevronRight, Copy, ExternalLink, Eye, MapPin, Pencil, Printer, Store } from 'lucide-react'
 import { useConceptAlign } from '@/lib/conceptAlign'
+import { usePhonePro } from '@/app/components/shell/phonePro'
+import { useDistrictNames } from '@/app/features/inmobiliaria/lib/officialDistricts'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Button from '@/app/components/ui/Button'
 import EmptyState, { PageSkeleton } from '@/app/components/ui/EmptyState'
@@ -19,7 +22,7 @@ import Switch from '@/app/components/ui/Switch'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { ToastProvider, useToast } from '@/app/components/ui/Toast'
 import { copyText } from '@/app/features/share/shareKit'
-import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { useCapabilitySwitch, useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import QrCode from '@/app/features/companyPages/components/QrCode'
 import {
   VITRINA_SECONDS, VITRINA_SHOW, companyPath, displayAddress, pageQrText, shareLink, siteOrigin, vitrinaPath,
@@ -51,6 +54,8 @@ function TuPaginaLoaded({ inmId }: { inmId: string }) {
   const data = useTuPaginaData(inmId)
   const printOn = useCapabilitySwitchState(QR_PRINT_SWITCH) === true
   const drawn = useConceptAlign()
+  // VAR-60 (m-w-vitset): the phone's QR card and list of rows, behind `phonePro`.
+  const phone = usePhonePro()
   const toast = useToast()
   const location = useLocation()
   const navigate = useNavigate()
@@ -90,6 +95,7 @@ function TuPaginaLoaded({ inmId }: { inmId: string }) {
       onSaveVitrina={saveVitrina}
       onCopied={(ok) => toast.show(ok ? { kind: 'done', message: 'Enlace copiado' } : { kind: 'error', message: 'No se pudo copiar el enlace.' })}
       drawn={drawn}
+      phone={phone}
       vitrinaPreview={<VitrinaPreview src={vitrinaPath(data.company)} settings={data.company.vitrina} drawn={drawn} />}
     />
   )
@@ -120,8 +126,10 @@ export function TuPaginaNotReady({ drawn }: { drawn: boolean }) {
 
 /** The page itself, from its data — also what the staging /components/tu-pagina page draws. */
 export function TuPaginaView({
-  company, feed, stats, origin, printOn, onSaveVitrina, onCopied, vitrinaPreview, drawn = false,
+  company, feed, stats, origin, printOn, onSaveVitrina, onCopied, vitrinaPreview, drawn = false, phone = false,
 }: {
+  /** VAR-60: the phone's list of rows under the QR card. */
+  phone?: boolean
   company: PublicCompany
   feed: CompanyFeed
   stats: PageStats | null
@@ -142,10 +150,12 @@ export function TuPaginaView({
 
   return (
     <div className={`${PAGE} flex flex-col gap-4 sm:gap-5`} data-testid="tu-pagina">
-      <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:justify-end">
-        <Link to={companyPath(company)} className={OUTLINE_LINK}><Eye aria-hidden="true" className="h-[18px] w-[18px]" /> Ver mi página</Link>
-        <Link to="/app/pagina/editar" className={MAIN_LINK}><Pencil aria-hidden="true" className="h-[18px] w-[18px]" /> Editar página</Link>
-      </div>
+      {!phone && (
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:justify-end">
+          <Link to={companyPath(company)} className={OUTLINE_LINK}><Eye aria-hidden="true" className="h-[18px] w-[18px]" /> Ver mi página</Link>
+          <Link to="/app/pagina/editar" className={MAIN_LINK}><Pencil aria-hidden="true" className="h-[18px] w-[18px]" /> Editar página</Link>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(280px,1fr)_2fr]">
         {/* El QR y el enlace */}
@@ -155,7 +165,7 @@ export function TuPaginaView({
             <p className="break-all font-sans text-base font-medium text-ink">{displayAddress(origin, company)}</p>
             <p className="mt-0.5 font-sans text-sm text-ink-secondary">Tu QR no cambia.</p>
           </div>
-          <div className="flex w-full max-w-[300px] flex-col gap-2.5">
+          <div className={`flex w-full flex-col gap-2.5 ${phone ? '' : 'max-w-[300px]'}`}>
             {printOn && feed.shortCode && (
               <Button variant="main" onClick={() => setPrinting(true)}>
                 <Printer aria-hidden="true" className="h-[18px] w-[18px]" /> Imprimir QR
@@ -166,6 +176,8 @@ export function TuPaginaView({
             </Button>
           </div>
         </section>
+
+        {phone && <PhoneRows company={company} />}
 
         {/* Modo vitrina */}
         <section className={`${CARD} flex flex-col gap-4 p-5 sm:p-6`} aria-label="Modo vitrina" data-testid="tu-pagina-vitrina">
@@ -272,5 +284,32 @@ export function VitrinaPreview({ src, settings, drawn = false }: { src: string; 
         </div>
       )}
     </div>
+  )
+}
+
+/** m-w-vitset: the rows under the QR card, each a way into the page. */
+function PhoneRows({ company }: { company: PublicCompany }) {
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
+  const { names } = useDistrictNames(company.districts, peruWide)
+  const row = 'flex min-h-[64px] items-center gap-3.5 py-2.5'
+  const icon = 'flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-green-soft text-secondary'
+  const item = (to: string, glyph: ReactNode, title: string, line?: string) => (
+    <li className="border-b border-separator last:border-b-0">
+      <Link to={to} className={`${row} ${FOCUS_RING}`}>
+        <span aria-hidden="true" className={icon}>{glyph}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-sans text-[18px] font-medium leading-tight text-ink">{title}</span>
+          {line && <span className="block truncate text-[16px] text-ink-secondary">{line}</span>}
+        </span>
+        <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-secondary" />
+      </Link>
+    </li>
+  )
+  return (
+    <ul aria-label="Tu página" className={`${CARD} px-4`}>
+      {item(companyPath(company), <ExternalLink className="h-[22px] w-[22px]" />, 'Ver mi página')}
+      {item('/app/pagina/editar', <Pencil className="h-[22px] w-[22px]" />, 'Editar página', 'Logo, portada, descripción')}
+      {item('/app/pagina/editar', <MapPin className="h-[22px] w-[22px]" />, 'Distritos donde trabajan', names.join(', ') || undefined)}
+    </ul>
   )
 }

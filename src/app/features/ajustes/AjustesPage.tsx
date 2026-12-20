@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Ban, Bell, ChevronRight } from 'lucide-react'
+import { usePhonePro } from '@/app/components/shell/phonePro'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { ACCOUNT_BLOCKS_SWITCH } from '@/app/features/blocking/blockedOwnersStore'
 import { useAuthStore } from '@/stores/authStore'
 import { Spinner } from '@/app/components/ui'
 import Avatar from '@/app/components/ui/Avatar'
@@ -37,6 +41,8 @@ export function maskedPhone(e164: string | undefined): string | null {
  */
 export default function AjustesPage() {
   const on = useWebAccountState()
+  const pro = usePhonePro()
+  const blocksOn = useCapabilitySwitch(ACCOUNT_BLOCKS_SWITCH)
   const { firebaseUser, user, isInitialized, isLoading } = useAuthStore()
   const location = useLocation()
   const navigate = useNavigate()
@@ -87,53 +93,74 @@ export default function AjustesPage() {
   const hasPassword = firebaseUser.providerData.some((p) => p.providerId === 'password')
   const phone = user.isPhoneVerified ? maskedPhone(user.contactInfo?.whatsappPhoneNumber) : null
   const name = user.name?.trim() || user.email
+  const List = pro ? 'ul' : 'dl'
+  const ACT = pro ? ACTION_PHONE : ACTION
 
   return (
     <>
       <AjustesShell>
           <div className="flex items-center gap-4">
-            <Avatar name={name} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} size={64} />
+            <Avatar name={name} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} size={pro ? 84 : 64} />
             <div className="min-w-0">
-              <div className="truncate font-serif text-[22px] font-normal text-ink">{name}</div>
+              <div className={`font-serif font-normal text-ink ${pro ? 'break-words text-[32px] leading-tight' : 'truncate text-[22px]'}`}>{name}</div>
               {/* PRO-12: with profilePhoto on, the photo is changed on Nombre y foto (C67–C73). */}
-              <Link to={photoOn ? NOMBRE_Y_FOTO : '/app/profile'} className="font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover">Cambiar foto</Link>
+              <Link to={photoOn ? NOMBRE_Y_FOTO : '/app/profile'} className={`font-sans font-medium text-secondary hover:text-secondary-hover ${pro ? 'text-[18px] font-bold' : 'text-[15px]'}`}>Cambiar foto</Link>
             </div>
           </div>
 
-          <dl className="mt-5 divide-y divide-border rounded-2xl border border-border bg-white px-4 sm:px-5">
-            <Row label="Nombre" value={user.name?.trim() || '—'} action={<Link to="/app/profile" aria-label="Cambiar nombre" className={ACTION}>Cambiar</Link>} />
-            <Row
+          <List data-testid="account-rows" className={pro ? 'mt-5 divide-y divide-separator rounded-[20px] border border-border bg-white px-4 shadow-light' : 'mt-5 divide-y divide-border rounded-2xl border border-border bg-white px-4 sm:px-5'}>
+            <Row phone={pro} label="Nombre" value={user.name?.trim() || '—'} action={<Link to="/app/profile" aria-label="Cambiar nombre" className={ACT}>Cambiar</Link>} />
+            <Row phone={pro}
               label="Celular"
               value={phone ?? 'Sin confirmar'}
-              action={<button type="button" aria-label="Cambiar celular" onClick={() => setPhoneOpen(true)} className={ACTION}>{phone ? 'Cambiar' : 'Confirmar'}</button>}
+              action={<button type="button" aria-label="Cambiar celular" onClick={() => setPhoneOpen(true)} className={ACT}>{phone ? 'Cambiar' : 'Confirmar'}</button>}
             />
             {editorsHere ? (
               <>
                 {/* A Google or Apple account's email comes from that provider: nothing to change here. */}
-                <Row
+                <Row phone={pro}
                   label="Correo"
                   value={user.email}
-                  action={hasPassword ? <button type="button" aria-label="Cambiar correo" onClick={() => setEmailOpen(true)} className={ACTION}>Cambiar</button> : null}
+                  action={hasPassword ? <button type="button" aria-label="Cambiar correo" onClick={() => setEmailOpen(true)} className={ACT}>Cambiar</button> : null}
                 />
                 {hasPassword && (
-                  <Row label="Contraseña" value="••••••••" action={<button type="button" aria-label="Cambiar contraseña" onClick={() => setPasswordOpen(true)} className={ACTION}>Cambiar</button>} />
+                  <Row phone={pro} label="Contraseña" value="••••••••" action={<button type="button" aria-label="Cambiar contraseña" onClick={() => setPasswordOpen(true)} className={ACT}>Cambiar</button>} />
                 )}
               </>
             ) : (
               <>
-                <Row label="Correo" value={user.email} action={<Link to="/app/profile" aria-label="Cambiar correo" className={ACTION}>Cambiar</Link>} />
+                <Row phone={pro} label="Correo" value={user.email} action={<Link to="/app/profile" aria-label="Cambiar correo" className={ACT}>Cambiar</Link>} />
                 {hasPassword && (
-                  <Row label="Contraseña" value="••••••••" action={<Link to="/app/profile" aria-label="Cambiar contraseña" className={ACTION}>Cambiar</Link>} />
+                  <Row phone={pro} label="Contraseña" value="••••••••" action={<Link to="/app/profile" aria-label="Cambiar contraseña" className={ACT}>Cambiar</Link>} />
                 )}
               </>
             )}
-          </dl>
+          </List>
 
-          <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2">
-            <button type="button" onClick={signOut.ask} className="min-h-11 font-sans text-base font-medium text-secondary hover:text-secondary-hover">
+          {pro && (
+            <nav aria-label="Ajustes" className="mt-4 rounded-[20px] border border-border bg-white px-4 shadow-light">
+              <ul className="divide-y divide-separator">
+                {[
+                  { to: '/app/notificaciones/ajustes', label: 'Qué avisos y cuándo', icon: Bell },
+                  ...(blocksOn ? [{ to: '/ajustes/bloqueados', label: 'Usuarios bloqueados', icon: Ban }] : []),
+                ].map(({ to, label, icon: Icon }) => (
+                  <li key={to}>
+                    <Link to={to} className="flex min-h-[64px] items-center gap-3.5 py-2">
+                      <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-ink" strokeWidth={1.75} />
+                      <span className="min-w-0 flex-1 font-sans text-[18px] text-ink">{label}</span>
+                      <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-secondary" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
+          <div className={`flex flex-wrap gap-x-8 gap-y-2 ${pro ? 'mt-5 flex-col items-start' : 'mt-6'}`}>
+            <button type="button" onClick={signOut.ask} className={`min-h-11 font-sans font-medium text-secondary hover:text-secondary-hover ${pro ? 'text-[18px] font-bold' : 'text-base'}`}>
               Cerrar sesión
             </button>
-            <button type="button" onClick={() => setDeleteOpen(true)} className="min-h-11 font-sans text-base font-medium text-error-strong hover:text-error">
+            <button type="button" onClick={() => setDeleteOpen(true)} className={`min-h-11 font-sans font-medium text-error-strong hover:text-error ${pro ? 'text-[18px] font-bold' : 'text-base'}`}>
               Eliminar cuenta
             </button>
           </div>
@@ -163,7 +190,20 @@ export default function AjustesPage() {
 
 const ACTION = 'inline-flex min-h-11 shrink-0 items-center px-1 font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover'
 
-function Row({ label, value, action }: { label: string; value: string; action: React.ReactNode | null }) {
+const ACTION_PHONE = 'inline-flex min-h-11 shrink-0 items-center px-1 font-sans text-[18px] font-bold text-secondary hover:text-secondary-hover'
+
+function Row({ label, value, action, phone = false }: { label: string; value: string; action: React.ReactNode | null; phone?: boolean }) {
+  if (phone) {
+    return (
+      <li className="flex min-h-[76px] items-center gap-3 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="font-sans text-[18px] font-medium text-ink">{label}</p>
+          <p className="break-words font-sans text-[17px] text-ink-secondary">{value}</p>
+        </div>
+        {action}
+      </li>
+    )
+  }
   return (
     <div className="flex min-h-[64px] items-center gap-3 py-2.5">
       <div className="min-w-0 flex-1">

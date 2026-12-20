@@ -19,10 +19,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import {
-  Building2, Check, Copy, Ellipsis, Handshake, House, Link2, Shield, TriangleAlert, UserMinus, UserPlus, UserRoundCheck, Users, X,
+  Building2, Check, Copy, Ellipsis, Handshake, House, Link2, MessageCircle, Shield, TriangleAlert, UserMinus, UserPlus, UserRoundCheck, Users, X,
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import { PhoneProActions, usePhonePro } from '@/app/components/shell/phonePro'
 import Avatar from '@/app/components/ui/Avatar'
 import Badge from '@/app/components/ui/Badge'
 import Button from '@/app/components/ui/Button'
@@ -123,6 +124,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
   // «Sus propiedades» filters the business Propiedades — only there while it is on.
   const propiedadesOn = negocio.status === 'on'
 
+  const pro = usePhonePro()
   useSetPageMeta({ title: PAGE_TITLE, subtitle: team ? teamSubtitle(team) : undefined })
 
   const load = useCallback(async () => {
@@ -217,6 +219,16 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
 
   return (
     <div className={PAGE}>
+      {pro ? (
+        <>
+          <PhoneProActions>
+            <Button variant="main" size="sm" onClick={() => setDialog({ kind: 'invite' })} disabled={!canInviteSomeone}>
+              <UserPlus aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} /> Invitar
+            </Button>
+          </PhoneProActions>
+          {team.places.plan !== 'negocio' && team.requests.length === 0 && <p className="text-base text-ink">{noPlaceReason}</p>}
+        </>
+      ) : (
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="min-w-0 flex-1 text-base text-ink" data-testid="team-places">
           {team.places.plan === 'negocio' ? placesLine(team.places) : team.requests.length === 0 ? noPlaceReason : null}
@@ -227,6 +239,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
           </Button>
         </div>
       </div>
+      )}
 
       {team.requests.length > 0 && (
         <section aria-label="Piden unirse" className="mt-5 flex flex-col gap-3">
@@ -239,11 +252,77 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
               busy={busy}
               error={rowError?.id === r.uid ? rowError.text : null}
               onAnswer={(a) => void answer(r, a)}
+              pro={pro}
             />
           ))}
         </section>
       )}
 
+      {pro ? (
+        <ul aria-label="Equipo" className="mt-5 divide-y divide-separator rounded-[20px] border border-border bg-white px-4 shadow-light">
+          {team.members.map((m) => {
+            const mine = m.uid === team.me.uid
+            const l = listings instanceof Map ? listings.get(m.uid) ?? { count: 0, districts: [] } : null
+            const line = [roleBadge(m), l ? (l.count === 1 ? '1 propiedad' : `${l.count} propiedades`) : null].filter(Boolean).join(' · ')
+            const marks = [m.defaultAssignee ? 'Atiende por defecto' : null].filter(Boolean).join(' · ')
+            return (
+              <li key={m.uid} className="flex items-center gap-3 py-3.5">
+                <Avatar name={m.name} photoUrl={m.photoKey ? thumbnail(m.photoKey) : undefined} size={56} />
+                <button type="button" onClick={() => setDialog(memberOpens(team, m))} className={`min-w-0 flex-1 rounded text-left ${FOCUS_RING}`}>
+                  <span className="block break-words font-sans text-[18px] font-medium leading-tight text-ink">{m.name}{mine ? ' (tú)' : ''}</span>
+                  <span className="mt-0.5 block text-[15px] leading-snug text-ink-secondary">{line}</span>
+                  {marks && <span className="block text-[14px] text-ink-secondary">{marks}</span>}
+                </button>
+                <MemberMenu
+                  team={team}
+                  m={m}
+                  propiedadesOn={propiedadesOn}
+                  busy={busy !== null}
+                  onSus={() => navigate(`/app/listings?asesor=${encodeURIComponent(m.uid)}`)}
+                  onRole={() => setDialog({ kind: 'role', member: m, promote: m.role === 'asesor' })}
+                  onDefault={() => void makeDefault(m)}
+                  onRemove={() => setDialog({ kind: 'remove', member: m })}
+                />
+              </li>
+            )
+          })}
+          {team.invitations.map((i) => {
+            const created = invitationCreatedAt(i.expiresAt)
+            const link = links.get(i.inviteId)
+            const line = ['Pendiente', created !== null ? `Creada ${ago(created, now)}` : null, i.expiresAt !== null ? `vence el ${dayMonth(i.expiresAt)}` : null].filter(Boolean).join(' · ')
+            return (
+              <li key={i.inviteId} className="flex items-center gap-3 py-3.5">
+                <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface-muted">
+                  <Link2 className="h-[22px] w-[22px] text-ink-secondary" strokeWidth={2} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-sans text-[18px] font-medium leading-tight text-ink">{i.maskedPhone}</span>
+                  <span className="mt-0.5 block text-[15px] leading-snug text-ink-secondary">{line}</span>
+                  {link && (
+                    <button type="button" onClick={() => void copyKept(i)} aria-label={`Copiar el enlace de la invitación a ${i.maskedPhone}`} className={`mt-1 inline-flex items-center gap-1.5 rounded font-sans text-[15px] font-medium text-secondary ${FOCUS_RING}`}>
+                      <Copy aria-hidden="true" className="h-4 w-4" strokeWidth={2} /> Copiar enlace
+                    </button>
+                  )}
+                  {rowError?.id === i.inviteId && <span role="alert" className="mt-1 block text-[15px] text-error-strong">{rowError.text}</span>}
+                </span>
+                <Menu
+                  label={`Opciones de la invitación a ${i.maskedPhone}`}
+                  align="right"
+                  entries={[{
+                    id: 'cancel', label: 'Cancelar invitación', icon: <X className={ic} />, tone: 'danger',
+                    onSelect: () => { setRowError(null); setDialog({ kind: 'cancel', invitation: i }) },
+                  }]}
+                  renderTrigger={({ ref, open: _o, ...t }) => (
+                    <button ref={ref} type="button" aria-label={`Opciones de la invitación a ${i.maskedPhone}`} {...t} className={MENU_BUTTON}>
+                      <Ellipsis aria-hidden="true" className="h-5 w-5" />
+                    </button>
+                  )}
+                />
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
       <div className="mt-5">
         {/* Below lg the table keeps Persona (role and count under the name)
             and ⋯, so it fits without sideways scroll — and with nothing to
@@ -345,6 +424,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
           {team.members.length === 0 && <TableLoadingRows columns={columns.length} rows={1} />}
         </DataTable>
       </div>
+      )}
 
       {dialog?.kind === 'invite' && (
         <InviteDialog
@@ -481,8 +561,8 @@ function MemberMenu({ team, m, propiedadesOn, busy, onSus, onRole, onDefault, on
   )
 }
 
-function RequestCard({ r, team, now, busy, error, onAnswer }: {
-  r: TeamRequest; team: Team; now: number; busy: string | null; error: string | null; onAnswer: (a: Answer) => void
+function RequestCard({ r, team, now, busy, error, onAnswer, pro = false }: {
+  r: TeamRequest; team: Team; now: number; busy: string | null; error: string | null; onAnswer: (a: Answer) => void; pro?: boolean
 }) {
   const yes = canSayYes(team)
   const places = requestPlaceLines(team, r)
@@ -491,20 +571,22 @@ function RequestCard({ r, team, now, busy, error, onAnswer }: {
     r.laterBy ? `${firstName(r.laterBy)} dijo «ahora no»` : null,
     r.expiresAt !== null ? `su pedido vence el ${dayMonth(r.expiresAt)}` : null,
   ].filter(Boolean).join(' · ')
+  // m-w-team: «Asesor · hace 1 hora», the answers under it (the first full width, the other two side by side).
+  const metaLine = pro ? ['Asesor', r.requestedAt !== null ? ago(r.requestedAt, now) : null, r.laterBy ? `${firstName(r.laterBy)} dijo «ahora no»` : null].filter(Boolean).join(' · ') : meta
   return (
-    <div className="flex flex-col gap-4 rounded-card bg-green-soft p-4 lg:flex-row lg:items-center">
+    <div data-request="" className="flex flex-col gap-4 rounded-card bg-green-soft p-4 lg:flex-row lg:items-center">
       <div className="flex min-w-0 flex-1 items-start gap-3.5">
         <Avatar name={r.name} photoUrl={r.photoKey ? thumbnail(r.photoKey) : undefined} size={40} />
         <div className="min-w-0">
           <p className="break-words font-sans font-medium text-ink">{r.name} pide unirse</p>
-          {meta && <p className="text-[15px] text-ink">{meta.charAt(0).toUpperCase() + meta.slice(1)}</p>}
+          {metaLine && <p className="text-[15px] text-ink">{metaLine.charAt(0).toUpperCase() + metaLine.slice(1)}</p>}
           {places.map((t) => <p key={t} className="mt-0.5 text-[15px] text-ink-secondary">{t}</p>)}
           {error && <p role="alert" className="mt-1 text-[15px] text-error-strong">{error}</p>}
         </div>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:shrink-0">
+      <div className={pro ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:shrink-0'}>
         {yes && (
-          <Button variant="main" size="sm" className="w-full sm:w-auto" onClick={() => onAnswer('yes')} isLoading={busy === `decide:${r.uid}:yes`} disabled={busy !== null}>
+          <Button variant="main" size="sm" className={`w-full sm:w-auto ${pro ? 'col-span-2' : ''}`} onClick={() => onAnswer('yes')} isLoading={busy === `decide:${r.uid}:yes`} disabled={busy !== null}>
             Sí, es de mi equipo
           </Button>
         )}
@@ -528,6 +610,8 @@ type Kind = 'asesor' | 'admin'
 function InviteDialog({ team, inmId, inmName, onMade, onClose }: {
   team: Team; inmId: string; inmName: string; onMade: (made: InviteLink) => void; onClose: () => void
 }) {
+  // m-w-invite: on a phone, a bottom sheet — WhatsApp first, then the link, one plan line.
+  const pro = usePhonePro()
   const [phone, setPhone] = useState('')
   const [kind, setKind] = useState<Kind>(team.canInvite ? 'asesor' : 'admin')
   const [attends, setAttends] = useState(false)
@@ -615,7 +699,7 @@ function InviteDialog({ team, inmId, inmName, onMade, onClose }: {
   }
 
   return (
-    <Modal isOpen onClose={onClose} title={made ? 'Invitación lista' : 'Invitar a tu equipo'}>
+    <Modal isOpen onClose={onClose} title={made ? 'Invitación lista' : 'Invitar a tu equipo'} {...(pro ? { placement: 'sheet' as const, grabber: true } : {})}>
       {made ? (
         <div className="flex flex-col gap-4">
           <p className="text-base text-ink">
@@ -653,9 +737,11 @@ function InviteDialog({ team, inmId, inmName, onMade, onClose }: {
             <Checkbox label="También atiende compradores" checked={attends} onChange={setAttends} />
           )}
           <p className="text-[15px] leading-[21px] text-ink-secondary">
-            {holdsPlace
-              ? 'Guardamos un lugar de tu plan para esta persona durante 7 días. Un administrador que no atiende compradores no usa lugar.'
-              : 'Un administrador que no atiende compradores no usa lugar.'}
+            {pro && holdsPlace && team.places.plan === 'negocio'
+              ? `Tu plan tiene ${team.places.seats} lugares: ${team.places.used} en uso, ${team.places.held} guardado${team.places.held === 1 ? '' : 's'} para ${team.places.held === 1 ? 'una invitación' : 'invitaciones'}, ${team.places.free} libre${team.places.free === 1 ? '' : 's'}. Le guardamos un lugar durante 7 días.`
+              : holdsPlace
+                ? 'Guardamos un lugar de tu plan para esta persona durante 7 días. Un administrador que no atiende compradores no usa lugar.'
+                : 'Un administrador que no atiende compradores no usa lugar.'}
           </p>
           {warning && (
             <div className="flex items-start gap-2.5 rounded-[14px] bg-yellow-soft px-3 py-2.5">
@@ -671,14 +757,21 @@ function InviteDialog({ team, inmId, inmName, onMade, onClose }: {
             </p>
           )}
           {error && <p role="alert" className="text-[15px] text-error-strong">{error}</p>}
-          <p className="text-[15px] text-ink-secondary">Se abre tu WhatsApp con la invitación lista.</p>
-          <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          {!pro && <p className="text-[15px] text-ink-secondary">Se abre tu WhatsApp con la invitación lista.</p>}
+          <div className={`flex gap-3 ${pro ? 'flex-col' : 'flex-col-reverse sm:flex-row'}`}>
+            {pro && (
+              <Button variant="main" className="w-full" onClick={() => void openWhatsApp()} isLoading={sending === 'wa'} disabled={!phoneOk || blocked || sending !== null}>
+                <MessageCircle aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} /> Abrir WhatsApp
+              </Button>
+            )}
             <Button variant="outline" className="w-full sm:flex-1" onClick={() => void copyNew()} isLoading={sending === 'copy'} disabled={!phoneOk || blocked || sending !== null}>
               <Copy aria-hidden="true" className="h-[17px] w-[17px]" strokeWidth={2} /> Copiar enlace
             </Button>
-            <Button variant="main" className="w-full sm:flex-1" onClick={() => void openWhatsApp()} isLoading={sending === 'wa'} disabled={!phoneOk || blocked || sending !== null}>
-              Abrir WhatsApp
-            </Button>
+            {!pro && (
+              <Button variant="main" className="w-full sm:flex-1" onClick={() => void openWhatsApp()} isLoading={sending === 'wa'} disabled={!phoneOk || blocked || sending !== null}>
+                Abrir WhatsApp
+              </Button>
+            )}
           </div>
         </div>
       )}

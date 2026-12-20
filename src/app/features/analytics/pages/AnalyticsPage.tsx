@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import { PhoneProActions, usePhonePro } from '@/app/components/shell/phonePro'
+import { PeriodSelect } from '../components/PhoneAnalitica'
 import Spinner from '@/app/components/ui/Spinner'
 import SegmentedControl from '@/app/components/ui/SegmentedControl'
 import BackLink from '@/app/components/ui/BackLink'
@@ -157,6 +159,7 @@ export default function AnalyticsPage() {
   )
   const periodWords = !many && period === '90' && longestIsAll ? 'todo lo contado' : `últimos ${period} días`
 
+  const pro = usePhonePro()
   useSetPageMeta(routeId ? { title: 'Mis propiedades' } : {
     title: 'Analítica',
     // PE-08: Mercado is the market of a departamento, not the owner's own homes.
@@ -407,11 +410,11 @@ export default function AnalyticsPage() {
     <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:px-0">
       {/* NEG-06: the tabs, the period and the actions. */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <AnalyticsTabs value={tab} onChange={setTab} />
+        <AnalyticsTabs value={tab} onChange={setTab} phone={pro} />
         {/* Mercado is all of Oqupa over its own windows: no listing, no period (NEG-07). */}
         {tab !== 'mercado' && <div className="flex flex-wrap items-center gap-2">
           {picker}
-          <div role="group" aria-label="Periodo" className="inline-flex rounded-full border border-border bg-white p-1">
+          {pro ? <PhoneProActions><PeriodSelect value={period} onChange={setPeriod} /></PhoneProActions> : <div role="group" aria-label="Periodo" className="inline-flex rounded-full border border-border bg-white p-1">
             {PERIODS.map((p) => (
               <button
                 key={p.key}
@@ -423,7 +426,7 @@ export default function AnalyticsPage() {
                 {p.label}
               </button>
             ))}
-          </div>
+          </div>}
         </div>}
       </div>
       {tab !== 'mercado' && periodLine}
@@ -455,10 +458,12 @@ export default function AnalyticsPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 print:hidden">
-        {ownerReportLink}
-        {printButton}
-      </div>
+      {!pro && (
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {ownerReportLink}
+          {printButton}
+        </div>
+      )}
       {block && teamNote}
     </div>
   )

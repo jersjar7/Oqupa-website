@@ -4,7 +4,7 @@ import { imageUrl } from '@/lib/imageUrl'
 import type { Block, OwnerListing, PeriodKey, Series } from '../types'
 import { trendSeries } from '../selectors'
 import { fmt, moreDataText, pronoun, shortDay } from '../words'
-import { arrivalRows, busiestDayText, changeLine, comparison, liveFrom, longDay, numbersTitle, previousFrom } from '../numbers'
+import { arrivalRows, busiestDayText, changeLine, comparison, liveFrom, longDay, numbersTitle, percentLine, previousFrom } from '../numbers'
 import { MoreData } from './Section'
 
 // PUB-10 — one listing's numbers in the concept's look (board w-numbers; at
@@ -38,8 +38,10 @@ export function NumbersHeader({ listing, today, aside }: { listing: OwnerListing
 
 /** The four totals: Se mostró, La abrieron, Tocaron WhatsApp, La guardaron (ADR-054 words, digits). */
 export function TotalsCards({
-  block, period, propertyType, countingSince, whatsappSince, publishedDay, isAll, hideUnrecorded = false, many = false,
+  block, period, propertyType, countingSince, whatsappSince, publishedDay, isAll, hideUnrecorded = false, many = false, phone = false,
 }: {
+  /** VAR-60 (m-w-resumen, m-w-stats): the phone's cards — serif digits, the change as a percent, the drawn order. */
+  phone?: false | 'resumen' | 'analitica'
   /** NEG-06 General: all the listings — "Se mostraron", "Las abrieron", "Las guardaron", in the concept's order. */
   many?: boolean
   /** NEG-20's Resumen passes the team numbers: only these parts are read. */
@@ -78,6 +80,14 @@ export function TotalsCards({
   ]
   // The concept's General puts La(s) guardaron before Tocaron WhatsApp.
   if (many) cards.push(...cards.splice(2, 1))
+  if (phone === 'resumen') cards.push(...cards.splice(2, 1))
+  if (phone) {
+    const was = (k: string) => (k === 'whatsapp' ? (p && whatsappWhole && !block.whatsappFrom ? p.whatsapp : undefined) : p?.[k as 'shown' | 'seen' | 'saved'])
+    for (const c of cards) {
+      const pl = percentLine(c.value, was(c.key))
+      if (pl) c.line = { text: phone === 'resumen' ? `${pl.text} vs. mes anterior` : pl.text, up: pl.up }
+    }
+  }
   const shown = hideUnrecorded ? cards.filter((c) => c.value !== null) : cards
   // Three left (the owner report without WhatsApp): two and one full width on a phone, a row of three on a computer.
   const three = shown.length === 3
@@ -88,16 +98,16 @@ export function TotalsCards({
       {shown.map((c) => (
         <li key={c.key} className={`${CARD} flex flex-col px-3.5 py-4 sm:p-5 ${three ? 'last:col-span-2 lg:last:col-span-1' : ''}`}>
           <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span data-value="" className="font-serif text-[30px] font-normal leading-none text-ink sm:text-[40px]">
+            <span data-value="" className={`font-serif font-normal leading-none text-ink sm:text-[40px] ${phone ? 'text-[40px] [font-variant-numeric:lining-nums]' : 'text-[30px]'}`}>
               {c.value === null ? '—' : fmt(c.value)}
             </span>
-            {c.value !== null && <span className="text-[15px] text-ink-secondary">{c.value === 1 ? 'vez' : 'veces'}</span>}
+            {c.value !== null && !phone && <span className="text-[15px] text-ink-secondary">{c.value === 1 ? 'vez' : 'veces'}</span>}
           </p>
-          <p data-label="" className="mt-2 text-sm text-ink-secondary sm:text-[15px]">{c.label}</p>
+          <p data-label="" className={`mt-2 text-ink-secondary sm:text-[15px] ${phone ? 'text-[16px]' : 'text-sm'}`}>{c.label}</p>
           {c.note
             ? <p className="mt-1.5 font-serif text-xs font-light italic leading-snug text-ink-tertiary">{c.note}</p>
             : c.line && (
-              <p className={`mt-1.5 text-sm font-medium leading-snug ${c.line.up === true ? 'text-secondary' : 'text-ink-secondary'}`}>
+              <p className={`mt-1.5 font-medium leading-snug ${phone ? 'text-[14px] font-bold' : 'text-sm'} ${c.line.up === true ? 'text-secondary' : 'text-ink-secondary'}`}>
                 {c.line.text}
               </p>
             )}
