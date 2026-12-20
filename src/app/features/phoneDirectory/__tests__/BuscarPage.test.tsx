@@ -96,3 +96,21 @@ describe('Buscar, its own page', () => {
     expect(screen.getByTestId('at').textContent).toMatch(/^\/explorar/)
   })
 })
+
+describe('Buscar states (L124, L125)', () => {
+  it('no results: «Sin resultados para «…»» and the line that invites another try', async () => {
+    h.places.mockResolvedValue({ results: [], hits: new Map() }); h.people.mockResolvedValue([])
+    show()
+    type('zzxq')
+    expect(await screen.findByText('Sin resultados para «zzxq»')).toBeTruthy()
+    expect(screen.getByText('Prueba con otro distrito, una urbanización o el nombre de una inmobiliaria.')).toBeTruthy()
+  })
+  it('a failed search: one line and REINTENTAR, which asks again', async () => {
+    h.places.mockRejectedValueOnce(new Error('x'))
+    show()
+    type('los ej')
+    expect(await screen.findByText('No se pudo buscar.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Zonas')).toBeTruthy()
+  })
+})
