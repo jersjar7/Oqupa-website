@@ -32,6 +32,12 @@ export function listingFacts(l: Pick<ListingTileData, 'typeLabel' | 'bedrooms' |
   return f.join(' · ')
 }
 
+/** m-w-guardados, the small card: «Casa · Los Ejidos» (the type and the first place of the address). */
+export function compactTileLine(typeLabel: string, address: string): string {
+  const place = address.split(',')[0]?.trim() ?? ''
+  return place ? `${typeLabel} · ${place}` : typeLabel
+}
+
 interface ListingTileProps {
   listing: ListingTileData
   /** Without it there is no heart. Called with the new saved value. */
@@ -48,6 +54,8 @@ interface ListingTileProps {
   photoClassName?: string
   /** DISC-33: the yellow badge on a live card (Guardados > Siguiendo: «Nuevo»). */
   badge?: string
+  /** VAR-16 (m-w-guardados): the small card, two to a row on a phone: the price, then «Casa · Los Ejidos». */
+  compact?: boolean
   /** DISC-33: who offers it, last line of a live card (an asesor's face or an inmobiliaria's logo). */
   by?: { name: string; photoUrl?: string; company?: boolean }
   /**
@@ -76,7 +84,7 @@ interface ListingTileProps {
  * their own look until a page moves to this one.
  */
 export default function ListingTile({
-  listing: l, onToggleSave, saved = false, closedLabel, onHoverChange, demo, className = '', photoClassName, preview, badge, by,
+  listing: l, onToggleSave, saved = false, closedLabel, onHoverChange, demo, className = '', photoClassName, preview, badge, by, compact,
 }: ListingTileProps) {
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [l.photoUrl])
@@ -138,14 +146,20 @@ export default function ListingTile({
           <div className="flex items-baseline justify-between gap-2">
             {/* A long price («Desde US$ 182,000») steps down a size and never wraps (concept wcard). */}
             <span className={`min-w-0 truncate font-sans font-bold leading-[23px] ${l.price.length > 14 ? 'text-[16.5px]' : 'text-[18px]'} ${closed ? 'text-ink-secondary' : 'text-ink'}`}>{l.price}</span>
-            {l.operation && (
+            {l.operation && !compact && (
               <span className="shrink-0 font-sans text-label font-medium uppercase tracking-[0.6px] text-ink-secondary">
                 {l.operation === 'venta' ? 'Venta' : 'Alquiler'}
               </span>
             )}
           </div>
-          <span className="text-[15px] leading-5">{listingFacts(l)}</span>
-          <span className="truncate text-[15px] leading-5 text-ink-secondary">{l.address}</span>
+          {compact ? (
+            <span className="truncate text-[15px] leading-5 text-ink-secondary">{compactTileLine(l.typeLabel, l.address)}</span>
+          ) : (
+            <>
+              <span className="text-[15px] leading-5">{listingFacts(l)}</span>
+              <span className="truncate text-[15px] leading-5 text-ink-secondary">{l.address}</span>
+            </>
+          )}
           {by && !preview && (
             <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[15px] leading-5 text-ink-secondary">
               <Avatar name={by.name} photoUrl={by.photoUrl} size={20} square={by.company} className="font-serif" />

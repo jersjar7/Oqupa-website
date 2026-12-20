@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
   feed: null as unknown,
   items: [] as unknown[],
 }))
-vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: () => h.on }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: () => h.on, useCapabilitySwitch: () => false }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () => {} }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'u' } }) }))
 vi.mock('@/stores/favoritesStore', () => ({
