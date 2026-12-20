@@ -20,8 +20,8 @@ export const SLOW_PHOTO_MS = 1500
 
 export const SLOW_LINE = 'Tu conexión está lenta. Cargando fotos…'
 
-export function phonePhotoUrl(ref: string): string {
-  return buildImageUrl(ref, { width: PHONE_PHOTO_WIDTH, quality: 75 })
+export function phonePhotoUrl(ref: string, width: number = PHONE_PHOTO_WIDTH): string {
+  return buildImageUrl(ref, { width, quality: 75 })
 }
 
 export function tinyPhotoUrl(ref: string): string {
@@ -46,14 +46,21 @@ interface ProgressivePhotoProps {
   eager?: boolean
   /** The first photo carries the "slow connection" line. */
   announceSlow?: boolean
+  /** Width of the copy to fetch; a card needs less than a full phone screen. */
+  width?: number
+  /** A stored preview (the listing's micro thumbnail or blurhash picture), used before the tiny CDN copy. */
+  placeholderUrl?: string
+  onError?: () => void
 }
 
-export default function ProgressivePhoto({ photoRef, alt, className = '', eager = false, announceSlow = false }: ProgressivePhotoProps) {
+export default function ProgressivePhoto({ photoRef, alt, className = '', eager = false, announceSlow = false, width, placeholderUrl, onError }: ProgressivePhotoProps) {
   const [loaded, setLoaded] = useState(false)
   const [errored, setErrored] = useState(false)
   const [slow, setSlow] = useState(() => announceSlow && networkSaysSlow())
-  const src = phonePhotoUrl(photoRef)
-  const tiny = tinyPhotoUrl(photoRef)
+  const src = phonePhotoUrl(photoRef, width)
+  // Stored preview first; else the tiny CDN copy (only where the CDN can resize).
+  const tinyCdn = tinyPhotoUrl(photoRef)
+  const tiny = placeholderUrl ?? tinyCdn
 
   useEffect(() => {
     if (!announceSlow || loaded) return
@@ -72,7 +79,7 @@ export default function ProgressivePhoto({ photoRef, alt, className = '', eager 
 
   return (
     <div className={`relative overflow-hidden bg-surface-strong ${className}`} data-photo-state={loaded ? 'loaded' : 'blurred'}>
-      {!loaded && tiny !== src && (
+      {!loaded && tiny && tiny !== src && (
         <img
           src={tiny}
           alt=""
@@ -90,7 +97,7 @@ export default function ProgressivePhoto({ photoRef, alt, className = '', eager 
         // sharp once complete.
         className={`relative h-full w-full object-cover transition-[filter,transform] duration-500 ease-out motion-reduce:transition-none ${loaded ? 'blur-0' : 'scale-110 blur-[18px]'}`}
         onLoad={() => setLoaded(true)}
-        onError={() => setErrored(true)}
+        onError={() => { setErrored(true); onError?.() }}
       />
       {!loaded && slow && (
         <span

@@ -2,17 +2,18 @@
 // A pin chosen on the map rings its card in green (concept w-pinsel); the card
 // under the pointer lights its pin. Half the card on screen for a second is an
 // Aparición (ADR-051), as before; the heart is the one Guardados heart.
-import type { MouseEvent } from 'react'
+import { useMemo, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ListingTile from '@/app/components/ui/ListingTile'
 import SaveButton from '@/components/lists/SaveButton'
 import { useCountShownWhenVisible } from '@/hooks/useListingCounts'
+import { blurHashToDataUrl } from '@/lib/blurhash'
 import { explorarTile } from '@/lib/map/explorar'
 import { listingIsNuevo } from '@/lib/map/nuevo'
 import type { ListingWithProperty } from '@/types/explore'
 
 export default function ExplorarListCard({
-  item, highlighted, onHover, linkState, phone = false,
+  item, highlighted, onHover, linkState, phone = false, first = false,
 }: {
   item: ListingWithProperty
   highlighted: boolean
@@ -21,10 +22,18 @@ export default function ExplorarListCard({
   linkState?: unknown
   /** VAR-02 (m-w-list-ios): one card per row with a tall photo and NUEVO. */
   phone?: boolean
+  /** VAR-01: the first card of the list carries the «conexión lenta» line. */
+  first?: boolean
 }) {
   const navigate = useNavigate()
   const countRef = useCountShownWhenVisible(item.listing.id, item.listing.ownerId)
-  const tile = explorarTile(item)
+  const baseTile = explorarTile(item)
+  // VAR-01: the stored preview (micro thumbnail, else the blurhash picture) shows blurred until the photo is in.
+  const micro = item.property.media?.primaryPhotoMicroThumb
+  const hash = item.property.media?.photoBlurHashes?.[0]
+  const hashUrl = useMemo(() => (micro ? undefined : blurHashToDataUrl(hash)), [micro, hash])
+  const placeholderUrl = micro ? `data:image/webp;base64,${micro}` : hashUrl
+  const tile = placeholderUrl ? { ...baseTile, placeholderUrl } : baseTile
   // The card is a plain link; inside the site it opens without reloading the map.
   const openInPlace = (e: MouseEvent) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -45,6 +54,7 @@ export default function ExplorarListCard({
         listing={tile}
         onHoverChange={onHover ? (h) => onHover(h ? item.listing.id : null) : undefined}
         className="h-full"
+        announceSlow={first}
         {...(phone ? { photoClassName: 'h-[190px]', badge: listingIsNuevo(item) ? 'Nuevo' : undefined } : {})}
       />
       <SaveButton listingId={item.listing.id} variant="plain" className="absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card" />

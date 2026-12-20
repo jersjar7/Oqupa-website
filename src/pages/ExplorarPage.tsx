@@ -455,13 +455,14 @@ export default function ExplorarPage() {
     </div>
   ) : (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
-      {sorted.map((item) => (
+      {sorted.map((item, i) => (
         <ExplorarListCard
           key={item.listing.id}
           item={item}
           highlighted={(hoveredId ?? selectedId) === item.listing.id}
           onHover={isDesktop ? setListHoverId : undefined}
           phone={phoneNew}
+          first={i === 0}
         />
       ))}
     </div>

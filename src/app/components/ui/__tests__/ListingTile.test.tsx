@@ -150,3 +150,34 @@ describe('ListingTileSkeleton', () => {
     expect(sk.getAttribute('aria-hidden')).toBe('true')
   })
 })
+
+describe('ListingTile on a slow network (VAR-01, m-w-slow-ios)', () => {
+  const withRef: ListingTileData = { ...casa, photoUrl: 'https://example.com/h15.jpg', photoRef: 'property-photos/a/1.webp', placeholderUrl: 'data:image/webp;base64,AAAA' }
+
+  it('shows its blurred preview, not a flat grey box, until the photo is in', () => {
+    const { container } = render(<ListingTile listing={withRef} />)
+    const box = container.querySelector('[data-photo-state]')!
+    expect(box.getAttribute('data-photo-state')).toBe('blurred')
+    const preview = container.querySelector('img[aria-hidden="true"]') as HTMLImageElement
+    expect(preview.getAttribute('src')).toBe('data:image/webp;base64,AAAA')
+    expect(preview.className).toContain('blur-')
+    fireEvent.load(container.querySelector('img:not([aria-hidden])')!)
+    expect(box.getAttribute('data-photo-state')).toBe('loaded')
+  })
+
+  it('the first card says «Tu conexión está lenta» once the photo takes too long', async () => {
+    vi.useFakeTimers()
+    const { act } = await import('@testing-library/react')
+    render(<ListingTile listing={withRef} announceSlow />)
+    expect(screen.queryByText(/Tu conexión está lenta/)).toBeNull()
+    act(() => { vi.advanceTimersByTime(1600) })
+    expect(screen.getByText(/Tu conexión está lenta/)).toBeTruthy()
+    vi.useRealTimers()
+  })
+
+  it('a photo that fails still shows the missing-photo mark', () => {
+    const { container } = render(<ListingTile listing={withRef} />)
+    fireEvent.error(container.querySelector('img:not([aria-hidden])')!)
+    expect(screen.getByTestId('photo-missing')).toBeTruthy()
+  })
+})
