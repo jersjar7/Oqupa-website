@@ -275,6 +275,7 @@ function useEmailLink(items: Item[]): { listingId: string; n: number } | null {
     }
     if (link.kind === 'bad') {
       toast.show({ kind: 'error', message: LINK_WORDS.bad })
+      if (it) setOpen({ listingId: it.listing.id, n: 0 })
       clean()
       return
     }
