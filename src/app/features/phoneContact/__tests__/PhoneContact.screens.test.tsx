@@ -151,6 +151,27 @@ describe('m-w-phone1 / m-w-phone2 — Tu celular and the code as pages', () => {
     expect(screen.getByRole('heading', { name: '¿Cuál es tu celular?' })).toBeTruthy()
   })
 
+  it('turning the phone sideways mid-flow keeps the page (the step and the reCAPTCHA stay put)', () => {
+    const { rerender } = renderPhone()
+    sw.phone = false
+    rerender(<ContactPhoneWindow open onClose={vi.fn()} onVerified={vi.fn()} />)
+    expect(document.querySelector('dialog[data-window="contact-phone"]')?.getAttribute('data-page')).toBe('phone')
+  })
+
+  it('← while the code is being checked does nothing', async () => {
+    let release: () => void = () => {}
+    const { authService } = await import('@/services/authService')
+    ;(authService.verifyPhoneCode as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise<void>((r) => { release = r }))
+    renderPhone()
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '900000101' } })
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }))
+    await screen.findByRole('heading', { name: 'Escribe el código' })
+    fireEvent.change(document.querySelector('dialog input') as HTMLInputElement, { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
+    expect(screen.getByRole('heading', { name: 'Escribe el código' })).toBeTruthy()
+    release()
+  })
+
   it('switch off: still the DISC-21 sheet over the listing', () => {
     sw.on = false
     renderPhone()
@@ -172,7 +193,9 @@ describe('m-w-contact — the contact sheet', () => {
     render(<ContactWindow {...props} />)
     const dlg = document.querySelector('dialog[data-window="contact"]') as HTMLElement
     expect(dlg.querySelector('[data-grabber]')).toBeTruthy()
-    expect(within(dlg).queryByRole('button', { name: 'Cerrar' })).toBeNull()
+    // Not drawn, but still there for VoiceOver and the keyboard (hostile review #1).
+    const close = within(dlg).getByRole('button', { name: 'Cerrar' })
+    expect(close.className).toContain('sr-only')
     const wa = within(dlg).getByRole('link', { name: 'WhatsApp' })
     expect(wa.getAttribute('href')).toBe(`https://wa.me/51900000101?text=${encodeURIComponent(GREETING)}`)
     expect(within(dlg).getByRole('link', { name: 'Llamar' }).getAttribute('href')).toBe('tel:+51900000101')

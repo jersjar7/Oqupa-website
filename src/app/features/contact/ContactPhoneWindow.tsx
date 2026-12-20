@@ -56,7 +56,12 @@ export default function ContactPhoneWindow({
 }) {
   const { firebaseUser, user, refreshUser } = useAuthStore()
   // VAR-08 (switch phoneContact): on a phone the two steps are pages, as drawn.
-  const page = usePhoneContact()
+  const pageNow = usePhoneContact()
+  // Fixed while the window is open: turning the phone sideways must not swap the
+  // page for the sheet under a running step (the reCAPTCHA is armed in one of them).
+  const pageMode = useRef(pageNow)
+  if (!open) pageMode.current = pageNow
+  const page = pageMode.current
   const [step, setStep] = useState<'phone' | 'code'>('phone')
   const [digits, setDigits] = useState('')
   const [submitCount, setSubmitCount] = useState(0)
@@ -376,7 +381,8 @@ export default function ContactPhoneWindow({
       <PhonePageShell
         isOpen={open}
         onClose={() => { if (status !== 'checking') onClose() }}
-        onBack={step === 'code' && !taken ? backToNumber : undefined}
+        // Not while the code is being checked: the number step would hide a check still running.
+        onBack={step === 'code' && !taken ? () => { if (status !== 'checking') backToNumber() } : undefined}
         ariaLabel="Confirma tu celular"
         page={step === 'phone' ? 'phone' : 'code'}
         step={step === 'phone' ? 1 : 2}

@@ -48,7 +48,9 @@ function DefaultContactSignIn({ open, title, body, returnTo, onClose, onLeaveToS
   return (
     <Modal isOpen={open} onClose={onClose} title={title} placement="sheet" dataAttributes={{ 'data-window': 'contact-sign-in' }}>
       <p className="text-pretty font-sans text-base leading-6 text-ink-secondary">{body}</p>
-      <p className="mt-2 font-sans text-[15px] leading-[22px] text-ink-secondary">Tu número nunca aparece en público.</p>
+      {!body.includes('nunca aparece en público') && (
+        <p className="mt-2 font-sans text-[15px] leading-[22px] text-ink-secondary">Tu número nunca aparece en público.</p>
+      )}
       <Button
         type="button"
         variant="main"

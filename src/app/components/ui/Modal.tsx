@@ -31,7 +31,7 @@ interface ModalProps {
   step?: { n: number; total: number }
   /** VAR-03: the small grab bar at the top of a phone sheet, as drawn (m-w-share). */
   grabber?: boolean
-  /** VAR-08: the contact sheet is drawn without a ×; the grab bar, the backdrop and Esc close it (m-w-contact). */
+  /** VAR-08: the contact sheet is drawn without a ×. It stays for VoiceOver and the keyboard (visible on focus); the backdrop and Esc close it too (m-w-contact). */
   hideClose?: boolean
 }
 
@@ -143,13 +143,13 @@ export default function Modal({
                   // Roboto Serif Regular, as the app's dialogs — never Gotham, never bold on serif (ADR-038).
                   <h2 id={titleId} className="font-serif text-[22px] font-normal leading-snug text-text-primary">{title}</h2>
                 )}
-                {!hideClose && <button
+                <button
                   onClick={onClose}
-                  className="ml-auto flex shrink-0 h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-black/5 hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                  className={hideClose ? 'sr-only focus-visible:not-sr-only focus-visible:ml-auto focus-visible:flex focus-visible:h-8 focus-visible:w-8 focus-visible:items-center focus-visible:justify-center focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-secondary' : "ml-auto flex shrink-0 h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-black/5 hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"}
                   aria-label="Cerrar"
                 >
                   <X className="h-5 w-5" />
-                </button>}
+                </button>
               </div>
 
               {step && (
