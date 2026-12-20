@@ -12,8 +12,8 @@ import { STILL_RESERVED_WORDS as SR, WAITING_DNI_WORDS as WD } from './ownerWord
 /** The grey chip «● ESPERANDO TU DNI» — grey like every state without contacts, never red. */
 export function WaitingDniChip() {
   return (
-    <span className="inline-flex h-[30px] items-center gap-1.5 self-start rounded-full bg-surface-muted px-2.5 font-sans text-[11.5px] font-medium uppercase tracking-[0.8px] text-ink">
-      <span aria-hidden="true" className="size-2 rounded-full bg-ink-secondary" />
+    <span className="inline-flex h-[30px] flex-none items-center gap-1.5 self-start whitespace-nowrap rounded-full bg-surface-muted px-2.5 font-sans text-[11.5px] font-medium uppercase tracking-[0.8px] text-ink">
+      <span aria-hidden="true" className="size-2 flex-none rounded-full bg-ink-secondary" />
       {WD.chip}
     </span>
   )

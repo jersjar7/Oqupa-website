@@ -107,7 +107,7 @@ export function ConfirmIdentitySheet({ open, onClose, onContinue, busy = false }
         <span>{ID.privacy}</span>
       </p>
       <p className="mt-3.5 text-[15px] leading-[22px] text-ink">{ID.waits}</p>
-      <div className="mt-5 grid grid-cols-2 gap-3">
+      <div className="mt-5 grid grid-cols-[1fr_1.5fr] gap-3">
         <Button variant="ghost" onClick={onClose}>{ID.later}</Button>
         <Button variant="main" onClick={onContinue} disabled={busy} aria-busy={busy || undefined}>{ID.go}</Button>
       </div>
