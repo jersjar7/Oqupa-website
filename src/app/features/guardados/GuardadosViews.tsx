@@ -117,7 +117,7 @@ function SiguiendoPhone({ feed, rows, now, loading }: { feed: Feed; rows: { f: F
       <ul className="mt-3 flex gap-4 overflow-x-auto" aria-label="Sigues a">
         {feed.sources.map((s) => {
           const href = sourceHref(s)
-          const body = (<><SourceMark s={s} size={52} /><span className="mt-1 block w-[72px] truncate text-center font-sans text-xs text-ink-secondary">{s.name}</span></>)
+          const body = (<><SourceMark s={s} size={52} /><span className="mt-1 block w-[84px] truncate text-center font-sans text-xs text-ink-secondary">{s.name}</span></>)
           return <li key={s.key} className="shrink-0">{href ? <Link to={href} className={`flex flex-col items-center rounded-[12px] ${FOCUS_RING}`}>{body}</Link> : <div className="flex flex-col items-center">{body}</div>}</li>
         })}
       </ul>
@@ -142,11 +142,12 @@ function SiguiendoPhone({ feed, rows, now, loading }: { feed: Feed; rows: { f: F
 
 function SiguiendoSkeleton({ phone }: { phone: boolean }) {
   const bar = 'rounded-md bg-surface-strong'
+  const dot = 'rounded-full bg-surface-strong'
   if (phone) {
     return (
       <div aria-hidden="true" data-testid="siguiendo-skeleton-sources">
         <div className={`h-3 w-28 ${bar}`} />
-        <div className="mt-3 flex gap-4">{[0, 1, 2].map((i) => <div key={i} className="flex flex-col items-center gap-2"><div className={`size-[52px] rounded-full ${bar}`} /><div className={`h-2.5 w-14 ${bar}`} /></div>)}</div>
+        <div className="mt-3 flex gap-4">{[0, 1, 2].map((i) => <div key={i} className="flex flex-col items-center gap-2"><div className={`size-[52px] ${dot}`} /><div className={`h-2.5 w-14 ${bar}`} /></div>)}</div>
         <div className={`mt-5 h-3 w-40 ${bar}`} />
         <div className={`mt-3 ${GRID_PHONE}`}>{[0, 1].map((i) => <ListingTileSkeleton key={i} />)}</div>
       </div>
@@ -157,7 +158,7 @@ function SiguiendoSkeleton({ phone }: { phone: boolean }) {
       <aside aria-hidden="true" data-testid="siguiendo-skeleton-sources" className="w-full shrink-0 rounded-card bg-white p-5 shadow-card lg:w-[360px]">
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex items-center gap-3 py-3">
-            <div className={`size-[52px] shrink-0 rounded-full ${bar}`} />
+            <div className={`size-[52px] shrink-0 ${dot}`} />
             <div className="flex-1"><div className={`h-3.5 w-3/5 ${bar}`} /><div className={`mt-2 h-3 w-2/5 opacity-60 ${bar}`} /></div>
           </div>
         ))}
