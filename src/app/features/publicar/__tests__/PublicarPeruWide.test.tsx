@@ -68,6 +68,10 @@ vi.mock('../CenterPinMap', () => ({
 }))
 
 import PublicarPage from '../PublicarPage'
+import { fireEvent } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { NationalDistrictChoice, _setNationalDistrictsForTests } from '@/lib/map/nationalDistricts'
 import { DISTRICT_LOOKUP_TIMEOUT_MS } from '../PasoUbicacion'
 import { useListingFormStore } from '@/stores/listingFormStore'
 
@@ -174,5 +178,37 @@ describe('Publicar Paso 3, PE-01', () => {
     openOnStep3()
     await waitFor(() => expect(useListingFormStore.getState().data.distrito).toBe('Miraflores'))
     expect(screen.queryByRole('button', { name: 'Elegir el distrito' })).toBeNull()
+  })
+
+  // PE-06 (concept D22/D23): the point gives no district — the address says
+  // «Falta el distrito», a card asks with ELEGIR EL DISTRITO, SIGUIENTE waits;
+  // the window lists the districts near the point first and searches all of
+  // Peru; a click chooses and closes.
+  it('PE-06: no district — Falta el distrito, the card, SIGUIENTE off; the window chooses (D22/D23)', async () => {
+    const { PeruPlaces: Real } = await vi.importActual<typeof import('@/lib/map/peruPlaces')>('@/lib/map/peruPlaces')
+    _setNationalDistrictsForTests(new NationalDistrictChoice(Real.fromJson(JSON.parse(
+      readFileSync(resolve(__dirname, '../../../../../public/boundaries/lugares.json'), 'utf8')))))
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false }
+    try {
+      geo.fail = false
+      useListingFormStore.getState().updateData({ calle: 'Jr. Moquegua 412' })
+      openOnStep3()
+      await screen.findByText('pin en la costa de Piura')
+      act(() => { (screen.getByText('pin en la costa de Piura') as HTMLButtonElement).click() })
+      expect(await screen.findByText('¿En qué distrito está?')).toBeTruthy()
+      expect(screen.getByText('Falta el distrito')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Siguiente' }).getAttribute('aria-disabled')).toBe('true')
+      act(() => screen.getByRole('button', { name: 'Elegir el distrito' }).click())
+      expect(await screen.findByText('Cerca del punto')).toBeTruthy()
+      fireEvent.change(screen.getByPlaceholderText('Busca un distrito'), { target: { value: 'castilla' } })
+      act(() => screen.getByRole('button', { name: /^Castilla.*Piura, Piura/ }).click())
+      await waitFor(() => expect(useListingFormStore.getState().data.distrito).toBe('Castilla'))
+      expect(useListingFormStore.getState().data.departamento).toBe('Piura')
+      expect(screen.queryByText('Falta el distrito')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Siguiente' }).getAttribute('aria-disabled')).toBeNull()
+    } finally {
+      _setNationalDistrictsForTests(null)
+    }
   })
 })

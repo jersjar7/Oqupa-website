@@ -4,6 +4,7 @@
 // (functions/lib/district-of-point.js) and the Analítica maps use.
 import { OFFICIAL_DISTRICT_LIST } from '@/lib/districtCodes'
 import { provinceOf } from '@/app/features/analytics/mapRows'
+import { useNationalDistricts } from '@/lib/map/nationalDistricts'
 
 export interface OfficialDistrict { code: string; name: string; province: string }
 export interface DistrictGroup { province: string; districts: OfficialDistrict[] }
@@ -59,3 +60,18 @@ export function namesOf(codes: readonly string[]): string[] {
 }
 
 export const countLabel = (n: number) => `${n} ${n === 1 ? 'distrito' : 'distritos'}`
+
+/**
+ * PE-06: the names of codes from any departamento, and the place under them
+ * («Castilla» over «Piura, Piura»; «Piura, Cayma» over «Piura · Arequipa»).
+ * The national names load when `national` (the `peruWide` switch) is on or a
+ * code is outside Piura's list; until then, Piura's names as before and no
+ * place line.
+ */
+export function useDistrictNames(codes: readonly string[], national: boolean): { names: string[]; region: string | null } {
+  const outside = codes.some((c) => !BY_CODE.has(c))
+  const n = useNationalDistricts(national || outside)
+  if (!n) return { names: namesOf(codes), region: null }
+  const lines = n.fieldLines(codes)
+  return { names: n.names(codes), region: national ? lines?.region ?? null : null }
+}
