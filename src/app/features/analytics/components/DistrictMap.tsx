@@ -71,7 +71,9 @@ export default function DistrictMap({ level, shaded, tone = 'green', describe, s
   const box = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const boxes = useRef<Map<string, LngLatBox> | null>(null)
-  const [ready, setReady] = useState(false)
+  // The outlines file whose layers are in the map: a map made again for another file is not ready until its own are.
+  const [readyFor, setReadyFor] = useState<string | null>(null)
+  const ready = readyFor === outlinesUrl
   const [failed, setFailed] = useState(!TOKEN)
   // ALN-05: the heat ramp in greens when webConceptAlign is on.
   const heat = useChartPalette().heat
@@ -120,7 +122,7 @@ export default function DistrictMap({ level, shaded, tone = 'green', describe, s
         map.addLayer({ id: LINE, type: 'line', source: SOURCE, paint: { 'line-color': 'white', 'line-width': 0.8 } })
         // PE-08: the framed departamento is outlined in black on the «Perú» map.
         map.addLayer({ id: OUTLINE, type: 'line', source: SOURCE, filter: ['==', ['get', 'ubigeo'], ''], paint: { 'line-color': '#1c1c1c', 'line-width': 2.2 } })
-        setReady(true)
+        setReadyFor(outlinesUrl)
       }).catch(() => { if (!gone) setFailed(true) })
     })
     map.on('error', (e) => {

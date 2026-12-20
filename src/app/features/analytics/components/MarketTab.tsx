@@ -47,7 +47,7 @@ export default function MarketTab({ market, frame = 'PE20' }: { market: Market |
           aria-label="Departamento"
           value={department}
           onChange={(e) => setDepartment(e.target.value)}
-          className={`absolute inset-0 w-full cursor-pointer appearance-none rounded-full bg-transparent pl-9 pr-8 text-sm font-medium text-ink ${FOCUS_RING}`}
+          className={`absolute inset-0 w-full cursor-pointer appearance-none rounded-full bg-transparent pl-9 pr-8 text-sm font-medium text-transparent [&>option]:text-ink ${FOCUS_RING}`}
           data-testid="market-department"
         >
           {index.departmentCodes.map((c) => <option key={c} value={c}>{index.departmentName(c)}</option>)}
@@ -65,7 +65,7 @@ export default function MarketTab({ market, frame = 'PE20' }: { market: Market |
         <DashedCard
           title={`Mercado en ${deptName}`}
           icon={<Store className="h-6 w-6" strokeWidth={1.8} />}
-          line={`Necesitamos más datos: todavía no hay 5 casas de 3 dueños distintos en ningún distrito de ${deptName}.`}
+          line={`Todavía no hay 5 casas de 3 dueños distintos en ningún distrito de ${deptName}.`}
           testId="analytics-market-thin"
         />
       </div>
