@@ -81,11 +81,11 @@ function InmCardView({ c, follow }: { c: InmCard; follow: FollowProps }) {
   )
 }
 
-/** «Al» for one word, «CP» for two or more (the drawn tiles). */
+/** «Al» for one word, «CP» (first and last word) for two or more (the drawn tiles). */
 function tileInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)
   if (words.length < 2) return Array.from(words[0] ?? '').slice(0, 2).map((ch, i) => (i === 0 ? ch.toUpperCase() : ch.toLowerCase())).join('')
-  return words.slice(0, 2).map((w) => (Array.from(w)[0] ?? '').toUpperCase()).join('')
+  return [words[0]!, words[words.length - 1]!].map((w) => (Array.from(w)[0] ?? '').toUpperCase()).join('')
 }
 /** Green or ink, the same every time for a name (the drawn tiles use both). */
 function tileTone(name: string): string {
