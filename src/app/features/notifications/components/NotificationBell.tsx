@@ -14,6 +14,8 @@ import { useNotificationFeed } from '../useNotificationFeed'
 import { groupNotifications, NOTIFS_EMPTY_LINE, NOTIFS_EMPTY_TITLE } from '../notificationWords'
 import { useConceptAlign } from '@/lib/conceptAlign'
 import { toRowItem } from '../notificationView'
+import { useRatingsOn } from '@/app/features/ratings/ratingsSwitch'
+import { useRatingWindow } from '@/app/features/ratings/RatingWindow'
 
 export const PANEL_MAX = 6
 
@@ -41,6 +43,9 @@ export default function NotificationBell({ className = '' }: { className?: strin
   const panelRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const navigate = useNavigate()
+  // RATE-03: the ask after a visit opens as the rating window (switch webRatings); off, or no open invite, the list.
+  const ratingsOn = useRatingsOn()
+  const rating = useRatingWindow()
 
   const close = useCallback((focusBell = false) => {
     setOpen(false)
@@ -92,7 +97,12 @@ export default function NotificationBell({ className = '' }: { className?: strin
     const row = rows.get(id)
     void markRead(id)
     close()
-    if (row) navigate(row.path)
+    if (!row) return
+    if (ratingsOn && row.ratingFor) {
+      void rating.open(row.ratingFor).then((shown) => { if (!shown) navigate(row.path) })
+      return
+    }
+    navigate(row.path)
   }
   const onMarkAll = async () => {
     setFailed(false)
@@ -110,6 +120,7 @@ export default function NotificationBell({ className = '' }: { className?: strin
         aria-controls={open ? panelId : undefined}
         onClick={() => (open ? close() : setOpen(true))}
       />
+      {rating.element}
       {/* In a portal: the public header's backdrop blur would otherwise make
           it the box a fixed panel is placed in, and the panel ran off the
           left edge on a phone (design review 2026-12-13). */}
