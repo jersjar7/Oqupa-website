@@ -24,16 +24,17 @@ const NEGOCIO_PATH = '/app/inmobiliaria/crear'
 const LOAD_FAILED = 'No pudimos cargar el directorio.'
 const GRID = 'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'
 const PILL = 'inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 font-sans text-sm font-bold uppercase tracking-[1px] transition-colors'
+const PILL_SM = 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 font-sans text-[13px] font-bold uppercase tracking-[1px] transition-colors'
 
 function FollowButton({ following, busy, onToggle, name }: { following: boolean; busy: boolean; onToggle: () => void; name: string }) {
   return following ? (
     <button type="button" onClick={onToggle} disabled={busy} aria-pressed="true" aria-label={`Siguiendo a ${name}`}
-      className={`${PILL} bg-green-soft text-green-d hover:bg-green-soft2 ${FOCUS_RING}`}>
+      className={`${PILL_SM} bg-green-soft text-green-d hover:bg-green-soft2 ${FOCUS_RING}`}>
       <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />Siguiendo
     </button>
   ) : (
     <button type="button" onClick={onToggle} disabled={busy} aria-pressed="false" aria-label={`Seguir a ${name}`}
-      className={`${PILL} border-[1.5px] border-secondary bg-white text-secondary hover:bg-green-soft ${FOCUS_RING}`}>
+      className={`${PILL_SM} border-[1.5px] border-secondary bg-white text-secondary hover:bg-green-soft ${FOCUS_RING}`}>
       Seguir
     </button>
   )
@@ -49,9 +50,9 @@ function InmCardView({ c, follow }: { c: InmCard; follow: FollowProps }) {
       <div className="flex items-center gap-3">
         <Link to={c.path} className={`flex min-w-0 flex-1 items-center gap-3 rounded-[12px] ${FOCUS_RING}`}>
           {c.logoKey ? (
-            <img src={profilePhoto(c.logoKey)} alt="" className="size-[52px] shrink-0 rounded-[12px] object-cover" />
+            <img src={profilePhoto(c.logoKey)} alt="" className="size-12 shrink-0 rounded-[12px] object-cover" />
           ) : (
-            <span aria-hidden="true" className="flex size-[52px] shrink-0 items-center justify-center rounded-[12px] bg-secondary font-serif text-[22px] font-normal text-white">
+            <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-[12px] bg-secondary font-serif text-[22px] font-normal text-white">
               {Array.from(c.nombre).slice(0, 2).join('')}
             </span>
           )}
@@ -72,8 +73,8 @@ function InmCardView({ c, follow }: { c: InmCard; follow: FollowProps }) {
             : <span key={i} className="aspect-[4/3] w-full rounded-[10px] bg-surface-muted" />)}
         </Link>
       )}
-      <div className="flex items-baseline justify-between gap-3 text-[15px] leading-5 text-ink-secondary">
-        <span>{inmLine(c)}</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] leading-5 text-ink-secondary">
+        <span className="whitespace-nowrap">{inmLine(c)}</span>
         {ops && <span className="shrink-0">{ops}</span>}
       </div>
     </article>
@@ -269,7 +270,7 @@ export default function DirectoryPage() {
   const followFor = (c: DirectoryCard): FollowProps => ({ following: followed.has(followKey(c)), busy: busy === followKey(c), onToggle: () => void toggleFollow(c) })
 
   return (
-    <main className="mx-auto w-full max-w-[1280px] flex-1 bg-cream px-4 pb-16 pt-6 md:px-8 lg:px-12 lg:pt-8" data-testid="directory-page">
+    <main className="mx-auto w-full max-w-[1280px] flex-1 bg-cream px-4 pb-16 pt-24 md:px-8 lg:px-12 lg:pt-28" data-testid="directory-page">
       <SearchBox recents={[]} search={search} onOpen={openRow} onOpenAll={(q) => { void search(q).then((r) => r[0] && openRow(r[0])) }} keyHint className="mb-6 max-w-[520px]" />
       <h1 className="font-serif text-[28px] font-normal leading-9 text-ink md:text-[44px] md:leading-[52px]">{pageTitle(tab, depName || 'Perú')}</h1>
       <p className="mt-1.5 text-base leading-6 text-ink-secondary md:text-[17px]">{pageSubtitle(tab)}</p>
