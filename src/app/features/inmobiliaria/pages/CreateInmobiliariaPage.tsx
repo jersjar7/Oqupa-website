@@ -106,6 +106,12 @@ function CreateForm() {
 
   const phone = usePhoneActivar()
 
+  useEffect(() => {
+    if (!phone) return
+    document.documentElement.setAttribute('data-phone-activar', '')
+    return () => document.documentElement.removeAttribute('data-phone-activar')
+  }, [phone])
+
   const nameInput = useRef<HTMLInputElement>(null)
   const rucRef = useRef('')
   const nameRef = useRef('')
@@ -265,7 +271,7 @@ function CreateForm() {
             >
               <X aria-hidden="true" className="h-6 w-6" strokeWidth={2} />
             </button>
-            <p className="min-w-0 grow text-center font-sans text-[17px] font-medium text-ink">Activar Oqupa Negocio</p>
+            <p className="min-w-0 grow text-center font-sans text-[17px] font-bold text-ink">Activar Oqupa Negocio</p>
             <p className="shrink-0 text-[14px] text-ink-secondary">Paso 1 de 2</p>
           </div>
           <div

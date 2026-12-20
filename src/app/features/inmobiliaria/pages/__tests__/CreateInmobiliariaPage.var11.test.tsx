@@ -61,6 +61,13 @@ describe('phone header, as drawn', () => {
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1')
   })
 
+  it('hides the shell title only while the phone page is shown', () => {
+    const r = renderPage()
+    expect(document.documentElement.hasAttribute('data-phone-activar')).toBe(true)
+    r.unmount()
+    expect(document.documentElement.hasAttribute('data-phone-activar')).toBe(false)
+  })
+
   it('the X goes back to where she came from', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
