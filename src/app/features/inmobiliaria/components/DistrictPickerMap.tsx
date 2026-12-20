@@ -119,6 +119,14 @@ export default function DistrictPickerMap({ token, selected, onToggle, className
         map.addSource(SOURCE, { type: 'geojson', data: geo as GeoJSON.FeatureCollection })
         map.addLayer({ id: FILL, type: 'fill', source: SOURCE, paint: { 'fill-color': colour('map-empty'), 'fill-opacity': 0.18 } })
         map.addLayer({ id: LINE, type: 'line', source: SOURCE, paint: { 'line-color': colour('secondary'), 'line-width': 1.2 } })
+        // PE-06 (F4): the districts named on the map (UI review r1 #3).
+        if (latest.current.names) {
+          map.addLayer({
+            id: `${SOURCE}-names`, type: 'symbol', source: SOURCE,
+            layout: { 'text-field': ['get', 'distrito'], 'text-size': 12, 'text-max-width': 8, 'text-padding': 4 },
+            paint: { 'text-color': colour('ink'), 'text-halo-color': colour('cream'), 'text-halo-width': 1.4 },
+          })
+        }
         // The first view: what is already chosen, else Piura's city.
         const chosen = latest.current.selected
         if (chosen.length > 0) {

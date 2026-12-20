@@ -22,7 +22,7 @@ import {
 
 const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?? ''
 export const NONE_CHOSEN = 'Elige al menos un distrito.'
-const HEADER = 'sticky top-0 z-[1] bg-white pt-3 pb-2 font-sans text-sm font-medium uppercase tracking-[0.5px] text-ink-secondary'
+const HEADER = 'sticky top-0 z-[1] bg-white pt-3 pb-2 font-sans text-[13px] font-medium uppercase tracking-[0.4px] whitespace-nowrap text-ink-secondary'
 const countLabel = (n: number) => `${n} ${n === 1 ? 'distrito' : 'distritos'}`
 
 interface Props {
@@ -147,7 +147,7 @@ function PickerBody({ n, initial, onDone, onCancel }: { n: NationalDistrictChoic
       </p>
 
       <div className="mt-4 flex gap-6">
-        <div className="flex w-full min-w-0 flex-col md:w-[300px] md:flex-none">
+        <div className="flex w-full min-w-0 flex-col md:w-[340px] md:flex-none">
           <label className="flex h-12 items-center gap-2.5 rounded-[14px] bg-white px-3.5 inset-ring-1 inset-ring-separator focus-within:inset-ring-2 focus-within:inset-ring-secondary">
             <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={2} />
             <span className="sr-only">Busca un distrito o urbanización</span>
