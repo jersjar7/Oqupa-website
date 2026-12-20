@@ -49,7 +49,7 @@ const NAV_LINKS: NavLink[] = [
  * A visitor goes to create an account with the
  * wizard stashed as the return address; a signed-in person goes straight to the wizard.
  */
-function PublishCta({ className = '', onNavigate }: { className?: string; onNavigate?: () => void }) {
+export function PublishCta({ className = '', onNavigate, unstyled = false, children = 'Publicar' }: { className?: string; onNavigate?: () => void; unstyled?: boolean; children?: React.ReactNode }) {
   // Rendered immediately: a visitor's destination does not depend on the
   // auth store, and the site's most important button must not pop in after
   // Firebase resolves and shift the header (hostile review, 2026-08-26).
@@ -73,9 +73,9 @@ function PublishCta({ className = '', onNavigate }: { className?: string; onNavi
         setReturnUrl('/app/listings/new')
         onNavigate?.()
       }}
-      className={`inline-flex h-10 items-center justify-center rounded-full bg-primary px-3 font-sans text-xs font-bold uppercase tracking-[0.5px] text-white transition-colors hover:bg-primary-hover sm:h-12 sm:px-6 sm:text-base sm:tracking-[1px] ${className}`}
+      className={unstyled ? className : `inline-flex h-10 items-center justify-center rounded-full bg-primary px-3 font-sans text-xs font-bold uppercase tracking-[0.5px] text-white transition-colors hover:bg-primary-hover sm:h-12 sm:px-6 sm:text-base sm:tracking-[1px] ${className}`}
     >
-      Publicar
+      {children}
     </Link>
   )
 }
@@ -147,7 +147,7 @@ function EntrarButton({ className, onOpen }: { className: string; onOpen?: () =>
   )
 }
 
-function AuthBlock() {
+export function AuthBlock() {
   const { firebaseUser, user, isInitialized } = useAuthStore()
   // PRO-12: with profilePhoto on, the photo saved by the app or Nombre y foto (photoKey) first.
   const ownPhoto = useOwnPhotoRef(user)
