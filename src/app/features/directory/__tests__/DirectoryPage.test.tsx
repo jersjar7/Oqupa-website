@@ -61,12 +61,12 @@ describe('Inmobiliarias tab', () => {
     expect(within(tile).getByRole('link', { name: 'Ver Oqupa Negocio' }).getAttribute('href')).toBe('/app/inmobiliaria/crear')
     expect(h.list.mock.calls[0]![0]).toMatchObject({ tab: 'inmobiliarias', departamento: 'PE20' })
   })
-  it('«Ver más» asks for the next page with the cursor and the Negocio tile stays at the very end', async () => {
+  it('«Ver más» asks for the next page with the cursor; the Negocio tile is the last tile', async () => {
     h.list.mockResolvedValueOnce(answer([inm('a', 'Algarrobo')], { restantes: 19, siguiente: 'cur1' }))
       .mockResolvedValueOnce(answer([inm('z', 'Zeta')], { restantes: 0, siguiente: null }))
     show()
     await screen.findByText('Algarrobo')
-    expect(screen.queryByTestId('negocio-tile')).toBeNull()
+    expect(screen.getByTestId('negocio-tile')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Ver más inmobiliarias (19)' }))
     expect(await screen.findByText('Zeta')).toBeTruthy()
     expect(h.list.mock.calls[1]![1]).toBe('cur1')

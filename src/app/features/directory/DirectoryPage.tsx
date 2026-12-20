@@ -52,16 +52,16 @@ function InmCardView({ c, follow }: { c: InmCard; follow: FollowProps }) {
           {c.logoKey ? (
             <img src={profilePhoto(c.logoKey)} alt="" className="size-12 shrink-0 rounded-[12px] object-cover" />
           ) : (
-            <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-[12px] bg-secondary font-serif text-[22px] font-normal text-white">
-              {Array.from(c.nombre).slice(0, 2).join('')}
+            <span aria-hidden="true" className={`flex size-12 shrink-0 items-center justify-center rounded-[12px] font-serif text-[22px] font-normal text-white ${tileTone(c.nombre)}`}>
+              {tileInitials(c.nombre)}
             </span>
           )}
           <span className="min-w-0">
             <span className="flex items-center gap-1.5">
-              <span className="truncate font-sans text-[17px] font-medium leading-[22px] text-ink">{c.nombre}</span>
+              <span className="font-sans text-[17px] font-medium leading-[22px] text-ink [overflow-wrap:anywhere]">{c.nombre}</span>
               {c.verificada && <VerifiedMark />}
             </span>
-            {where && <span className="block truncate text-[15px] leading-5 text-ink-secondary">{where}</span>}
+            {where && <span className="block text-[15px] leading-5 text-ink-secondary">{where}</span>}
           </span>
         </Link>
         <FollowButton {...follow} name={c.nombre} />
@@ -73,12 +73,25 @@ function InmCardView({ c, follow }: { c: InmCard; follow: FollowProps }) {
             : <span key={i} className="aspect-[4/3] w-full rounded-[10px] bg-surface-muted" />)}
         </Link>
       )}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] leading-5 text-ink-secondary">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm leading-5 text-ink-secondary md:text-[15px]">
         <span className="whitespace-nowrap">{inmLine(c)}</span>
         {ops && <span className="shrink-0">{ops}</span>}
       </div>
     </article>
   )
+}
+
+/** «Al» for one word, «CP» for two or more (the drawn tiles). */
+function tileInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length < 2) return Array.from(words[0] ?? '').slice(0, 2).map((ch, i) => (i === 0 ? ch.toUpperCase() : ch.toLowerCase())).join('')
+  return words.slice(0, 2).map((w) => (Array.from(w)[0] ?? '').toUpperCase()).join('')
+}
+/** Green or ink, the same every time for a name (the drawn tiles use both). */
+function tileTone(name: string): string {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) | 0
+  return h % 2 === 0 ? 'bg-secondary' : 'bg-ink'
 }
 
 function VerifiedMark() {
@@ -95,9 +108,9 @@ function AsesorCardView({ c, follow }: { c: AsesorCard; follow: FollowProps }) {
       <Link to={c.path} className={`flex min-w-0 flex-1 items-center gap-3.5 rounded-[12px] ${FOCUS_RING}`}>
         <Avatar name={c.nombre} photoUrl={c.photoKey ? profilePhoto(c.photoKey) : undefined} size={58} />
         <span className="min-w-0">
-          <span className="block truncate font-sans text-[17px] font-medium leading-[22px] text-ink">{c.nombre}</span>
-          <span className="block truncate text-[15px] leading-5 text-ink-secondary">{asesorWhere(c)}</span>
-          <span className="block text-[15px] leading-5 text-ink-secondary">{plural(c.propiedades, 'propiedad', 'propiedades')}</span>
+          <span className="block font-sans text-[17px] font-medium leading-[22px] text-ink [overflow-wrap:anywhere]">{c.nombre}</span>
+          <span className="block text-[15px] leading-5 text-ink-secondary">{asesorWhere(c)}</span>
+          <span className="block whitespace-nowrap text-[15px] leading-5 text-ink-secondary">{plural(c.propiedades, 'propiedad', 'propiedades')}</span>
         </span>
       </Link>
       <FollowButton {...follow} name={c.nombre} />
@@ -121,10 +134,16 @@ function PlaceMenu({ label, options, selected, onPick, onClose }: {
 }) {
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
+  const wrap = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const out = (e: MouseEvent) => { if ((e.target as Element).closest?.('[aria-haspopup]')) return; if (wrap.current && !wrap.current.contains(e.target as Node)) onClose() }
+    document.addEventListener('mousedown', out)
+    return () => document.removeEventListener('mousedown', out)
+  }, [onClose])
   const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   const shown = options.filter((o) => fold(o.name).includes(fold(q.trim())))
   return (
-    <div className="absolute left-0 top-full z-40 mt-2 w-[300px] rounded-[18px] bg-white p-2.5 shadow-float inset-ring-1 inset-ring-border" role="dialog" aria-label={label}>
+    <div ref={wrap} className="fixed inset-x-0 bottom-0 z-40 rounded-t-[18px] bg-white p-3 pb-6 shadow-float md:absolute md:inset-x-auto md:bottom-auto md:left-0 md:top-full md:mt-2 md:w-[300px] md:rounded-[18px] md:p-2.5 md:pb-2.5 md:inset-ring-1 md:inset-ring-border" role="dialog" aria-label={label}>
       <div className="flex h-12 items-center gap-2.5 rounded-[12px] px-3 inset-ring-1 inset-ring-border focus-within:inset-ring-2 focus-within:inset-ring-secondary">
         <Search aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-secondary" strokeWidth={2} />
         <input
@@ -276,10 +295,10 @@ export default function DirectoryPage() {
       <p className="mt-1.5 text-base leading-6 text-ink-secondary md:text-[17px]">{pageSubtitle(tab)}</p>
 
       <div className="mt-6 flex flex-wrap items-center gap-2.5 md:gap-3">
-        <div role="tablist" aria-label="Directorio" className="flex rounded-full bg-surface-muted p-1">
+        <div role="tablist" aria-label="Directorio" className="flex w-full rounded-full bg-surface-muted p-1 md:w-auto">
           {(['inmobiliarias', 'asesores'] as const).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-              className={`h-10 rounded-full px-5 font-sans text-[15px] font-medium ${FOCUS_RING} ${tab === t ? 'bg-white text-ink shadow-card' : 'text-ink-secondary'}`}>
+              className={`h-10 flex-1 rounded-full px-5 font-sans md:flex-none text-[15px] font-medium ${FOCUS_RING} ${tab === t ? 'bg-white text-ink shadow-card' : 'text-ink-secondary'}`}>
               {t === 'inmobiliarias' ? 'Inmobiliarias' : 'Asesores'}{counts ? ` · ${counts[t]}` : ''}
             </button>
           ))}
@@ -304,7 +323,7 @@ export default function DirectoryPage() {
             </>
           )}
           <div className="relative shrink-0">
-            <button type="button" aria-haspopup="dialog" aria-expanded={menu === 'distrito'} disabled={distOptions.length === 0}
+            <button type="button" aria-haspopup="dialog" aria-expanded={menu === 'distrito'} disabled={distOptions.length === 0 || empty}
               onClick={() => setMenu(menu === 'distrito' ? null : 'distrito')}
               className={`${chip(menu === 'distrito' || distrito !== null)} disabled:opacity-45`}>
               {distName}<ChevronDown aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
@@ -344,7 +363,7 @@ export default function DirectoryPage() {
                 {c.kind === 'inmobiliaria' ? <InmCardView c={c} follow={followFor(c)} /> : <AsesorCardView c={c} follow={followFor(c)} />}
               </li>
             ))}
-            {tab === 'inmobiliarias' && !next.siguiente && <li className="contents"><NegocioTile /></li>}
+            {tab === 'inmobiliarias' && <li className="contents"><NegocioTile /></li>}
           </ul>
         )}
         {load.status === 'ok' && next.siguiente && next.restantes > 0 && (
