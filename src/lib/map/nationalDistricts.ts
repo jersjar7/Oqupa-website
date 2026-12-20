@@ -131,7 +131,13 @@ export class NationalDistrictChoice {
     return `Elegidos: ${deps.map((d) => `${and(known.filter((c) => c.startsWith(d)).map((c) => this.shortName(c)))} (${this.departmentName(d)})`).join(' · ')}`
   }
 
-  search(query: string): string[] { return this.places.search(query, 40).map((p) => p.code) }
+  /** Districts whose name is exactly what was typed come first (F93), then the longer names; each group keeps the places' order. */
+  search(query: string): string[] {
+    const found = this.places.search(query, 40).map((p) => p.code)
+    const q = fold(query.trim())
+    const exact = (c: string) => (fold(this.name(c)) === q ? 0 : 1)
+    return found.map((c, i) => [c, i] as const).sort((a, b) => exact(a[0]) - exact(b[0]) || a[1] - b[1]).map((x) => x[0])
+  }
 
   /** The districts nearest a point, closest first (0 inside a district's box, then its middle). */
   nearest(lat: number, lng: number, limit = 20): string[] {
