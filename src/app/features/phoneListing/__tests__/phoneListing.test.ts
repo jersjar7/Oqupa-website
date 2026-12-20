@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
-  PHONE_LISTING_SWITCH, areaCenter, areaMapUrl, captureFirstPaint, firstPaintFor, shareChoices, smsShareUrl,
+  PHONE_LISTING_SWITCH, areaCenter, areaMapUrl, captureFirstPaint, firstPaintFor, shareChoices, smsShareUrl, closedBadgeWord,
 } from '../phoneListing'
 
 describe('VAR-03 phone listing helpers', () => {
@@ -35,7 +35,7 @@ describe('VAR-03 phone listing helpers', () => {
     it('the map picture is centred on the snapped point', () => {
       const url = areaMapUrl(-5.19431, -80.63217, 'pk.test')
       const c = areaCenter(-5.19431, -80.63217)
-      expect(url).toContain(`${c.lng},${c.lat},14`)
+      expect(url).toContain(`${c.lng},${c.lat},15`)
       expect(url).not.toContain('-5.19431')
       expect(url).toContain('access_token=pk.test')
     })
@@ -57,5 +57,13 @@ describe('VAR-03 phone listing helpers', () => {
       captureFirstPaint()
       expect(firstPaintFor('abc')).toBeNull()
     })
+  })
+
+  it('the grey page\'s badge agrees with the home', () => {
+    expect(closedBadgeWord('sold', 'casa')).toBe('Vendida')
+    expect(closedBadgeWord('sold', 'terreno')).toBe('Vendido')
+    expect(closedBadgeWord('rented', 'departamento')).toBe('Alquilado')
+    expect(closedBadgeWord('rented', 'oficina')).toBe('Alquilada')
+    expect(closedBadgeWord('active', 'casa')).toBeNull()
   })
 })

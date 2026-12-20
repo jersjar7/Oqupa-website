@@ -60,7 +60,7 @@ export function areaCenter(lat: number, lng: number): { lat: number; lng: number
 export function areaMapUrl(lat: number, lng: number, token: string, width = 640, height = 300): string | null {
   if (!token) return null
   const c = areaCenter(lat, lng)
-  return `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/${c.lng},${c.lat},14,0/${width}x${height}@2x?logo=false&attribution=false&access_token=${encodeURIComponent(token)}`
+  return `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/${c.lng},${c.lat},15,0/${width}x${height}@2x?access_token=${encodeURIComponent(token)}`
 }
 
 // ---- First paint: what the server's HTML already said ---------------------
@@ -86,4 +86,16 @@ export function captureFirstPaint(): void {
 export function firstPaintFor(listingId: string | undefined): FirstPaint | null {
   if (!captured || !listingId || captured.listingId !== listingId) return null
   return { title: captured.title, price: captured.price }
+}
+
+// ---- The grey page of a sold or rented link (m-w-sold) --------------------
+
+const MASCULINE_TYPES = new Set(['departamento', 'terreno', 'local', 'hospedaje', 'habitacion'])
+
+/** The badge on the grey photo, agreeing with the home: «Vendida» a casa, «Vendido» a terreno. */
+export function closedBadgeWord(status: string, propertyType: string): string | null {
+  const m = MASCULINE_TYPES.has(propertyType)
+  if (status === 'sold') return m ? 'Vendido' : 'Vendida'
+  if (status === 'rented') return m ? 'Alquilado' : 'Alquilada'
+  return null
 }

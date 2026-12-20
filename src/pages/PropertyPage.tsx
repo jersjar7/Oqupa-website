@@ -17,7 +17,7 @@ import { setReturnUrl } from '@/lib/utils'
 import { card as cardImage, fullSize, thumbnail } from '@/lib/imageUrl'
 import ProgressivePhoto, { phonePhotoUrl } from '@/app/components/shell/ProgressivePhoto'
 import { ListingSkeleton } from '@/app/components/shell/ShellSkeletons'
-import { usePhoneShell, usePhoneShellSwitch } from '@/app/components/shell/phoneShell'
+import { usePhoneShell, usePhoneShellSwitch, usePhoneWidth } from '@/app/components/shell/phoneShell'
 import { contactGateCopy, contactReturnUrl, wantsAutoContact } from '@/app/features/listings/contactGate'
 import {
   CONTACT_GATE_STEPS,
@@ -436,6 +436,7 @@ export default function PropertyPage() {
   const shellSwitch = usePhoneShellSwitch()
   // VAR-03 (switch phoneListing): the drawn phone listing — loading, sheet, gallery bar, area circle.
   const phoneListing = usePhoneListing()
+  const phoneWidth = usePhoneWidth()
 
   // Prefetch all gallery images when property data loads
   useEffect(() => {
@@ -467,7 +468,9 @@ export default function PropertyPage() {
   }
 
   if (isLoading) {
-    if (phoneListing) return <PhoneListingLoading first={firstPaintFor(id)} />
+    // The server sent the first paint (its own switch is on) before this page could read the switch: draw it at once.
+    const first = firstPaintFor(id)
+    if (phoneListing || (first && phoneWidth)) return <PhoneListingLoading first={first} />
     // VAR-01: at phone width, grey shapes where the listing will be (never a spinner on an empty page).
     if (shellSwitch) {
       return (
@@ -880,14 +883,14 @@ export default function PropertyPage() {
                 <span className="ml-1.5 font-sans text-base text-ink-secondary lg:text-lg">{headPeriod}</span>
               )}
             </p>
-            <h1 className="mt-1 font-serif text-[22px] font-normal leading-snug text-ink">{title}</h1>
+            <h1 className={`mt-1 font-serif text-[22px] font-normal leading-snug text-ink ${phoneListing ? 'max-md:font-sans max-md:text-base max-md:leading-normal' : ''}`}>{title}</h1>
             {location && (
               <p className="mt-1.5 flex items-start gap-1.5 font-sans text-base text-ink-secondary">
                 <MapPin aria-hidden="true" className="mt-[3px] h-[18px] w-[18px] shrink-0" />
                 {/* The chip drops under the place when both do not fit; it never squeezes the place. */}
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <span>
-                    {street && <span className="block font-medium text-ink">{street}</span>}
+                    {street && <span className={`block font-medium text-ink ${phoneListing ? 'max-md:font-normal' : ''}`}>{street}</span>}
                     <span className="block">{location}</span>
                   </span>
                   {!showExact && (
@@ -908,7 +911,7 @@ export default function PropertyPage() {
               </ul>
             )}
 
-            <p className="mt-3 inline-flex items-center gap-1.5 font-sans text-sm text-ink-secondary">
+            <p className={`mt-3 inline-flex items-center gap-1.5 font-sans text-sm text-ink-secondary ${phoneListing ? 'max-md:hidden' : ''}`}>
               <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />
               <span>
                 {openedPhrase(listing.viewCount ?? 0, property.propertyType)}

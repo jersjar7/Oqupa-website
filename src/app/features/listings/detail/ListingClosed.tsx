@@ -15,6 +15,7 @@ import { PROPERTY_TYPE_LABELS } from '@/types/enums'
 import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
 import type { ListingWithProperty } from '@/types/explore'
+import { usePhoneListing, closedBadgeWord } from '@/app/features/phoneListing/phoneListing'
 import { closedHeadline, priceWithPeriod, publicPlace, similarHeading, similarHomes } from './listingPageWords'
 
 interface Props {
@@ -47,7 +48,9 @@ export default function ListingClosed({ listing, property, photoUrl, candidates 
   const typeLabel = PROPERTY_TYPE_LABELS[property.propertyType] ?? property.propertyType
   const where = property.location?.distrito
   // The status badge's name, as on every card (Vendido / Alquilado — root CLAUDE.md).
-  const label = closedLabel(listing.status)
+  // VAR-03 (m-w-sold): at phone width the badge agrees with the home — «Vendida» a casa.
+  const phoneListing = usePhoneListing()
+  const label = (phoneListing ? closedBadgeWord(listing.status, property.propertyType) : null) ?? closedLabel(listing.status)
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 lg:px-10 lg:pt-10">

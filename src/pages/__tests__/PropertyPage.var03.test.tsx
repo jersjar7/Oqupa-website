@@ -175,6 +175,23 @@ describe('phoneListing switch on, at phone width', () => {
   })
 })
 
+describe('the server sent the first paint before the switch was read', () => {
+  it('a phone draws the loading screen at once even while the switch reads as off', () => {
+    sw.phoneListing = false
+    sw.phone = true
+    mockProperty.isLoading = true
+    mockProperty.listing = null
+    mockProperty.property = null
+    document.body.innerHTML = '<div data-first-paint="listing" data-listing-id="listing_1" data-title="Casa en Los Ejidos" data-price="US$ 182,000"></div>'
+    captureFirstPaint()
+    document.body.innerHTML = ''
+    renderPage()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Casa en Los Ejidos')
+    mockProperty.isLoading = false
+    sw.phoneListing = true
+  })
+})
+
 describe('phoneListing switch off, or a computer: the page as before', () => {
   it('switch off: WhatsApp on the bar, the old share window, no area circle', () => {
     sw.phoneListing = false
@@ -190,5 +207,15 @@ describe('phoneListing switch off, or a computer: the page as before', () => {
     sw.phone = false
     renderPage()
     expect(screen.queryByTestId('area-circle')).toBeNull()
+  })
+})
+
+describe('the grey page of a sold link at phone width', () => {
+  it('the badge agrees with the home: VENDIDA for a casa', () => {
+    sw.phoneListing = true; sw.phone = true
+    mockProperty.listing = { ...LISTING, status: 'sold' }
+    renderPage()
+    expect(screen.getByRole('status').textContent).toBe('Vendida')
+    mockProperty.listing = LISTING
   })
 })
