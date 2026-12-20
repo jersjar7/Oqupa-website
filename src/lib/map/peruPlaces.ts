@@ -84,6 +84,18 @@ export class PeruPlaces {
 
   departmentName(code: string): string | null { return this.deps.get(code)?.name ?? null }
 
+  /** The departamento whose frame holds a point (the smallest one if frames overlap), or null. */
+  departmentNameAt(lat: number, lng: number): string | null {
+    let best: { name: string; area: number } | null = null
+    for (const d of this.deps.values()) {
+      const [w, so, e, n] = d.box
+      if (lng < w || lng > e || lat < so || lat > n) continue
+      const area = (e - w) * (n - so)
+      if (!best || area < best.area) best = { name: d.name, area }
+    }
+    return best?.name ?? null
+  }
+
   /** PE-06: a provincia's name ('PE0401' → «Arequipa»), or null. */
   provinceName(code: string): string | null { return this.provs.get(code) ?? null }
 

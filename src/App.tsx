@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import Layout from '@/components/layout/Layout'
-import LandingPage from '@/pages/LandingPage'
+import HomeRoute from '@/app/features/mapFirst/HomeRoute'
 import PrivacyPage from '@/pages/PrivacyPage'
 import TermsPage from '@/pages/TermsPage'
 import BugReportPage from '@/pages/BugReportPage'
@@ -182,7 +182,7 @@ export default function App() {
       <Routes>
         {/* Landing page routes (with Header + Footer) */}
         <Route element={<ErrorBoundary><Layout /></ErrorBoundary>}>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={<HomeRoute />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/reportar" element={<BugReportPage />} />

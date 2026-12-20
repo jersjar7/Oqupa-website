@@ -16,6 +16,7 @@ import { usePublishResumeStore } from '@/app/features/publicar/publishDoor'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import OfflineBar from '@/app/features/firstVisit/OfflineBar'
+import { MAP_FIRST_SWITCH } from '@/app/features/mapFirst/mapFirst'
 
 // DISC-11: loaded the first time someone presses "Entrar".
 const EntrarModal = lazy(() => import('@/app/features/entrar/EntrarModal'))
@@ -28,11 +29,13 @@ export default function Layout() {
   const entrarOpen = useEntrarStore((s) => s.isOpen)
   const resumeOpen = usePublishResumeStore((s) => s.open)
 
-  const isLanding = location.pathname === '/'
+  // VAR-02 (ADR-099 #1): with `mapFirstHome` on, `/` is the map, not the landing page.
+  const mapFirst = useCapabilitySwitch(MAP_FIRST_SWITCH)
+  const isLanding = location.pathname === '/' && !mapFirst
   const headerVariant = isLanding ? 'full' : 'minimal'
   // Non-landing pages have no hero element, so force compact header
   const effectiveIsScrolled = isLanding ? isScrolled : true
-  const isExplore = location.pathname === '/explorar'
+  const isExplore = location.pathname === '/explorar' || (mapFirst && location.pathname === '/')
 
   // VAR-01: the phone website's shell, behind the phoneShell switch. Every
   // piece below is drawn under 768 px only; the computer is unchanged.

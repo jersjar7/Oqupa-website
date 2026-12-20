@@ -5,6 +5,8 @@ import type { Capabilities } from './capabilities'
 import { getMobileNavItems } from './navItems'
 import BetaMark from '@/app/components/ui/BetaMark'
 import { usePublishDoor } from '@/app/features/publicar/publishDoor'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { MAP_FIRST_SWITCH } from '@/app/features/mapFirst/mapFirst'
 
 /**
  * Mobile-only bottom tab bar. Shows a curated top-5 (getMobileNavItems
@@ -69,9 +71,9 @@ type PublicTab = {
 /** Where the directory of agencies will live (DISC-31 / VAR-16, concept url oqupa.com/inmobiliarias). */
 export const INMOBILIARIAS_PATH = '/inmobiliarias'
 
-export function publicTabs(signedIn: boolean): PublicTab[] {
+export function publicTabs(signedIn: boolean, mapIsHome = false): PublicTab[] {
   return [
-    { id: 'mapa', label: 'Mapa', icon: MapIcon, to: '/explorar', match: (p) => p === '/explorar' },
+    { id: 'mapa', label: 'Mapa', icon: MapIcon, to: '/explorar', match: (p) => p === '/explorar' || (mapIsHome && p === '/') },
     { id: 'inmobiliarias', label: 'Inmobiliarias', icon: Building2, to: INMOBILIARIAS_PATH, match: (p) => p.startsWith(INMOBILIARIAS_PATH) },
     // As the header's PUBLICAR: a visitor signs in first, with the wizard as the way back.
     { id: 'publicar', label: 'Publicar', icon: Plus, to: signedIn ? '/app/listings/new' : '/app/login', match: () => false },
@@ -83,7 +85,8 @@ export function publicTabs(signedIn: boolean): PublicTab[] {
 /** The bar itself; `PublicTabBar` gives it the signed-in state. */
 export function PublicBottomTabs({ signedIn }: { signedIn: boolean }) {
   const { pathname } = useLocation()
-  const tabs = publicTabs(signedIn)
+  const mapIsHome = useCapabilitySwitch(MAP_FIRST_SWITCH)
+  const tabs = publicTabs(signedIn, mapIsHome)
   // GAP-03: the publishing gate for a visitor, «Tienes un borrador» for a draft.
   const door = usePublishDoor()
   return (

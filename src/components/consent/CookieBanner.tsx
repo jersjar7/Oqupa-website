@@ -14,6 +14,7 @@ import { COOKIE_CHOICES_SWITCH } from './cookieChoicesSwitch'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { isPrivatePath } from '@/lib/privatePaths'
 import CookieChoices from './CookieChoices'
+import { useWelcomeShowing } from '@/app/features/mapFirst/mapFirst'
 
 /** Gap between the card and whatever it sits above. */
 const GAP = 12
@@ -54,6 +55,8 @@ export default function CookieBanner() {
   const [bottom, setBottom] = useState(BASE)
   const cardRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
+  // VAR-02: on a first visit the welcome card goes first; the cookie card follows it.
+  const welcomeShowing = useWelcomeShowing()
 
   useEffect(() => onCookieConsentChange(setChoice), [])
   useEffect(
@@ -124,6 +127,7 @@ export default function CookieBanner() {
   ) : null
 
   if (!open) return chooser
+  if (welcomeShowing) return null
 
   return (
     <>

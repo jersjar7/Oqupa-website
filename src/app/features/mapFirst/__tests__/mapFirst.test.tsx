@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+// VAR-02 / ADR-099 #1: oqupa.com opens on the map with one welcome card.
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, act } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+
+let state: boolean | 'loading' = 'loading'
+vi.mock('@/lib/capabilitySwitches', () => ({
+  useCapabilitySwitchState: () => state,
+  useCapabilitySwitch: () => state === true,
+}))
+let placeName: string | null = 'Lambayeque'
+vi.mock('@/lib/map/peruPlaces', () => ({ PeruPlaces: { load: async () => ({ departmentNameAt: () => placeName }) } }))
+vi.mock('@/components/explore/mapbox/mapCamera', () => ({ loadMapboxCamera: () => null }))
+vi.mock('@/pages/LandingPage', () => ({ default: () => <p>landing</p> }))
+vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => false, useMediaQuery: () => false }))
+vi.mock('@/pages/ExplorePage', () => ({ default: () => <p>map</p> }))
+
+const mod = await import('../mapFirst')
+const { default: HomeRoute } = await import('../HomeRoute')
+const show = () => render(<MemoryRouter><HomeRoute /></MemoryRouter>)
+
+beforeEach(() => {
+  localStorage.clear()
+  mod.__resetWelcomeForTests()
+  state = true
+})
+
+describe('the first visit', () => {
+  it('still reading the switch: nothing yet', () => {
+    state = 'loading'
+    const { container } = show()
+    expect(container.textContent).toBe('')
+  })
+  it('off: the landing page, as today', () => {
+    state = false
+    show()
+    expect(screen.getByText('landing')).toBeTruthy()
+    expect(screen.queryByText('map')).toBeNull()
+  })
+  it('on: the map with the welcome card over it', async () => {
+    show()
+    expect(screen.getByText('map')).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Las casas de Lambayeque, en un mapa.' })).toBeTruthy()
+    expect(mod.isWelcomeShowing()).toBe(true)
+  })
+  it('EMPEZAR A EXPLORAR closes it, leaves the map, and it never returns', async () => {
+    const view = show()
+    fireEvent.click((await screen.findByRole('button', { name: 'Empezar a explorar' })))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('map')).toBeTruthy()
+    expect(mod.isWelcomeShowing()).toBe(false)
+    expect(localStorage.getItem(mod.WELCOME_SEEN_KEY)).toBe('1')
+    view.unmount()
+    mod.__resetWelcomeForTests()
+    show()
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+  it('the X closes it the same way', async () => {
+    show()
+    fireEvent.click((await screen.findByRole('button', { name: 'Cerrar' })))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(localStorage.getItem(mod.WELCOME_SEEN_KEY)).toBe('1')
+  })
+  it('Mira cómo goes to the asesor sign-up', async () => {
+    show()
+    expect((await screen.findByRole('link', { name: /Mira cómo/ })).getAttribute('href')).toBe('/app/realtor-registration')
+  })
+  it('a browser that remembers the welcome shows the map alone', () => {
+    localStorage.setItem(mod.WELCOME_SEEN_KEY, '1')
+    show()
+    expect(screen.getByText('map')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    act(() => {})
+  })
+  it('works when storage is blocked', async () => {
+    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+    show()
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    spy.mockRestore()
+  })
+})
+
+describe('the welcome title follows the place the map opens on (ADR-096)', () => {
+  it('names the place, in title case', () => {
+    expect(mod.welcomeTitle('Lambayeque')).toBe('Las casas de Lambayeque, en un mapa.')
+    expect(mod.welcomeTitle('LA LIBERTAD')).toBe('Las casas de La Libertad, en un mapa.')
+    expect(mod.welcomeTitle('Madre de Dios')).toBe('Las casas de Madre de Dios, en un mapa.')
+  })
+  it('no place known: the same sentence without one', () => {
+    expect(mod.welcomeTitle(null)).toBe('Las casas, en un mapa.')
+  })
+  it('the card says it', async () => {
+    placeName = null
+    show()
+    expect(await screen.findByRole('dialog', { name: 'Las casas, en un mapa.' })).toBeTruthy()
+    placeName = 'Lambayeque'
+  })
+})
+
+describe('the tab bar and the cookie card follow the map', () => {
+  it('Mapa lights on / only when the map is the home', async () => {
+    const { publicTabs } = await import('@/app/components/shell/BottomTabs')
+    const mapa = (home: boolean) => publicTabs(false, home).find((t) => t.id === 'mapa')!
+    expect(mapa(true).match('/')).toBe(true)
+    expect(mapa(false).match('/')).toBe(false)
+    expect(mapa(false).match('/explorar')).toBe(true)
+  })
+})
