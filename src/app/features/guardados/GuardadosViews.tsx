@@ -14,6 +14,7 @@ import ListingTile, { ListingTileSkeleton } from '@/app/components/ui/ListingTil
 import SegmentedControl from '@/app/components/ui/SegmentedControl'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import SaveButton from '@/components/lists/SaveButton'
+import { usePhoneDirectory } from '@/app/features/phoneDirectory/phoneDirectory'
 import { explorarTile } from '@/lib/map/explorar'
 import { profilePhoto } from '@/lib/imageUrl'
 import type { ListingWithProperty } from '@/types/explore'
@@ -25,6 +26,8 @@ import { FEED_FAILED, readFeed } from './guardadosService'
 
 const PILL = 'inline-flex h-12 items-center justify-center rounded-full bg-secondary px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-white transition-opacity hover:opacity-90'
 const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+// VAR-16 (m-w-guardados): two columns of small cards on a phone.
+const GRID_PHONE = 'grid grid-cols-2 gap-3'
 const photoOf = (s: FeedSource) => (s.photoKey ? profilePhoto(s.photoKey) : undefined)
 
 function Empty({ icon, title, line, to, action }: { icon: React.ReactNode; title: string; line: string; to: string; action: string }) {
@@ -42,19 +45,20 @@ const iconCircle = (child: React.ReactNode) => (
   <span aria-hidden="true" className="flex size-[88px] items-center justify-center rounded-full bg-secondary/10 text-secondary">{child}</span>
 )
 
-function SavedTile({ item }: { item: ListingWithProperty }) {
+function SavedTile({ item, phone }: { item: ListingWithProperty; phone?: boolean }) {
   const tile = explorarTile(item)
   return (
     <div className="relative" data-testid="saved-tile">
-      <ListingTile listing={tile} className="h-full" />
-      <SaveButton listingId={item.listing.id} variant="plain" savedTone="green" className="absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card" />
+      <ListingTile listing={tile} className="h-full" compact={phone} photoClassName={phone ? 'h-[132px]' : undefined} />
+      <SaveButton listingId={item.listing.id} variant="plain" savedTone="green" className={`absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card ${phone ? "before:absolute before:-inset-[3px] before:content-['']" : ''}`} />
     </div>
   )
 }
 
 type Loaded = ReturnType<typeof useListListings>
 
-function Propiedades({ uid, ids, loaded }: { uid: string; ids: string[]; loaded: Loaded }) {
+function Propiedades({ uid, ids, loaded, phone }: { uid: string; ids: string[]; loaded: Loaded; phone: boolean }) {
+  const grid = phone ? GRID_PHONE : GRID
   const loading = useFavoritesStore((s) => s.isLoading)
   const loadFailed = useFavoritesStore((s) => s.loadFailed)
   const { items, isLoading, failedIds = [], retry } = loaded
@@ -70,12 +74,12 @@ function Propiedades({ uid, ids, loaded }: { uid: string; ids: string[]; loaded:
     )
   }
   if (loading || (isLoading && items.length === 0)) {
-    return <div className={GRID}>{[0, 1, 2, 3].map((i) => <ListingTileSkeleton key={i} />)}</div>
+    return <div className={grid}>{[0, 1, 2, 3].map((i) => <ListingTileSkeleton key={i} />)}</div>
   }
   if (ids.length === 0) {
     return <Empty icon={iconCircle(<Heart className="size-10" strokeWidth={1.8} />)} title="Aún no tienes guardados" line="Toca el corazón en las propiedades que te gusten." to="/explorar" action="Ver el mapa" />
   }
-  return <div className={GRID}>{items.map((it) => <SavedTile key={it.listing.id} item={it} />)}</div>
+  return <div className={grid}>{items.map((it) => <SavedTile key={it.listing.id} item={it} phone={phone} />)}</div>
 }
 
 function SourceMark({ s, size }: { s: FeedSource; size: number }) {
@@ -190,6 +194,7 @@ export default function GuardadosViews() {
   const [feed, setFeed] = useState<Feed | null>(null)
   const [failed, setFailed] = useState(false)
   const uid = firebaseUser?.uid
+  const phone = usePhoneDirectory()
   const load = useCallback(() => {
     if (!uid) return
     setFailed(false)
@@ -211,12 +216,12 @@ export default function GuardadosViews() {
           label="Guardados" className="w-full sm:w-[420px]" value={view}
           onChange={(v) => setParams(v === 'siguiendo' ? { vista: 'siguiendo' } : {}, { replace: true })}
           options={[
-            { value: 'propiedades', label: `Propiedades · ${savedCount}` },
-            { value: 'siguiendo', label: followCount === null ? 'Siguiendo' : `Siguiendo · ${followCount}` },
+            { value: 'propiedades', label: phone ? 'Propiedades' : `Propiedades · ${savedCount}` },
+            { value: 'siguiendo', label: phone || followCount === null ? 'Siguiendo' : `Siguiendo · ${followCount}` },
           ]}
         />
       </div>
-      {view === 'propiedades' ? <Propiedades uid={uid} ids={ids} loaded={loaded} /> : <Siguiendo feed={feed} failed={failed} retry={load} />}
+      {view === 'propiedades' ? <Propiedades uid={uid} ids={ids} loaded={loaded} phone={phone} /> : <Siguiendo feed={feed} failed={failed} retry={load} />}
     </div>
   )
 }

@@ -18,9 +18,9 @@
 // FIX-P-w (batch P): to rent, the Plazo picks a month or a night; «Todos» has none.
 import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { createPortal } from 'react-dom'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Check, ChevronDown, List, Map as MapIcon, MapPin, MapPinOff, SearchX, SlidersHorizontal } from 'lucide-react'
+import { Check, ChevronDown, List, Map as MapIcon, MapPin, MapPinOff, Search, SearchX, SlidersHorizontal } from 'lucide-react'
 import { useExploreListings } from '@/hooks/useExploreListings'
 import { filterListings, useMapFilters } from '@/hooks/useMapFilters'
 import { useMapSearchReport } from '@/hooks/useMapSearchReport'
@@ -67,6 +67,7 @@ import {
   publishedByChipLabel, saveLayers, seeListLabel, sortLabel, typeChipLabel, type MapLayersChoice,
 } from '@/lib/map/explorar'
 import { exploreLoadErrorMessage } from '@/lib/exploreEmptyState'
+import { BUSCAR_PATH, BUSCAR_WORDS, usePhoneDirectory, type ZoneFocus } from '@/app/features/phoneDirectory/phoneDirectory'
 import { PHONE_EXPLORAR_SWITCH, PHONE_EXPLORAR_WORDS, emptyFiltersSummary, expandBounds, phoneSortLabel } from '@/lib/map/phoneExplorar'
 import { pointerWords, usePointerKind } from '@/lib/pointerWords'
 import { isAlquilerOnlyType, type PropertyType } from '@/types/enums'
@@ -89,6 +90,8 @@ export default function ExplorarPage() {
   // VAR-02: the phone's drawn Explorar, behind the `phoneExplorar` switch.
   const phoneSwitch = useCapabilitySwitch(PHONE_EXPLORAR_SWITCH)
   const phoneNew = phoneSwitch && !isDesktop
+  // VAR-16: the phone's search is its own page (Buscar), behind `phoneDirectory`.
+  const buscarPage = usePhoneDirectory()
 
   useDocumentMeta({
     title: 'Explorar Propiedades - Oqupa',
@@ -100,11 +103,13 @@ export default function ExplorarPage() {
   // After publishing: the map opens on the new listing (and on Alquiler for a
   // rental, PUB-08). Read once, then cleared so a refresh does not re-focus.
   const arrival = useMemo(() => {
-    const state = location.state as { focusLat?: number; focusLng?: number; focusOperation?: string } | null
+    const state = location.state as (ZoneFocus & { focusOperation?: string }) | null
     const center = state?.focusLat != null && state?.focusLng != null ? { lat: state.focusLat, lng: state.focusLng } : undefined
-    if (state && (center || state.focusOperation)) navigate(location.pathname, { replace: true, state: {} })
+    // VAR-16: a zone chosen on the Buscar page (a district's box).
+    const box = state?.focusBox
+    if (state && (center || box || state.focusOperation)) navigate(location.pathname, { replace: true, state: {} })
     const op = state?.focusOperation
-    return { center, operation: op === 'alquiler' ? ('alquiler' as const) : op === 'venta' ? ('venta' as const) : undefined }
+    return { center, box, operation: op === 'alquiler' ? ('alquiler' as const) : op === 'venta' ? ('venta' as const) : undefined }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -252,6 +257,13 @@ export default function ExplorarPage() {
   // --- the search: places only until DISC-31 -------------------------------------
   const cameraRef = useRef<MapCamera | null>(null)
   const hitsRef = useRef(new Map<string, PlaceHit>())
+  // VAR-16: a zone chosen on the Buscar page moves the map once it is ready.
+  const pendingBox = useRef(arrival.box)
+  useEffect(() => {
+    if (!pendingBox.current || !cameraRef.current) return
+    cameraRef.current.fitBounds(pendingBox.current)
+    pendingBox.current = undefined
+  }, [mapBounds])
   // PE-04: with `peruWide` on, the districts of all of Peru (the national
   // names index), each with how many of the loaded listings it holds.
   const itemsRef = useRef(items)
@@ -614,7 +626,14 @@ export default function ExplorarPage() {
       {!listOpen && (
         <div className="pointer-events-none absolute inset-x-0 top-0" style={{ zIndex: MAP_FILTERS_Z }}>
           <div className="pointer-events-auto flex flex-col gap-2 bg-gradient-to-b from-cream via-cream/90 to-cream/0 px-3 pb-4 pt-3">
-            <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={directoryOn ? 'Zona, inmobiliaria o asesor' : PLACE_SEARCH_PLACEHOLDER} keyHint={directoryOn} surface="floating" className="max-w-none" />
+            {buscarPage ? (
+              <Link to={BUSCAR_PATH} className={`flex h-12 items-center gap-2.5 rounded-full bg-white px-4 shadow-float inset-ring-1 inset-ring-border ${FOCUS_RING}`}>
+                <Search aria-hidden="true" className="size-[18px] shrink-0 text-secondary" strokeWidth={2} />
+                <span className="truncate font-sans text-base text-ink-secondary">{BUSCAR_WORDS.placeholder}</span>
+              </Link>
+            ) : (
+              <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={directoryOn ? 'Zona, inmobiliaria o asesor' : PLACE_SEARCH_PLACEHOLDER} keyHint={directoryOn} surface="floating" className="max-w-none" />
+            )}
             {chipRow}
           </div>
         </div>

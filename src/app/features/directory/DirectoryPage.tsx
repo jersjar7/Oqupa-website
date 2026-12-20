@@ -20,6 +20,7 @@ import {
 } from './directoryModel'
 import { listDirectory, readFollowing, searchPeople, setFollow } from './directoryService'
 import { peopleRows, withGroups } from './searchRows'
+import { PHONE_DIRECTORY_SUBTITLE, phoneInmLine, usePhoneDirectory } from '@/app/features/phoneDirectory/phoneDirectory'
 
 const NEGOCIO_PATH = '/app/inmobiliaria/crear'
 const LOAD_FAILED = 'No pudimos cargar el directorio.'
@@ -27,12 +28,12 @@ const GRID = 'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'
 const PILL = 'inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 font-sans text-sm font-bold uppercase tracking-[1px] transition-colors'
 const PILL_SM = 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 font-sans text-[13px] font-bold uppercase tracking-[1px] transition-colors'
 
-export function FollowButton({ following, busy, onToggle, name, block }: { following: boolean; busy: boolean; onToggle: () => void; name: string; block?: boolean }) {
-  const size = block ? 'h-[46px] grow basis-0 text-sm' : ''
+export function FollowButton({ following, busy, onToggle, name, block, plain }: { following: boolean; busy: boolean; onToggle: () => void; name: string; block?: boolean; plain?: boolean }) {
+  const size = block ? 'h-[46px] grow basis-0 text-sm' : plain ? 'px-3.5! tracking-[0.5px]!' : ''
   return following ? (
     <button type="button" onClick={onToggle} disabled={busy} aria-pressed="true" aria-label={`Siguiendo a ${name}`}
       className={`${PILL_SM} ${size} bg-green-soft text-green-d hover:bg-green-soft2 ${FOCUS_RING}`}>
-      <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />Siguiendo
+      {!plain && <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />}Siguiendo
     </button>
   ) : (
     <button type="button" onClick={onToggle} disabled={busy} aria-pressed="false" aria-label={`Seguir a ${name}`}
@@ -44,9 +45,9 @@ export function FollowButton({ following, busy, onToggle, name, block }: { follo
 
 interface FollowProps { following: boolean; busy: boolean; onToggle: () => void }
 
-function InmCardView({ c, follow }: { c: InmCard; follow: FollowProps }) {
-  const where = c.distritos.join(' · ')
-  const ops = operacionesLabel(c.operaciones)
+function InmCardView({ c, follow, phone }: { c: InmCard; follow: FollowProps; phone?: boolean }) {
+  const where = phone ? phoneInmLine(c) : c.distritos.join(' · ')
+  const ops = phone ? '' : operacionesLabel(c.operaciones)
   return (
     <article className="flex flex-col gap-3.5 rounded-card bg-white p-4 shadow-card" data-testid="inm-card">
       <div className="flex items-center gap-3">
@@ -63,10 +64,10 @@ function InmCardView({ c, follow }: { c: InmCard; follow: FollowProps }) {
               <span className="font-sans text-[17px] font-medium leading-[22px] text-ink [overflow-wrap:anywhere]">{c.nombre}</span>
               {c.verificada && <VerifiedMark />}
             </span>
-            {where && <span className="block text-[15px] leading-5 text-ink-secondary">{where}</span>}
+            {where && <span className={`block leading-5 text-ink-secondary ${phone ? 'truncate text-sm' : 'text-[15px]'}`}>{where}</span>}
           </span>
         </Link>
-        <FollowButton {...follow} name={c.nombre} />
+        <FollowButton {...follow} name={c.nombre} plain={phone} />
       </div>
       {c.portadas.length > 0 && (
         <Link to={c.path} tabIndex={-1} aria-hidden="true" className="grid grid-cols-3 gap-2">
@@ -75,10 +76,12 @@ function InmCardView({ c, follow }: { c: InmCard; follow: FollowProps }) {
             : <span key={i} className="aspect-[4/3] w-full rounded-[10px] bg-surface-muted" />)}
         </Link>
       )}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm leading-5 text-ink-secondary md:text-[15px]">
-        <span className="whitespace-nowrap">{inmLine(c)}</span>
-        {ops && <span className="shrink-0">{ops}</span>}
-      </div>
+      {!phone && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm leading-5 text-ink-secondary md:text-[15px]">
+          <span className="whitespace-nowrap">{inmLine(c)}</span>
+          {ops && <span className="shrink-0">{ops}</span>}
+        </div>
+      )}
     </article>
   )
 }
@@ -198,6 +201,8 @@ export default function DirectoryPage() {
   const ticket = useRef(0)
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const openEntrar = useEntrarStore((s) => s.openEntrar)
+  // VAR-16: the drawn phone page (m-w-inm), behind `phoneDirectory`.
+  const phone = usePhoneDirectory()
 
   useEffect(() => { document.title = 'Directorio - Oqupa' }, [])
   useEffect(() => {
@@ -298,9 +303,9 @@ export default function DirectoryPage() {
 
   return (
     <main className="mx-auto w-full max-w-[1280px] flex-1 bg-cream px-4 pb-16 pt-24 md:px-8 lg:px-12 lg:pt-28" data-testid="directory-page">
-      <SearchBox recents={[]} search={search} onOpen={openRow} onOpenAll={(q) => { void search(q).then((r) => r[0] && openRow(r[0])) }} keyHint className="mb-6 max-w-[520px]" />
+      {!phone && <SearchBox recents={[]} search={search} onOpen={openRow} onOpenAll={(q) => { void search(q).then((r) => r[0] && openRow(r[0])) }} keyHint className="mb-6 max-w-[520px]" />}
       <h1 className="font-serif text-[28px] font-normal leading-9 text-ink md:text-[44px] md:leading-[52px]">{pageTitle(tab, depName || 'Perú')}</h1>
-      <p className="mt-1.5 text-base leading-6 text-ink-secondary md:text-[17px]">{pageSubtitle(tab)}</p>
+      <p className="mt-1.5 text-base leading-6 text-ink-secondary md:text-[17px]">{phone && tab === 'inmobiliarias' ? PHONE_DIRECTORY_SUBTITLE : pageSubtitle(tab)}</p>
 
       <div className="mt-6 flex flex-wrap items-center gap-2.5 md:gap-3">
         <div role="tablist" aria-label="Directorio" className="flex w-full rounded-full bg-surface-muted p-1 md:w-auto">
@@ -368,10 +373,10 @@ export default function DirectoryPage() {
           <ul className={`${GRID} list-none`}>
             {items.map((c) => (
               <li key={`${c.kind}:${c.id}`} className="contents">
-                {c.kind === 'inmobiliaria' ? <InmCardView c={c} follow={followFor(c)} /> : <AsesorCardView c={c} follow={followFor(c)} />}
+                {c.kind === 'inmobiliaria' ? <InmCardView c={c} follow={followFor(c)} phone={phone} /> : <AsesorCardView c={c} follow={followFor(c)} />}
               </li>
             ))}
-            {tab === 'inmobiliarias' && <li className="contents"><NegocioTile /></li>}
+            {tab === 'inmobiliarias' && !phone && <li className="contents"><NegocioTile /></li>}
           </ul>
         )}
         {load.status === 'ok' && next.siguiente && next.restantes > 0 && (

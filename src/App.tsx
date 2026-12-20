@@ -19,6 +19,7 @@ import AiPrivacyPage from '@/app/features/aiHelp/AiPrivacyPage'
 // MetricsPage is lazy-loaded — it pulls in recharts (~120KB gzipped) and is
 // only used by the team-internal /app/numbers dashboard tab. No reason to
 // ship it in the main bundle for every visitor.
+const BuscarPage = lazy(() => import('@/app/features/phoneDirectory/BuscarPage'))
 const TuPerfilPage = lazy(() => import('@/app/features/asesorProfile/pages/TuPerfilPage'))
 const MetricsPage = lazy(() => import('@/app/features/metrics/pages/MetricsPage'))
 // Owner Analítica (ADR-058): charts and the district map load only when opened.
@@ -195,6 +196,8 @@ export default function App() {
           <Route path="/property/:id" element={<PropertyPage />} />
           <Route path="/explorar" element={<ExplorePage />} />
           <Route path="/guardados" element={<GuardadosPage />} />
+          {/* VAR-16: Buscar as its own page on a phone (switch phoneDirectory; off, or on a computer, it goes to Explorar). */}
+          <Route path="/buscar" element={<Suspense fallback={null}><BuscarPage /></Suspense>} />
           {/* DISC-11: Ajustes with its left menu, and Cuenta eliminada (webAccount switch; off, Mi perfil / the map). */}
           <Route path="/ajustes" element={<AjustesPage />} />
           {/* PRO-12: Ajustes · Nombre y foto, the profile photo (profilePhoto switch; off, back to Ajustes). */}
