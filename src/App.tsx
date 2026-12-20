@@ -46,6 +46,7 @@ const ReportQueuePage = lazy(() => import('@/app/features/equipoOqupa/pages/Repo
 const ReportCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/ReportCasePage'))
 // DISC-25: an inmobiliaria's page, an asesor's profile and Modo vitrina (switches companyPages / asesorProfiles; each page checks).
 const CompanyBySlugPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyBySlugPage })))
+const DirectoryRoute = lazy(() => import('@/app/features/directory/DirectoryRoute'))
 const CompanyByIdPage = lazy(() => import('@/app/features/companyPages/pages/CompanyPage').then((m) => ({ default: m.CompanyByIdPage })))
 const AsesorProfilePage = lazy(() => import('@/app/features/companyPages/pages/AsesorProfilePage'))
 const VitrinaPage = lazy(() => import('@/app/features/companyPages/pages/VitrinaPage'))
@@ -208,6 +209,7 @@ export default function App() {
               MetricsGuard so only allowlisted teammates can reach it. */}
           <Route path="/numbers" element={<Navigate to="/app/numbers" replace />} />
           {/* DISC-25: oqupa.com/<slug>, /inmobiliaria/<id> and /a/<slug>. A one-word address no page holds shows Página no encontrada. */}
+          <Route path="/inmobiliarias" element={<Suspense fallback={null}><DirectoryRoute /></Suspense>} />
           <Route path="/inmobiliaria/:inmId" element={<Suspense fallback={null}><CompanyByIdPage /></Suspense>} />
           <Route path="/a/:slug" element={<Suspense fallback={null}><AsesorProfilePage /></Suspense>} />
           <Route path="/:slug" element={<Suspense fallback={null}><CompanyBySlugPage /></Suspense>} />

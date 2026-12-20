@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Building2, Clock, MapPin, Search, User, WifiOff } from 'lucide-react'
 import { useDelayedFlag } from './states'
 
@@ -8,6 +8,8 @@ export interface SearchResult {
   title: string
   /** "Piura · 34 propiedades", "Inmobiliaria". */
   subtitle?: string
+  /** DISC-31 (w-search): a heading over the first row of a group, «Zonas» / «Inmobiliarias y asesores». */
+  group?: string
 }
 
 /** Suggestions refresh this long after the last key (board b-w-search). */
@@ -31,6 +33,8 @@ interface SearchBoxProps {
   placeholder?: string
   /** 'floating': white with a shadow, over the map (DISC-02's phone). */
   surface?: 'muted' | 'floating'
+  /** DISC-31: the highlighted row says «Enter ↵» (the drawn keyboard hint) instead of the bare arrow. */
+  keyHint?: boolean
 }
 
 const fold = (s: string) => Array.from(s, (c) => c.normalize('NFD')[0]!.toLowerCase()).join('')
@@ -61,7 +65,7 @@ const KIND_ICON = { zone: MapPin, agency: Building2, agent: User } as const
  */
 export default function SearchBox({
   recents, search, onOpen, onOpenAll, offline = false, className = '',
-  initialQuery = '', defaultOpen = false, inline = false, placeholder = 'Zona, inmobiliaria o asesor', surface = 'muted',
+  initialQuery = '', defaultOpen = false, inline = false, placeholder = 'Zona, inmobiliaria o asesor', surface = 'muted', keyHint = false,
 }: SearchBoxProps) {
   const id = useId()
   const listId = `${id}-list`
@@ -95,7 +99,7 @@ export default function SearchBox({
     setWaiting(true)
     const t = setTimeout(() => {
       search(q).then(
-        (r) => { if (ticket === latest.current) { setResults(r); setWaiting(false) } },
+        (r) => { if (ticket === latest.current) { setResults(r); setWaiting(false); if (keyHint && r.length > 0) setActive(0) } },
         () => { if (ticket === latest.current) { setResults(null); setFailed(true); setWaiting(false) } },
       )
     }, SEARCH_DEBOUNCE_MS)
@@ -144,9 +148,13 @@ export default function SearchBox({
   const row = (r: SearchResult, i: number) => {
     const Icon = showRecents ? Clock : KIND_ICON[r.kind]
     const on = i === active
+    const heading = !showRecents && r.group && r.group !== rows[i - 1]?.group ? r.group : null
     return (
+      <Fragment key={r.id}>
+      {heading && (
+        <li role="presentation" className={`px-2.5 pb-1 font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary ${i > 0 ? 'mt-2 border-t border-border pt-3' : 'pt-1.5'}`}>{heading}</li>
+      )}
       <li
-        key={r.id}
         id={`${id}-opt-${i}`}
         role="option"
         aria-selected={on}
@@ -162,8 +170,9 @@ export default function SearchBox({
           <span className="block truncate font-sans text-base leading-[21px] text-ink">{showRecents ? r.title : highlightMatch(r.title, q)}</span>
           {r.subtitle && <span className="line-clamp-2 break-words text-[15px] leading-5 text-ink-secondary">{r.subtitle}</span>}
         </span>
-        {on && <span aria-hidden="true" className="text-[15px] text-ink-secondary">↵</span>}
+        {on && <span aria-hidden="true" className="text-[15px] text-ink-secondary">{keyHint ? 'Enter ↵' : '↵'}</span>}
       </li>
+      </Fragment>
     )
   }
 

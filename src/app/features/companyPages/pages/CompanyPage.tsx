@@ -49,9 +49,9 @@ const chip = (on: boolean) => `${CHIP} ${FOCUS_RING} ${on ? CHIP_ON : CHIP_IDLE}
 const LABEL = 'font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary'
 
 /** `oqupa.com/<slug>` */
-export function CompanyBySlugPage() {
+export function CompanyBySlugPage({ slug: fixed }: { slug?: string } = {}) {
   const { slug = '' } = useParams()
-  return <CompanyPage route={{ slug }} />
+  return <CompanyPage route={{ slug: fixed ?? slug }} />
 }
 /** `/inmobiliaria/<id>` — goes to the page's address when it has one. */
 export function CompanyByIdPage() {

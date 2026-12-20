@@ -155,3 +155,34 @@ describe('SearchBox', () => {
     expect(screen.getAllByRole('option')).toHaveLength(1)
   })
 })
+
+describe('SearchBox — DISC-31 (w-search)', () => {
+  const grouped: SearchResult[] = [
+    { id: 'z1', kind: 'zone', title: 'Urb. Miraflores', subtitle: 'Castilla, Piura', group: 'Zonas' },
+    { id: 'z2', kind: 'zone', title: 'Miraflores', subtitle: 'Distrito · Lima, Lima', group: 'Zonas' },
+    { id: 'a1', kind: 'agency', title: 'Sol del Norte', subtitle: 'Inmobiliaria', group: 'Inmobiliarias y asesores' },
+  ]
+  it('puts a heading over each group, once', async () => {
+    const { input } = setup({ search: async () => grouped, keyHint: true })
+    fireEvent.focus(input); fireEvent.change(input, { target: { value: 'miraf' } })
+    await advance(250)
+    expect(screen.getAllByText('Zonas')).toHaveLength(1)
+    expect(screen.getAllByText('Inmobiliarias y asesores')).toHaveLength(1)
+  })
+  it('highlights the first row with «Enter ↵» and Enter opens it; arrows move to the person', async () => {
+    const { input, onOpen } = setup({ search: async () => grouped, keyHint: true })
+    fireEvent.focus(input); fireEvent.change(input, { target: { value: 'miraf' } })
+    await advance(250)
+    expect(screen.getByText('Enter ↵')).toBeTruthy()
+    fireEvent.keyDown(input, { key: 'ArrowDown' }); fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onOpen).toHaveBeenCalledWith(grouped[2])
+  })
+  it('without keyHint nothing is highlighted until an arrow', async () => {
+    const { input } = setup({ search: async () => grouped })
+    fireEvent.focus(input); fireEvent.change(input, { target: { value: 'miraf' } })
+    await advance(250)
+    expect(screen.queryByText('Enter ↵')).toBeNull()
+  })
+})
+
