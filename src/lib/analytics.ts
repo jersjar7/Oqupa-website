@@ -45,7 +45,7 @@ export type ShareCardFormat = 'story' | 'square'
  * has one way to share, so its events carry no method.
  */
 /** `whatsapp` / `facebook`: opened from the IA-02 Compartir window. */
-export type LinkShareMethod = 'native' | 'clipboard' | 'whatsapp' | 'facebook' | 'email'
+export type LinkShareMethod = 'native' | 'clipboard' | 'whatsapp' | 'facebook' | 'email' | 'sms'
 export type CardShareMethod = 'native' | 'download'
 
 /** Firebase-only extras on `listing_viewed` and `contact_revealed`. */

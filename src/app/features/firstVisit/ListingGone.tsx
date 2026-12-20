@@ -5,9 +5,14 @@
 // server (renderListingMeta), which this page does not change.
 import { Link } from 'react-router-dom'
 import { House } from 'lucide-react'
+import PublicTabBar from '@/app/components/shell/PublicTabBar'
+import { usePhoneListing } from '@/app/features/phoneListing/phoneListing'
 
 export default function ListingGone() {
+  // VAR-03 (m-w-notfound): the tab bar stays, to keep exploring (a live listing's page has none).
+  const phoneListing = usePhoneListing()
   return (
+    <>
     <div className="flex min-h-screen justify-center bg-background px-7 pt-[150px] pb-16 md:items-center md:px-4 md:pt-20">
       <div className="flex w-full max-w-[560px] flex-col items-center gap-3 text-center md:rounded-[var(--radius-card)] md:bg-white md:p-12 md:shadow-card">
         <span aria-hidden="true" className="mb-1 flex size-[76px] items-center justify-center rounded-full bg-green-soft text-secondary">
@@ -25,5 +30,7 @@ export default function ListingGone() {
         </Link>
       </div>
     </div>
+    {phoneListing && <PublicTabBar />}
+    </>
   )
 }

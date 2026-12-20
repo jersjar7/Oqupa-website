@@ -13,9 +13,11 @@ interface GalleryModalProps {
   onClose: () => void
   /** Buttons for the top bar's right side, drawn white on the dark ground. */
   actions?: ReactNode
+  /** VAR-03 (m-w-gallery-ios): at phone width, the page's contact button stays under the thumbnails. */
+  footer?: ReactNode
 }
 
-export default function GalleryModal({ images, startIndex, onClose, actions }: GalleryModalProps) {
+export default function GalleryModal({ images, startIndex, onClose, actions, footer }: GalleryModalProps) {
   const { currentSlide, next, prev, goTo, trackRef, onTouchStart, onTouchEnd } =
     useGallery(images.length, startIndex)
   const containerRef = useFocusTrap<HTMLDivElement>(true)
@@ -62,7 +64,7 @@ export default function GalleryModal({ images, startIndex, onClose, actions }: G
           type="button"
           onClick={onClose}
           aria-label="Cerrar"
-          className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 justify-self-start rounded-full px-2 font-sans text-base font-medium text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 justify-self-start rounded-full px-2 max-sm:bg-white/15 font-sans text-base font-medium text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <X aria-hidden="true" className="h-6 w-6" />
           <span aria-hidden="true" className="hidden sm:inline">Cerrar</span>
@@ -125,6 +127,7 @@ export default function GalleryModal({ images, startIndex, onClose, actions }: G
       ) : (
         <div className="h-8 flex-none" />
       )}
+      {footer && <div className="flex-none px-4 pb-[calc(1.125rem+env(safe-area-inset-bottom,0px))] sm:hidden">{footer}</div>}
     </div>
   )
 }

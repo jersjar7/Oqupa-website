@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { openedPhrase, shownPhrase } from '@/lib/countWords'
 import { bathroomsLabel, bedroomsLabel } from '@/lib/roomCounts'
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
@@ -17,7 +18,7 @@ import { setReturnUrl } from '@/lib/utils'
 import { card as cardImage, fullSize, thumbnail } from '@/lib/imageUrl'
 import ProgressivePhoto, { phonePhotoUrl } from '@/app/components/shell/ProgressivePhoto'
 import { ListingSkeleton } from '@/app/components/shell/ShellSkeletons'
-import { usePhoneShell, usePhoneShellSwitch } from '@/app/components/shell/phoneShell'
+import { usePhoneShell, usePhoneShellSwitch, usePhoneWidth } from '@/app/components/shell/phoneShell'
 import { contactGateCopy, contactReturnUrl, wantsAutoContact } from '@/app/features/listings/contactGate'
 import {
   CONTACT_GATE_STEPS,
@@ -79,6 +80,11 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import PhotoGridView from '@/app/features/firstVisit/PhotoGridView'
 import ListingGone from '@/app/features/firstVisit/ListingGone'
+import { LISTING_HEADER_SLOT, PHONE_LISTING_WORDS, factParts, firstPaintFor, usePhoneListing } from '@/app/features/phoneListing/phoneListing'
+import PhoneListingLoading from '@/app/features/phoneListing/PhoneListingLoading'
+import PhoneShareSheet from '@/app/features/phoneListing/PhoneShareSheet'
+import AreaCircle from '@/app/features/phoneListing/AreaCircle'
+import ReadMore from '@/app/features/phoneListing/ReadMore'
 import { CONTACT_FLOW_SWITCH, contactStepForDenial, gateWords } from '@/app/features/contact/contactFlow'
 import { ContactSignIn } from '@/app/features/contact/signInSeam'
 import { landingAfterEntrar, useWebAccount } from '@/app/features/entrar/webAccount'
@@ -429,6 +435,12 @@ export default function PropertyPage() {
   // and fetches only those — the 1200 px copies wait for the full-screen gallery.
   const phoneShell = usePhoneShell()
   const shellSwitch = usePhoneShellSwitch()
+  // VAR-03 (switch phoneListing): the drawn phone listing — loading, sheet, gallery bar, area circle.
+  const phoneListing = usePhoneListing()
+  const phoneWidth = usePhoneWidth()
+  // The header's right-hand slot on a listing (share and heart, as drawn).
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => { setHeaderSlot(phoneListing ? document.getElementById(LISTING_HEADER_SLOT) : null) }, [phoneListing])
 
   // Prefetch all gallery images when property data loads
   useEffect(() => {
@@ -443,6 +455,8 @@ export default function PropertyPage() {
   // (w-x-share-phone); a computer opens Oqupa's window (w-x-share).
   const handleShare = async () => {
     if (!listing || !property || !id) return
+    // VAR-03 (m-w-share): at phone width our own sheet opens, with Más for the phone's.
+    if (phoneListing) { setShowShareModal(true); return }
     if (shareMode(navigator, isPhone()) === 'sheet') {
       const title = `${PROPERTY_TYPE_LABELS[property.propertyType] ?? property.propertyType}${property.location?.distrito ? ` en ${property.location.distrito}` : ''} · Oqupa`
       try {
@@ -458,6 +472,9 @@ export default function PropertyPage() {
   }
 
   if (isLoading) {
+    // The server sent the first paint (its own switch is on) before this page could read the switch: draw it at once.
+    const first = firstPaintFor(id)
+    if (phoneListing || (first && phoneWidth)) return <PhoneListingLoading first={first} />
     // VAR-01: at phone width, grey shapes where the listing will be (never a spinner on an empty page).
     if (shellSwitch) {
       return (
@@ -723,6 +740,7 @@ export default function PropertyPage() {
   const headPeriod = priceWithPeriod(headPrice, listing.operationType, property.rentalDurationType).slice(priceInItsCurrency(headPrice).length).trim()
   const newestAt = housePanel ? houseOffers!.view.newestAt : null
   const mapPoint = listingMoreOn ? listingMapPoint(listing, property) : null
+  const areaPoint = phoneListing ? listingMapPoint(listing, property) : null
   // Whose contact is being opened, for the button that says so.
   const busyId = contactLoading ? (contactTarget?.id ?? listing.id) : null
   const contactOffer = (target: Listing) => {
@@ -782,7 +800,7 @@ export default function PropertyPage() {
           <WhatsAppGlyph size={20} />
           {contactLoading ? 'Abriendo WhatsApp…' : (
             <>
-              <span className="lg:hidden">WhatsApp</span>
+              <span className="lg:hidden">{phoneListing ? PHONE_LISTING_WORDS.contact : 'WhatsApp'}</span>
               <span className="hidden lg:inline">Escríbele por WhatsApp</span>
             </>
           )}
@@ -845,8 +863,11 @@ export default function PropertyPage() {
               ) : since && <span className="font-sans text-sm text-ink-secondary">{since}</span>}
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                {/* VAR-03: on a phone with phoneListing these two live in the header, as drawn. */}
+                <div className={phoneListing ? 'flex items-center gap-2 max-md:hidden' : 'contents'}>
                 {view !== 'owner-only' && shareButton()}
                 {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 min-w-11 justify-center bg-white max-sm:px-0 max-sm:[&>span]:sr-only" />}
+                </div>
                 {/* GAP-02 (A25 w-x-listingmore): the app's choices. Not on your own. */}
                 {listingMoreOn && !isOwner && view !== 'owner-only' && (
                   <ListingMoreMenu
@@ -869,14 +890,14 @@ export default function PropertyPage() {
                 <span className="ml-1.5 font-sans text-base text-ink-secondary lg:text-lg">{headPeriod}</span>
               )}
             </p>
-            <h1 className="mt-1 font-serif text-[22px] font-normal leading-snug text-ink">{title}</h1>
+            <h1 className={`mt-1 font-serif text-[22px] font-normal leading-snug text-ink ${phoneListing ? 'max-md:font-sans max-md:text-base max-md:leading-normal' : ''}`}>{title}</h1>
             {location && (
               <p className="mt-1.5 flex items-start gap-1.5 font-sans text-base text-ink-secondary">
                 <MapPin aria-hidden="true" className="mt-[3px] h-[18px] w-[18px] shrink-0" />
                 {/* The chip drops under the place when both do not fit; it never squeezes the place. */}
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <span>
-                    {street && <span className="block font-medium text-ink">{street}</span>}
+                    {street && <span className={`block font-medium text-ink ${phoneListing ? 'max-md:font-normal' : ''}`}>{street}</span>}
                     <span className="block">{location}</span>
                   </span>
                   {!showExact && (
@@ -891,13 +912,21 @@ export default function PropertyPage() {
                 {facts.map((f, i) => (
                   <li key={f.label} className={`flex flex-auto flex-col items-center justify-center gap-1 px-1.5 text-center sm:flex-row sm:gap-2 sm:px-2 ${i ? 'border-l border-border' : ''}`}>
                     <span aria-hidden="true" className="text-secondary [&>svg]:h-[22px] [&>svg]:w-[22px]">{f.icon}</span>
-                    <span className="whitespace-nowrap font-sans text-sm font-medium text-ink sm:text-[15px]">{f.label}</span>
+                    {phoneListing ? (() => {
+                      const parts = factParts(f.label)
+                      return parts ? (
+                        <>
+                          <span className="flex flex-col items-center sm:hidden"><span className="font-sans text-base font-medium leading-none text-ink">{parts.value}</span><span className="mt-1 font-sans text-[12.5px] leading-none text-ink-secondary">{parts.unit}</span></span>
+                          <span className="hidden whitespace-nowrap font-sans text-sm font-medium text-ink sm:inline sm:text-[15px]">{f.label}</span>
+                        </>
+                      ) : <span className="whitespace-nowrap font-sans text-sm font-medium text-ink sm:text-[15px]">{f.label}</span>
+                    })() : <span className="whitespace-nowrap font-sans text-sm font-medium text-ink sm:text-[15px]">{f.label}</span>}
                   </li>
                 ))}
               </ul>
             )}
 
-            <p className="mt-3 inline-flex items-center gap-1.5 font-sans text-sm text-ink-secondary">
+            <p className={`mt-3 inline-flex items-center gap-1.5 font-sans text-sm text-ink-secondary ${phoneListing ? 'max-md:hidden' : ''}`}>
               <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />
               <span>
                 {openedPhrase(listing.viewCount ?? 0, property.propertyType)}
@@ -1015,9 +1044,16 @@ export default function PropertyPage() {
             {listing.description && (
               <section className="lg:mt-1">
                 <h2 className="font-serif text-[22px] font-normal text-ink">{aboutHeading(property.propertyType)}</h2>
-                <p className="mt-2 max-w-[640px] whitespace-pre-line font-sans text-base leading-relaxed text-ink">{listing.description}</p>
+                {phoneListing ? (
+                  <div className="mt-2"><ReadMore text={listing.description} /></div>
+                ) : (
+                  <p className="mt-2 max-w-[640px] whitespace-pre-line font-sans text-base leading-relaxed text-ink">{listing.description}</p>
+                )}
               </section>
             )}
+
+            {/* VAR-03 (m-w-listing-2): where it is, as an area circle — never the exact point. */}
+            {phoneListing && areaPoint && <AreaCircle point={areaPoint} place={location} />}
 
             {/* Reportar, as in the app (ADR-046 #5). Not on your own. */}
             {!listingMoreOn && !isOwner && view !== 'owner-only' && (
@@ -1046,6 +1082,16 @@ export default function PropertyPage() {
         />
       )}
 
+      {phoneListing && headerSlot && view !== 'owner-only' && createPortal(
+        <>
+          <button type="button" onClick={() => void handleShare()} aria-label="Compartir" className={`inline-flex size-10 items-center justify-center rounded-full text-ink ${FOCUS_RING}`}>
+            <Share2 aria-hidden="true" className="h-[21px] w-[21px]" />
+          </button>
+          {canContact && <SaveButton listingId={listing.id} variant="plain" className="size-10" />}
+        </>,
+        headerSlot,
+      )}
+
       {/* Full-screen photos (w-x-gallery) */}
       {galleryOpen && (
         <GalleryModal
@@ -1053,6 +1099,15 @@ export default function PropertyPage() {
           startIndex={galleryStart}
           onClose={() => setGalleryOpen(false)}
           actions={view !== 'owner-only' ? shareButton(true) : null}
+          footer={phoneListing && canContact && !choosing && !reservedOff ? (
+            <button
+              type="button"
+              onClick={() => { setGalleryOpen(false); if (housePanel) setOffersSheetOpen(true); else void handleWhatsAppClick() }}
+              className={`inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-secondary px-5 font-sans text-button font-bold uppercase tracking-[1px] text-white ${FOCUS_RING}`}
+            >
+              <WhatsAppGlyph size={19} /> {PHONE_LISTING_WORDS.contact}
+            </button>
+          ) : undefined}
         />
       )}
 
@@ -1062,7 +1117,17 @@ export default function PropertyPage() {
       )}
 
       {/* Compartir on a computer (w-x-share) */}
-      <ShareListingWindow
+      {phoneListing ? (
+        <PhoneShareSheet
+          isOpen={showShareModal}
+          onClose={() => setShowShareModal(false)}
+          listingId={listing.id}
+          operationType={listing.operationType}
+          title={title}
+          price={priceText}
+          photoUrl={photo}
+        />
+      ) : <ShareListingWindow
         isOpen={showShareModal}
         onClose={() => setShowShareModal(false)}
         listingId={listing.id}
@@ -1070,7 +1135,7 @@ export default function PropertyPage() {
         title={title}
         price={priceText}
         photoUrl={photo}
-      />
+      />}
 
       {showProfileNotFound && <ProfileNotFoundDialog onClose={() => setShowProfileNotFound(false)} />}
 
