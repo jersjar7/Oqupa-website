@@ -15,6 +15,7 @@ import { PROPERTY_TYPE_LABELS } from '@/types/enums'
 import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
 import type { ListingWithProperty } from '@/types/explore'
+import MiniListingCard from '@/app/features/phoneListing/MiniListingCard'
 import { usePhoneListing, closedBadgeWord } from '@/app/features/phoneListing/phoneListing'
 import { closedHeadline, priceWithPeriod, publicPlace, similarHeading, similarHomes } from './listingPageWords'
 
@@ -85,7 +86,12 @@ export default function ListingClosed({ listing, property, photoUrl, candidates 
       ) : similar.length > 0 ? (
         <section className="mt-10">
           <h2 className="font-serif text-[22px] font-normal leading-snug text-ink">{similarHeading(similar)}</h2>
-          <div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {phoneListing ? (
+            <div className="mt-3 flex flex-col gap-2.5 md:hidden">
+              {similar.map((s) => <MiniListingCard key={s.listing.id} id={s.listing.id} tile={tileOf(s)} />)}
+            </div>
+          ) : null}
+          <div className={`mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 ${phoneListing ? 'max-md:hidden' : ''}`}>
             {similar.map((s) => <ListingTile key={s.listing.id} listing={tileOf(s)} />)}
           </div>
         </section>

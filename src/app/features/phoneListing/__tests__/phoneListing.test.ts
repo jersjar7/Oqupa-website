@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
-  PHONE_LISTING_SWITCH, areaCenter, areaMapUrl, captureFirstPaint, firstPaintFor, shareChoices, smsShareUrl, closedBadgeWord,
+  PHONE_LISTING_SWITCH, areaCenter, areaMapUrl, captureFirstPaint, firstPaintFor, shareChoices, smsShareUrl, closedBadgeWord, factParts,
 } from '../phoneListing'
 
 describe('VAR-03 phone listing helpers', () => {
@@ -65,5 +65,11 @@ describe('VAR-03 phone listing helpers', () => {
     expect(closedBadgeWord('rented', 'departamento')).toBe('Alquilado')
     expect(closedBadgeWord('rented', 'oficina')).toBe('Alquilada')
     expect(closedBadgeWord('active', 'casa')).toBeNull()
+  })
+
+  it('the facts card stacks the number over its unit', () => {
+    expect(factParts('3 baños')).toEqual({ value: '3', unit: 'baños' })
+    expect(factParts('1,250 m²')).toEqual({ value: '1,250', unit: 'm²' })
+    expect(factParts('Baño privado')).toBeNull()
   })
 })

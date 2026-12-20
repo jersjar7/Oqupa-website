@@ -29,12 +29,15 @@ interface ModalProps {
   onBack?: () => void
   /** ONB-03: «Paso n de total» centred in the header, with the step bar under it (w-signup, concept batch A). */
   step?: { n: number; total: number }
+  /** VAR-03: the small grab bar at the top of a phone sheet, as drawn (m-w-share). */
+  grabber?: boolean
 }
 
 export default function Modal({
   isOpen,
   onClose,
   title,
+  grabber = false,
   children,
   placement = 'center',
   surface = 'white',
@@ -108,6 +111,7 @@ export default function Modal({
             className={panelClass}
           >
             <div className={sheet ? 'p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-6' : 'p-6'}>
+              {grabber && <div aria-hidden="true" data-grabber="" className="-mt-2 mb-2.5 flex justify-center sm:hidden"><span className="h-1 w-10 rounded-full bg-surface-strong" /></div>}
               {/* Header */}
               <div className="flex items-center justify-between">
                 {onBack && (

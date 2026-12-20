@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import GuardadosLink from './GuardadosLink'
 import NotificationBell from '@/app/features/notifications/components/NotificationBell'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { usePhoneListing, LISTING_HEADER_SLOT } from '@/app/features/phoneListing/phoneListing'
 import { Building2, CreditCard, Heart, Home, IdCard, LifeBuoy, LogOut, Settings } from 'lucide-react'
 import AccountMenu from '@/app/components/ui/AccountMenu'
 import Avatar from '@/app/components/ui/Avatar'
@@ -359,6 +360,10 @@ export default function Header({
   isScrolled = false,
 }: HeaderProps) {
   const { isOpen, toggle, close, menuRef, toggleRef } = useMobileMenu()
+  // VAR-03 (m-w-listing): on a listing at phone width the right of the header is share and heart (the page fills the slot), not Guardados, the bell and PUBLICAR.
+  const phoneListing = usePhoneListing()
+  const headerPath = useLocation().pathname
+  const listingHeader = phoneListing && headerPath.startsWith('/property/')
 
   const handleSmoothScroll = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -473,10 +478,13 @@ export default function Header({
                   "¿Ya tienes cuenta?". Hostile review 2026-08-26. */}
               {/* NEG-13: wherever the avatar menu shows (from sm); on a phone the door wins the row. */}
               <NegocioLink className="hidden whitespace-nowrap px-2 font-sans text-sm font-medium uppercase text-secondary transition-colors duration-200 hover:text-primary sm:inline" />
+              {listingHeader && <div id={LISTING_HEADER_SLOT} className="flex items-center gap-1" />}
+              <div className={listingHeader ? 'hidden' : 'contents'}>
               <GuardadosLink />
               <NotificationBell />
               {/* VAR-01: on a phone with the tab bar, its raised Publicar replaces this pill (phone-shell-hide, index.css). */}
               <PublishCta className="phone-shell-hide whitespace-nowrap" />
+              </div>
               <div className="hidden sm:flex">
                 <AuthBlock />
               </div>

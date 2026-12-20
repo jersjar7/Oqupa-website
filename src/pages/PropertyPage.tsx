@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { openedPhrase, shownPhrase } from '@/lib/countWords'
 import { bathroomsLabel, bedroomsLabel } from '@/lib/roomCounts'
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
@@ -79,7 +80,7 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import PhotoGridView from '@/app/features/firstVisit/PhotoGridView'
 import ListingGone from '@/app/features/firstVisit/ListingGone'
-import { PHONE_LISTING_WORDS, firstPaintFor, usePhoneListing } from '@/app/features/phoneListing/phoneListing'
+import { LISTING_HEADER_SLOT, PHONE_LISTING_WORDS, factParts, firstPaintFor, usePhoneListing } from '@/app/features/phoneListing/phoneListing'
 import PhoneListingLoading from '@/app/features/phoneListing/PhoneListingLoading'
 import PhoneShareSheet from '@/app/features/phoneListing/PhoneShareSheet'
 import AreaCircle from '@/app/features/phoneListing/AreaCircle'
@@ -437,6 +438,9 @@ export default function PropertyPage() {
   // VAR-03 (switch phoneListing): the drawn phone listing — loading, sheet, gallery bar, area circle.
   const phoneListing = usePhoneListing()
   const phoneWidth = usePhoneWidth()
+  // The header's right-hand slot on a listing (share and heart, as drawn).
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => { setHeaderSlot(phoneListing ? document.getElementById(LISTING_HEADER_SLOT) : null) }, [phoneListing])
 
   // Prefetch all gallery images when property data loads
   useEffect(() => {
@@ -859,8 +863,11 @@ export default function PropertyPage() {
               ) : since && <span className="font-sans text-sm text-ink-secondary">{since}</span>}
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                {/* VAR-03: on a phone with phoneListing these two live in the header, as drawn. */}
+                <div className={phoneListing ? 'flex items-center gap-2 max-md:hidden' : 'contents'}>
                 {view !== 'owner-only' && shareButton()}
                 {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 min-w-11 justify-center bg-white max-sm:px-0 max-sm:[&>span]:sr-only" />}
+                </div>
                 {/* GAP-02 (A25 w-x-listingmore): the app's choices. Not on your own. */}
                 {listingMoreOn && !isOwner && view !== 'owner-only' && (
                   <ListingMoreMenu
@@ -905,7 +912,15 @@ export default function PropertyPage() {
                 {facts.map((f, i) => (
                   <li key={f.label} className={`flex flex-auto flex-col items-center justify-center gap-1 px-1.5 text-center sm:flex-row sm:gap-2 sm:px-2 ${i ? 'border-l border-border' : ''}`}>
                     <span aria-hidden="true" className="text-secondary [&>svg]:h-[22px] [&>svg]:w-[22px]">{f.icon}</span>
-                    <span className="whitespace-nowrap font-sans text-sm font-medium text-ink sm:text-[15px]">{f.label}</span>
+                    {phoneListing ? (() => {
+                      const parts = factParts(f.label)
+                      return parts ? (
+                        <>
+                          <span className="flex flex-col items-center sm:hidden"><span className="font-sans text-base font-medium leading-none text-ink">{parts.value}</span><span className="mt-1 font-sans text-[12.5px] leading-none text-ink-secondary">{parts.unit}</span></span>
+                          <span className="hidden whitespace-nowrap font-sans text-sm font-medium text-ink sm:inline sm:text-[15px]">{f.label}</span>
+                        </>
+                      ) : <span className="whitespace-nowrap font-sans text-sm font-medium text-ink sm:text-[15px]">{f.label}</span>
+                    })() : <span className="whitespace-nowrap font-sans text-sm font-medium text-ink sm:text-[15px]">{f.label}</span>}
                   </li>
                 ))}
               </ul>
@@ -1065,6 +1080,16 @@ export default function PropertyPage() {
             {canContact && <SaveButton listingId={listing.id} variant="page" className="min-h-11 min-w-11 justify-center bg-white max-sm:px-0 max-sm:[&>span]:sr-only" />}
           </>}
         />
+      )}
+
+      {phoneListing && headerSlot && view !== 'owner-only' && createPortal(
+        <>
+          <button type="button" onClick={() => void handleShare()} aria-label="Compartir" className={`inline-flex size-10 items-center justify-center rounded-full text-ink ${FOCUS_RING}`}>
+            <Share2 aria-hidden="true" className="h-[21px] w-[21px]" />
+          </button>
+          {canContact && <SaveButton listingId={listing.id} variant="plain" className="size-10" />}
+        </>,
+        headerSlot,
       )}
 
       {/* Full-screen photos (w-x-gallery) */}

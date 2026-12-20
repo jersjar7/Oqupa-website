@@ -68,7 +68,7 @@ export default function PhoneShareSheet({ isOpen, onClose, listingId, operationT
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={close} title={PHONE_LISTING_WORDS.share} placement="sheet" surface="white">
+    <Modal isOpen={isOpen} onClose={close} title={PHONE_LISTING_WORDS.share} placement="sheet" surface="white" grabber>
       <div className="flex items-center gap-3 rounded-2xl bg-surface-muted p-2.5">
         {photoUrl
           ? <img src={photoUrl} alt="" className="h-12 w-14 flex-none rounded-[10px] object-cover" />

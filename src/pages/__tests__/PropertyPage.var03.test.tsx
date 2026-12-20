@@ -219,3 +219,24 @@ describe('the grey page of a sold link at phone width', () => {
     mockProperty.listing = LISTING
   })
 })
+
+describe('VAR-03 coordinator items: header, facts, sheet', () => {
+  beforeEach(() => { sw.phoneListing = true; sw.phone = true })
+  it('the facts card stacks the number over its unit', () => {
+    renderPage()
+    const cell = screen.getAllByText('4')[0]!
+    expect(cell.nextElementSibling?.textContent).toBe('hab.')
+  })
+  it('Compartir has the grab bar and keeps its close button', () => {
+    renderPage()
+    fireEvent.click(screen.getAllByRole('button', { name: /compartir/i })[0]!)
+    const sheet = screen.getByRole('dialog')
+    expect(sheet.querySelector('[data-grabber]')).toBeTruthy()
+    expect(within(sheet).getByRole('button', { name: /cerrar/i })).toBeTruthy()
+  })
+  it('the body keeps its share and heart for a computer, hidden on a phone', () => {
+    renderPage()
+    const body = screen.getAllByRole('button', { name: 'Compartir' })[0]!
+    expect(body.closest('.max-md\\:hidden')).toBeTruthy()
+  })
+})

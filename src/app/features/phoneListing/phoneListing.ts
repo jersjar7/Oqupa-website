@@ -8,6 +8,9 @@ import { usePhoneWidth } from '@/app/components/shell/phoneShell'
 
 export const PHONE_LISTING_SWITCH = 'phoneListing'
 
+/** The header's right-hand slot on a listing: the page puts share and heart in it. */
+export const LISTING_HEADER_SLOT = 'phone-listing-header-slot'
+
 /** The drawn words, in one place. */
 export const PHONE_LISTING_WORDS = {
   contact: 'Contactar',
@@ -86,6 +89,12 @@ export function captureFirstPaint(): void {
 export function firstPaintFor(listingId: string | undefined): FirstPaint | null {
   if (!captured || !listingId || captured.listingId !== listingId) return null
   return { title: captured.title, price: captured.price }
+}
+
+/** «240 m²» → { value: '240', unit: 'm²' } for the stacked facts card; null when the label has no leading number («Baño privado»). */
+export function factParts(label: string): { value: string; unit: string } | null {
+  const m = /^(\d[\d.,]*)\s+(.+)$/.exec(label.trim())
+  return m ? { value: m[1]!, unit: m[2]! } : null
 }
 
 // ---- The grey page of a sold or rented link (m-w-sold) --------------------

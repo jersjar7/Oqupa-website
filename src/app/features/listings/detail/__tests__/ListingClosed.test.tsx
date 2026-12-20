@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+// VAR-03: the phone page's small cards carry a heart; keep Firebase out of this file.
+vi.mock('@/app/features/phoneListing/MiniListingCard', () => ({ default: () => null }))
+vi.mock('@/app/features/phoneListing/phoneListing', () => ({ usePhoneListing: () => false, closedBadgeWord: () => null }))
 import ListingClosed from '../ListingClosed'
 import type { ListingWithProperty } from '@/types/explore'
 
