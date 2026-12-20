@@ -49,7 +49,7 @@ vi.mock('@/components/explore/ExploreMap', () => ({
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => false, useMediaQuery: () => false }))
 vi.mock('@/lib/map/exchangeRates', () => ({ penPerUsdForThisVisit: async () => 3.7, penPerUsdRightNow: () => 3.7, DEFAULT_PEN_PER_USD: 3.7 }))
 vi.mock('@/hooks/useInfiniteScroll', () => ({ useInfiniteScroll: () => () => {} }))
-vi.mock('@/components/layout/Footer', () => ({ ExplorarFooter: () => null }))
+vi.mock('@/components/layout/Footer', () => ({ ExplorarFooter: ({ className }: { className?: string }) => <div data-testid="xf" className={className} /> }))
 vi.mock('@/hooks/useListingCounts', () => ({ useCountShownWhenVisible: () => () => {}, useCountSeenWhileOpen: () => {} }))
 
 const { default: ExplorarPage } = await import('../ExplorarPage')
@@ -130,6 +130,11 @@ describe('Explorar at phone width (phoneExplorar)', () => {
     const header = screen.getByTestId('map-list-header')
     expect(header.querySelector('p')!.className).toContain('flex-wrap')
     expect(within(header).getByRole('button').className).toContain('shrink-0')
+  })
+  it('the list footer has the page side padding, not flush at the screen edge', async () => {
+    await show()
+    fireEvent.click(screen.getByRole('button', { name: /Ver lista · 1/ }))
+    expect(screen.getByTestId('xf').className).toContain('px-3')
   })
   it('off: no empty card on the map', async () => {
     phoneOn = false

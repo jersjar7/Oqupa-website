@@ -88,8 +88,8 @@ export function PhoneProHeader({ back, name, photoUrl }: { back: PhoneProFrame['
 export function PhoneProTitle({ title, subtitle, onSlot }: { title: string; subtitle?: string; onSlot: (el: HTMLElement | null) => void }) {
   return (
     <div data-phone-pro-title className="px-4 pb-1 pt-5">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="min-w-0 break-words font-serif text-[34px] font-normal leading-[1.1] text-ink">{title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="min-w-0 font-serif text-[34px] font-normal leading-[1.1] text-ink">{title}</h1>
         <div ref={onSlot} className="flex shrink-0 items-center gap-2 empty:hidden" />
       </div>
       {subtitle && <p className="mt-1.5 text-[16px] leading-6 text-ink-secondary">{subtitle}</p>}

@@ -106,6 +106,13 @@ describe('m-w-props — Propiedades with the phone shell', () => {
     expect(first.textContent).toContain('Disponible')
     expect(cards()[5]!.textContent).toContain('Pausada')
   })
+  it('the status word is never cut with an ellipsis: the line wraps instead', async () => {
+    renderProps()
+    await waitFor(() => expect(cards()).toHaveLength(7))
+    const word = within(cards()[0]!).getByText('Disponible')
+    expect(word.parentElement!.className).not.toContain('truncate')
+    expect(word.parentElement!.className).toContain('flex-wrap')
+  })
   it('«Seleccionar todas» ticks every card and the line counts them', async () => {
     renderProps()
     await waitFor(() => expect(cards()).toHaveLength(7))

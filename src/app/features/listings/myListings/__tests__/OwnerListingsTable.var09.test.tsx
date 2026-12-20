@@ -108,6 +108,23 @@ describe('VAR-09 phone card', () => {
     expect(badge.className).toContain('uppercase')
   })
 
+  it('the status popup stays inside the screen: right-aligned and never wider than it', () => {
+    setup([item('A')])
+    fireEvent.click(screen.getByRole('button', { name: 'Estado: Disponible' }))
+    const panel = screen.getByRole('menu')
+    expect(panel.className).toContain('right-0')
+    expect(panel.className).toContain('max-w-[calc(100vw-32px)]')
+  })
+
+  it('the price is never cut: no ellipsis, and the status drops under it when the row is tight', () => {
+    setup([item('A', { price: { amount: 1800, currency: 'PEN' } }, { operationType: 'alquiler' })])
+    const price = within(screen.getByTestId('owner-row')).getByText(/1,800/)
+    expect(price.className).not.toContain('truncate')
+    expect(price.className).toContain('whitespace-nowrap')
+    expect(price.parentElement!.className).toContain('flex-wrap')
+    expect(screen.getByRole('button', { name: 'Estado: Disponible' }).closest('.ml-auto')).not.toBeNull()
+  })
+
   it('⋯ still opens its menu', () => {
     setup([item('A')])
     fireEvent.click(screen.getByRole('button', { name: /Más opciones de/ }))
