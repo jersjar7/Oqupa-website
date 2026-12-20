@@ -66,7 +66,7 @@
 .nl{--cream:var(--color-cream);--warm:var(--color-surface-muted);--ink:#173528;--green:#3a6a55;--orange:#f47843;--muted:#5b6a61;--line:#dcded4}
 .nl nav .row{gap:clamp(10px,1.55vw,26px);font-size:14px}
 .nl nav{z-index:10}
-.nl .publish-nav{border-radius:26px;background:#f47843;color:#132c23;font-weight:700;padding:11px 17px;white-space:nowrap}
+.nl .publish-nav{border-radius:26px;background:#f47843;color:#fff;font-weight:700;padding:11px 17px;white-space:nowrap}
 .nl .saved-nav{white-space:nowrap}
 .nl .market-section{padding:clamp(55px,7vw,115px) 6%;background:var(--cream)}
 .nl .section-intro{display:grid;grid-template-columns:1.45fr .8fr;gap:7%;align-items:end;margin-bottom:clamp(30px,4vw,64px)}
@@ -469,7 +469,7 @@ to{opacity:1;transform:translateY(0) scale(1)}
 
 .nl a.solid-button,.nl a.outline-button,.nl .publish-nav,.nl a.text-link{display:inline-flex;align-items:center;justify-content:center}
 
-.nl .publish-nav{color:var(--color-ink)}
+.nl .publish-nav{color:#fff;letter-spacing:1px}
 
 @media(max-width:900px){.nl .price small{display:block;white-space:normal}
 .nl .price-card{min-width:0}
