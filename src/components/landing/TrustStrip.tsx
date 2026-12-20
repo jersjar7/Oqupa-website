@@ -23,9 +23,9 @@ const TRUST_CARDS = [
     ),
   },
   {
-    title: 'Cobertura completa en Piura',
+    title: 'Todo en un solo mapa',
     description:
-      'Encontrarás propiedades de toda la región, desde el centro hasta las zonas de expansión.',
+      'Casas, departamentos y terrenos en venta y alquiler, cada uno en su lugar del mapa.',
     icon: (
       <svg
         xmlns="http://www.w3.org/2000/svg"

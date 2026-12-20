@@ -4,6 +4,9 @@ import { setReturnUrl } from '@/lib/utils'
 import heroCover from '@/assets/images/hero-cover.webp'
 import heroCoverMobile from '@/assets/images/hero-cover-mobile.webp'
 import { usePublishDoor } from '@/app/features/publicar/publishDoor'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
+import { heroTitleLines } from '@/lib/peruWords'
 
 interface HeroSectionProps {
   heroRef: React.RefObject<HTMLElement | null>
@@ -11,6 +14,7 @@ interface HeroSectionProps {
 
 export default function HeroSection({ heroRef }: HeroSectionProps) {
   const { ref, isVisible } = useAnimateOnScroll()
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
 
   // Anonymous visitors hitting "Publicar" land at /app/login (AuthGuard
   // redirect). We stash the intended destination so they bounce to the
@@ -25,13 +29,13 @@ export default function HeroSection({ heroRef }: HeroSectionProps) {
       <div className="relative pt-20">
         <img
           src={heroCoverMobile}
-          alt="Propiedades en Piura"
+          alt="Una familia frente a su casa"
           className="w-full lg:hidden"
           loading="eager"
         />
         <img
           src={heroCover}
-          alt="Propiedades en Piura"
+          alt="Una familia frente a su casa"
           className="hidden w-full lg:block"
           loading="eager"
         />
@@ -50,9 +54,9 @@ export default function HeroSection({ heroRef }: HeroSectionProps) {
         >
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
             <h1 className="font-serif font-normal leading-tight text-white drop-shadow-lg text-[28px] sm:text-[36px] md:text-[44px] lg:text-[clamp(36px,3.5vw,64px)]">
-              Todas las Propiedades<br />
-              de Piura, en un<br />
-              Solo Lugar.
+              {heroTitleLines(peruWide).map((line, i) => (
+                <span key={line}>{i > 0 && <br />}{line}</span>
+              ))}
             </h1>
 
             {/* CTAs — hidden on mobile/tablet, shown on lg+ */}
@@ -68,7 +72,7 @@ export default function HeroSection({ heroRef }: HeroSectionProps) {
                 to="/explorar"
                 className="inline-flex items-center justify-center rounded-xl border-2 border-white px-[clamp(32px,2.5vw,48px)] py-[clamp(12px,1vw,16px)] text-[clamp(14px,1.2vw,20px)] font-bold uppercase tracking-wider text-white shadow-medium transition-all duration-200 hover:bg-white hover:text-secondary hover:shadow-large hover:-translate-y-0.5"
               >
-                Explorar Piura
+                Explorar
               </Link>
             </div>
           </div>
@@ -88,7 +92,7 @@ export default function HeroSection({ heroRef }: HeroSectionProps) {
           to="/explorar"
           className="inline-flex w-full items-center justify-center rounded-xl border-2 border-secondary px-8 py-3.5 text-base font-bold uppercase tracking-wider text-secondary shadow-medium transition-all duration-200 hover:bg-secondary hover:text-white sm:w-auto"
         >
-          Explorar Piura
+          Explorar
         </Link>
       </div>
     </section>

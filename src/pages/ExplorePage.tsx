@@ -27,7 +27,8 @@ import { getExploreEmptyMessage, exploreLoadErrorMessage } from '@/lib/exploreEm
 import { X, MapPin } from 'lucide-react'
 import type { MapFilters } from '@/types/explore'
 import type { ListingWithProperty } from '@/types/explore'
-import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { useCapabilitySwitch, useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 import { EXPLORAR_SWITCH } from '@/lib/map/explorar'
 import ExplorarPage from '@/pages/ExplorarPage'
 
@@ -56,6 +57,7 @@ export default function ExplorePage() {
 }
 
 function ClassicExplorePage() {
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
   const location = useLocation()
   const navigate = useNavigate()
   const isDesktop = useIsDesktop()
@@ -63,7 +65,7 @@ function ClassicExplorePage() {
   useDocumentMeta({
     title: 'Explorar Propiedades - Oqupa',
     description:
-      'Explora propiedades en venta y alquiler en Piura. Encuentra casas, departamentos, terrenos y más en el mapa interactivo de Oqupa.',
+      'Explora propiedades en venta y alquiler. Encuentra casas, departamentos, terrenos y más en el mapa interactivo de Oqupa.',
     url: `${window.location.origin}/explorar`,
   })
 
@@ -273,7 +275,7 @@ function ClassicExplorePage() {
             <div className="absolute bottom-36 left-4 right-4 z-10 flex items-center gap-3 rounded-xl bg-white/95 px-4 py-3 shadow-medium backdrop-blur-sm md:hidden">
               <MapPin className="h-4 w-4 shrink-0 text-text-tertiary" />
               <p className="flex-1 text-xs text-text-secondary">
-                {getExploreEmptyMessage(total, filtered.length)}
+                {getExploreEmptyMessage(total, filtered.length, peruWide)}
               </p>
               <button
                 onClick={() => setToastDismissed(true)}

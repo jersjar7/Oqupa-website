@@ -26,14 +26,14 @@ const GONE = {
   inmobiliaria: {
     Icon: Building2,
     title: 'Esta inmobiliaria ya no está en Oqupa',
-    line: 'Hay otras en el directorio de Piura.',
+    line: 'Hay otras en el directorio.',
     button: 'Ver inmobiliarias',
     to: DIRECTORY_AGENCIES,
   },
   asesor: {
     Icon: User,
     title: 'Este asesor ya no está en Oqupa',
-    line: 'Hay otros en el directorio de Piura.',
+    line: 'Hay otros en el directorio.',
     button: 'Ver asesores',
     to: DIRECTORY_AGENTS,
   },

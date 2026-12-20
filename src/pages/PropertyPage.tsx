@@ -444,7 +444,7 @@ export default function PropertyPage() {
   const handleShare = async () => {
     if (!listing || !property || !id) return
     if (shareMode(navigator, isPhone()) === 'sheet') {
-      const title = `${PROPERTY_TYPE_LABELS[property.propertyType] ?? property.propertyType} en ${property.location?.distrito ?? 'Piura'} · Oqupa`
+      const title = `${PROPERTY_TYPE_LABELS[property.propertyType] ?? property.propertyType}${property.location?.distrito ? ` en ${property.location.distrito}` : ''} · Oqupa`
       try {
         await navigator.share({ title, url: listingShareLink(window.location.origin, id) })
         AnalyticsLogger.shareListing(id, listing.operationType, 'native')

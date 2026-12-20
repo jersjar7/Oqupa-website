@@ -74,7 +74,7 @@
       "body": [
         {
           "type": "p",
-          "text": "Oqupa muestra propiedades de Piura, Sullana y los alrededores. Primero elige Venta o Alquiler."
+          "text": "Oqupa muestra en el mapa las propiedades que se publican. Primero elige Venta o Alquiler."
         },
         {
           "type": "platforms",
@@ -91,7 +91,7 @@
         },
         {
           "type": "p",
-          "text": "El botón Mi ubicación lleva el mapa a donde estás. Si estás fuera de Piura o no diste permiso de ubicación, el mapa vuelve a Piura."
+          "text": "El botón Mi ubicación lleva el mapa a donde estás. Si no diste permiso de ubicación o estás fuera del Perú, el mapa vuelve a Piura, la vista de siempre."
         }
       ],
       "related": [

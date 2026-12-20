@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm, Controller } from 'react-hook-form'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
+import { zonesIntro } from '@/lib/peruWords'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   realtorApplicationSchema,
@@ -25,6 +28,7 @@ import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 type PageStatus = 'loading' | 'form' | 'already-verified' | 'pending' | 'incomplete-profile'
 
 export default function RealtorRegistrationPage() {
+  const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
   const navigate = useNavigate()
   const { user, refreshUser } = useAuthStore()
   // DISC-23: with `soyAsesor` on, the form is "Soy asesor", step 1.
@@ -391,7 +395,7 @@ export default function RealtorRegistrationPage() {
                   ¿En qué distritos trabajas?
                 </legend>
                 <p className="mb-2 text-sm text-text-secondary">
-                  Oqupa cubre todo el departamento de Piura. Elige todos los que apliquen.
+                  {zonesIntro(peruWide)}
                 </p>
                 <Controller
                   control={control}
