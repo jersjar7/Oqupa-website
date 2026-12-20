@@ -24,8 +24,9 @@
 //                        a strip names the group, one action moves into it
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronUp, CirclePause, Ellipsis, ExternalLink, FolderInput, Info, Pause, UserRoundCheck, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, CirclePause, Ellipsis, ExternalLink, FolderInput, Info, Pause, Plus, UserRoundCheck, X } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import { PhoneProActions, usePhonePro } from '@/app/components/shell/phonePro'
 import Avatar from '@/app/components/ui/Avatar'
 import Checkbox from '@/app/components/ui/Checkbox'
 import { FilterChip } from '@/app/components/ui/Chip'
@@ -108,7 +109,9 @@ const movedWords = (n: number, group: string) => (n === 1 ? `Movida a ${group}` 
 
 function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { inmId: string; inmName: string; role: 'admin' | 'asesor'; groups?: boolean }) {
   const admin = role === 'admin'
-  useSetPageMeta({ title: PAGE_TITLE, subtitle: `${inmName} · últimos 30 días` })
+  // VAR-60 (m-w-props): the drawn phone page has no line under the title (its numbers are on Resumen).
+  const proMeta = usePhonePro()
+  useSetPageMeta({ title: PAGE_TITLE, subtitle: proMeta ? undefined : `${inmName} · últimos 30 días` })
   const toast = useToast()
   const offlineBarOn = useCapabilitySwitch(FIRST_VISIT_SWITCH)
   const keys = useKeys()
@@ -130,6 +133,8 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
   // H4: an admin whose Negocio ended — why, and no ticking (the server refuses bulk on her plan).
   const lapsed = admin && groupsSwitch && plan === 'paused'
   const canTick = admin && !lapsed
+  // VAR-60 (m-w-props): the drawn phone list, behind `phonePro`.
+  const pro = usePhonePro()
   const [groupList, setGroupList] = useState<Group[]>([])
   // NEG-37: a group's «Agregar propiedades» opens the page on «Sin grupo» (?grupo=none).
   const [groupFilter, setGroupFilter] = useState<GroupFilter>(() => (/^[A-Za-z0-9_-]{1,128}$/.test(params.get('grupo') ?? '') ? params.get('grupo')! : 'all'))
@@ -427,6 +432,35 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
     )
   }
 
+  const rowMenu = (r: Row) => (
+  <Menu
+    label="Opciones de la propiedad"
+    align="right"
+    entries={[
+      { id: 'open', label: 'Abrir en Oqupa', icon: <ExternalLink className="h-[19px] w-[19px]" />, onSelect: () => openOnOqupa(r.id) },
+      ...(admin ? [{
+        id: 'assign', label: 'Asignar asesor', icon: <UserRoundCheck className="h-[19px] w-[19px]" />,
+        onSelect: () => { setAssignError(null); setAssigning([r.id]) },
+      }] : []),
+      ...(groupsOn ? [{
+        id: 'move', label: 'Mover a grupo', icon: <FolderInput className="h-[19px] w-[19px]" />,
+        onSelect: () => { setGroupError(null); if (groupList.length === 0) setCreating([r.id]); else setMoving([r.id]) },
+      }] : []),
+    ]}
+    renderTrigger={({ ref, open: _o, ...t }) => (
+      <button
+        ref={ref}
+        type="button"
+        aria-label={`Opciones de ${placeLine(r)}`}
+        {...t}
+        className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface-muted ${FOCUS_RING}`}
+      >
+        <Ellipsis aria-hidden="true" className="h-5 w-5" />
+      </button>
+    )}
+  />
+  )
+
   const asesorLabel = asesor === 'all' ? null : asesor === 'none' ? 'Sin asesor' : firstName(byUid.get(asesor)?.name ?? 'Asesor')
   const missingNumbers = shown.some((r) => !r.numbers)
   const columns = [
@@ -464,7 +498,14 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
           </Link>
         </section>
       )}
-      <div className="flex flex-wrap items-center gap-2" data-testid="props-filters">
+      {pro && (
+        <PhoneProActions>
+          <Link to="/app/listings/new" className={`inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-5 font-sans text-[15px] font-bold uppercase tracking-[1px] text-white hover:bg-primary-hover ${FOCUS_RING}`}>
+            <Plus aria-hidden="true" className="h-5 w-5" strokeWidth={2.4} /> Publicar
+          </Link>
+        </PhoneProActions>
+      )}
+      <div className={pro ? '-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&>*]:shrink-0' : 'flex flex-wrap items-center gap-2'} data-testid="props-filters">
         {FILTERS.filter((f) => f.id !== 'rented' || counts.rented > 0).map((f) => (
           <FilterChip key={f.id} selected={status === f.id} onToggle={() => { setStatus(f.id); clearSelection() }}>
             {f.label} {rows ? fmt(counts[f.id]) : ''}
@@ -525,7 +566,39 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
         )}
       </div>
 
-      {canTick && selected.size > 0 && (
+      {pro && canTick && selected.size > 0 && (
+        <div
+          data-testid="props-bulk"
+          className="fixed inset-x-3 bottom-[calc(var(--phone-tabbar,62px)+10px)] z-30 flex items-stretch justify-between gap-1 rounded-[28px] bg-ink px-2 py-2.5 text-white shadow-float"
+        >
+          {addTo ? (
+            <button type="button" disabled={pausing} onClick={() => void addTicked()} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-sans text-[15px] font-medium disabled:opacity-60 ${FOCUS_RING}`}>
+              <FolderInput aria-hidden="true" className="h-6 w-6" /> Agregar a {addTo.name}
+            </button>
+          ) : (
+            <>
+              {groupsOn && (
+                <button type="button" onClick={() => { setGroupError(null); if (groupList.length === 0) setCreating([...selected]); else setMoving([...selected]) }} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-sans text-[15px] font-medium ${FOCUS_RING}`}>
+                  <FolderInput aria-hidden="true" className="h-6 w-6" /> Mover a grupo
+                </button>
+              )}
+              <button type="button" onClick={() => { setAssignError(null); setAssigning([...selected]) }} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-sans text-[15px] font-medium ${FOCUS_RING}`}>
+                <UserRoundCheck aria-hidden="true" className="h-6 w-6" /> Asignar asesor
+              </button>
+              {groupsOn && (rows ?? []).some((r) => selected.has(r.id) && r.status === 'active') && (
+                <button type="button" disabled={pausing} onClick={() => void pauseTicked()} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-sans text-[15px] font-medium disabled:opacity-60 ${FOCUS_RING}`}>
+                  <Pause aria-hidden="true" className="h-6 w-6" /> Pausar
+                </button>
+              )}
+            </>
+          )}
+          <span aria-hidden="true" className="my-1 w-px bg-white/25" />
+          <button type="button" aria-label="Quitar la selección" onClick={clearSelection} className={`flex min-h-12 w-12 shrink-0 items-center justify-center rounded-full ${FOCUS_RING}`}>
+            <X aria-hidden="true" className="h-6 w-6" />
+          </button>
+        </div>
+      )}
+      {!pro && canTick && selected.size > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[16px] bg-ink py-1.5 pl-4 pr-2 text-white" data-testid="props-bulk">
           {/* On a phone: the count and ✕ on the first line, the actions under them, from the left. */}
           <span className="font-sans text-[15px] font-medium">{selected.size === 1 ? '1 seleccionada' : `${fmt(selected.size)} seleccionadas`}</span>
@@ -588,6 +661,56 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
             line="Se publican desde la app de Oqupa."
             className="rounded-card bg-white py-12 shadow-card"
           />
+        ) : pro ? (
+          <>
+            {canTick && shown.length > 0 && (
+              <div className="mb-1 flex min-h-11 items-center justify-between gap-3 font-sans text-[17px] font-medium text-secondary">
+                <span>{selected.size === 0 ? '' : selected.size === 1 ? '1 seleccionada' : `${fmt(selected.size)} seleccionadas`}</span>
+                <button type="button" onClick={() => { if (allTicked) clearSelection(); else setSelected(new Set(shown.map((r) => r.id))) }} className={`rounded px-1 ${FOCUS_RING}`}>
+                  {allTicked ? 'Quitar todas' : 'Seleccionar todas'}
+                </button>
+              </div>
+            )}
+            <ul aria-label="Propiedades" className={`divide-y divide-separator border-y border-separator ${selected.size > 0 ? 'mb-28' : ''}`}>
+              {!rows ? <li className="py-10 text-center text-[15px] text-ink-secondary">Cargando…</li> : shown.length === 0 ? (
+                <li className="py-10 text-center text-[15px] text-ink-secondary">Ninguna propiedad con estos filtros.</li>
+              ) : shown.map((r) => {
+                const member = r.asesorUid ? byUid.get(r.asesorUid) : undefined
+                const st = chipStatus(r.status)
+                const word = statusLabel(st, feminine(r.propertyType) ? 'f' : 'm')
+                const ticked = selected.has(r.id)
+                return (
+                  <li key={r.id} data-testid="prop-card" data-row={r.id} className="flex items-center gap-3 py-3">
+                    {canTick && <Checkbox label={`Elegir ${placeLine(r)}`} hideLabel checked={ticked} onChange={(on) => toggle(r.id, on)} />}
+                    <button type="button" onClick={() => openOnOqupa(r.id)} className={`flex min-w-0 flex-1 items-center gap-3 rounded-[14px] text-left ${FOCUS_RING}`}>
+                      {r.photoKey
+                        ? <img src={thumbnail(r.photoKey)} alt="" className="h-[88px] w-[88px] shrink-0 rounded-[14px] object-cover" />
+                        : <span aria-hidden="true" className="h-[88px] w-[88px] shrink-0 rounded-[14px] bg-surface-strong" />}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-sans text-[20px] font-bold leading-tight text-ink">{priceLine(r)}</span>
+                        <span className="block truncate text-[17px] text-ink-secondary">{placeLine(r)}</span>
+                        <span className="mt-1 flex items-center gap-1.5 text-[15px] text-ink-secondary">
+                          {admin && r.asesorUid && <Avatar name={member?.name ?? 'Asesor'} photoUrl={member?.photoKey ? thumbnail(member.photoKey) : undefined} size={24} />}
+                          <span className="min-w-0 truncate">
+                            {admin ? <>{r.asesorUid ? (member ? firstName(member.name) : 'Fuera del equipo') : 'Sin asesor'} · </> : null}
+                            <span className={r.status === 'active' ? 'text-secondary' : ''}>{word}</span>
+                          </span>
+                        </span>
+                        {r.boosted && <DestacadoBadge className="mt-1" />}
+                        {ticked && notes.has(r.id) && (
+                          <span className="mt-1.5 flex items-start gap-1.5 rounded-[9px] bg-yellow-soft px-2 py-[3px] text-[13px] leading-[18px] text-ink" data-note="">
+                            <Info aria-hidden="true" className="mt-px h-[14px] w-[14px] shrink-0" strokeWidth={2} />
+                            <span className="min-w-0">{notes.get(r.id)}</span>
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                    <span className="shrink-0 self-start">{rowMenu(r)}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
         ) : (
           <DataTable label="Propiedades" columns={columns}>
             {!rows ? <TableLoadingRows columns={columns.length} /> : shown.length === 0 ? (
@@ -655,39 +778,14 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
                     )
                   })}
                   <td className={`w-12 ${ticked ? 'bg-green-soft' : ''}`}>
-                    <Menu
-                      label="Opciones de la propiedad"
-                      align="right"
-                      entries={[
-                        { id: 'open', label: 'Abrir en Oqupa', icon: <ExternalLink className="h-[19px] w-[19px]" />, onSelect: () => openOnOqupa(r.id) },
-                        ...(admin ? [{
-                          id: 'assign', label: 'Asignar asesor', icon: <UserRoundCheck className="h-[19px] w-[19px]" />,
-                          onSelect: () => { setAssignError(null); setAssigning([r.id]) },
-                        }] : []),
-                        ...(groupsOn ? [{
-                          id: 'move', label: 'Mover a grupo', icon: <FolderInput className="h-[19px] w-[19px]" />,
-                          onSelect: () => { setGroupError(null); if (groupList.length === 0) setCreating([r.id]); else setMoving([r.id]) },
-                        }] : []),
-                      ]}
-                      renderTrigger={({ ref, open: _o, ...t }) => (
-                        <button
-                          ref={ref}
-                          type="button"
-                          aria-label={`Opciones de ${placeLine(r)}`}
-                          {...t}
-                          className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface-muted ${FOCUS_RING}`}
-                        >
-                          <Ellipsis aria-hidden="true" className="h-5 w-5" />
-                        </button>
-                      )}
-                    />
+                    {rowMenu(r)}
                   </td>
                 </DataRow>
               )
             })}
           </DataTable>
         )}
-        {rows && rows.length > 0 && (
+        {!pro && rows && rows.length > 0 && (
           <p className="mt-3 text-sm text-ink-secondary">
             Números de los últimos 30 días, hasta ayer.{missingNumbers ? ' «—»: todavía sin números; aparecen el día después de publicarla.' : ''}
           </p>

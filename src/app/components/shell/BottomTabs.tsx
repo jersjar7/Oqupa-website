@@ -83,7 +83,7 @@ export function publicTabs(signedIn: boolean, mapIsHome = false): PublicTab[] {
 }
 
 /** The bar itself; `PublicTabBar` gives it the signed-in state. */
-export function PublicBottomTabs({ signedIn }: { signedIn: boolean }) {
+export function PublicBottomTabs({ signedIn, tuActive = false }: { signedIn: boolean; /** VAR-60: the dashboard's pages light Tú. */ tuActive?: boolean }) {
   const { pathname } = useLocation()
   const mapIsHome = useCapabilitySwitch(MAP_FIRST_SWITCH)
   const tabs = publicTabs(signedIn, mapIsHome)
@@ -101,7 +101,7 @@ export function PublicBottomTabs({ signedIn }: { signedIn: boolean }) {
       <ul className="grid h-[62px] grid-cols-5 px-1">
         {tabs.map((tab) => {
           const Icon = tab.icon
-          const active = tab.match(pathname)
+          const active = tab.match(pathname) || (tuActive && tab.id === 'tu')
           if (tab.id === 'publicar') {
             return (
               <li key={tab.id} className="flex justify-center">

@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { ArrowRight, Folder, FolderPlus } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
+import { PhoneProActions, usePhonePro } from '@/app/components/shell/phonePro'
 import BackLink from '@/app/components/ui/BackLink'
 import Button from '@/app/components/ui/Button'
 import EmptyState, { PageSkeleton } from '@/app/components/ui/EmptyState'
@@ -29,6 +30,8 @@ import { listCompanyListings, loadRows, newIdempotencyKey, type Row } from '../s
 
 export const GROUPS_TITLE = 'Grupos'
 export const GROUPS_LINE = 'Junta propiedades para verlas y medirlas juntas: un proyecto, una zona, los alquileres.'
+/** VAR-60 (m-w-groups): the line as drawn on a phone. */
+export const GROUPS_LINE_PHONE = 'Junta propiedades para verlas y medirlas juntas.'
 const PAGE = 'mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
 const CARD = 'min-w-0 rounded-[20px] border border-border bg-white shadow-light'
 const FAILED = 'No pudimos completar esto. Vuelve a intentarlo.'
@@ -68,7 +71,8 @@ async function loadAll(inmId: string): Promise<Loaded | 'error'> {
 }
 
 function Grupos({ inmId, inmName }: { inmId: string; inmName: string }) {
-  useSetPageMeta({ title: GROUPS_TITLE, subtitle: GROUPS_LINE })
+  const pro = usePhonePro()
+  useSetPageMeta({ title: GROUPS_TITLE, subtitle: pro ? GROUPS_LINE_PHONE : GROUPS_LINE })
   const toast = useToast()
   const [data, setData] = useState<Loaded | 'error' | null>(null)
   const [creating, setCreating] = useState(false)
@@ -152,6 +156,15 @@ function Grupos({ inmId, inmName }: { inmId: string; inmName: string }) {
   const empty = cards.length === 0
   return (
     <div className={PAGE}>
+      {/* VAR-60: with the phone shell, NUEVO GRUPO is in the title row and the header goes back. */}
+      {pro && !empty && (
+        <PhoneProActions>
+          <Button variant="main" size="sm" onClick={startNew}>
+            <FolderPlus aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} /> Nuevo grupo
+          </Button>
+        </PhoneProActions>
+      )}
+      {!pro && (
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* On a phone there is no side menu: back to her inmobiliaria's list (L79). */}
         <span className="flex min-h-11 items-center md:hidden"><BackLink to="/app/negocio">{inmName}</BackLink></span>
@@ -161,6 +174,7 @@ function Grupos({ inmId, inmName }: { inmId: string; inmName: string }) {
           </Button>
         )}
       </div>
+      )}
       {empty && (
         <div className="mt-4 md:mt-0">
           <GroupEmptyCard
