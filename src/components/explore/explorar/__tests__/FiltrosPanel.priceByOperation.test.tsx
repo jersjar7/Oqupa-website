@@ -54,7 +54,7 @@ describe('FiltrosPanel — Precio follows Operación (webMapAllDefault)', () => 
     expect(screen.getByRole('heading', { name: 'Precio al mes' })).toBeTruthy()
     expect(screen.queryByRole('radiogroup', { name: 'Moneda del precio' })).toBeNull()
     expect(screen.queryByText(HINT)).toBeNull()
-    expect(screen.getAllByText('S/')).toHaveLength(2)
+    expect(screen.getAllByText('S/.')).toHaveLength(2)
     expect(screen.queryByText('US$')).toBeNull()
     type('Hasta', '2500')
     fireEvent.click(screen.getByRole('button', { name: 'Ver 1 propiedad' }))
@@ -145,7 +145,7 @@ describe('FiltrosPanel — the price follows the Plazo (batch P)', () => {
       plazo('Corto plazo')
       expect(screen.getByRole('heading', { name: 'Precio por noche' })).toBeTruthy()
       expect(screen.queryByText(PLAZO_HINT)).toBeNull()
-      expect(screen.getAllByText('S/')).toHaveLength(2)
+      expect(screen.getAllByText('S/.')).toHaveLength(2)
       type('Desde', '80')
       type('Hasta', '300')
       // n1 (S/ 150 a night) only; m2's S/ 250 is a month, not a night.

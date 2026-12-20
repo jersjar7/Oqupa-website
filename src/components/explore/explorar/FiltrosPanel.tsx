@@ -67,7 +67,8 @@ export default function FiltrosPanel({ filters, countFor, onApply, onClose, vari
   const count = useMemo(() => countFor(draft), [countFor, draft])
   const panelRef = useRef<HTMLDivElement>(null)
   const isAlquiler = draft.operationType === 'alquiler'
-  const sym = draft.priceCurrency === 'PEN' ? 'S/' : 'US$'
+  // FIX-Q-w-filt: under the Todas switch soles read «S/.» as drawn (batch Q); the old switch keeps «S/».
+  const sym = draft.priceCurrency === 'PEN' ? (allOperations ? 'S/.' : 'S/') : 'US$'
 
   useEffect(() => {
     panelRef.current?.querySelector<HTMLElement>('button, input')?.focus()

@@ -209,7 +209,7 @@ describe('Explorar opens on every listing (webMapAllDefault)', () => {
     expect(screen.queryByLabelText('Desde')).toBeNull()
     plazo('Largo plazo')
     expect(screen.getByRole('heading', { name: 'Precio al mes' })).toBeTruthy()
-    expect(screen.getAllByText('S/')).toHaveLength(2)
+    expect(screen.getAllByText('S/.')).toHaveLength(2)
   })
   // FIX-P-w (batch P: A3–A5, L10–L12): the price follows the Plazo; the chips and the window agree.
   it('Corto plazo: a nightly range keeps the short stays it fits, the chip says it, and Largo plazo clears it', async () => {
