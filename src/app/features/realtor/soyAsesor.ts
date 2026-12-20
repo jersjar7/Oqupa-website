@@ -70,7 +70,8 @@ export const soyAsesorSchema = z
   .object({
     districts: z
       .array(z.string().refine(isOfficial, 'Elige los distritos de la lista.'))
-      .min(1, MESSAGES.districts),
+      .min(1, MESSAGES.districts)
+      .max(65, 'Elige hasta 65 distritos.'),
     experience: z.enum(['lt1', '1to5', 'gt5'], { message: MESSAGES.experience }),
     mvcsNumber: z
       .string()

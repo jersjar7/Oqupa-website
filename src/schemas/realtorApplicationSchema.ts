@@ -27,7 +27,8 @@ export const realtorApplicationSchema = z.object({
     .refine((n) => RANGE_YEARS.includes(n), EXPERIENCE_MESSAGE),
   serviceZones: z
     .array(z.string().refine(isOfficial, 'Elige los distritos de la lista.'))
-    .min(1, 'Elige al menos un distrito.'),
+    .min(1, 'Elige al menos un distrito.')
+      .max(65, 'Elige hasta 65 distritos.'),
   motivation: z
     .string()
     .min(20, 'Por favor, proporciona más detalles (mínimo 20 caracteres)')

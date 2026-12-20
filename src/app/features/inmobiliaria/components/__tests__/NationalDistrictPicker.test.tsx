@@ -103,6 +103,18 @@ describe('NationalDistrictPicker', () => {
     expect(listo().textContent).toContain('65 distritos')
   })
 
+  it('the list cannot be read: says so, with REINTENTAR (hostile review r1 #1)', async () => {
+    const nd = await import('@/lib/map/nationalDistricts')
+    const spy = vi.spyOn(nd.PeruPlacesLoader, 'load').mockRejectedValueOnce(new Error('offline'))
+    render(<NationalDistrictPicker isOpen title="Tus distritos" initial={[]} onDone={vi.fn()} onCancel={vi.fn()} />)
+    expect(await screen.findByText('No pudimos abrir la lista de distritos. Inténtalo de nuevo.')).toBeTruthy()
+    spy.mockResolvedValueOnce(names.places)
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Provincia de Piura')).toBeTruthy()
+    spy.mockRestore()
+    nd._setNationalDistrictsForTests(null)
+  })
+
   it('CANCELAR keeps what was there', () => {
     const { onDone, onCancel } = open([CAYMA])
     fireEvent.click(tick(/^Yanahuara/))

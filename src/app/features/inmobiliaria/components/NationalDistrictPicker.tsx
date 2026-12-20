@@ -17,12 +17,11 @@ import { TagChip } from '@/app/components/ui/Chip'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import DistrictPickerMap from './DistrictPickerMap'
 import {
-  TOO_MANY, searchUrbanizaciones, useNationalDistricts, type NationalDistrictChoice,
+  LOAD_FAILED, TOO_MANY, searchUrbanizaciones, useNationalDistrictsState, type NationalDistrictChoice,
 } from '@/lib/map/nationalDistricts'
 
 const TOKEN = (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined) ?? ''
 export const NONE_CHOSEN = 'Elige al menos un distrito.'
-export const LOAD_FAILED = 'No pudimos abrir la lista de distritos. Inténtalo de nuevo.'
 const HEADER = 'sticky top-0 z-[1] bg-white pt-3 pb-2 font-sans text-sm font-medium uppercase tracking-[0.5px] text-ink-secondary'
 const countLabel = (n: number) => `${n} ${n === 1 ? 'distrito' : 'distritos'}`
 
@@ -46,8 +45,9 @@ export default function NationalDistrictPicker({ isOpen, title, initial, onDone,
 }
 
 function Loaded({ initial, onDone, onCancel, given }: { initial: readonly string[]; onDone: (c: string[]) => void; onCancel: () => void; given: NationalDistrictChoice | null }) {
-  const loaded = useNationalDistricts(given == null)
+  const { names: loaded, failed, retry } = useNationalDistrictsState(given == null)
   const n = given ?? loaded
+  if (!n && failed) return <LoadFailed onRetry={retry} />
   if (!n) return <p className="py-10 text-center text-[15px] text-ink-secondary" role="status">Cargando distritos…</p>
   return <PickerBody n={n} initial={initial} onDone={onDone} onCancel={onCancel} />
 }
@@ -254,5 +254,15 @@ function DistrictRow({ label, line, on, onToggle }: { label: string; line?: stri
         {on && <Check className="h-4 w-4" strokeWidth={3} />}
       </span>
     </button>
+  )
+}
+
+/** The index could not be read (no signal): says so, REINTENTAR. Undrawn — logged in missing-designs.md. */
+export function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-4 py-6" role="alert">
+      <p className="text-[15px] leading-5 text-ink">{LOAD_FAILED}</p>
+      <Button variant="outline" onClick={onRetry}>Reintentar</Button>
+    </div>
   )
 }

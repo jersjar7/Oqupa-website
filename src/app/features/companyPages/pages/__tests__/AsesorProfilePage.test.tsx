@@ -135,9 +135,12 @@ describe('AsesorProfilePage — districts of any departamento (PE-06)', () => {
     const nd = await import('@/lib/map/nationalDistricts')
     nd._setNationalDistrictsForTests(new nd.NationalDistrictChoice(PeruPlaces.fromJson(
       JSON.parse(readFileSync(resolve(__dirname, '../../../../../../public/boundaries/lugares.json'), 'utf8')))))
-    svc.getProfile.mockResolvedValue({ ...PROFILE, districts: ['PE040103', 'PE040126'] })
-    renderAt('/a/lucia-paredes')
-    expect(await screen.findByText('Trabaja en Cayma y Yanahuara')).toBeTruthy()
-    nd._setNationalDistrictsForTests(null)
+    try {
+      svc.getProfile.mockResolvedValue({ ...PROFILE, districts: ['PE040103', 'PE040126'] })
+      renderAt('/a/lucia-paredes')
+      expect(await screen.findByText('Trabaja en Cayma y Yanahuara')).toBeTruthy()
+    } finally {
+      nd._setNationalDistrictsForTests(null)
+    }
   })
 })

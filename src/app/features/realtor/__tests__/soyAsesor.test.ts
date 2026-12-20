@@ -104,6 +104,10 @@ describe('PE-06: districts of all of Peru', () => {
     expect(issues({ ...VALID, districts: ['PE209999'] })).toEqual(['districts: Elige los distritos de la lista.'])
     expect(issues({ ...VALID, districts: ['040103'] })).toEqual(['districts: Elige los distritos de la lista.'])
   })
+  it('at most 65 districts (hostile review r1 #6)', () => {
+    const many = Array.from({ length: 66 }, (_, i) => `PE0401${String(i % 29 + 1).padStart(2, '0')}`)
+    expect(soyAsesorSchema.safeParse({ ...VALID, districts: many }).success).toBe(false)
+  })
   it('a Piura application by name is unchanged', () => {
     expect(applicationFields(soyAsesorSchema.parse(VALID)).serviceZones).toEqual(['Castilla', 'Piura'])
   })

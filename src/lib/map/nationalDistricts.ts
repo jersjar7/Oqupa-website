@@ -196,9 +196,27 @@ export function searchUrbanizaciones(query: string): { district: string; urbaniz
 
 let loaded: NationalDistrictChoice | null = null
 
+/** How the index is read (tests replace it). */
+export const PeruPlacesLoader = { load: (): Promise<PeruPlaces> => PeruPlaces.load() }
+
 export function loadNationalDistricts(): Promise<NationalDistrictChoice> {
   if (loaded) return Promise.resolve(loaded)
-  return PeruPlaces.load().then((p) => (loaded = new NationalDistrictChoice(p)))
+  return PeruPlacesLoader.load().then((p) => (loaded = new NationalDistrictChoice(p)))
+}
+
+/** The national names with the failure kept: `failed` when the index could
+ *  not be read (no signal); `retry` reads it again. */
+export function useNationalDistrictsState(enabled = true): { names: NationalDistrictChoice | null; failed: boolean; retry: () => void } {
+  const [n, setN] = useState<NationalDistrictChoice | null>(enabled ? loaded : null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (!enabled || n) return
+    let live = true
+    loadNationalDistricts().then((x) => { if (live) { setN(x); setFailed(false) } }, () => { if (live) setFailed(true) })
+    return () => { live = false }
+  }, [enabled, n, attempt])
+  return { names: enabled ? n : null, failed: enabled && !n && failed, retry: () => { setFailed(false); setAttempt((a) => a + 1) } }
 }
 
 /** Tests: the names to use. */
@@ -206,12 +224,8 @@ export function _setNationalDistrictsForTests(n: NationalDistrictChoice | null):
 
 /** The national names once loaded (null before, or when `enabled` is false). */
 export function useNationalDistricts(enabled = true): NationalDistrictChoice | null {
-  const [n, setN] = useState<NationalDistrictChoice | null>(enabled ? loaded : null)
-  useEffect(() => {
-    if (!enabled || n) return
-    let live = true
-    loadNationalDistricts().then((x) => { if (live) setN(x) }, () => {})
-    return () => { live = false }
-  }, [enabled, n])
-  return enabled ? n : null
+  return useNationalDistrictsState(enabled).names
 }
+
+/** Undrawn (missing-designs.md): the list could not be read. */
+export const LOAD_FAILED = 'No pudimos abrir la lista de distritos. Inténtalo de nuevo.'

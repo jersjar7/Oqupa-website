@@ -8,7 +8,8 @@ import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import Modal from '@/app/components/ui/Modal'
 import { FOCUS_RING } from '@/app/components/ui/states'
-import { useNationalDistricts } from '@/lib/map/nationalDistricts'
+import { useNationalDistrictsState } from '@/lib/map/nationalDistricts'
+import { LoadFailed } from '@/app/features/inmobiliaria/components/NationalDistrictPicker'
 import type { PeruDistrict } from '@/lib/map/peruGeography'
 
 const HEADER = 'pt-3 pb-1 font-sans text-sm font-medium uppercase tracking-[0.5px] text-ink-secondary'
@@ -30,10 +31,11 @@ export default function DistrictNearDialog({ isOpen, latitude, longitude, onPick
 }
 
 function Body({ latitude, longitude, onPick }: Omit<Props, 'isOpen' | 'onClose'>) {
-  const n = useNationalDistricts()
+  const { names: n, failed, retry } = useNationalDistrictsState()
   const [query, setQuery] = useState('')
   const q = query.trim()
   const codes = useMemo(() => (n ? (q ? n.search(q) : n.nearest(latitude, longitude)) : []), [n, q, latitude, longitude])
+  if (!n && failed) return <LoadFailed onRetry={retry} />
   if (!n) return <p className="py-8 text-center text-[15px] text-ink-secondary" role="status">Cargando distritos…</p>
 
   const pick = (code: string) => {
