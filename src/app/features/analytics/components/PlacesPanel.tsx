@@ -10,8 +10,8 @@ export function locatedLine(r: Pick<Rows, 'located' | 'total' | 'national'>): st
   return `${r.national ? 'Sabemos el lugar de' : 'Con ubicación:'} ${fmt(r.located)} de ${fmt(r.total)} ${opensWord(r.total)}`
 }
 
-export function Bars({ rows, unit, testId }: { rows: PlaceRow[]; unit?: (n: number) => string; testId?: string }) {
-  const top = Math.max(1, ...rows.map((r) => r.value))
+export function Bars({ rows, unit, testId, scale }: { rows: PlaceRow[]; unit?: (n: number) => string; testId?: string; scale?: number }) {
+  const top = Math.max(1, scale ?? 0, ...rows.map((r) => r.value))
   return (
     <ul className="space-y-3" data-testid={testId}>
       {rows.map((r, i) => (
@@ -93,6 +93,8 @@ function Line({ label, note, value, row }: { label: string; note?: string; value
 function NationalPlacesPanel({ rows, opens }: { rows: Rows; opens: number }) {
   const p = rows.national!
   const rest = p.departments.length > 0 || p.otherDepartments > 0
+  // One scale for every bar: a 3 beside a 45 is never a full bar.
+  const scale = Math.max(1, ...rows.rows.map((r) => r.value), ...p.departments.map((r) => r.value), ...p.away.map((r) => r.value))
   return (
     <section className="min-w-0 rounded-[20px] border border-border bg-white p-5 shadow-light sm:p-6" data-testid="analytics-places-rows">
       <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Las abrieron desde</h2>
@@ -100,7 +102,7 @@ function NationalPlacesPanel({ rows, opens }: { rows: Rows; opens: number }) {
       <p className={`mt-4 ${GROUP}`}>Departamento de {p.frameName}, por distrito</p>
       <div className="mt-3">
         {rows.named
-          ? <Bars rows={rows.rows} testId="analytics-place-bars" />
+          ? <Bars rows={rows.rows} testId="analytics-place-bars" scale={scale} />
           : <p className="text-[15px] text-ink-secondary">Todavía ningún distrito por separado.</p>}
       </div>
       {rows.other > 0 && <Line label={`Otros distritos de ${p.frameName}`} note="menos de 3 personas cada uno" value={rows.other} row="other" />}
@@ -108,7 +110,7 @@ function NationalPlacesPanel({ rows, opens }: { rows: Rows; opens: number }) {
         <div className="mt-5 border-t border-border pt-4">
           <p className={GROUP}>Resto del Perú, por departamento</p>
           <div className="mt-3" data-testid="analytics-department-bars">
-            <Bars rows={[...p.departments, ...p.away]} />
+            <Bars rows={[...p.departments, ...p.away]} scale={scale} />
           </div>
           {p.otherDepartments > 0 && <Line label="Otros departamentos" note="menos de 3 personas cada uno" value={p.otherDepartments} row="other-departments" />}
         </div>

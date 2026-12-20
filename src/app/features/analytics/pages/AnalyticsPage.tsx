@@ -159,7 +159,8 @@ export default function AnalyticsPage() {
 
   useSetPageMeta(routeId ? { title: 'Mis propiedades' } : {
     title: 'Analítica',
-    subtitle: data
+    // PE-08: Mercado is the market of a departamento, not the owner's own homes.
+    subtitle: data && peruWide && tab === 'mercado' ? 'Mercado de todo Oqupa' : data
       ? `${many ? (data.listings.length === 1 ? 'Tu propiedad' : `Tus ${data.listings.length} propiedades`) : (focusId ? listingNames[focusId] : '') ?? ''} · ${periodWords}`
       : undefined,
   })
