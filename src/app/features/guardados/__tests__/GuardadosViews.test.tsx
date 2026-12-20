@@ -53,6 +53,13 @@ describe('Guardados, two views', () => {
     expect(screen.getAllByTestId('saved-tile')).toHaveLength(2)
   })
 
+  it('the count equals the cards drawn: a saved house nobody can see is not counted', () => {
+    h.ids = ['a', 'b']; h.items = [tileItem('a')]
+    renderAt()
+    expect(screen.getAllByTestId('saved-tile')).toHaveLength(1)
+    expect(screen.getAllByRole('radio')[0]!.textContent).toBe('Propiedades · 1')
+  })
+
   it('nothing saved: the drawn empty state with the way to the map', () => {
     renderAt()
     expect(screen.getByText('Aún no tienes guardados')).toBeTruthy()

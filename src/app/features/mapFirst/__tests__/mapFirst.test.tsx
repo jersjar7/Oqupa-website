@@ -14,7 +14,10 @@ vi.mock('@/lib/map/peruPlaces', () => ({ PeruPlaces: { load: async () => ({ depa
 vi.mock('@/components/explore/mapbox/mapCamera', () => ({ loadMapboxCamera: () => null }))
 vi.mock('@/pages/LandingPage', () => ({ default: () => <p>landing</p> }))
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => false, useMediaQuery: () => false }))
-vi.mock('@/pages/ExplorePage', () => ({ default: () => <p>map</p> }))
+let webgl = true
+let mapThrows = false
+vi.mock('../webgl', () => ({ webglAvailable: () => webgl }))
+vi.mock('@/pages/ExplorePage', () => ({ default: () => { if (mapThrows) throw new Error('Failed to initialize WebGL'); return <p>map</p> } }))
 
 const mod = await import('../mapFirst')
 const { default: HomeRoute } = await import('../HomeRoute')
@@ -24,6 +27,8 @@ beforeEach(() => {
   localStorage.clear()
   mod.__resetWelcomeForTests()
   state = true
+  webgl = true
+  mapThrows = false
 })
 
 describe('the first visit', () => {
@@ -37,6 +42,19 @@ describe('the first visit', () => {
     show()
     expect(screen.getByText('landing')).toBeTruthy()
     expect(screen.queryByText('map')).toBeNull()
+  })
+  it('on, but the browser has no WebGL: the landing page, no error', () => {
+    webgl = false
+    show()
+    expect(screen.getByText('landing')).toBeTruthy()
+    expect(screen.queryByText('map')).toBeNull()
+  })
+  it('on, WebGL looked fine but the map fails to start: the landing page, no error', () => {
+    mapThrows = true
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    show()
+    expect(screen.getByText('landing')).toBeTruthy()
+    spy.mockRestore()
   })
   it('on: the map with the welcome card over it', async () => {
     show()
