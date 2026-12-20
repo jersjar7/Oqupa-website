@@ -16,6 +16,12 @@ import { toast } from 'sonner'
 vi.mock('@/services/favoritesService', () => ({
   favoritesService: { add: vi.fn(async () => {}), remove: vi.fn(async () => {}) },
 }))
+// These cases are the switch-off behaviour (webSaveGuest off): say so instead of leaving the real switch read
+// to finish in time — a guest's tap waits while it is 'loading', which failed under a busy full run (2026-12-20).
+vi.mock('@/app/features/saveGuest/saveGuest', async (orig) => ({
+  ...(await orig<typeof import('@/app/features/saveGuest/saveGuest')>()),
+  useSaveGuestState: () => false,
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const state = vi.hoisted(() => ({ firebaseUser: null as unknown, user: null as unknown, ids: [] as string[], loadedUid: 'u1' as string | null, loadFailed: false }))
 vi.mock('@/stores/authStore', () => ({
