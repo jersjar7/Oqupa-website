@@ -25,6 +25,9 @@ interface HeaderProps {
   variant?: 'full' | 'minimal'
   isScrolled?: boolean
   heroRef?: React.RefObject<HTMLElement | null>
+  /** LAND-STYLE: the landing page's top bar (concept A32–A55): white, 72 px, its own section links. */
+  bar?: boolean
+  links?: NavLink[]
 }
 
 interface NavLink {
@@ -358,6 +361,8 @@ function MobileAuthBlock({ onNavigate }: { onNavigate: () => void }) {
 export default function Header({
   variant = 'full',
   isScrolled = false,
+  bar = false,
+  links = NAV_LINKS,
 }: HeaderProps) {
   const { isOpen, toggle, close, menuRef, toggleRef } = useMobileMenu()
   // VAR-03 (m-w-listing): on a listing at phone width the right of the header is share and heart (the page fills the slot), not Guardados, the bell and PUBLICAR.
@@ -390,11 +395,13 @@ export default function Header({
   return (
     <header
       data-site-header=""
-      className={`fixed top-0 left-0 right-0 z-50 print:hidden bg-cream/95 backdrop-blur-xl transition-all duration-300 ${
-        isScrolled ? 'shadow-light py-3' : 'py-5'
+      className={`fixed top-0 left-0 right-0 z-50 print:hidden transition-all duration-300 ${
+        bar
+          ? 'flex h-[72px] items-center border-b border-border bg-white'
+          : `bg-cream/95 backdrop-blur-xl ${isScrolled ? 'shadow-light py-3' : 'py-5'}`
       }`}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className={`mx-auto px-4 sm:px-6 lg:px-8 ${bar ? 'w-full max-w-none' : 'max-w-7xl'}`}>
         <div className="flex items-center justify-between">
           {/* Logo */}
           {variant === 'minimal' ? (
@@ -420,7 +427,7 @@ export default function Header({
                 src={logo}
                 alt="Oqupa"
                 className={`max-w-none transition-all duration-300 ${
-                  isScrolled ? 'h-12' : 'h-[60px] md:h-12 lg:h-[60px]'
+                  bar ? 'h-[52px]' : isScrolled ? 'h-12' : 'h-[60px] md:h-12 lg:h-[60px]'
                 }`}
               />
             </a>
@@ -428,19 +435,19 @@ export default function Header({
 
           {/* Desktop Nav (full variant) */}
           {variant === 'full' && (
-            <nav className="hidden items-center gap-3 md:flex lg:gap-8">
+            <nav className={`hidden items-center gap-3 md:flex ${bar ? 'lg:gap-7' : 'lg:gap-8'}`}>
               {/* Between tablet and computer width the row is tight: smaller
                   gaps and pills keep every label on one line (they broke in
                   two at 820px, 2026-10-25). */}
-              {NAV_LINKS.map((link) =>
+              {links.map((link) =>
                 link.isRoute ? (
                   <Link
                     key={link.label}
                     to={link.href}
                     onClick={link.beforeNavigate}
-                    className={`whitespace-nowrap font-sans text-xs font-medium uppercase transition-colors duration-200 hover:text-primary lg:text-sm ${
-                      isScrolled ? 'text-secondary' : 'text-secondary'
-                    }`}
+                    className={bar
+                      ? 'hidden whitespace-nowrap font-sans text-base font-medium text-ink-secondary transition-colors duration-200 hover:text-secondary lg:inline'
+                      : 'whitespace-nowrap font-sans text-xs font-medium uppercase text-secondary transition-colors duration-200 hover:text-primary lg:text-sm'}
                   >
                     {link.label}
                   </Link>
@@ -453,9 +460,9 @@ export default function Header({
                         ? handleAction(e, link.action)
                         : handleSmoothScroll(e, link.href)
                     }
-                    className={`whitespace-nowrap font-sans text-xs font-medium uppercase transition-colors duration-200 hover:text-primary lg:text-sm ${
-                      isScrolled ? 'text-secondary' : 'text-secondary'
-                    }`}
+                    className={bar
+                      ? 'hidden whitespace-nowrap font-sans text-base font-medium text-ink-secondary transition-colors duration-200 hover:text-secondary lg:inline'
+                      : 'whitespace-nowrap font-sans text-xs font-medium uppercase text-secondary transition-colors duration-200 hover:text-primary lg:text-sm'}
                   >
                     {link.label}
                   </a>
@@ -464,7 +471,7 @@ export default function Header({
               <NegocioLink className="whitespace-nowrap font-sans text-xs font-medium uppercase text-secondary transition-colors duration-200 hover:text-primary lg:text-sm" />
               <GuardadosLink />
               <NotificationBell />
-              <PublishCta className="whitespace-nowrap md:px-4 md:text-sm lg:px-6 lg:text-base" />
+              <PublishCta className="whitespace-nowrap md:px-4 md:text-sm lg:px-6 lg:text-base">{bar ? '+ Publicar' : undefined}</PublishCta>
               <AuthBlock />
             </nav>
           )}

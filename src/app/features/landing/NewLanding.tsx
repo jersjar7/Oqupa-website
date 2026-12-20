@@ -7,10 +7,10 @@ import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useAuthStore } from '@/stores/authStore'
-import { useDeviceSavesStore } from '@/stores/deviceSavesStore'
 import { useEntrarStore } from '@/app/features/entrar/entrarStore'
 import { useWebAccount } from '@/app/features/entrar/webAccount'
 import { AuthBlock, PublishCta } from '@/components/layout/Header'
+import Card from '@/app/components/ui/Card'
 import ExplorarPage from '@/pages/ExplorarPage'
 import { webglAvailable } from '@/app/features/mapFirst/webgl'
 import { APP_STORE_URL, GOOGLE_PLAY_URL } from '@/lib/appStoreLinks'
@@ -22,6 +22,7 @@ import { CHAT_FIRST_BUTTON, CHAT_OPENING, CHAT_SCRIPT, brandSlug, clampSeats, ne
 import { ImageViewerProvider, ViewButton } from './ImageViewer'
 import Story from './Story'
 import { createFooterSurprise } from './footerSurprise'
+import { BTN_INK, BTN_MAIN, BTN_ON_GREEN, BTN_OUTLINE, BTN_PUBLISH, TEXT_LINK } from './landingButtons'
 import './landing.css'
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -42,37 +43,18 @@ export function Reveal({ as: Tag = 'div', className = '', children }: { as?: 'di
 
 // ------------------------------------------------------------------ top bar + hero
 
-function SavedLink() {
-  const firebaseUser = useAuthStore((s) => s.firebaseUser)
-  const count = useDeviceSavesStore((s) => s.ids.length)
-  return <Link className="saved-nav" to={firebaseUser ? '/app/lists' : '/guardados'} aria-label="Guardados">♡ <span>{count}</span></Link>
-}
-
-export function EntrarLink() {
+export function EntrarLink({ className }: { className?: string } = {}) {
   const { firebaseUser, isInitialized } = useAuthStore()
   const web = useWebAccount()
   const open = useEntrarStore((s) => s.openEntrar)
   if (!isInitialized) return null
   if (firebaseUser) return <AuthBlock />
-  return web ? <button type="button" onClick={() => open()}>Entrar</button> : <Link to="/app/login">Entrar</Link>
+  return web ? <button type="button" className={className} onClick={() => open()}>Entrar</button> : <Link className={className} to="/app/login">Entrar</Link>
 }
 
 export function LandingHero() {
   return (
     <header className="hero" id="inicio">
-      <nav aria-label="Principal">
-        <a className="brand" href="#inicio"><img src={logo} alt="Oqupa" /></a>
-        <div className="row" id="links">
-          <a href="#explorar">Explorar</a>
-          <a href="#directorio">Tu marca</a>
-          <a href="#pro">Negocio</a>
-          <a href="#asistente">Asistente IA</a>
-          <a href="#planes">Planes</a>
-          <SavedLink />
-          <EntrarLink />
-          <PublishCta unstyled className="publish-nav">+ Publicar</PublishCta>
-        </div>
-      </nav>
       <article>
         <h1>El hogar del<br /><i>mercado inmobiliario.</i></h1>
         <p>Encuentra propiedades de distintas inmobiliarias, asesores y propietarios en un solo lugar.</p>
@@ -95,7 +77,7 @@ function MapFallback() {
   return (
     <div className="map-fallback">
       <p>No pudimos mostrar el mapa aquí.</p>
-      <Link className="solid-button" to="/explorar">Explorar propiedades</Link>
+      <Link className={BTN_MAIN} to="/explorar">Explorar propiedades</Link>
     </div>
   )
 }
@@ -136,16 +118,16 @@ export function BrandSection() {
         <div className="feature-copy">
           <h3>Una página.<br />Tu identidad.</h3>
           <p>Comparte un solo enlace o código QR para mostrar exclusivamente las propiedades que tú o tu equipo gestionan. Quienes te visiten podrán explorar tu cartera y contactar al asesor a cargo.</p>
-          <div className="brand-preview">
+          <Card padding="none" className="brand-preview">
             <label htmlFor="brand-name">Imagina tu propia página</label>
             <input id="brand-name" type="text" maxLength={42} placeholder="Nombre de tu inmobiliaria o marca" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
             <div className="brand-url"><span>oqupa.com/</span><output id="brand-slug" htmlFor="brand-name">{slug}</output></div>
             <div className="brand-preview-actions">
-              <Link className="solid-button" to="/app/pagina">Crear mi página</Link>
-              <button type="button" className="text-link" onClick={copy}>Copiar ejemplo</button>
+              <Link className={BTN_MAIN} to="/app/pagina">Crear mi página</Link>
+              <button type="button" className={TEXT_LINK} onClick={copy}>Copiar ejemplo</button>
             </div>
             <p className="fine">{note || 'Vista previa de un enlace · No crea una página real.'}</p>
-          </div>
+          </Card>
         </div>
         <Reveal className="store-visual">
           <ViewButton view="w-store" label="Página pública · ejemplo de diseño" className="view-frame" />
@@ -185,13 +167,13 @@ export function BusinessSection() {
   return (
     <section id="pro" className="market-section business">
       <SectionIntro label="OQUPA NEGOCIO" title={<>Más tiempo para vender.<br /><i>Menos tiempo organizando.</i></>} text="Tu inventario, equipo y oportunidades en un solo lugar. Gestiona tu negocio desde la computadora o el teléfono, estés donde estés." />
-      <Story id="business-showcase" label="Herramientas de negocio" items={BUSINESS_STORY} />
+      <Story id="business-showcase" label="Herramientas de negocio" items={BUSINESS_STORY} tone="dark" />
       <Reveal className="live-demo">
         <div>
           <span className="section-label">PRUÉBALO TÚ MISMO</span>
           <h3>El mercado cambia<br />cuando tú lo decides.</h3>
           <p>Pausa o reactiva una propiedad. Mira cómo se actualiza tu inventario y desaparece o vuelve a aparecer en el mapa de arriba.</p>
-          <a className="text-link" href="#explorar">Volver al mapa ↑</a>
+          <a className={`${TEXT_LINK} mt-6 text-cream! hover:text-white!`} href="#explorar">Volver al mapa ↑</a>
         </div>
         <InventoryDemo />
       </Reveal>
@@ -212,7 +194,7 @@ export function AnalyticsSection() {
         <div>
           <h3>Que tus resultados<br />hablen por ti.</h3>
           <p>Comparte informes con los propietarios para que entiendan cómo se muestra su inmueble, cuántas personas lo abren y cómo evoluciona su interés.</p>
-          <ViewButton view="report-pdf" label="Ejemplo de informe para propietario" className="text-link">Ver un informe de ejemplo ↗</ViewButton>
+          <ViewButton view="report-pdf" label="Ejemplo de informe para propietario" className={TEXT_LINK}>Ver un informe de ejemplo ↗</ViewButton>
           <p className="fine">Los datos de ubicación para analítica son aproximados; la ubicación exacta de quien busca no se comparte con los anunciantes.</p>
         </div>
       </Reveal>
@@ -228,8 +210,8 @@ export function MobileSection() {
         <h2>Tu oficina no tiene<br /><i>cuatro paredes.</i></h2>
         <p>Actualiza tus publicaciones, revisa tu actividad y organiza tus visitas desde tu teléfono. El mismo negocio, estés en casa, en la oficina o mostrando una propiedad.</p>
         <div className="store-links">
-          <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">&nbsp; App Store</a>
-          <a href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer">▷ &nbsp; Google Play</a>
+          <a className={BTN_INK} href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">App Store</a>
+          <a className={BTN_INK} href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer">▷ Google Play</a>
         </div>
       </Reveal>
       <Reveal className="mobile-views">
@@ -304,11 +286,11 @@ export function ConnectionsSection() {
   return (
     <section id="ia" className="market-section external-ai">
       <SectionIntro label="CONEXIONES DE IA" title={<>Tu inteligencia artificial.<br /><i>Tus reglas.</i></>} text="No necesitas abandonar las herramientas que ya usas. Conecta tu propia IA a Oqupa y decide qué puede ver, preparar o ejecutar, dentro del alcance que tú le permitas." />
-      <Story id="ai-showcase" label="Conexiones y control de inteligencia artificial" items={AI_STORY} />
-      <Reveal className="principle">
+      <Story id="ai-showcase" label="Conexiones y control de inteligencia artificial" items={AI_STORY} tone="dark" />
+      <Reveal className="calc-wrap"><Card padding="none" className="principle">
         <strong>Tu IA nunca puede tener más permisos que tú.</strong>
         <p>Solo puede operar dentro de los permisos y propiedades a los que ya tienes acceso. Puedes revisar su actividad, cambiar permisos, pausar la conexión o desconectarla.</p>
-      </Reveal>
+      </Card></Reveal>
     </section>
   )
 }
@@ -321,8 +303,10 @@ export function OwnersSection() {
           <span className="section-label">PARA PROPIETARIOS</span>
           <h2>Tu propiedad también<br /><i>tiene un lugar aquí.</i></h2>
           <p>Publica sin costo, administra tu anuncio y revisa sus números. Si prefieres trabajar con un asesor, puedes solicitar ayuda desde Oqupa y decidir con quién trabajar.</p>
-          <PublishCta unstyled className="solid-button">Publicar gratis</PublishCta>
-          <PublishCta unstyled className="text-link">Encontrar ayuda →</PublishCta>
+          <div className="btn-row">
+            <PublishCta unstyled className={BTN_MAIN}>Publicar gratis</PublishCta>
+            <PublishCta unstyled className={TEXT_LINK}>Encontrar ayuda →</PublishCta>
+          </div>
         </div>
         <div className="owner-view">
           <ViewButton view="w-pubdone" label="Publicación completada" className="view-frame" />
@@ -357,43 +341,43 @@ export function PlansSection() {
         <p>Publicar siempre es gratis. Si necesitas más herramientas, elige las que tengan sentido para tu negocio.</p>
       </Reveal>
       <div className="price-grid">
-        <Reveal as="article" className="price-card">
+        <Reveal as="article" className="price-wrap"><Card padding="none" className="price-card">
           <h3>Gratis</h3>
           <div className="price">US$ 0 <small>para siempre</small></div>
           <p>Para empezar a publicar.</p>
           <ul className="feature-list"><li>Publicaciones sin límite</li><li>Perfil con mapa, lista y código QR</li><li>Los números de cada propiedad</li><li>Si eres asesor, hasta 1 propietario al mes que solicita ayuda</li></ul>
-          <PublishCta unstyled className="outline-button">Empezar gratis</PublishCta>
-        </Reveal>
-        <Reveal as="article" className="price-card primary-plan">
+          <PublishCta unstyled className={BTN_OUTLINE}>Empezar gratis</PublishCta>
+        </Card></Reveal>
+        <Reveal as="article" className="price-wrap"><Card padding="none" className="price-card primary-plan">
           <h3>Negocio</h3>
           <div className="price">{formatUsd(PRICES.negocio)} <small>al mes · {approxSoles(PRICES.negocio)}</small></div>
           <p>Incluye 1 asesor · {formatUsd(PRICES.extra)} por asesor adicional al mes ({approxSoles(PRICES.extra)}).</p>
           <ul className="feature-list"><li>Todo lo de Gratis</li><li>Tu equipo y propiedades en un solo panel</li><li>Analítica de toda tu cartera e informes</li><li>Edición masiva de propiedades</li><li>Hasta 5 propietarios que piden ayuda para todo el equipo, según disponibilidad</li></ul>
-          <Link className="solid-button" to="/app/inmobiliaria/crear">Activar Negocio</Link>
-        </Reveal>
-        <Reveal as="article" className="price-card">
+          <Link className={BTN_MAIN} to="/app/inmobiliaria/crear">Activar Negocio</Link>
+        </Card></Reveal>
+        <Reveal as="article" className="price-wrap"><Card padding="none" className="price-card">
           <h3>Asistente IA</h3>
           <div className="price">{formatUsd(PRICES.asistente)} <small>por asesor al mes · {approxSoles(PRICES.asistente)}</small></div>
           <p>Complemento de Negocio que puedes activar por asesor.</p>
           <ul className="feature-list"><li>Responde por WhatsApp Business</li><li>Agenda visitas en tu calendario</li><li>Te avisa cuando necesitan de ti</li><li>Hasta 950 mensajes al mes por asesor</li></ul>
-          <Link className="outline-button" to="/app/asistente">Agregar Asistente IA</Link>
-        </Reveal>
+          <Link className={BTN_OUTLINE} to="/app/asistente">Agregar Asistente IA</Link>
+        </Card></Reveal>
       </div>
       <div className="price-note">IGV incluido. Se cobra en dólares con tarjeta; los soles son solo una referencia. Cancela Negocio o Asistente IA cuando quieras.</div>
-      <Reveal className="calculator">
+      <Reveal className="calc-wrap"><Card padding="none" className="calculator">
         <div><h3>¿Cuánto costaría para tu equipo?</h3><p>Ajusta el número de asesores y decide cuántos usarían Asistente&nbsp;IA.</p></div>
         <div className="calc-controls">
           <Stepper id="team-count" label="Asesores en Negocio" value={seats} onChange={(d) => change(d, 0)} />
           <Stepper id="ai-count" label="Con Asistente IA" value={ai} onChange={(d) => change(0, d)} />
         </div>
         <div className="calc-total"><span>Total mensual estimado</span><strong id="monthly" aria-live="polite">{formatUsd(total)}</strong><small>IGV incluido · {approxSoles(total)}</small></div>
-      </Reveal>
-      <Reveal className="boost">
+      </Card></Reveal>
+      <Reveal className="calc-wrap"><Card padding="none" className="boost">
         <div className="gold-pin">★</div>
         <div><h3>Destaca una propiedad cuando lo necesites.</h3><p>Un pin dorado y la etiqueta Destacado en las listas durante 30 días. Sin renovación automática.</p></div>
         <div><strong>{formatUsd(4.99)}</strong><small>{approxSoles(4.99)} · Un solo pago · IGV incluido</small></div>
-        <ViewButton view="w-boost" label="Destacar una propiedad" className="outline-button">Ver cómo funciona</ViewButton>
-      </Reveal>
+        <ViewButton view="w-boost" label="Destacar una propiedad" className={BTN_OUTLINE}>Ver cómo funciona</ViewButton>
+      </Card></Reveal>
     </section>
   )
 }
@@ -404,7 +388,7 @@ export function OpenMarketSection() {
       <Reveal>
         <h2>Un mercado abierto.<br /><i>Tu negocio sigue siendo tuyo.</i></h2>
         <p>Oqupa es una plataforma de software. No somos una inmobiliaria, no representamos a compradores ni vendedores, y no intervenimos en sus negociaciones. Las personas eligen con quién trabajar.</p>
-        <div className="neutral-actions"><a className="solid-button" href="#explorar">Explorar propiedades</a><a className="outline-button" href="#planes">Conocer los planes</a></div>
+        <div className="neutral-actions"><a className={BTN_PUBLISH} href="#explorar">Explorar propiedades</a><a className={BTN_ON_GREEN} href="#planes">Conocer los planes</a></div>
       </Reveal>
     </section>
   )

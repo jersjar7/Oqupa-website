@@ -74,6 +74,14 @@ export interface ExploreMapProps {
   ownBounds?: Bounds
   /** DISC-25: router state for the listing a pin opens («Volver a …»). */
   linkState?: unknown
+  /** LAND-STYLE: the phone landing's map sits inside a scrolling page: one finger scrolls the page, two move the map. */
+  cooperative?: boolean
+}
+
+const COOPERATIVE_LOCALE = {
+  'TouchPanBlocker.Message': 'Usa dos dedos para mover el mapa',
+  'ScrollZoomBlocker.CtrlMessage': 'Usa Ctrl + desplazar para acercar el mapa',
+  'ScrollZoomBlocker.CmdMessage': 'Usa ⌘ + desplazar para acercar el mapa',
 }
 
 /** What the page may ask of the camera. */
@@ -101,7 +109,7 @@ export default function ExploreMap(props: ExploreMapProps) {
 function MapboxExploreMap({
   items, selectedId, hoveredId, onSelect, onHover, onBoundsChanged, initialCenter, showPreviewCard, isVenta, onOpenSpot,
   emphasizedId = null, coveredBottom = 0, layers, locate, locateButtonClassName, cardBottomReserve = 0, cameraRef,
-  ownBounds, linkState,
+  ownBounds, linkState, cooperative = false,
 }: ExploreMapProps) {
   const navigate = useNavigate()
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -150,6 +158,7 @@ function MapboxExploreMap({
         fitBoundsOptions: { padding: { top: 96, bottom: 56, left: 56, right: 56 }, maxZoom: 15 },
       } : {}),
       attributionControl: true,
+      ...(cooperative ? { cooperativeGestures: true, locale: COOPERATIVE_LOCALE } : {}),
     })
     // + / − only on a computer: on a phone, pinching does it (UX review
     // 2026-10-25).
