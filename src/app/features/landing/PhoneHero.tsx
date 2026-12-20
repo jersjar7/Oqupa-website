@@ -3,7 +3,7 @@
 // a deliberate swipe up of about 60 px, or the 4.5 s clock moves on, with a smooth scroll.
 // A finger held on the screen pauses the clock. The rules are in phoneLandingLogic.ts.
 import { useEffect, useRef } from 'react'
-import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
+import { M_ON_GREEN } from './landingButtons'
 import { heroReduce, heroRemaining, heroStart, type HeroEvent, type HeroState } from './phoneLandingLogic'
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -58,10 +58,9 @@ export default function PhoneHero({ onDone }: { onDone?: () => void }) {
 
   return (
     <div id="m-hero" ref={heroRef} className="m-cover" role="region" aria-label="Bienvenida" data-testid="phone-hero">
-      <a className="m-herologo" href="/"><img src={logo} alt="Oqupa" /></a>
       <h1>El hogar del<br /><i>mercado inmobiliario.</i></h1>
       <p className="m-sub">Encuentra propiedades de distintas inmobiliarias, asesores y propietarios en un solo lugar.</p>
-      <button type="button" className="m-cue" onClick={() => cue.current()}>Ver el mapa <span>↓</span></button>
+      <button type="button" className={`${M_ON_GREEN} m-cue`} onClick={() => cue.current()}>Ver el mapa <span>↓</span></button>
       <div className="m-timer" ref={barRef}><i /></div>
     </div>
   )

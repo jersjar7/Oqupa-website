@@ -15,6 +15,8 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { isPrivatePath } from '@/lib/privatePaths'
 import CookieChoices from './CookieChoices'
 import { useWelcomeShowing } from '@/app/features/mapFirst/mapFirst'
+import { NEW_LANDING_SWITCH } from '@/app/features/landing/landingLogic'
+import { useIsDesktop } from '@/hooks/useMediaQuery'
 
 /** Gap between the card and whatever it sits above. */
 const GAP = 12
@@ -57,6 +59,11 @@ export default function CookieBanner() {
   const location = useLocation()
   // VAR-02: on a first visit the welcome card goes first; the cookie card follows it.
   const welcomeShowing = useWelcomeShowing()
+  // LAND-STYLE: on the phone landing the card is a compact strip, so the hero's title and VER EL MAPA stay in view
+  // (the hero lifts itself by --consent-banner-space).
+  const desktop = useIsDesktop()
+  const newLanding = useCapabilitySwitch(NEW_LANDING_SWITCH)
+  const compact = newLanding && !desktop && location.pathname === '/' && choice === null
 
   useEffect(() => onCookieConsentChange(setChoice), [])
   useEffect(
@@ -128,6 +135,30 @@ export default function CookieBanner() {
 
   if (!open) return chooser
   if (welcomeShowing) return null
+
+  if (compact) {
+    return (
+      <>
+        <div
+          ref={cardRef}
+          role="region"
+          aria-label="Cookies"
+          className="fixed inset-x-3 z-[44] rounded-2xl border border-border bg-white p-3 shadow-large print:hidden"
+          style={{ bottom: `calc(${bottom}px + env(safe-area-inset-bottom, 0px))` }}
+        >
+          <p className="text-sm leading-snug text-text-secondary">
+            Usamos cookies para medir anuncios y cómo se usa Oqupa.{' '}
+            <Link to="/privacy#cookies" className="text-secondary underline underline-offset-2">Más información</Link>
+          </p>
+          <div className="mt-2 flex gap-3">
+            <Button type="button" onClick={() => choose('accepted')} className="h-10 min-w-0 flex-1 px-3">ACEPTAR</Button>
+            <Button type="button" onClick={() => choose('rejected')} className="h-10 min-w-0 flex-1 px-3">RECHAZAR</Button>
+          </div>
+        </div>
+        {chooser}
+      </>
+    )
+  }
 
   return (
     <>

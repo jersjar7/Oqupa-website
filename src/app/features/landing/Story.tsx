@@ -5,12 +5,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { activeSceneFor, chipScrollTarget, storyPosition } from './landingLogic'
 import type { StorySlide } from './landingContent'
 import { useOpenView } from './ImageViewer'
+import { CHIP, CHIP_IDLE, CHIP_ON } from '@/app/components/ui/Chip'
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n))
 
-/** `topInset`: px of fixed bar over the top of the page that the pinned stage must stay clear of (the phone landing's top bar). */
-export default function Story({ id, label, items, reverse = false, topInset = 0 }: { id: string; label: string; items: readonly StorySlide[]; reverse?: boolean; topInset?: number }) {
+/** `tone`: `dark` on a green band (selected chip cream, the rest outlined in cream). `topInset`: px of fixed bar over the top of the page that the pinned stage must stay clear of (the phone landing's top bar). */
+export default function Story({ id, label, items, reverse = false, topInset = 0, tone = 'light' }: { id: string; label: string; items: readonly StorySlide[]; reverse?: boolean; topInset?: number; tone?: 'light' | 'dark' }) {
   const openView = useOpenView()
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -21,6 +22,9 @@ export default function Story({ id, label, items, reverse = false, topInset = 0 
   const [active, setActive] = useState(0)
   const [flow, setFlow] = useState(false)
   const n = items.length
+  // The site's own chip look (Chip.tsx): selected green; on a green band, cream.
+  const chipOn = tone === 'dark' ? 'bg-cream text-secondary' : CHIP_ON
+  const chipIdle = tone === 'dark' ? 'bg-transparent text-white inset-ring-1 inset-ring-white/60 hover:bg-white/10' : CHIP_IDLE
 
   const setScene = useCallback((i: number) => {
     activeRef.current = i
@@ -106,11 +110,11 @@ export default function Story({ id, label, items, reverse = false, topInset = 0 
   }
 
   return (
-    <div ref={rootRef} className={`scroll-showcase${reverse ? ' reverse' : ''}`} id={id} aria-label={label}>
+    <div ref={rootRef} className={`scroll-showcase${reverse ? ' reverse' : ''}${tone === 'dark' ? ' is-dark' : ''}`} id={id} aria-label={label}>
       <div className="lateral-stage" ref={stageRef}>
         <div className="chip-rail" role="group" aria-label="Vistas del producto" ref={railRef}>
           {items.map(([chip], i) => (
-            <button key={chip} type="button" className={`story-chip${active === i ? ' is-active' : ''}`} data-label={chip} aria-current={active === i} onClick={() => goTo(i)}>
+            <button key={chip} type="button" className={`story-chip ${CHIP} h-10 text-[12px]! uppercase tracking-[.08em] ${active === i ? `is-active ${chipOn}` : chipIdle}`} data-label={chip} aria-current={active === i} onClick={() => goTo(i)}>
               <span>{chip}</span>
             </button>
           ))}

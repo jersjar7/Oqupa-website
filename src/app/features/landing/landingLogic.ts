@@ -12,6 +12,15 @@ export const NEW_LANDING_SWITCH = 'newLanding'
 export const landingKind = (switchState: boolean | 'loading', isDesktop: boolean): 'computer' | 'phone' | null =>
   switchState !== true ? null : isDesktop ? 'computer' : 'phone'
 
+/** The computer landing's top-bar links (concept A32–A55): the page's own sections. */
+export const LANDING_LINKS = [
+  { label: 'Explorar', href: '#explorar' },
+  { label: 'Tu marca', href: '#directorio' },
+  { label: 'Negocio', href: '#pro' },
+  { label: 'Asistente IA', href: '#asistente' },
+  { label: 'Planes', href: '#planes' },
+]
+
 /** Whether `/` is the new landing (either layout). */
 export const showNewLanding = (switchState: boolean | 'loading', isDesktop: boolean): boolean => landingKind(switchState, isDesktop) !== null
 

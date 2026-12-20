@@ -59,6 +59,12 @@ const conceptStyles: Record<ConceptVariant, string> = {
 const CONCEPT_BASE =
   'inline-flex items-center justify-center gap-2 rounded-full font-sans font-bold uppercase tracking-[1px] whitespace-nowrap select-none cursor-pointer transition-colors duration-150 active:scale-[0.98] data-[demo=pressed]:scale-[0.98]'
 
+/**
+ * The concept button's look for something that is not a <button> (a router link on the landing page):
+ * the same colours, hover and press as the real Button, without its size. The caller sets the height.
+ */
+export const conceptButtonLook = (variant: ConceptVariant): string => `${CONCEPT_BASE} ${FOCUS_RING} ${conceptStyles[variant]}`
+
 const isConcept = (v: ButtonVariant): v is ConceptVariant => !(v in legacyStyles)
 
 // Classes that place or size the button in its parent. A concept button sits

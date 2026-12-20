@@ -18,7 +18,8 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import OfflineBar from '@/app/features/firstVisit/OfflineBar'
 import { MAP_FIRST_SWITCH } from '@/app/features/mapFirst/mapFirst'
-import { useNewLandingActive } from '@/app/features/landing/landingLogic'
+import { useNewLandingActive, LANDING_LINKS } from '@/app/features/landing/landingLogic'
+import { useIsDesktop } from '@/hooks/useMediaQuery'
 
 // DISC-11: loaded the first time someone presses "Entrar".
 const EntrarModal = lazy(() => import('@/app/features/entrar/EntrarModal'))
@@ -35,6 +36,9 @@ export default function Layout() {
   const mapFirst = useCapabilitySwitch(MAP_FIRST_SWITCH)
   // LAND-W: the new oqupa.com landing (computer, `newLanding` on) draws its own top bar and footer.
   const newLanding = useNewLandingActive() && location.pathname === '/'
+  // LAND-STYLE: on a computer the landing keeps the site's real top bar (white, 72 px, its own section links); a phone has its own bar.
+  const desktop = useIsDesktop()
+  const landingBar = newLanding && desktop
   const isLanding = location.pathname === '/' && !mapFirst
   const headerVariant = isLanding ? 'full' : 'minimal'
   // Non-landing pages have no hero element, so force compact header
@@ -70,11 +74,12 @@ export default function Layout() {
           isScrolled={effectiveIsScrolled}
         />
       )}
+      {landingBar && <Header variant="full" bar links={LANDING_LINKS} />}
 
       <GetAppStrip enabled={shell && !isExplore && !newLanding} />
 
       {/* GAP-01: while the offline bar shows on a computer, the page moves down to make room for it. */}
-      <main className={`flex-1 max-md:pt-[var(--getapp-strip,0px)] ${firstVisitOn && lost ? 'md:pt-[94px]' : ''}`}>
+      <main className={`flex-1 max-md:pt-[var(--getapp-strip,0px)] ${landingBar ? 'pt-[72px]' : ''} ${firstVisitOn && lost ? 'md:pt-[94px]' : ''}`}>
         {offline && (
           <div className="md:hidden">
             <OfflineScreen onRetry={retryPage} />
