@@ -572,21 +572,21 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
           className="fixed inset-x-3 bottom-[calc(var(--phone-tabbar,62px)+10px)] z-30 flex items-stretch justify-between gap-1 rounded-[28px] bg-ink px-2 py-2.5 text-white shadow-float"
         >
           {addTo ? (
-            <button type="button" disabled={pausing} onClick={() => void addTicked()} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-sans text-[15px] font-medium disabled:opacity-60 ${FOCUS_RING}`}>
+            <button type="button" disabled={pausing} onClick={() => void addTicked()} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-0.5 font-sans text-[14px] font-medium disabled:opacity-60 ${FOCUS_RING}`}>
               <FolderInput aria-hidden="true" className="h-6 w-6" /> Agregar a {addTo.name}
             </button>
           ) : (
             <>
               {groupsOn && (
-                <button type="button" onClick={() => { setGroupError(null); if (groupList.length === 0) setCreating([...selected]); else setMoving([...selected]) }} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-sans text-[15px] font-medium ${FOCUS_RING}`}>
+                <button type="button" onClick={() => { setGroupError(null); if (groupList.length === 0) setCreating([...selected]); else setMoving([...selected]) }} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-0.5 font-sans text-[14px] font-medium ${FOCUS_RING}`}>
                   <FolderInput aria-hidden="true" className="h-6 w-6" /> Mover a grupo
                 </button>
               )}
-              <button type="button" onClick={() => { setAssignError(null); setAssigning([...selected]) }} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-sans text-[15px] font-medium ${FOCUS_RING}`}>
+              <button type="button" onClick={() => { setAssignError(null); setAssigning([...selected]) }} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-0.5 font-sans text-[14px] font-medium ${FOCUS_RING}`}>
                 <UserRoundCheck aria-hidden="true" className="h-6 w-6" /> Asignar asesor
               </button>
               {groupsOn && (rows ?? []).some((r) => selected.has(r.id) && r.status === 'active') && (
-                <button type="button" disabled={pausing} onClick={() => void pauseTicked()} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-sans text-[15px] font-medium disabled:opacity-60 ${FOCUS_RING}`}>
+                <button type="button" disabled={pausing} onClick={() => void pauseTicked()} className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-0.5 font-sans text-[14px] font-medium disabled:opacity-60 ${FOCUS_RING}`}>
                   <Pause aria-hidden="true" className="h-6 w-6" /> Pausar
                 </button>
               )}
