@@ -1056,7 +1056,7 @@ export default function PropertyPage() {
             )}
 
             {/* VAR-03 (m-w-listing-2): where it is, as an area circle — never the exact point. */}
-            {phoneListing && areaPoint && <AreaCircle point={areaPoint} place={location} />}
+            {phoneListing && areaPoint && <AreaCircle point={areaPoint} place={location} exactShown={showExact} />}
 
             {/* Reportar, as in the app (ADR-046 #5). Not on your own. */}
             {!listingMoreOn && !isOwner && view !== 'owner-only' && (
