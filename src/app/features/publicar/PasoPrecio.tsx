@@ -142,7 +142,7 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
     <div>
       {!section && (
         <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">
-          {whoseHouse ? 'Precio y autorización' : 'Precio y ayuda'}
+          {whoseHouse ? 'Precio y autorización' : whoAttends ? 'Precio y quién atiende' : 'Precio y ayuda'}
         </h1>
       )}
 
@@ -218,7 +218,7 @@ export default function PasoPrecio({ errors, showErrors, publishAs, personName, 
       )}
 
       {card && !section && !whoseHouse && (
-        <div className={`mt-3 items-center gap-3 rounded-card bg-white p-4 shadow-card sm:p-5 ${company ? 'flex' : 'hidden lg:flex'}`}>
+        <div className={`mt-3 items-center gap-3 rounded-card p-4 sm:p-5 ${whoAttends ? 'bg-surface-muted' : 'bg-white shadow-card'} ${company ? 'flex' : 'hidden lg:flex'}`}>
           <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-green-soft text-green-d">
             {company ? <Building2 className="h-[22px] w-[22px]" strokeWidth={1.9} /> : <User className="h-[22px] w-[22px]" strokeWidth={1.9} />}
           </span>
