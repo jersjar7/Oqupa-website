@@ -85,15 +85,15 @@ describe('NEG-06 General', () => {
     expect(value('analytics-shown')).toBe('6,200')
   })
 
-  it('every part of the drawing is there, and the parts it no longer draws are not', () => {
+  it('every part of the drawing is there, and the four total cards it no longer draws are not', () => {
     renderPage()
     for (const id of ['analytics-trend', 'analytics-whatsapp', 'analytics-saved', 'analytics-shown', 'analytics-most-viewed', 'analytics-places-card']) {
       expect(screen.getByTestId(id)).toBeTruthy()
     }
     expect(within(screen.getByTestId('analytics-trend')).getByText('Las abrieron · estos 30 días')).toBeTruthy()
-    for (const id of ['analytics-funnel', 'analytics-heat', 'analytics-sources', 'numbers-totals']) {
-      expect(screen.queryByTestId(id)).toBeNull()
-    }
+    // WEB-AN2: the funnel, the hours and the arrivals are drawn back below the mosaic; the four total cards are not.
+    for (const id of ['analytics-funnel', 'analytics-heat', 'analytics-sources']) expect(screen.getByTestId(id)).toBeTruthy()
+    expect(screen.queryByTestId('numbers-totals')).toBeNull()
   })
 
   it('the district card: a small map of the districts with a number, and how many opens have a place', () => {

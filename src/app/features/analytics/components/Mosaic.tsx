@@ -3,14 +3,14 @@
 // plain sentence and at most one action each. Only what Oqupa really counts.
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Share2 } from 'lucide-react'
+import { ArrowRight, Share2, TrendingDown, TrendingUp } from 'lucide-react'
 import ProgressivePhoto from '@/app/components/shell/ProgressivePhoto'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { thumbnail } from '@/lib/imageUrl'
 import { copyText } from '@/app/features/share/shareKit'
 import { listingShareLink } from '@/app/features/listings/detail/listingPageWords'
 import type { Block, OwnerListing, PeriodKey } from '../types'
-import { areaOf, chartGeometry, noCompareLine, openedOfHundred, perDayLine, specsLine } from '../mosaic'
+import { areaOf, beforeCaption, chartGeometry, compareChip, compareLine, noCompareLine, openedOfHundred, perDayLine, specsLine } from '../mosaic'
 import { fmt, pronoun, shortDay } from '../words'
 
 /** A widget: white, 28 px corners; the finish gives it the soft green shadow (no beige outline). */
@@ -104,15 +104,18 @@ function LineChart({ days, values, label, peakMark = true, pill = true, small = 
 
 /** «Las abrieron · estos 30 días» — the main number inside its chart. */
 export function OpensHero({ block, points, period, countingSince, className = '' }: {
-  block: Pick<Block, 'totals' | 'previous'>
+  block: Pick<Block, 'totals' | 'previous' | 'from' | 'to'>
   points: Array<{ day: string; seen: number }>
   period: PeriodKey
   countingSince: string | null | undefined
   className?: string
 }) {
   const opens = block.totals.seen
-  const sentence = perDayLine(points, opens)
-  const compare = block.previous ? null : noCompareLine(period, countingSince)
+  const prev = block.previous
+  const sentence = prev ? compareLine(points, opens, prev.seen, period) : perDayLine(points, opens)
+  const chip = prev ? compareChip(opens, prev.seen) : null
+  const compare = prev ? null : noCompareLine(period, countingSince)
+  const before = prev ? beforeCaption(block.from, block.to, prev.seen) : null
   return (
     <section data-testid="analytics-trend" className={`${WIDGET} ${className}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
@@ -121,6 +124,16 @@ export function OpensHero({ block, points, period, countingSince, className = ''
           <p className="mt-3 flex items-baseline gap-3">
             <span data-value="" data-testid="opens-number" className={`${BIG} text-[60px] sm:text-[72px]`}>{fmt(opens)}</span>
             <span className="font-sans text-[17px] text-ink-secondary">{times(opens)}</span>
+            {chip && (
+              <span
+                data-testid="compare-chip"
+                data-direction={chip.up ? 'up' : 'down'}
+                className={`inline-flex h-7 items-center gap-1.5 self-center rounded-full px-3 font-sans text-[13px] font-medium ${chip.up ? 'bg-green-soft text-green-d' : 'bg-[#EEF0EF] text-ink'}`}
+              >
+                {chip.up ? <TrendingUp aria-hidden="true" className="size-3.5" /> : <TrendingDown aria-hidden="true" className="size-3.5" />}
+                {chip.text}
+              </span>
+            )}
           </p>
         </div>
         {sentence && <p className="max-w-[300px] text-[17px] leading-snug text-ink sm:text-right">{sentence}</p>}
@@ -135,7 +148,7 @@ export function OpensHero({ block, points, period, countingSince, className = ''
           />
         )
         : <p className="mt-5 rounded-2xl bg-surface-muted px-4 py-3 text-[15px] text-ink-secondary">Aparece desde el primer día contado.</p>}
-      {compare && <p className="mt-3 font-serif text-[14px] font-light italic leading-snug text-ink-tertiary" data-testid="no-compare">{compare}</p>}
+      {(compare ?? before) && <p className="mt-3 font-serif text-[14px] font-light italic leading-snug text-ink-tertiary" data-testid={before ? 'compare-caption' : 'no-compare'}>{compare ?? before}</p>}
     </section>
   )
 }
@@ -250,11 +263,13 @@ function ShareLinkButton({ listing }: { listing: OwnerListing }) {
 }
 
 /** «Tu propiedad más vista esta semana» — its real photo, its week, and the way to share it. */
-export function MostViewed({ listing, name, count, week, className = '' }: {
+export function MostViewed({ listing, name, count, openedCount = 0, week, className = '' }: {
   listing: OwnerListing
   name: string
   /** How many properties the owner has. */
   count: number
+  /** How many of them someone opened this week; 1 of several is said as «la única». */
+  openedCount?: number
   week: Pick<Block, 'from' | 'to'>
   className?: string
 }) {
@@ -266,7 +281,9 @@ export function MostViewed({ listing, name, count, week, className = '' }: {
   ].filter(Boolean)
   const seen = Number(t?.seen) || 0
   const range = `${shortDay(week.from)} al ${shortDay(week.to)}`
-  const rank = count > 1
+  const rank = count > 1 && openedCount === 1
+    ? `Fue la única de tus ${fmt(count)} propiedades que alguien abrió del ${range}.`
+    : count > 1
     ? `Fue ${pronoun(listing.propertyType) === 'lo' ? 'el más abierto' : 'la más abierta'} de tus ${fmt(count)} propiedades del ${range}.`
     : `Del ${range}.`
   const specs = specsLine(listing.sub)

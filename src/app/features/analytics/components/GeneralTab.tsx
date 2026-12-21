@@ -1,18 +1,20 @@
 import { lazy, Suspense, useMemo } from 'react'
-import { Map as MapIcon, MessageCircle, ChartLine } from 'lucide-react'
-import type { Block, OwnerListing, PeriodKey, Series } from '../types'
+import { Clock, Map as MapIcon, MessageCircle, ChartLine, Signpost } from 'lucide-react'
+import type { Block, Heat, OwnerListing, PeriodKey, Series } from '../types'
 import { districtRows } from '../mapRows'
 import { nationalRows } from '../pe08Rows'
 import { outlinesUrlFor, usePlaceNames } from '../usePlaceNames'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
-import { oneInLine, savedShort, topListings, weekTop } from '../mosaic'
+import { oneInLine, openedThisWeek, savedShort, topListings, weekTop } from '../mosaic'
+import { arrivalRows } from '../numbers'
 import { trendSeries } from '../selectors'
 import { fmt, moreDataText, shortDay } from '../words'
 import { locatedLine } from './PlacesPanel'
 import { placesMissingLine } from './MapTab'
 import { Shape } from './AnalyticsSkeleton'
 import { FOCUS_RING } from '@/app/components/ui/states'
+import { ArrivalsWidget, FunnelWidget, HeatWidget } from './GeneralWidgets'
 import { ByProperty, CompactEmpty, CountWidget, MostViewed, OpensHero, ShownWidget, WIDGET } from './Mosaic'
 
 const DistrictMap = lazy(() => import('./DistrictMap'))
@@ -25,8 +27,8 @@ export const opensWords = (text: string) => text
 
 const EMPTY_PLACES = 'Aún no hay datos de lugar. Un distrito aparece cuando 3 personas o más las abren desde ahí.'
 
-/** Desde dónde las abrieron — the small district map, how many opens have a place, and the way to the Mapa tab. */
-function PlacesCard({ block, onSeeMap, className = '' }: { block: Block; onSeeMap: () => void; className?: string }) {
+/** The places data of a block: the rows, whether there is a map to draw, and the district names. */
+function usePlaces(block: Block) {
   const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
   const { names, index } = usePlaceNames(peruWide)
   const opens = block.totals.seen
@@ -34,6 +36,12 @@ function PlacesCard({ block, onSeeMap, className = '' }: { block: Block; onSeeMa
     const three = peruWide ? nationalRows(block.places, names, opens) : null
     return three && three.kind === 'rows' ? three : districtRows(block.places)
   }, [block.places, peruWide, names, opens])
+  return { peruWide, names, index, d, empty: d.kind === 'none' || !d.named }
+}
+
+/** Desde dónde las abrieron — the small district map, how many opens have a place, and the way to the Mapa tab. */
+function PlacesCard({ block, places, onSeeMap, className = '' }: { block: Block; places: ReturnType<typeof usePlaces>; onSeeMap: () => void; className?: string }) {
+  const { peruWide, names, index, d } = places
   const frame = d.kind === 'rows' && d.national ? d.national.frame : 'PE20'
   const frameName = names.department(frame) ?? 'Piura'
   const outlines = peruWide ? outlinesUrlFor(frame, index) : undefined
@@ -111,14 +119,23 @@ export default function GeneralTab({ block, series, period, countingSince, onSee
   const ranked = topListings(listings, period, 5)
   // With fewer than two opened properties there is nothing to rank: the list is left out and the right-hand widgets move left.
   const byProperty = ranked.length >= 2
+  const places = usePlaces(block)
+  const heat = block.heat
+  const heatOk = heat?.status === 'ok' && Array.isArray(heat.cells) && heat.cells.length === 84
+  const arrivals = arrivalRows(block.sources, t.seen)
+  const arrivalsOk = arrivals.kind !== 'thin'
+  // Heat and arrivals both too thin and no places either: the three short lines stack beside the funnel (w-s-an-one-2).
+  const stackPlaces = !heatOk && !arrivalsOk && places.empty
   const periodSeen = (l: OwnerListing) => Number(l.totals?.[period]?.seen) || 0
   return (
-    <div className="grid grid-cols-2 gap-5 sm:grid-cols-1 lg:grid-cols-3" data-testid="analytics-general">
+    <div className="space-y-5" data-testid="analytics-general">
+    <div className="grid grid-cols-2 gap-5 sm:grid-cols-1 lg:grid-cols-3" data-testid="analytics-mosaic">
       <OpensHero block={block} points={points} period={period} countingSince={countingSince} className="order-1 col-span-2 sm:col-span-1 lg:col-span-2" />
 
       {top && weekBlock
         ? (
           <MostViewed
+            openedCount={openedThisWeek(listings)}
             listing={top}
             name={top.name}
             count={listings.length}
@@ -181,7 +198,44 @@ export default function GeneralTab({ block, series, period, countingSince, onSee
           />
         )
         : null}
-      <PlacesCard block={block} onSeeMap={onSeeMap} className={`order-8 col-span-2 sm:col-span-1 ${byProperty ? 'lg:col-start-3 lg:row-start-4' : 'lg:col-start-2 lg:row-start-3'}`} />
+      {!stackPlaces && <PlacesCard block={block} places={places} onSeeMap={onSeeMap} className={`order-8 col-span-2 sm:col-span-1 ${byProperty ? 'lg:col-start-3 lg:row-start-4' : 'lg:col-start-2 lg:row-start-3'}`} />}
+    </div>
+
+    {/* WEB-AN2 (w-s-an-3, m-w-s-an-4/5): the steps, the hours and the arrivals, below the mosaic. */}
+    <div className="grid gap-5 lg:grid-cols-12" data-testid="analytics-lower">
+      <FunnelWidget block={block} period={period} className="lg:col-span-7" />
+      <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+        {heatOk
+          ? <HeatWidget heat={heat as Extract<Heat, { status: 'ok' }>} className="flex-1" />
+          : (
+            <CompactEmpty
+              title="A qué hora las abren"
+              icon={<Clock className="size-5" strokeWidth={1.8} />}
+              line={opensWords(moreDataText('heat', heat && heat.status !== 'ok' ? heat : { status: 'too-few', n: heat?.n ?? 0, min: 20 }))}
+              testId="analytics-heat"
+            />
+          )}
+        {!heatOk && !arrivalsOk && (
+          <CompactEmpty
+            title="Cómo llegaron"
+            icon={<Signpost className="size-5" strokeWidth={1.8} />}
+            line={opensWords(arrivals.kind === 'thin' ? arrivals.text : '')}
+            testId="analytics-sources"
+          />
+        )}
+        {stackPlaces && <PlacesCard block={block} places={places} onSeeMap={onSeeMap} />}
+      </div>
+      {arrivalsOk && <ArrivalsWidget arrivals={arrivals} period={period} className="lg:col-span-12" />}
+      {!arrivalsOk && heatOk && (
+        <CompactEmpty
+          title="Cómo llegaron"
+          icon={<Signpost className="size-5" strokeWidth={1.8} />}
+          line={opensWords(arrivals.kind === 'thin' ? arrivals.text : '')}
+          testId="analytics-sources"
+          className="lg:col-span-12"
+        />
+      )}
+    </div>
     </div>
   )
 }
