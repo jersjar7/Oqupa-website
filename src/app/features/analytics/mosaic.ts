@@ -116,3 +116,55 @@ export function chartGeometry(values: number[]): { points: ChartPoint[]; peak: n
   const area = `${line} L${f(points[points.length - 1]!.x)} 100 L${f(points[0]!.x)} 100 Z`
   return { points, peak, line, area }
 }
+
+const DAY_MS = 86_400_000
+const dayString = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+
+/** The period before a block: same number of days, ending the day before it starts. */
+export function previousRange(from: string, to: string): { from: string; to: string } {
+  const start = Date.parse(`${from}T00:00:00Z`)
+  const n = Math.round((Date.parse(`${to}T00:00:00Z`) - start) / DAY_MS) + 1
+  return { from: dayString(start - n * DAY_MS), to: dayString(start - DAY_MS) }
+}
+
+/** «+18 %» up, «−12 %» down; null when there is nothing before to compare or the change rounds to 0 %. */
+export function compareChip(seen: number, previousSeen: number | undefined): { text: string; up: boolean } | null {
+  if (!previousSeen || previousSeen <= 0) return null
+  const pct = Math.round(((seen - previousSeen) / previousSeen) * 100)
+  if (pct === 0) return null
+  return { text: `${pct > 0 ? '+' : '−'}${fmt(Math.abs(pct))} %`, up: pct > 0 }
+}
+
+/** «Unas 17 al día: 75 más que en los 30 días anteriores.» */
+export function compareLine(points: Array<{ day: string; seen: number }>, seen: number, previousSeen: number, period: PeriodKey): string | null {
+  if (!points.length) return null
+  const avg = Math.round(seen / points.length)
+  const lead = avg < 1 ? 'Menos de 1 al día' : `Unas ${fmt(avg)} al día`
+  const diff = seen - previousSeen
+  const tail = diff === 0 ? `igual que en los ${period} días anteriores` : `${fmt(Math.abs(diff))} ${diff > 0 ? 'más' : 'menos'} que en los ${period} días anteriores`
+  return `${lead}: ${tail}.`
+}
+
+/** «Antes, del 7 nov al 6 dic, las abrieron 420 veces.» */
+export function beforeCaption(from: string, to: string, previousSeen: number): string {
+  const r = previousRange(from, to)
+  return `Antes, del ${shortDay(r.from)} al ${shortDay(r.to)}, las abrieron ${fmt(previousSeen)} ${previousSeen === 1 ? 'vez' : 'veces'}.`
+}
+
+/** How many of the owner's properties someone opened in the last 7 days. */
+export function openedThisWeek(listings: OwnerListing[]): number {
+  return listings.filter((l) => (Number(l.totals?.['7']?.seen) || 0) > 0).length
+}
+
+/** «6 de cada 10 llegaron desde el mapa o las listas de Oqupa; 74, por un enlace compartido.» */
+export function arrivalSentence(rows: Array<{ key: string; value: number }>, total: number): string | null {
+  if (total <= 0) return null
+  const v = (k: string) => rows.find((r) => r.key === k)?.value ?? 0
+  const tenths = Math.round((v('direct') / total) * 10)
+  const shared = v('shared')
+  const inside = tenths > 0 ? `${tenths} de cada 10 llegaron desde el mapa o las listas de Oqupa` : ''
+  if (inside && shared > 0) return `${inside}; ${fmt(shared)}, por un enlace compartido.`
+  if (inside) return `${inside}.`
+  if (shared > 0) return `${fmt(shared)} llegaron por un enlace compartido.`
+  return null
+}
