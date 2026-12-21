@@ -91,7 +91,7 @@ describe('the page (free)', () => {
     expect(await screen.findByRole('heading', { name: 'Sol del Norte' })).toBeTruthy()
     expect(screen.getByText('Verificada')).toBeTruthy()
     expect(screen.getByText(`${window.location.host}/sol-del-norte`)).toBeTruthy()
-    expect(screen.getAllByTestId('listing-tile')).toHaveLength(2)
+    expect(screen.getAllByTestId('listing-card')).toHaveLength(2)
     expect((await screen.findByTestId('map')).dataset.count).toBe('2')
     expect(screen.queryByRole('radio', { name: /Equipo/ })).toBeNull()
     expect(document.querySelector('img[src*="inm-covers"]')).toBeNull()
@@ -102,14 +102,14 @@ describe('the page (free)', () => {
   it('Venta / Alquiler narrow the list and the map', async () => {
     renderAt('/sol-del-norte')
     fireEvent.click(await screen.findByRole('button', { name: 'Alquiler · 1' }))
-    expect(screen.getAllByTestId('listing-tile')).toHaveLength(1)
+    expect(screen.getAllByTestId('listing-card')).toHaveLength(1)
     expect((await screen.findByTestId('map')).dataset.count).toBe('1')
   })
 
   it('a listing opened from the page carries where it came from («Volver a Sol del Norte»)', async () => {
     renderAt('/sol-del-norte')
-    const tile = (await screen.findAllByTestId('listing-tile'))[0]!
-    fireEvent.click(within(tile).getByRole('link'))
+    const tile = (await screen.findAllByTestId('listing-card'))[0]!
+    fireEvent.click(within(tile).getByTestId('card-title').closest('a')!)
     const where = await screen.findByTestId('where')
     expect(where.dataset.path).toBe('/property/l1')
     expect(JSON.parse(where.dataset.state!)).toEqual({ fromCompany: { inmId: 'inmA', name: 'Sol del Norte', path: '/sol-del-norte' } })
