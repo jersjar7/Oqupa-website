@@ -74,24 +74,26 @@ const tab = (name: string) => screen.getByRole('tab', { name })
 describe('NEG-06 General', () => {
   beforeEach(() => { hooks.owner = { status: 'ready', data: page(solBlock()), refreshing: false } })
 
-  it('opens on General: four totals in the concept\'s order, with their real numbers', () => {
+  // WEB-AN (ADR-102, w-s-an): the drawing changed from four cards to a mosaic — the main number sits in its chart.
+  it('opens on General: the main number in its chart and the widgets, with their real numbers', () => {
     renderPage()
     expect(tab('General').getAttribute('aria-selected')).toBe('true')
-    const cards = screen.getByTestId('numbers-totals')
-    expect(within(cards).getAllByText((_, el) => el?.hasAttribute('data-label') ?? false).map((e) => e.textContent))
-      .toEqual(['Se mostraron', 'Las abrieron', 'Las guardaron', 'Tocaron WhatsApp'])
-    expect(within(cards).getAllByText((_, el) => el?.hasAttribute('data-value') ?? false).map((e) => e.textContent))
-      .toEqual(['6,200', '420', '58', '31'])
+    const value = (id: string) => within(screen.getByTestId(id)).getAllByText((_, el) => el?.hasAttribute('data-value') ?? false)[0]!.textContent
+    expect(value('analytics-trend')).toBe('420')
+    expect(value('analytics-whatsapp')).toBe('31')
+    expect(value('analytics-saved')).toBe('58')
+    expect(value('analytics-shown')).toBe('6,200')
   })
 
-  it('every part of the concept is there', () => {
+  it('every part of the drawing is there, and the parts it no longer draws are not', () => {
     renderPage()
-    for (const id of ['analytics-trend', 'analytics-funnel', 'analytics-places-card', 'analytics-heat', 'analytics-sources']) {
+    for (const id of ['analytics-trend', 'analytics-whatsapp', 'analytics-saved', 'analytics-shown', 'analytics-most-viewed', 'analytics-places-card']) {
       expect(screen.getByTestId(id)).toBeTruthy()
     }
-    expect(screen.getByText('Las abrieron, por día')).toBeTruthy()
-    expect(screen.getByText('A qué hora las abren')).toBeTruthy()
-    expect(screen.getByText('Cómo llegaron')).toBeTruthy()
+    expect(within(screen.getByTestId('analytics-trend')).getByText('Las abrieron · estos 30 días')).toBeTruthy()
+    for (const id of ['analytics-funnel', 'analytics-heat', 'analytics-sources', 'numbers-totals']) {
+      expect(screen.queryByTestId(id)).toBeNull()
+    }
   })
 
   it('the district card: a small map of the districts with a number, and how many opens have a place', () => {
@@ -122,7 +124,7 @@ describe('NEG-06 Mapa · distritos — the gate', () => {
 
   it('the four rows add up to the opens on General: Piura 21 + Castilla 12 + Otros distritos 5 + Sin ubicación 382 = 420', () => {
     renderPage()
-    const opensOnGeneral = Number(within(screen.getByTestId('numbers-totals')).getAllByText((_, el) => el?.hasAttribute('data-value') ?? false)[1]!.textContent!.replace(/,/g, ''))
+    const opensOnGeneral = Number(screen.getByTestId('opens-number').textContent!.replace(/,/g, ''))
     fireEvent.click(tab('Mapa'))
     const panel = screen.getByTestId('analytics-places-rows')
     const bars = within(panel).getByTestId('analytics-place-bars')
@@ -190,19 +192,18 @@ describe('NEG-06 a brand-new account (w-an-empty)', () => {
 
   it('real small numbers, and 0 stays 0', () => {
     renderPage()
-    const values = within(screen.getByTestId('numbers-totals')).getAllByText((_, el) => el?.hasAttribute('data-value') ?? false).map((e) => e.textContent)
-    expect(values).toEqual(['64', '9', '2', '0'])
+    const value = (id: string) => within(screen.getByTestId(id)).getAllByText((_, el) => el?.hasAttribute('data-value') ?? false)[0]!.textContent
+    expect([value('analytics-shown'), value('analytics-trend'), value('analytics-saved'), value('analytics-whatsapp')]).toEqual(['64', '9', '2', '0'])
+    expect(within(screen.getByTestId('analytics-whatsapp')).getByText('Nadie tocó WhatsApp en estos días.')).toBeTruthy()
   })
 
-  it('the parts with too little are dashed "Necesitamos más datos" cards, never a made-up number', () => {
+  // WEB-AN (w-s-an-2, m-w-s-an-3): a part with too little is one compact line, not a tall dashed card.
+  it('the part with too little is a compact line, never a made-up number', () => {
     renderPage()
-    for (const id of ['analytics-places-card', 'analytics-heat', 'analytics-sources']) {
-      const card = screen.getByTestId(id)
-      expect(card.hasAttribute('data-dashed')).toBe(true)
-      expect(within(card).getByText('Necesitamos más datos.', { exact: false })).toBeTruthy()
-    }
-    expect(within(screen.getByTestId('analytics-places-card')).getByText('Se muestra cuando al menos 3 personas abren desde un distrito.')).toBeTruthy()
-    expect(within(screen.getByTestId('analytics-heat')).getByText('Hay 9 aperturas y hacen falta al menos 20.')).toBeTruthy()
+    const card = screen.getByTestId('analytics-places-card')
+    expect(card.hasAttribute('data-compact-empty')).toBe(true)
+    expect(card.hasAttribute('data-dashed')).toBe(false)
+    expect(within(card).getByText('Aún no hay datos de lugar. Un distrito aparece cuando 3 personas o más las abren desde ahí.')).toBeTruthy()
   })
 
   it('the map still adds up — no named district, Otros distritos 0, Sin ubicación 9 = 9 (0 stays 0)', () => {
@@ -227,7 +228,7 @@ describe('NEG-06 a brand-new account (w-an-empty)', () => {
     old.places = { status: 'ok', n: 3, districts: { PE200104: 3 }, away: {}, since: '2026-11-01' }
     hooks.owner = { status: 'ready', data: page(old), refreshing: false }
     renderPage()
-    expect(screen.getByTestId('analytics-places-card').hasAttribute('data-dashed')).toBe(true)
+    expect(screen.getByTestId('analytics-places-card').hasAttribute('data-compact-empty')).toBe(true)
     fireEvent.click(tab('Mapa'))
     expect(screen.queryByTestId('analytics-places-rows')).toBeNull()
   })

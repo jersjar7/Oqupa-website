@@ -1,24 +1,19 @@
 import { lazy, Suspense, useMemo } from 'react'
-import { Clock, Map as MapIcon, Signpost } from 'lucide-react'
-import type { Block, PeriodKey, Series } from '../types'
+import { Map as MapIcon, MessageCircle, ChartLine } from 'lucide-react'
+import type { Block, OwnerListing, PeriodKey, Series } from '../types'
 import { districtRows } from '../mapRows'
 import { nationalRows } from '../pe08Rows'
 import { outlinesUrlFor, usePlaceNames } from '../usePlaceNames'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
-import { arrivalRows } from '../numbers'
-import { fmt, moreDataText } from '../words'
-import DashedCard from './DashedCard'
-import { HowTheyArrived, TotalsCards } from './ListingNumbers'
-import OpensTrend from './OpensTrend'
-import Funnel from './Funnel'
-import HeatMap from './HeatMap'
+import { oneInLine, savedShort, topListings, weekTop } from '../mosaic'
+import { trendSeries } from '../selectors'
+import { fmt, moreDataText, shortDay } from '../words'
 import { locatedLine } from './PlacesPanel'
 import { placesMissingLine } from './MapTab'
 import { Shape } from './AnalyticsSkeleton'
 import { FOCUS_RING } from '@/app/components/ui/states'
-import { usePhonePro } from '@/app/components/shell/phonePro'
-import { OnComputerNote } from './PhoneAnalitica'
+import { ByProperty, CompactEmpty, CountWidget, MostViewed, OpensHero, ShownWidget, WIDGET } from './Mosaic'
 
 const DistrictMap = lazy(() => import('./DistrictMap'))
 
@@ -28,8 +23,10 @@ export const opensWords = (text: string) => text
   .replace(/\bvistas\b/g, 'aperturas').replace(/\bvista\b/g, 'apertura')
   .replace(/^./, (c) => c.toUpperCase())
 
+const EMPTY_PLACES = 'Aún no hay datos de lugar. Un distrito aparece cuando 3 personas o más las abren desde ahí.'
+
 /** Desde dónde las abrieron — the small district map, how many opens have a place, and the way to the Mapa tab. */
-function PlacesCard({ block, onSeeMap }: { block: Block; onSeeMap: () => void }) {
+function PlacesCard({ block, onSeeMap, className = '' }: { block: Block; onSeeMap: () => void; className?: string }) {
   const peruWide = useCapabilitySwitch(PERU_WIDE_SWITCH)
   const { names, index } = usePlaceNames(peruWide)
   const opens = block.totals.seen
@@ -42,17 +39,18 @@ function PlacesCard({ block, onSeeMap }: { block: Block; onSeeMap: () => void })
   const outlines = peruWide ? outlinesUrlFor(frame, index) : undefined
   if (d.kind === 'none' || !d.named) {
     return (
-      <DashedCard
+      <CompactEmpty
         title="Desde dónde las abrieron"
-        icon={<MapIcon className="h-6 w-6" strokeWidth={1.8} />}
-        line={d.kind === 'none' ? placesMissingLine(block) : 'Se muestra cuando al menos 3 personas abren desde un distrito.'}
+        icon={<MapIcon className="size-5" strokeWidth={1.8} />}
+        line={d.kind === 'none' ? placesMissingLine(block) : EMPTY_PLACES}
         testId="analytics-places-card"
+        className={className}
       />
     )
   }
   return (
-    <section className="flex min-w-0 flex-col rounded-[20px] border border-border bg-white p-5 shadow-light sm:p-6" data-testid="analytics-places-card">
-      <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">Desde dónde las abrieron</h2>
+    <section className={`${WIDGET} flex flex-col ${className}`} data-testid="analytics-places-card">
+      <h2 className="font-sans text-[13px] font-medium uppercase leading-snug tracking-[1px] text-ink-secondary">Desde dónde las abrieron</h2>
       {peruWide && !outlines
         ? <Shape className="mt-3 h-[170px] w-full flex-1 rounded-[16px]" />
         : (
@@ -88,66 +86,102 @@ function PlacesCard({ block, onSeeMap }: { block: Block; onSeeMap: () => void })
 }
 
 /**
- * NEG-06 (board w-an-general, and w-an-empty for a new account) — Analítica →
- * General: the four totals, opens per day against the days before, the steps
- * from shown to WhatsApp, where they opened from, at what time, and how they
- * arrived. Real numbers however small (0 stays 0, ADR-053); a part with too
- * little shows the dashed "Necesitamos más datos" card.
+ * WEB-AN (ADR-102, boards w-s-an and m-w-s-an) — Analítica → General as a mosaic:
+ * the main number inside its chart, widgets of different sizes, one plain
+ * sentence and at most one action each. Real numbers however small (0 stays 0,
+ * ADR-053); a part with too little shows one compact line, never a made-up
+ * number. Three columns on a computer, one column on a tablet, and on a phone
+ * the first screen is the main number and its chart.
  */
-export default function GeneralTab({ block, series, period, countingSince, whatsappSince, onSeeMap, fixedWidth, listingNames }: {
-  listingNames: Record<string, string>
+export default function GeneralTab({ block, series, period, countingSince, onSeeMap, onSeeProperties, listings, weekBlock }: {
   block: Block
   series: Series | undefined
   period: PeriodKey
   countingSince: string | null | undefined
-  whatsappSince: string | null | undefined
+  whatsappSince?: string | null | undefined
   onSeeMap: () => void
-  fixedWidth?: number
+  onSeeProperties: () => void
+  listings: OwnerListing[]
+  /** The last 7 counted days, for «Tu propiedad más vista esta semana». */
+  weekBlock: Pick<Block, 'from' | 'to'> | undefined
 }) {
-  const pro = usePhonePro()
-  const heatOk = block.heat?.status === 'ok'
-  const arrivals = arrivalRows(block.sources, block.totals.seen)
+  const t = block.totals
+  const points = useMemo(() => trendSeries(series, block), [series, block])
+  const top = weekTop(listings)
+  const ranked = topListings(listings, period, 5)
+  // With fewer than two opened properties there is nothing to rank: the list is left out and the right-hand widgets move left.
+  const byProperty = ranked.length >= 2
+  const periodSeen = (l: OwnerListing) => Number(l.totals?.[period]?.seen) || 0
   return (
-    <div className="space-y-5" data-testid="analytics-general">
-      <TotalsCards
-        many
-        phone={pro ? 'analitica' : false}
-        block={block}
-        period={period}
-        countingSince={countingSince}
-        whatsappSince={whatsappSince}
-        publishedDay={null}
-        isAll={false}
+    <div className="grid grid-cols-2 gap-5 sm:grid-cols-1 lg:grid-cols-3" data-testid="analytics-general">
+      <OpensHero block={block} points={points} period={period} countingSince={countingSince} className="order-1 col-span-2 sm:col-span-1 lg:col-span-2" />
+
+      {top && weekBlock
+        ? (
+          <MostViewed
+            listing={top}
+            name={top.name}
+            count={listings.length}
+            week={weekBlock}
+            className="order-6 col-span-2 sm:order-2 sm:col-span-1 lg:order-none lg:col-start-3 lg:row-span-2 lg:row-start-1"
+          />
+        )
+        : (
+          <CompactEmpty
+            title="Tu propiedad más vista esta semana"
+            icon={<ChartLine className="size-5" strokeWidth={1.8} />}
+            line="Aún ninguna de tus propiedades se abrió esta semana."
+            testId="analytics-most-viewed"
+            className="order-6 col-span-2 sm:order-2 sm:col-span-1 lg:order-none lg:col-start-3 lg:row-start-1"
+          />
+        )}
+
+      {t.whatsapp === null
+        ? (
+          <CompactEmpty
+            title="Tocaron WhatsApp"
+            icon={<MessageCircle className="size-5" strokeWidth={1.8} />}
+            line={opensWords(moreDataText('whatsapp', { status: 'not-recorded' }))}
+            testId="analytics-whatsapp"
+            className="order-2 col-span-2 sm:order-3 sm:col-span-1 lg:col-span-1 lg:col-start-1 lg:row-start-2"
+          />
+        )
+        : (
+          <CountWidget
+            testId="analytics-whatsapp"
+            label="Tocaron WhatsApp"
+            value={t.whatsapp}
+            line={oneInLine(t.seen, t.whatsapp, 'whatsapp')}
+            compactOnPhone
+            note={block.whatsappFrom ? `Contamos desde el ${shortDay(block.whatsappFrom)}.` : undefined}
+            action={listings.length > 1 ? { label: 'Ver por propiedad', onClick: onSeeProperties } : undefined}
+            className="order-2 col-span-2 sm:order-3 sm:col-span-1 lg:col-start-1 lg:row-start-2"
+          />
+        )}
+      <CountWidget
+        testId="analytics-saved"
+        label="Las guardaron"
+        value={t.saved}
+        line={oneInLine(t.seen, t.saved, 'saved')}
+        shortLine={savedShort(t.seen, t.saved) ?? undefined}
+        className="order-3 col-span-1 sm:order-4 lg:col-start-2 lg:row-start-2"
       />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-stretch print:block print:space-y-5">
-        <OpensTrend series={series} block={block} period={period} fixedWidth={fixedWidth} marks={block.marks} listingNames={listingNames} />
-        {pro && <OnComputerNote />}
-        <Funnel totals={block.totals} many whatsappFrom={block.whatsappFrom} />
-      </div>
-      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-[300px_minmax(0,1fr)_360px] print:block print:space-y-5">
-        <PlacesCard block={block} onSeeMap={onSeeMap} />
-        {heatOk
-          ? <div className="min-w-0 *:h-full"><HeatMap heat={block.heat} title="A qué hora las abren" /></div>
-          : (
-            <DashedCard
-              title="A qué hora las abren"
-              icon={<Clock className="h-6 w-6" strokeWidth={1.8} />}
-              line={block.heat && block.heat.status !== 'ok' ? opensWords(moreDataText('heat', block.heat)) : undefined}
-              testId="analytics-heat"
-            />
-          )}
-        {arrivals.kind === 'thin'
-          ? (
-            <DashedCard
-              title="Cómo llegaron"
-              icon={<Signpost className="h-6 w-6" strokeWidth={1.8} />}
-              line={opensWords(arrivals.text)}
-              testId="analytics-sources"
-              className="lg:col-span-2 xl:col-span-1"
-            />
-          )
-          : <div className="min-w-0 *:h-full lg:col-span-2 xl:col-span-1" data-testid="analytics-sources"><HowTheyArrived sources={block.sources} opens={block.totals.seen} many /></div>}
-      </div>
+      <ShownWidget block={block} points={points} className={`order-4 col-span-1 sm:order-5 ${byProperty ? 'lg:col-start-3 lg:row-start-3' : 'lg:col-start-1 lg:row-start-3'}`} />
+
+      {byProperty
+        ? (
+          <ByProperty
+            rows={ranked}
+            total={periodSeen}
+            listingsCount={listings.length}
+            opens={t.seen}
+            phoneCount={4}
+            onSeeAll={onSeeProperties}
+            className="order-7 col-span-2 sm:col-span-1 lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-3"
+          />
+        )
+        : null}
+      <PlacesCard block={block} onSeeMap={onSeeMap} className={`order-8 col-span-2 sm:col-span-1 ${byProperty ? 'lg:col-start-3 lg:row-start-4' : 'lg:col-start-2 lg:row-start-3'}`} />
     </div>
   )
 }

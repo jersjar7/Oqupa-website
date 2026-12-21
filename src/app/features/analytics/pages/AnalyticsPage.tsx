@@ -127,7 +127,7 @@ export default function AnalyticsPage() {
   // NEG-07: one home's views (Resumen, Frente a parecidas, Precio y búsquedas).
   const [listingView, setListingView] = useState<ListingView>('resumen')
   // On paper the chart is drawn at a fixed width, so it is never cut at the edge (break-it web 3 #6).
-  const [printing, setPrinting] = useState(false)
+  const [, setPrinting] = useState(false)
   useEffect(() => {
     const before = () => setPrinting(true)
     const after = () => setPrinting(false)
@@ -413,7 +413,8 @@ export default function AnalyticsPage() {
         <AnalyticsTabs value={tab} onChange={setTab} phone={pro} />
         {/* Mercado is all of Oqupa over its own windows: no listing, no period (NEG-07). */}
         {tab !== 'mercado' && <div className="flex flex-wrap items-center gap-2">
-          {picker}
+          {/* WEB-AN (m-w-s-an): on the phone General's first screen is the main number and its chart: the picker waits (Propiedad opens one home). */}
+          {!(pro && tab === 'general') && picker}
           {pro ? <PhoneProActions><PeriodSelect value={period} onChange={setPeriod} /></PhoneProActions> : <div role="group" aria-label="Periodo" className="inline-flex rounded-full border border-border bg-white p-1">
             {PERIODS.map((p) => (
               <button
@@ -429,7 +430,7 @@ export default function AnalyticsPage() {
           </div>}
         </div>}
       </div>
-      {tab !== 'mercado' && periodLine}
+      {tab !== 'mercado' && !(pro && tab === 'general') && periodLine}
 
       {printHeading}
 
@@ -444,8 +445,9 @@ export default function AnalyticsPage() {
             countingSince={data.countingSince?.counts}
             whatsappSince={data.countingSince?.whatsapp}
             onSeeMap={() => { setMapMode('distritos'); setTab('mapa') }}
-            fixedWidth={printing ? 640 : undefined}
-            listingNames={listingNames}
+            onSeeProperties={() => setTab('propiedad')}
+            listings={data.listings}
+            weekBlock={normalizeBlock(data.periods?.['7'])}
           />
         ) : tab === 'mapa' ? (
           <MapTab block={block} listings={data.listings} mode={mapMode} onMode={setMapMode} />

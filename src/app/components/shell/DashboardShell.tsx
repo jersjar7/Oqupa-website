@@ -126,7 +126,8 @@ function DashboardShellInner() {
           header={header}
         />
         {signOut.dialog}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        {/* WEB-AN: the finish ground (cream to light mint) behind the page content, as the boards draw it. */}
+        <div className="oq-page-bg flex-1 flex flex-col min-w-0 min-h-0">
           {frame ? (
             <PhoneProHeader back={frame.back} name={userName} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} />
           ) : (
