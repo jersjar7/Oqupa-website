@@ -106,12 +106,12 @@
   --font-serif: 'Roboto Serif', Georgia, 'Times New Roman', serif;
 
   /* Shadows */
-  --shadow-light: 0 2px 12px rgba(0, 0, 0, 0.06);
+  --shadow-light: var(--oq-shadow-rest); /* WEB-FINISH: the old light card shadow is now the rest shadow */
   --shadow-medium: 0 4px 24px rgba(0, 0, 0, 0.10);
   --shadow-large: 0 12px 48px rgba(0, 0, 0, 0.12);
   /* Concept elevation: cards on cream, and things floating over the map. */
-  --shadow-card: 0 1px 2px rgba(26, 26, 26, 0.05), 0 8px 24px rgba(26, 26, 26, 0.06);
-  --shadow-float: 0 2px 6px rgba(26, 26, 26, 0.08), 0 12px 32px rgba(26, 26, 26, 0.16);
+  --shadow-card: var(--oq-shadow-rest);
+  --shadow-float: var(--oq-shadow-float);
 
   /* Animations */
   --animate-fade-in-up: fade-in-up 0.8s ease-out both;
@@ -198,6 +198,50 @@
     0%, 100% { opacity: 1; }
     50% { opacity: 0.7; filter: brightness(1.2); }
   }
+}
+
+/* WEB-FINISH (ADR-102, finish-spec-2026-12-21): the modern finish. Tokens here;
+   components use them and never write their own shadow or gradient. */
+:root {
+  /* Page ground: cream to white with a faint breath of green at the top right (<= 2.5 %). Cream stays #FFF9F0. */
+  --oq-bg-page:
+    radial-gradient(min(900px, 100vw) 420px at 100% 0%, rgba(58, 106, 85, 0.025), rgba(58, 106, 85, 0) 70%),
+    linear-gradient(180deg, #FFF9F0 0%, #FFFFFF 100%);
+  /* Elevation: layered, low opacity, tinted with a dark Pacific Green, never grey. */
+  --oq-shadow-rest: 0 1px 2px rgba(31, 58, 46, 0.06), 0 6px 16px rgba(31, 58, 46, 0.06), 0 18px 40px rgba(31, 58, 46, 0.07);
+  --oq-shadow-float: 0 2px 6px rgba(31, 58, 46, 0.10), 0 16px 32px rgba(31, 58, 46, 0.14), 0 40px 80px rgba(31, 58, 46, 0.14);
+  --oq-edge: inset 0 0 0 1px rgba(58, 106, 85, 0.07); /* replaces the beige 1 px border on cards */
+  --oq-edge-color: rgba(58, 106, 85, 0.07);
+  --oq-r-photo: 16px;
+  --oq-r-card: 24px;
+  --oq-r-widget: 28px;
+  --oq-gap-cards: 20px;
+  --oq-gap-widgets: 20px;
+  --oq-pad-widget: 24px 26px;
+  --oq-pad-card: 8px;
+}
+
+html { min-height: 100%; }
+
+/* Every page's ground. The body paints the canvas; a full-height page wrapper that
+   used to paint flat cream paints the same gradient instead. Never inside a card. */
+body {
+  background-image: var(--oq-bg-page);
+  background-repeat: no-repeat;
+}
+.oq-page-bg,
+:is(.min-h-screen, .min-h-dvh):is(.bg-background, .bg-cream) {
+  background-image: var(--oq-bg-page);
+}
+
+/* Cards float on the rest shadow with a faint green edge, not a beige outline.
+   Inputs, selects and buttons keep their own borders. */
+:is(.rounded-card, .rounded-2xl, .rounded-xl, .rounded-3xl, .rounded-\[20px\], .rounded-\[24px\], .rounded-\[28px\]).bg-white.border.border-border:not(input, select, textarea, button, label) {
+  border-color: transparent;
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--oq-shadow-rest), var(--oq-edge);
+}
+.inset-ring-border\/70 {
+  --tw-inset-ring-color: var(--oq-edge-color);
 }
 
 /* Base styles */

@@ -557,7 +557,7 @@ export default function ExplorarPage({ embedded = false }: { embedded?: boolean 
   if (isDesktop) {
     return (
       <div className={embedded ? 'relative flex h-full w-full' : 'fixed inset-x-0 bottom-0 top-16 flex sm:top-[72px]'}>
-        <aside className="relative flex w-[46%] min-w-[340px] max-w-[660px] shrink-0 flex-col border-r border-border bg-cream">
+        <aside className="relative flex w-[46%] min-w-[340px] max-w-[660px] shrink-0 flex-col border-r border-border bg-cream oq-page-bg">
           <div className="flex flex-col gap-3 px-6 pb-3 pt-4">
             <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={directoryOn ? 'Zona, inmobiliaria o asesor' : PLACE_SEARCH_PLACEHOLDER} keyHint={directoryOn} className="max-w-none" />
             {chipRow}
@@ -574,7 +574,7 @@ export default function ExplorarPage({ embedded = false }: { embedded?: boolean 
               </div>
             )}
           </div>
-          <ExplorarFooter className="border-t border-border bg-cream px-6 py-1.5" />
+          <ExplorarFooter className="border-t border-border bg-white px-6 py-1.5" />
           {filtersOpen && (
             <div className="absolute inset-0 z-30 flex items-start justify-center bg-ink/20 px-6 py-4" onMouseDown={(e) => { if (e.target === e.currentTarget) closeFilters() }}>
               <div className="flex max-h-full min-h-0 w-full max-w-[560px] flex-col">
@@ -663,7 +663,7 @@ export default function ExplorarPage({ embedded = false }: { embedded?: boolean 
 
       {/* The list of what the map shows, over the map (the map stays as it was). */}
       {listOpen && (
-        <div ref={panelRef} className={`absolute inset-0 z-30 overflow-y-auto bg-cream pb-28 ${phoneNew ? '' : 'px-4 pt-3'}`}>
+        <div ref={panelRef} className={`absolute inset-0 z-30 overflow-y-auto bg-cream oq-page-bg pb-28 ${phoneNew ? '' : 'px-4 pt-3'}`}>
           {/* m-w-list-ios: with the switch on, the chips and the count stay put while the cards scroll. */}
           <div className={phoneNew ? 'sticky top-0 z-10 border-b border-border bg-cream px-3 py-2.5' : ''}>
             <div className={phoneNew ? 'mb-2.5' : 'mb-3'}>{chipRow}</div>
