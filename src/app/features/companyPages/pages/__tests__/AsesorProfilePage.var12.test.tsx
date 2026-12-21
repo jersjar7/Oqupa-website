@@ -68,7 +68,7 @@ describe('asesor profile at phone width', () => {
     await screen.findByRole('heading', { name: 'Lucía Paredes' })
     expect(await screen.findByRole('heading', { name: 'Sus propiedades' })).toBeTruthy()
     expect(screen.getByTestId('phone-listings-count').textContent).toBe('2')
-    expect(screen.queryAllByTestId('listing-tile')).toHaveLength(0)
+    expect(screen.queryAllByTestId('listing-card')).toHaveLength(0)
     expect(screen.getAllByRole('link', { name: /US\$ ?185,000/ })).toHaveLength(2)
   })
 
@@ -77,7 +77,7 @@ describe('asesor profile at phone width', () => {
     renderIt()
     expect(await screen.findByRole('heading', { name: 'Sus propiedades · 2' })).toBeTruthy()
     expect(screen.queryByTestId('asesor-profile-phone')).toBeNull()
-    expect(await screen.findAllByTestId('listing-tile')).toHaveLength(2)
+    expect(await screen.findAllByTestId('listing-card')).toHaveLength(2)
   })
 
   it('a computer: unchanged', async () => {

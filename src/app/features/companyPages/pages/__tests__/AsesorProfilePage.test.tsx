@@ -61,7 +61,7 @@ describe('AsesorProfilePage', () => {
     expect(await screen.findByRole('heading', { name: 'Lucía Paredes' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Sol del Norte' }).getAttribute('href')).toBe('/sol-del-norte')
     expect(screen.getByText('Trabaja en Piura y Castilla')).toBeTruthy()
-    expect(await screen.findAllByTestId('listing-tile')).toHaveLength(2)
+    expect(await screen.findAllByTestId('listing-card')).toHaveLength(2)
     expect(screen.getByRole('heading', { name: 'Sus propiedades · 2' })).toBeTruthy()
     const text = document.body.textContent ?? ''
     expect(text).not.toMatch(/calificaci|★|estrellas/i)
@@ -91,9 +91,9 @@ describe('AsesorProfilePage', () => {
   it('more than six listings: the first six, then VER LAS N PROPIEDADES', async () => {
     svc.getListingsByIds.mockResolvedValue(Array.from({ length: 8 }, (_, i) => item(`l${i}`)))
     renderAt('/a/lucia-paredes')
-    expect(await screen.findAllByTestId('listing-tile')).toHaveLength(6)
+    expect(await screen.findAllByTestId('listing-card')).toHaveLength(6)
     fireEvent.click(screen.getByRole('button', { name: 'Ver las 8 propiedades' }))
-    expect(screen.getAllByTestId('listing-tile')).toHaveLength(8)
+    expect(screen.getAllByTestId('listing-card')).toHaveLength(8)
   })
 
   it('Reportar esta página reports the profile', async () => {

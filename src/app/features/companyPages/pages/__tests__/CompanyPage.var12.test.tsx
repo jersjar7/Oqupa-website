@@ -108,7 +108,7 @@ describe('VAR-12 — the page at phone width (concept m-w-store-ios)', () => {
 
   it('the listings are one column', async () => {
     renderAt('/sol-del-norte')
-    const tile = (await screen.findAllByTestId('listing-tile'))[0]!
+    const tile = (await screen.findAllByTestId('listing-card'))[0]!
     expect(tile.closest('.grid')!.className).not.toMatch(/grid-cols-2/)
   })
 
