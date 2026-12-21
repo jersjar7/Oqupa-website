@@ -119,7 +119,7 @@ export function OpensHero({ block, points, period, countingSince, className = ''
         <div className="min-w-0">
           <h2 className={LABEL}>Las abrieron · estos {period} días</h2>
           <p className="mt-3 flex items-baseline gap-3">
-            <span data-value="" data-testid="opens-number" className={`${BIG} text-[56px] sm:text-[64px]`}>{fmt(opens)}</span>
+            <span data-value="" data-testid="opens-number" className={`${BIG} text-[60px] sm:text-[72px]`}>{fmt(opens)}</span>
             <span className="font-sans text-[17px] text-ink-secondary">{times(opens)}</span>
           </p>
         </div>
