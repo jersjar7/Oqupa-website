@@ -82,10 +82,10 @@ describe('Analítica page (ADR-058)', () => {
   // NEG-06: General holds the overview. NEG-07: Propiedad is the list of homes; a home's comparisons are in its own views.
   it('every section of the design is on the page', () => {
     renderPage()
-    for (const id of ['trend', 'funnel', 'heat', 'sources', 'places-card']) {
+    // WEB-AN: General is the mosaic (the main number in its chart and the widgets).
+    for (const id of ['trend', 'saved', 'shown', 'most-viewed', 'places-card']) {
       expect(screen.getByTestId(`analytics-${id}`)).toBeTruthy()
     }
-    expect(screen.getByTestId('numbers-totals')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: 'Propiedad' }))
     expect(screen.getByTestId('analytics-props')).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: /Departamento L1/ })[0]!)
@@ -98,10 +98,7 @@ describe('Analítica page (ADR-058)', () => {
 
   it('thin sections say what is missing and how much is needed — never a fake number', () => {
     renderPage()
-    expect(within(screen.getByTestId('analytics-heat')).getByRole('note').textContent)
-      .toBe('Necesitamos más datos.Hay 15 aperturas y hacen falta al menos 20.')
-    expect(within(screen.getByTestId('analytics-places-card')).getByRole('note').textContent)
-      .toBe('Necesitamos más datos.Todavía no registramos dónde están las personas que miran.')
+    expect(within(screen.getByTestId('analytics-places-card')).getByText('Todavía no registramos dónde están las personas que miran.')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Propiedad'), { target: { value: 'L1' } })
     fireEvent.click(screen.getByRole('tab', { name: 'Frente a parecidas' }))
     expect(within(screen.getByTestId('analytics-zone')).getByRole('note').textContent)
@@ -113,46 +110,19 @@ describe('Analítica page (ADR-058)', () => {
       .toBe('Necesitamos más datos. Todavía no registramos las búsquedas en el mapa.')
   })
 
-  it('the cards show the period\'s numbers; no change against a period before counting began', () => {
+  it('the widgets show the period\'s numbers; no change against a period before counting began', () => {
     renderPage()
-    const cards = screen.getByTestId('numbers-totals')
-    expect(within(cards).getByText('120')).toBeTruthy()
-    expect(within(cards).getByText('15')).toBeTruthy()
-    expect(within(cards).queryByText(/vs\./)).toBeNull()
-    expect(screen.getByText('Sin comparación con el mes anterior: contamos desde el 5 nov.')).toBeTruthy()
+    expect(within(screen.getByTestId('analytics-shown')).getByText('120')).toBeTruthy()
+    expect(within(screen.getByTestId('analytics-trend')).getByText('15')).toBeTruthy()
+    expect(screen.queryByText(/vs\./)).toBeNull()
+    expect(screen.getByText('Contamos desde el 5 nov, así que aún no hay un mes anterior con qué comparar.')).toBeTruthy()
   })
 
-  it('the funnel says WhatsApp taps are not recorded yet', () => {
+  it('WhatsApp taps not recorded yet: one compact line, not a number', () => {
     renderPage()
-    expect(within(screen.getByTestId('analytics-funnel')).getByText('Necesitamos más datos. Todavía no registramos cuándo tocan WhatsApp.')).toBeTruthy()
-  })
-
-  it('App vs Web until arrival is recorded, and it says so', () => {
-    renderPage()
-    const s = screen.getByTestId('analytics-sources')
-    expect(within(s).getByText('En las apps (celular o TV)')).toBeTruthy()
-    expect(within(s).getByText('10')).toBeTruthy()
-    expect(within(s).getByText(/Todavía no registramos de dónde llega cada persona/)).toBeTruthy()
-  })
-
-  it('share-kit arrivals show with their own Spanish names, after the old ones (AN-03)', () => {
-    const viaBlock = thinBlock({
-      sources: {
-        status: 'ok', kind: 'via', n: 20,
-        parts: { direct: 4, facebook: 2, share: 2, whatsapp_estado: 4, instagram_story: 4, ficha_qr: 2, owner_report: 2 },
-      },
-    })
-    const data = pageData()
-    data.periods = { '7': viaBlock, '30': viaBlock, '90': viaBlock }
-    hooks.owner = { status: 'ready', data, refreshing: false }
-    const l = listingData()
-    l.periods = { '7': { ...l.periods['7'], sources: viaBlock.sources }, '30': { ...l.periods['30'], sources: viaBlock.sources }, '90': { ...l.periods['90'], sources: viaBlock.sources } }
-    hooks.listing = { data: l, loading: false, missing: false }
-    renderPage()
-    // NEG-06: General says it as Cómo llegaron (the rows add up to the opens), the share kit named under Enlaces compartidos.
-    const s = screen.getByTestId('analytics-sources')
-    expect(within(s).getByText('Estado de WhatsApp 4 · Historia de Instagram 4 · QR de la ficha 2 · Informe al dueño 2 · Otro enlace 2')).toBeTruthy()
-    expect(within(s).getByText('Facebook o Instagram')).toBeTruthy()
+    const w = screen.getByTestId('analytics-whatsapp')
+    expect(w.hasAttribute('data-compact-empty')).toBe(true)
+    expect(within(w).getByText('Todavía no registramos cuándo tocan WhatsApp.')).toBeTruthy()
   })
 
   it('picking a listing narrows the page to it', () => {
@@ -182,7 +152,7 @@ describe('Analítica page (ADR-058)', () => {
     hooks.owner = { status: 'ready', data, refreshing: false }
     renderPage()
     expect(screen.queryByText(/500%/)).toBeNull()
-    expect(screen.getByText('Más veces de las que se mostraron: muchas llegan por un enlace')).toBeTruthy()
+    expect(within(screen.getByTestId('analytics-shown')).getByText('En el mapa y en las listas. Muchas se abren desde un enlace.')).toBeTruthy()
   })
 
   it('a listing whose record is not built yet says so — no endless spinner (break-it web #3)', () => {
@@ -217,8 +187,8 @@ describe('Analítica page (ADR-058)', () => {
     data.listings = data.listings.map((l) => ({ ...l, saves: undefined as unknown as number, seen: undefined as unknown as number[] }))
     hooks.owner = { status: 'ready', data, refreshing: false }
     renderPage()
-    expect(screen.getByTestId('analytics-heat')).toBeTruthy()
-    expect(within(screen.getByTestId('numbers-totals')).queryByText('NaN')).toBeNull()
+    expect(screen.getByTestId('analytics-trend')).toBeTruthy()
+    expect(screen.getByTestId('analytics-general').textContent).not.toContain('NaN')
   })
 
   it('totals missing a field and a page missing its listings do not crash (break-it web 2 #1)', () => {
@@ -226,7 +196,7 @@ describe('Analítica page (ADR-058)', () => {
     data.periods['30'] = thinBlock({ totals: { shown: 5, seen: 2, contacts: 0 } as unknown as Block['totals'] })
     hooks.owner = { status: 'ready', data, refreshing: false }
     renderPage()
-    expect(screen.getByTestId('analytics-funnel')).toBeTruthy()
+    expect(screen.getByTestId('analytics-shown')).toBeTruthy()
   })
 
   it('listings with the same name can be told apart in the picker (break-it web 2 #2)', () => {
