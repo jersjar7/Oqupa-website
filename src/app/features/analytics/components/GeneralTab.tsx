@@ -25,6 +25,12 @@ export const opensWords = (text: string) => text
   .replace(/\bvistas\b/g, 'aperturas').replace(/\bvista\b/g, 'apertura')
   .replace(/^./, (c) => c.toUpperCase())
 
+/** «Aparece cuando las hayan abierto 20 veces; van 7.» — what is missing, in one sentence. */
+const appearsLine = (what: string, thin: { status: string; n?: number; min?: number } | undefined, fallback: string) =>
+  thin && thin.status === 'too-few' && typeof thin.min === 'number'
+    ? `Aparece cuando ${what} ${fmt(thin.min)} veces; van ${fmt(thin.n ?? 0)}.`
+    : fallback
+
 const EMPTY_PLACES = 'Aún no hay datos de lugar. Un distrito aparece cuando 3 personas o más las abren desde ahí.'
 
 /** The places data of a block: the rows, whether there is a map to draw, and the district names. */
@@ -211,7 +217,7 @@ export default function GeneralTab({ block, series, period, countingSince, onSee
             <CompactEmpty
               title="A qué hora las abren"
               icon={<Clock className="size-5" strokeWidth={1.8} />}
-              line={opensWords(moreDataText('heat', heat && heat.status !== 'ok' ? heat : { status: 'too-few', n: heat?.n ?? 0, min: 20 }))}
+              line={appearsLine('las hayan abierto', heat && heat.status !== 'ok' ? heat : { status: 'too-few', n: heat?.n ?? 0, min: 20 }, opensWords(moreDataText('heat', heat && heat.status !== 'ok' ? heat : { status: 'too-few', n: 0, min: 20 })))}
               testId="analytics-heat"
             />
           )}
@@ -219,7 +225,7 @@ export default function GeneralTab({ block, series, period, countingSince, onSee
           <CompactEmpty
             title="Cómo llegaron"
             icon={<Signpost className="size-5" strokeWidth={1.8} />}
-            line={opensWords(arrivals.kind === 'thin' ? arrivals.text : '')}
+            line={appearsLine('sepamos cómo llegaron', block.sources, opensWords(arrivals.kind === 'thin' ? arrivals.text : ''))}
             testId="analytics-sources"
           />
         )}
@@ -230,7 +236,7 @@ export default function GeneralTab({ block, series, period, countingSince, onSee
         <CompactEmpty
           title="Cómo llegaron"
           icon={<Signpost className="size-5" strokeWidth={1.8} />}
-          line={opensWords(arrivals.kind === 'thin' ? arrivals.text : '')}
+          line={appearsLine('sepamos cómo llegaron', block.sources, opensWords(arrivals.kind === 'thin' ? arrivals.text : ''))}
           testId="analytics-sources"
           className="lg:col-span-12"
         />
