@@ -87,8 +87,8 @@ describe('previewCardPosition', () => {
   })
 
   it('near the bottom with no room below: kept inside the bottom edge', () => {
-    const p = previewCardPosition({ point: { x: 400, y: 100 }, map: { width: 800, height: 200 }, card, lift: 0 })
-    expect(p.top + card.height).toBeLessThanOrEqual(200 - CARD_MARGIN)
+    const p = previewCardPosition({ point: { x: 400, y: 100 }, map: { width: 800, height: 320 }, card, lift: 0 })
+    expect(p.top + card.height).toBeLessThanOrEqual(320 - CARD_MARGIN)
     expect(p.top).toBeGreaterThanOrEqual(CARD_MARGIN)
   })
 

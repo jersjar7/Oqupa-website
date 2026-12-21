@@ -1,7 +1,6 @@
 import { useLayoutEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import CompactListingCard from './CompactListingCard'
+import ListingCard from '@/components/listing/ListingCard'
 import type { ListingWithProperty } from '@/types/explore'
 import { cardSide, MAP_CARD_Z } from '@/lib/map/mapView'
 
@@ -23,7 +22,6 @@ interface HoverPreviewCardProps {
  * gap from the pill to the card), and clicking navigates to the property.
  */
 export default function HoverPreviewCard({ item, onHover }: HoverPreviewCardProps) {
-  const navigate = useNavigate()
   const [pos, setPos] = useState<{ left: number; top: number; bottom: number; side: 'above' | 'below' } | null>(null)
   const markerId = item?.listing.id ?? null
 
@@ -67,7 +65,6 @@ export default function HoverPreviewCard({ item, onHover }: HoverPreviewCardProp
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
           transition={{ duration: 0.15, ease: 'easeOut' }}
-          className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40"
           style={{
             position: 'fixed',
             left: pos.left,
@@ -79,18 +76,8 @@ export default function HoverPreviewCard({ item, onHover }: HoverPreviewCardProp
             transformOrigin: pos.side === 'above' ? 'bottom center' : 'top center',
             zIndex: MAP_CARD_Z,
           }}
-          role="button"
-          tabIndex={0}
-          aria-label="Ver detalles de la propiedad"
           onMouseEnter={() => onHover(item.listing.id)}
           onMouseLeave={() => onHover(null)}
-          onClick={() => navigate(`/property/${item.listing.id}`)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              navigate(`/property/${item.listing.id}`)
-            }
-          }}
         >
           {/* Invisible bridge connecting the card to the pin, and the
               triangle pointing at it, on whichever side the pin is. */}
@@ -102,7 +89,7 @@ export default function HoverPreviewCard({ item, onHover }: HoverPreviewCardProp
               </div>
             </>
           )}
-          <CompactListingCard item={item} className="w-[370px]" />
+          <ListingCard item={item} floating photoClassName="h-[140px]" className="w-[312px]" />
           {pos.side === 'above' && (
             <>
               <div className="flex justify-center">

@@ -139,7 +139,7 @@ export const SPACING_TOKENS: SizeToken[] = [
 ]
 
 export const SHADOW_TOKENS: SizeToken[] = [
-  { variable: '--shadow-card', value: '0 1px 2px rgba(26, 26, 26, 0.05), 0 8px 24px rgba(26, 26, 26, 0.06)', concept: 'sh-card', className: 'shadow-card', use: 'Tarjetas sobre crema' },
-  { variable: '--shadow-float', value: '0 2px 6px rgba(26, 26, 26, 0.08), 0 12px 32px rgba(26, 26, 26, 0.16)', concept: 'sh-float', className: 'shadow-float', use: 'Lo que flota sobre el mapa' },
+  { variable: '--shadow-card', value: 'var(--oq-shadow-rest)', concept: 'sh-card', className: 'shadow-card', use: 'Tarjetas sobre crema' },
+  { variable: '--shadow-float', value: 'var(--oq-shadow-float)', concept: 'sh-float', className: 'shadow-float', use: 'Lo que flota sobre el mapa' },
 ]
 

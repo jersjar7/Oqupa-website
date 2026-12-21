@@ -19,8 +19,9 @@ vi.mock('@/stores/favoritesStore', () => ({
 vi.mock('@/hooks/useListListings', () => ({ useListListings: () => ({ items: h.items, isLoading: false, missingIds: [], failedIds: [], retry: vi.fn() }) }))
 vi.mock('../guardadosService', () => ({ FEED_FAILED: 'No pudimos cargar Siguiendo. Vuelve a intentarlo.', readFeed: vi.fn(async () => h.feed) }))
 vi.mock('@/components/lists/SaveButton', () => ({ default: ({ listingId }: { listingId: string }) => <button aria-label={`corazón ${listingId}`} /> }))
-vi.mock('@/lib/map/explorar', () => ({
-  explorarTile: ({ listing }: { listing: { id: string } }) => ({ href: `/property/${listing.id}`, price: 'US$ 1', typeLabel: 'Casa', address: 'Calle', operation: 'venta' }),
+// WEB-CARD: the one listing card is tested on its own (ListingCard.test.tsx); here it is a stub.
+vi.mock('@/components/listing/ListingCard', () => ({
+  default: ({ item, nuevo }: { item: { listing: { id: string } }; nuevo?: boolean }) => <div data-testid="listing-card-stub">{nuevo ? <span>Nuevo</span> : null}{item.listing.id}</div>,
 }))
 
 const { default: AccountGuardadosPage } = await import('../pages/AccountGuardadosPage')

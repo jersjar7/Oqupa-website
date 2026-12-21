@@ -35,7 +35,7 @@ describe('GuardadosPage', () => {
     renderPage()
     expect(screen.getByRole('heading', { name: 'Guardados' })).toBeDefined()
     expect(loaded.ids).toEqual(['a', 'b'])
-    expect(screen.getAllByText('US$ 98 mil')).toHaveLength(2)
+    expect(screen.getAllByText('US$ 98,000')).toHaveLength(2)
   })
   it('nothing saved: says so and offers the map', () => {
     renderPage()

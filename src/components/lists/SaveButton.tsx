@@ -18,8 +18,10 @@ interface SaveButtonProps {
   className?: string
   /** 'card': white heart on a dark circle, over a photo. 'plain': just the
    *  heart — faded red outline, full red once saved — on a white card (the
-   *  slim map card; Jerson, 2026-10-25). 'page': the labelled button. */
-  variant?: 'card' | 'plain' | 'page'
+   *  slim map card; Jerson, 2026-10-25). 'page': the labelled button.
+   *  'photo' (WEB-CARD, K20): the one listing card's heart — a 38 px white
+   *  circle on the photo, saved = filled Pacific Green. */
+  variant?: 'card' | 'plain' | 'page' | 'photo'
   /** DISC-33: a saved heart is brand green (the drawn Guardados), not red. */
   savedTone?: 'green'
 }
@@ -134,6 +136,8 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
           ? `inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 font-sans text-sm font-medium uppercase tracking-wide transition-colors hover:bg-black/5 ${
               saved ? 'border-error/30 text-error' : 'border-border text-text-secondary'
             } ${className}`
+          : variant === 'photo'
+            ? `flex size-[38px] items-center justify-center rounded-full bg-white/95 text-ink shadow-card transition-transform active:scale-90 ${className}`
           : variant === 'plain'
             ? `flex h-8 w-8 items-center justify-center rounded-full transition-transform active:scale-90 ${className}`
             : `flex h-8 w-8 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm transition-colors hover:bg-black/60 ${className}`
@@ -146,6 +150,8 @@ export default function SaveButton({ listingId, className = '', variant = 'card'
           <Heart className={`h-4 w-4 ${saved ? 'fill-error text-error' : ''}`} />
           <span>{saved ? 'Guardado' : 'Guardar'}</span>
         </>
+      ) : variant === 'photo' ? (
+        <Heart strokeWidth={2} className={`h-[19px] w-[19px] transition-colors ${saved ? 'fill-secondary text-secondary' : 'fill-transparent text-ink'}`} />
       ) : variant === 'plain' ? (
         <Heart
           strokeWidth={2.25}

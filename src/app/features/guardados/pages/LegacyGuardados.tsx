@@ -10,7 +10,7 @@ import { favoritesService } from '@/services/favoritesService'
 import { useListListings } from '@/hooks/useListListings'
 import { Spinner } from '@/app/components/ui'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
-import PropertyCard from '@/components/explore/PropertyCard'
+import ListingCard from '@/components/listing/ListingCard'
 
 export default function LegacyGuardados() {
   // The panel's title says it once; no subtitle restating it (2026-10-25).
@@ -96,9 +96,9 @@ export default function LegacyGuardados() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-[repeat(auto-fill,minmax(260px,1fr))] lg:gap-6">
         {items.map((item) => (
-          <PropertyCard key={item.listing.id} item={item} />
+          <ListingCard key={item.listing.id} item={item} />
         ))}
         {/* Removed listings stay visible, as the app's stub, so a save never
             vanishes without a word (audit 2026-11-02). */}

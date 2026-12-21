@@ -6,7 +6,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import ListingTile from '@/app/components/ui/ListingTile'
-import CompactListingCard from '@/components/explore/CompactListingCard'
+import { MemoryRouter } from 'react-router-dom'
+import ListingCard from '@/components/listing/ListingCard'
 import { explorarTile } from '@/lib/map/explorar'
 import { pinLabelFor } from '@/lib/map/pinLabel'
 import { mapListing } from '@/lib/map/__tests__/mapListingFixture'
@@ -62,13 +63,14 @@ describe('the pin', () => {
 
 describe('the card a pin opens', () => {
   it('«Desde» and «Lo ofrecen 2»', () => {
-    render(<CompactListingCard item={shared({}, 2)} />)
-    expect(screen.getByText('Desde US$ 182 mil')).toBeDefined()
+    render(<MemoryRouter><ListingCard item={shared({}, 2)} /></MemoryRouter>)
+    expect(screen.getByText('Venta · Desde')).toBeDefined()
+    expect(screen.getByText('US$ 182,000')).toBeDefined()
     expect(screen.getByText('Lo ofrecen 2')).toBeDefined()
   })
   it('not a shared house: as before', () => {
-    render(<CompactListingCard item={mapListing({ amount: 98000 })} />)
-    expect(screen.getByText('US$ 98 mil')).toBeDefined()
+    render(<MemoryRouter><ListingCard item={mapListing({ amount: 98000 })} /></MemoryRouter>)
+    expect(screen.getByText('US$ 98,000')).toBeDefined()
     expect(screen.queryByText(/Lo ofrecen/)).toBeNull()
   })
 })
