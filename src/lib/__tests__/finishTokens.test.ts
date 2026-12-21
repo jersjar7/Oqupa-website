@@ -5,11 +5,12 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync(`${__dirname}/../../index.css`, 'utf8')
 
 describe('finish tokens', () => {
-  it('page ground goes cream to its end colour (tokens) with at most a 2.5 % green hint', () => {
+  it('page ground: cream at the top-left to a very light mint at the bottom-right, one diagonal', () => {
     expect(css).toMatch(/--oq-bg-start: #FFF9F0/)
-    expect(css).toMatch(/--oq-bg-page:[\s\S]*linear-gradient\(var\(--oq-bg-angle\), var\(--oq-bg-start\) 0%, var\(--oq-bg-end\) 100%\)/)
-    const hint = css.match(/--oq-bg-page:[\s\S]*?rgba\(58, 106, 85, ([\d.]+)\)/)
-    expect(Number(hint?.[1])).toBeLessThanOrEqual(0.025)
+    expect(css).toMatch(/--oq-bg-end: #E6F4EE/)
+    expect(css).toMatch(/--oq-bg-angle: 135deg/)
+    expect(css).toMatch(/--oq-bg-hold: 10%/)
+    expect(css).toMatch(/--oq-bg-page: linear-gradient\(var\(--oq-bg-angle\), var\(--oq-bg-start\) 0%, var\(--oq-bg-start\) var\(--oq-bg-hold\), var\(--oq-bg-end\) 100%\)/)
   })
   it('introduces no second cream', () => {
     const creams = css.replace(/\/\*[\s\S]*?\*\//g, '').match(/#FFF[0-9A-F]{3,5}\b/gi) ?? []

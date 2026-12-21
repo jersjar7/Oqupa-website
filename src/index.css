@@ -203,13 +203,13 @@
 /* WEB-FINISH (ADR-102, finish-spec-2026-12-21): the modern finish. Tokens here;
    components use them and never write their own shadow or gradient. */
 :root {
-  /* Page ground: cream to white with a faint breath of green at the top right (<= 2.5 %). Cream stays #FFF9F0. */
+  /* Page ground (finish spec, changed 21 Dec by Jerson): cream at the top-left, a very light mint at the
+     bottom-right so white cards stand out. One diagonal, three stops, no new cream. Only these values change. */
   --oq-bg-start: #FFF9F0; /* the one cream */
-  --oq-bg-end: #FFFFFF;   /* Jerson 2026-12-21: moving to a subtle mint — only this value changes, from finish-spec-2026-12-21.md */
-  --oq-bg-angle: 180deg;
-  --oq-bg-page:
-    radial-gradient(min(900px, 100vw) 420px at 100% 0%, rgba(58, 106, 85, 0.025), rgba(58, 106, 85, 0) 70%),
-    linear-gradient(var(--oq-bg-angle), var(--oq-bg-start) 0%, var(--oq-bg-end) 100%);
+  --oq-bg-hold: 10%;      /* cream holds until here */
+  --oq-bg-end: #E6F4EE;   /* Pacific Green's hue, very light — never darker (grey-green) */
+  --oq-bg-angle: 135deg;
+  --oq-bg-page: linear-gradient(var(--oq-bg-angle), var(--oq-bg-start) 0%, var(--oq-bg-start) var(--oq-bg-hold), var(--oq-bg-end) 100%);
   /* Elevation: layered, low opacity, tinted with a dark Pacific Green, never grey. */
   --oq-shadow-rest: 0 1px 2px rgba(31, 58, 46, 0.06), 0 6px 16px rgba(31, 58, 46, 0.06), 0 18px 40px rgba(31, 58, 46, 0.07);
   --oq-shadow-float: 0 2px 6px rgba(31, 58, 46, 0.10), 0 16px 32px rgba(31, 58, 46, 0.14), 0 40px 80px rgba(31, 58, 46, 0.14);
