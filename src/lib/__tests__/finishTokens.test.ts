@@ -5,8 +5,9 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync(`${__dirname}/../../index.css`, 'utf8')
 
 describe('finish tokens', () => {
-  it('page ground goes cream to white with at most a 2.5 % green hint', () => {
-    expect(css).toMatch(/--oq-bg-page:[\s\S]*linear-gradient\(180deg, #FFF9F0 0%, #FFFFFF 100%\)/)
+  it('page ground goes cream to its end colour (tokens) with at most a 2.5 % green hint', () => {
+    expect(css).toMatch(/--oq-bg-start: #FFF9F0/)
+    expect(css).toMatch(/--oq-bg-page:[\s\S]*linear-gradient\(var\(--oq-bg-angle\), var\(--oq-bg-start\) 0%, var\(--oq-bg-end\) 100%\)/)
     const hint = css.match(/--oq-bg-page:[\s\S]*?rgba\(58, 106, 85, ([\d.]+)\)/)
     expect(Number(hint?.[1])).toBeLessThanOrEqual(0.025)
   })

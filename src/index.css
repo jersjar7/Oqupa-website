@@ -204,9 +204,12 @@
    components use them and never write their own shadow or gradient. */
 :root {
   /* Page ground: cream to white with a faint breath of green at the top right (<= 2.5 %). Cream stays #FFF9F0. */
+  --oq-bg-start: #FFF9F0; /* the one cream */
+  --oq-bg-end: #FFFFFF;   /* Jerson 2026-12-21: moving to a subtle mint — only this value changes, from finish-spec-2026-12-21.md */
+  --oq-bg-angle: 180deg;
   --oq-bg-page:
     radial-gradient(min(900px, 100vw) 420px at 100% 0%, rgba(58, 106, 85, 0.025), rgba(58, 106, 85, 0) 70%),
-    linear-gradient(180deg, #FFF9F0 0%, #FFFFFF 100%);
+    linear-gradient(var(--oq-bg-angle), var(--oq-bg-start) 0%, var(--oq-bg-end) 100%);
   /* Elevation: layered, low opacity, tinted with a dark Pacific Green, never grey. */
   --oq-shadow-rest: 0 1px 2px rgba(31, 58, 46, 0.06), 0 6px 16px rgba(31, 58, 46, 0.06), 0 18px 40px rgba(31, 58, 46, 0.07);
   --oq-shadow-float: 0 2px 6px rgba(31, 58, 46, 0.10), 0 16px 32px rgba(31, 58, 46, 0.14), 0 40px 80px rgba(31, 58, 46, 0.14);
