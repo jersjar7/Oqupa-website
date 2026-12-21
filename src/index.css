@@ -237,6 +237,9 @@ body {
   background-image: var(--oq-bg-page);
 }
 
+/* A sticky bar over a scrolling list paints the same ground, pinned to the screen, so there is no seam. */
+.oq-page-bg-fixed { background-attachment: fixed; }
+
 /* Cards float on the rest shadow with a faint green edge, not a beige outline.
    Inputs, selects and buttons keep their own borders. */
 :is(.rounded-card, .rounded-2xl, .rounded-xl, .rounded-3xl, .rounded-\[20px\], .rounded-\[24px\], .rounded-\[28px\]).bg-white.border.border-border:not(input, select, textarea, button, label) {
@@ -246,6 +249,12 @@ body {
 .inset-ring-border\/70 {
   --tw-inset-ring-color: var(--oq-edge-color);
 }
+
+/* WEB-CARD: the listing card floats on the rest shadow; on a computer the pointer
+   brings the float shadow in, 160 ms, no lift. Over the map it always floats. */
+.oq-card { box-shadow: var(--oq-shadow-rest), var(--oq-edge); transition: box-shadow 160ms ease-out; }
+.oq-card:hover { box-shadow: var(--oq-shadow-float), var(--oq-edge); }
+.oq-card-float { box-shadow: var(--oq-shadow-float), var(--oq-edge); }
 
 /* Base styles */
 html {

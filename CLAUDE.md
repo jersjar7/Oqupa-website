@@ -95,7 +95,10 @@ hard-coded hex in components. Full palette and rules: `ui_guidance.md`.
 |---|---|---|
 | `cream` / `background` | `#FFF9F0` | Page background — the deck's cream, the **only** cream (founder, 2026-10-31). Use `bg-cream`, never a hex |
 | `cream-strong` (= `background-secondary`) | `#FFF3E1` | Hover and quiet fills that sit on cream — must stay visibly darker than cream |
-| `white` | `#FFFFFF` | **Cards, sheets and panels sit white on the cream page** (border + soft shadow) |
+| `white` | `#FFFFFF` | **Cards, sheets and panels sit white on the page ground** on `--oq-shadow-rest` + `--oq-edge`, no beige border (ADR-102) |
+| `--oq-bg-start` / `--oq-bg-hold` / `--oq-bg-end` / `--oq-bg-angle` | `#FFF9F0` / `10%` / `#E6F4EE` / `135deg` | The page ground `--oq-bg-page` (ADR-102): cream to a very light mint, one diagonal. Change only these values |
+| `--oq-shadow-rest` / `--oq-shadow-float` / `--oq-edge` | layered, tinted `#1F3A2E` | Cards at rest / anything over the map / the 1 px green edge. `shadow-card` and `shadow-float` point at them |
+| `--oq-r-photo` / `-card` / `-widget` | `16px` / `24px` / `28px` | Radii (buttons and tags are pills) |
 | `text-primary` → `ink` | `#1A1A1A` | Text; the label on amber |
 | `text-secondary` → `ink-secondary` | `#5C5C5C` | Secondary text |
 | `text-tertiary` → `ink-tertiary` | `#737373` | Captions, metadata |
@@ -114,7 +117,7 @@ says **"Publicar"** everywhere (header, hero, footer, Mis Propiedades, Mi Panel)
 
 - **Status badge** (`PhotoOverlayBadge` + `src/lib/listingStatusTone.ts`): the app's pill — white, 10.5 px, 6 px dot; Gotham Medium uppercase, ink label (grey for a closed status); green dot Activo; neutral dot Desactivado / Vendido / Alquilado — never red.
 - **Destacado** (`DestacadoBadge`): ink on `boost`, uppercase "DESTACADO", everywhere. Boost purchase buttons: `bg-boost text-ink`.
-- **Price**: green. Property page `font-serif text-[28px] font-normal text-secondary`; owner/agent cards `font-serif text-xl font-normal text-secondary`; dense map-list cards `font-bold text-text-primary`. Never orange.
+- **Price**: green. Property page `font-serif text-[28px] font-normal text-secondary`; owner/agent cards `font-serif text-xl font-normal text-secondary`; the one **listing card** (`src/components/listing/ListingCard.tsx`, ADR-102: Explorar list, pin card, Guardados) `font-serif text-[22px] font-normal text-secondary` under a Gotham Medium uppercase operation label. Never orange.
 - **Venta / Alquiler** selected: `bg-secondary text-white`, phone and computer.
 - **Confirmation choices** (`DialogActions`; the app's `OqupaAlertDialog`): way out first (`Button variant="text"`), action last (`Button` primary/danger). Two choices sit side by side only when both labels fit on one line, otherwise they stack full width with the action on top; every choice ≥ 48 px, label never wrapped. Red (`danger`) only for destructive actions. Window titles: `font-serif text-[22px] font-normal`.
 

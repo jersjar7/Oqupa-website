@@ -13,7 +13,7 @@ vi.mock('@/components/lists/SaveButton', () => ({ default: () => null }))
 // ADR-051 counting is tested in useListingCounts / listingCountsWiring.
 vi.mock('@/hooks/useListingCounts', () => ({ useCountShownWhenVisible: () => () => {}, useCountSeenWhileOpen: () => {} }))
 
-function renderSheet(item = mapListing({ id: 'L1', amount: 98000, currency: 'USD' })) {
+function renderSheet(item = mapListing({ id: 'L1', amount: 98000, currency: 'USD', photos: 2 })) {
   return render(
     <MemoryRouter initialEntries={['/explorar']}>
       <Routes>
@@ -25,14 +25,15 @@ function renderSheet(item = mapListing({ id: 'L1', amount: 98000, currency: 'USD
 }
 
 describe('MobileListingSheet', () => {
-  it('shows the slim card, with no VER DETALLES button', () => {
+  it('shows the one listing card (K20) with its X, and no VER DETALLES button', () => {
     renderSheet()
-    expect(screen.getByText('US$ 98 mil')).toBeDefined()
+    expect(screen.getByText('US$ 98,000')).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeDefined()
     expect(screen.queryByText(/ver detalles/i)).toBeNull()
   })
   it('tapping anywhere on the card opens the listing', () => {
     renderSheet()
-    fireEvent.click(screen.getByText('US$ 98 mil'))
+    fireEvent.click(screen.getByTestId('card-photos'))
     expect(screen.getByText('página de la propiedad')).toBeDefined()
   })
   it('no dark layer over the map', () => {

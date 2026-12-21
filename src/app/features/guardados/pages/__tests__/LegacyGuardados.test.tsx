@@ -26,7 +26,7 @@ vi.mock('@/stores/favoritesStore', () => ({
 }))
 vi.mock('@/services/favoritesService', () => ({ favoritesService: { remove: (...a: unknown[]) => state.remove(...a) } }))
 vi.mock('@/hooks/useListListings', () => ({ useListListings: (ids: string[]) => { state.askedFor = ids; return state.loaded } }))
-vi.mock('@/components/explore/PropertyCard', () => ({ default: ({ item }: { item: { listing: { id: string } } }) => <div>CARD {item.listing.id}</div> }))
+vi.mock('@/components/listing/ListingCard', () => ({ default: ({ item }: { item: { listing: { id: string } } }) => <div>CARD {item.listing.id}</div> }))
 
 import LegacyGuardados from '../LegacyGuardados'
 

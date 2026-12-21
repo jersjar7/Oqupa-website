@@ -47,13 +47,12 @@ describe('MapListView', () => {
 
   it('each card: type word, price, details for that type, location', () => {
     renderList({ items: [mapListing({ id: 't', type: 'terreno', area: 300, amount: 45000, distrito: 'CASTILLA ', urbanizacion: 'Urb. Los Ficus' })] })
-    expect(screen.getByText('TERRENO')).toBeDefined()
-    expect(screen.getByText('US$ 45 mil')).toBeDefined()
-    expect(screen.getByText('300 m²')).toBeDefined()
-    expect(screen.getByText('Urb. Los Ficus, Castilla')).toBeDefined()
+    expect(screen.getByText('Terreno en Los Ficus')).toBeDefined()
+    expect(screen.getByText('US$ 45,000')).toBeDefined()
+    expect(screen.getByText('300 m² de terreno')).toBeDefined()
   })
 
-  it('rent cards say "al mes" / "la noche"', () => {
+  it('rent cards say "/mes" / "/noche"', () => {
     renderList({
       isVenta: false,
       items: [
@@ -61,22 +60,23 @@ describe('MapListView', () => {
         mapListing({ id: 'n', operation: 'alquiler', rental: 'shortTerm', type: 'hospedaje', amount: 120, currency: 'PEN' }),
       ],
     })
-    expect(screen.getByText('S/. 1,200 al mes')).toBeDefined()
-    expect(screen.getByText('S/. 120 la noche')).toBeDefined()
+    const prices = screen.getAllByTestId('card-price').map((p) => p.textContent)
+    expect(prices).toContain('S/. 1,200/mes')
+    expect(prices).toContain('S/. 120/noche')
     expect(screen.getByText('2 en alquiler aquí')).toBeDefined()
   })
 
   it('boosted cards say DESTACADO and come first', () => {
     renderList({ items: [mapListing({ id: 'plain', amount: 50000 }), mapListing({ id: 'boost', boosted: true, boostScore: 2, amount: 70000 })] })
     const cards = screen.getAllByTestId('listing-list-card')
-    expect(cards[0]!.textContent).toContain('DESTACADO')
-    expect(cards[0]!.textContent).toContain('US$ 70 mil')
-    expect(cards[1]!.textContent).not.toContain('DESTACADO')
+    expect(cards[0]!.textContent).toMatch(/destacado/i)
+    expect(cards[0]!.textContent).toContain('US$ 70,000')
+    expect(cards[1]!.textContent).not.toMatch(/destacado/i)
   })
 
-  it('a card with photos shows the photo count', () => {
+  it('a card with photos shows its dots (at most five)', () => {
     renderList({ items: [mapListing({ id: 'p', photos: 8 })] })
-    expect(screen.getByText('1 / 8')).toBeDefined()
+    expect(within(screen.getByTestId('card-dots')).getAllByRole('button')).toHaveLength(5)
   })
 
   it('the sort sheet: the five options in Jerson\'s words; picking one re-orders', () => {
@@ -93,7 +93,7 @@ describe('MapListView', () => {
     ])
     fireEvent.click(within(sheet).getByRole('button', { name: /de más a menos/ }))
     expect(screen.queryByRole('dialog', { name: 'Ordenar' })).toBeNull()
-    expect(screen.getAllByTestId('listing-list-card')[0]!.textContent).toContain('US$ 300 mil')
+    expect(screen.getAllByTestId('listing-list-card')[0]!.textContent).toContain('US$ 300,000')
     expect(screen.getByRole('button', { name: /de más a menos/ })).toBeDefined()
   })
 

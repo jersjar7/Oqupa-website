@@ -1,13 +1,9 @@
-// The phone's listing card at the bottom of the map. Since the UX review of
-// 2026-10-25 it is the slim card (small photo, price, type, details, place)
-// instead of a half-screen photo and a VER DETALLES button: the whole card
-// opens the listing. No dark layer over the map, so the map stays usable —
+// The phone's listing card at the bottom of the map: the one listing card
+// (WEB-CARD, K20) with the X on its corner; the whole card opens the listing. No dark layer over the map, so the map stays usable —
 // tapping another pin opens that one, tapping the map closes the card, and a
 // swipe down closes it too.
 import { useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import CompactListingCard from './CompactListingCard'
 import CountedSelectedCard from './CountedSelectedCard'
 import PhonePinCard from './PhonePinCard'
 import type { ListingWithProperty } from '@/types/explore'
@@ -18,12 +14,11 @@ interface MobileListingSheetProps {
   /** The sheet's height while open (0 when closed), so the VER LISTA button
    *  can slide up above it (map plan step 4). */
   onHeightChange?: (height: number) => void
-  /** VAR-02 (m-w-pinsel): the drawn card, with the X above it. */
+  /** Kept for callers: the card is always the one listing card now (WEB-CARD). */
   drawn?: boolean
 }
 
-export default function MobileListingSheet({ item, onClose, onHeightChange, drawn = false }: MobileListingSheetProps) {
-  const navigate = useNavigate()
+export default function MobileListingSheet({ item, onClose, onHeightChange }: MobileListingSheetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -73,23 +68,10 @@ export default function MobileListingSheet({ item, onClose, onHeightChange, draw
             if (info.offset.y > 60) onClose()
           }}
         >
-          <div
-            role="link"
-            tabIndex={0}
-            aria-label="Ver detalles de la propiedad"
-            className="cursor-pointer"
-            onClick={() => navigate(`/property/${item.listing.id}`)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                navigate(`/property/${item.listing.id}`)
-              }
-            }}
-          >
-            <CountedSelectedCard item={item}>
-              {drawn ? <PhonePinCard item={item} onClose={onClose} /> : <CompactListingCard item={item} />}
-            </CountedSelectedCard>
-          </div>
+          {/* The card opens its own listing (the photo, the title and VER are all links). */}
+          <CountedSelectedCard item={item}>
+            <PhonePinCard item={item} onClose={onClose} />
+          </CountedSelectedCard>
         </motion.div>
       )}
     </AnimatePresence>

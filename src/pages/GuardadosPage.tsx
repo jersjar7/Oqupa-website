@@ -75,7 +75,7 @@ export default function GuardadosPage() {
           </div>
         </>
       ) : (
-        <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
+        <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-5 lg:gap-6">
           {items.map((item) => (
             <ListingListCard key={item.listing.id} item={item} />
           ))}

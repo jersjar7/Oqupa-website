@@ -13,20 +13,20 @@
 // Destacado gold — built by the same index, with the same taps.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { X } from 'lucide-react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { PIURA_CENTER } from '@/lib/constants'
 import { MapMarkerIndex, type MapMarker } from '@/lib/map/mapMarkers'
 import { showsDots } from '@/lib/map/zoomPolicy'
 import type { Bounds } from '@/lib/map/mapPoint'
-import { panToReveal, previewCardPosition, PREVIEW_CARD_HEIGHT, MAP_CARD_Z } from '@/lib/map/mapView'
+import { panToReveal, previewCardPosition, PREVIEW_CARD_HEIGHT, PREVIEW_CARD_WIDTH, MAP_CARD_Z } from '@/lib/map/mapView'
 import { createRaisedAnchorElement, RAISED_LEADER_PX, RAISED_ANCHOR_PX } from './mapbox/pinElements'
 import { markerFactories } from './mapbox/newPins'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { addDepartamentoBorder, setPrivacyCircle } from './mapbox/mapLayers'
 import { loadMapboxCamera, saveMapboxCamera, MAPBOX_DEFAULT_ZOOM, MAPBOX_FOCUS_ZOOM } from './mapbox/mapCamera'
-import CompactListingCard from './CompactListingCard'
+import ListingCard from '@/components/listing/ListingCard'
 import CountedSelectedCard from './CountedSelectedCard'
 import MyLocationButton from './MyLocationButton'
 import HoverPreviewCard from './HoverPreviewCard'
@@ -91,7 +91,6 @@ export interface MapCamera {
 }
 
 /** The computer's floating card is w-[370px]. */
-const PREVIEW_CARD_WIDTH = 370
 
 interface LiveMarker { key: string; marker: mapboxgl.Marker; el: HTMLElement }
 
@@ -111,7 +110,6 @@ function MapboxExploreMap({
   emphasizedId = null, coveredBottom = 0, layers, locate, locateButtonClassName, cardBottomReserve = 0, cameraRef,
   ownBounds, linkState, cooperative = false,
 }: ExploreMapProps) {
-  const navigate = useNavigate()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const liveRef = useRef<Map<string, LiveMarker>>(new Map())
@@ -459,25 +457,19 @@ function MapboxExploreMap({
       />}
       {previewEl && selectedItem &&
         createPortal(
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label="Ver detalles de la propiedad"
-            className="cursor-pointer"
-            onClick={(e) => {
-              e.stopPropagation()
-              navigate(`/property/${selectedItem.listing.id}`, linkState ? { state: linkState } : undefined)
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                navigate(`/property/${selectedItem.listing.id}`, linkState ? { state: linkState } : undefined)
-              }
-            }}
-          >
+          <div className="relative w-[312px]">
             <CountedSelectedCard item={selectedItem}>
-              <CompactListingCard item={selectedItem} className="w-[370px]" />
+              <ListingCard item={selectedItem} floating photoClassName="h-[140px]" linkState={linkState} />
             </CountedSelectedCard>
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); latest.current.onSelect(null) }}
+              aria-label="Cerrar"
+              className="absolute -right-3 -top-4 flex size-10 cursor-pointer items-center justify-center rounded-full bg-white text-ink"
+              style={{ boxShadow: 'var(--oq-shadow-float), var(--oq-edge)' }}
+            >
+              <X aria-hidden="true" className="h-[18px] w-[18px]" />
+            </button>
           </div>,
           previewEl,
         )}

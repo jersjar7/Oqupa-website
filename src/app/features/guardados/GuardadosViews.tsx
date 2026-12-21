@@ -10,12 +10,11 @@ import { useFavoritesStore } from '@/stores/favoritesStore'
 import { useListListings } from '@/hooks/useListListings'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Avatar from '@/app/components/ui/Avatar'
-import ListingTile, { ListingTileSkeleton } from '@/app/components/ui/ListingTile'
+import { ListingTileSkeleton } from '@/app/components/ui/ListingTile'
+import ListingCard from '@/components/listing/ListingCard'
 import SegmentedControl from '@/app/components/ui/SegmentedControl'
 import { FOCUS_RING } from '@/app/components/ui/states'
-import SaveButton from '@/components/lists/SaveButton'
 import { usePhoneDirectory } from '@/app/features/phoneDirectory/phoneDirectory'
-import { explorarTile } from '@/lib/map/explorar'
 import { profilePhoto } from '@/lib/imageUrl'
 import type { ListingWithProperty } from '@/types/explore'
 import {
@@ -25,9 +24,9 @@ import {
 import { FEED_FAILED, readFeed } from './guardadosService'
 
 const PILL = 'inline-flex h-12 items-center justify-center rounded-full bg-secondary px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-white transition-opacity hover:opacity-90'
-const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-// VAR-16 (m-w-guardados): two columns of small cards on a phone.
-const GRID_PHONE = 'grid grid-cols-2 gap-3'
+const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-5 lg:gap-6'
+// WEB-CARD (m-w-s-saved): one card per row on a phone.
+const GRID_PHONE = 'grid grid-cols-1 gap-5'
 const photoOf = (s: FeedSource) => (s.photoKey ? profilePhoto(s.photoKey) : undefined)
 
 function Empty({ icon, title, line, to, action }: { icon: React.ReactNode; title: string; line: string; to: string; action: string }) {
@@ -71,11 +70,9 @@ const iconCircle = (child: React.ReactNode) => (
 )
 
 function SavedTile({ item, phone }: { item: ListingWithProperty; phone?: boolean }) {
-  const tile = explorarTile(item)
   return (
-    <div className="relative" data-testid="saved-tile">
-      <ListingTile listing={tile} className="h-full" compact={phone} photoClassName={phone ? 'h-[132px]' : undefined} />
-      <SaveButton listingId={item.listing.id} variant="plain" savedTone="green" className={`absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card ${phone ? "before:absolute before:-inset-[3px] before:content-['']" : ''}`} />
+    <div data-testid="saved-tile">
+      <ListingCard item={item} photoClassName={phone ? 'h-[206px]' : undefined} />
     </div>
   )
 }
@@ -111,6 +108,7 @@ const sourceCount = (n: number) => (n === 1 ? 'Sigues a 1 cuenta' : `Sigues a ${
 
 // L129: «Sigues a 3 cuentas», their faces, then what is new in two columns.
 function SiguiendoPhone({ feed, rows, loading }: { feed: Feed; rows: { f: FeedItem; item: ListingWithProperty }[]; loading: boolean }) {
+  const [now] = useState(() => Date.now())
   return (
     <div>
       <h2 className="font-sans text-sm text-ink-secondary">{sourceCount(feed.sources.length)}</h2>
@@ -129,8 +127,7 @@ function SiguiendoPhone({ feed, rows, loading }: { feed: Feed; rows: { f: FeedIt
             {rows.map(({ f, item }) => (
               <li key={f.listingId} className="min-w-0">
                 <div className="relative" data-testid="siguiendo-tile">
-                  <ListingTile listing={{ ...explorarTile(item), destacado: f.boosted }} className="h-full" compact photoClassName="h-[132px]" />
-                  <SaveButton listingId={item.listing.id} variant="plain" savedTone="green" className="absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card before:absolute before:-inset-[3px] before:content-['']" />
+                  <ListingCard item={item} destacado={f.boosted} nuevo={isNuevo(f.publishedAt, now)} photoClassName="h-[206px]" />
                 </div>
               </li>
             ))}
@@ -163,7 +160,7 @@ function SiguiendoSkeleton({ phone }: { phone: boolean }) {
           </div>
         ))}
       </aside>
-      <div className="min-w-0 flex-1 grid gap-x-4 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="min-w-0 flex-1 grid gap-x-5 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
         {[0, 1, 2].map((i) => (
           <div key={i}><div className={`mb-2 h-3 w-1/2 ${bar}`} /><ListingTileSkeleton /></div>
         ))}
@@ -219,9 +216,8 @@ function SiguiendoList({ feed, phone }: { feed: Feed; phone: boolean }) {
         {isLoading && rows.length === 0
           ? <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <ListingTileSkeleton key={i} />)}</div>
           : (
-            <ul className="mt-3 grid gap-x-4 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="mt-3 grid gap-x-5 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
               {rows.map(({ f, item, src }) => {
-                const tile = explorarTile(item)
                 return (
                   <li key={f.listingId} className="min-w-0">
                     {src && (
@@ -231,11 +227,7 @@ function SiguiendoList({ feed, phone }: { feed: Feed; phone: boolean }) {
                       </p>
                     )}
                     <div className="relative" data-testid="siguiendo-tile">
-                      <ListingTile listing={{ ...tile, destacado: f.boosted || tile.destacado }}
-                        badge={isNuevo(f.publishedAt, now) ? 'Nuevo' : undefined}
-                        by={src ? { name: src.name, photoUrl: photoOf(src), company: src.kind === 'inmobiliaria' } : undefined}
-                        className="h-full" />
-                      <SaveButton listingId={item.listing.id} variant="plain" savedTone="green" className="absolute right-2 top-2 z-10 h-[38px]! w-[38px]! bg-white shadow-card" />
+                      <ListingCard item={item} destacado={f.boosted || undefined} nuevo={isNuevo(f.publishedAt, now)} />
                     </div>
                   </li>
                 )

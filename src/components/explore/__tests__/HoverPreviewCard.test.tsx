@@ -22,7 +22,7 @@ describe('HoverPreviewCard', () => {
         <div data-testid="page"><HoverPreviewCard item={mapListing({ id: 'L1' })} onHover={() => {}} /></div>
       </MemoryRouter>,
     )
-    const card = container.querySelector<HTMLElement>('[aria-label="Ver detalles de la propiedad"]')
+    const card = container.querySelector<HTMLElement>('[data-testid="listing-card"]')?.closest<HTMLElement>('div[style*="z-index"]') ?? null
     expect(card).not.toBeNull()
     expect(Number(card!.style.zIndex)).toBe(MAP_CARD_Z)
     expect(Number(card!.style.zIndex)).toBeLessThan(MAP_FILTERS_Z)

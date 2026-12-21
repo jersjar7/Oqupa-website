@@ -21,7 +21,15 @@ Platform-agnostic visual reference for reproducing Oqupa's button and typography
 (founder, 2026-10-31). The older near-creams (`#FFFAF5`, `#FFF4E6`, `#FEFBF4`, `#FAF7F2`) are retired.
 
 **Cards are pure white on cream.** Any card, sheet or panel that holds content sits on the cream page as
-White (`#FFFFFF`) with a hairline border and a soft shadow. Do not tint cards cream.
+White (`#FFFFFF`) on soft layered green-tinted shadows (`--oq-shadow-rest`, with the faint green edge `--oq-edge`) — **no beige
+outline** (ADR-102). Do not tint cards cream.
+
+**The page ground (ADR-102, finish-spec-2026-12-21).** Pages are not flat cream: `--oq-bg-page` runs one diagonal, cream
+`#FFF9F0` at the top-left (held to 10 %) to a very light mint `#E6F4EE` at the bottom-right, so white cards stand out.
+Only the tokens `--oq-bg-start`, `--oq-bg-hold`, `--oq-bg-end`, `--oq-bg-angle` hold the values; no new cream, and the
+mint is never darker (it turns grey-green and `#5C5C5C` drops toward 5.5:1; today it is 5.9:1). Top bar, sidebar and tab bar stay
+solid white; the gradient is never inside a card; a sticky bar over a list paints the same ground (`oq-page-bg-fixed`).
+Anything over the map (pin card, map buttons, VER MAPA) uses `--oq-shadow-float`. Radii: photo 16, card 24, widget 28, pills for buttons.
 
 ### Neutrals
 
@@ -174,7 +182,8 @@ Settled 2026-10-31 (brand audit, batch 3). The app and the website must look the
 
 - The headline price of a listing is **Pacific Green**.
 - On the property page and on owner cards it is set in **Roboto Serif Regular** (28 px on the page, 20 px on cards).
-- On dense list cards (the map list, the small map card) it is **black Gotham Bold**.
+- On the listing card (ADR-102, one card in Explorar, the map's pin card and Guardados) it is **Pacific Green, Roboto Serif Regular, 22/28**,
+  under a small Gotham Medium uppercase label («VENTA», «ALQUILER», «VENTA · DESDE»). This replaces the old "black Gotham Bold on dense list cards".
 - A price is never orange. The suffix ("/ mes") is Ink Secondary, Gotham Book.
 
 ### Venta / Alquiler toggle

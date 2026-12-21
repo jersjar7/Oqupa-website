@@ -15,9 +15,8 @@ import { mapListing } from '@/lib/map/__tests__/mapListingFixture'
 import { sortListingsForList } from '@/lib/map/listLogic'
 import { MapMarkerIndex } from '@/lib/map/mapMarkers'
 import { createPinElement, createDotElement, createRaisedPinElement } from '@/components/explore/mapbox/pinElements'
-import CompactListingCard from '@/components/explore/CompactListingCard'
+import ListingCard from '@/components/listing/ListingCard'
 import ListingListCard from '@/components/explore/list/ListingListCard'
-import PropertyCard from '@/components/explore/PropertyCard'
 import BoostStatusBadge from '@/app/features/boost/components/BoostStatusBadge'
 import { isBoostLive } from '@/lib/boostState'
 
@@ -83,7 +82,7 @@ describe.each(SHAPES)('%s', (_name, make) => {
   })
 
   it('compact card (map): no DESTACADO', () => {
-    render(<CompactListingCard item={make()} />)
+    render(<MemoryRouter><ListingCard item={make()} floating /></MemoryRouter>)
     expect(screen.queryByText(/destacado/i)).toBeNull()
   })
 
@@ -94,7 +93,7 @@ describe.each(SHAPES)('%s', (_name, make) => {
   })
 
   it('property card: no DESTACADO', () => {
-    render(<MemoryRouter><PropertyCard item={make()} /></MemoryRouter>)
+    render(<MemoryRouter><ListingCard item={make()} /></MemoryRouter>)
     expect(screen.queryByText(/destacado/i)).toBeNull()
   })
 

@@ -28,7 +28,7 @@ import { firestoreService } from '@/services/firestoreService'
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useExploreInteraction } from '@/hooks/useExploreInteraction'
-import { useIsDesktop } from '@/hooks/useMediaQuery'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useFilterAnalytics } from '@/hooks/useFilterAnalytics'
 import { useOneHouseOnePin, useSharedHouseMap } from '@/app/features/sharedHouses/useSharedHouses'
 import type { MapCamera } from '@/components/explore/ExploreMap'
@@ -91,7 +91,8 @@ const chip = (on: boolean) => `${CHIP} ${FOCUS_RING} ${on ? CHIP_ON : CHIP_IDLE}
 export default function ExplorarPage({ embedded = false }: { embedded?: boolean } = {}) {
   const location = useLocation()
   const navigate = useNavigate()
-  const isDesktop = useIsDesktop()
+  // WEB-CARD (K20): below 1000 px Explorar behaves as on the phone — the list full width, VER MAPA floating.
+  const isDesktop = useMediaQuery('(min-width: 1000px)')
   const pointer = usePointerKind()
   // VAR-02: the phone's drawn Explorar, behind the `phoneExplorar` switch.
   const phoneSwitch = useCapabilitySwitch(PHONE_EXPLORAR_SWITCH)
@@ -440,7 +441,7 @@ export default function ExplorarPage({ embedded = false }: { embedded?: boolean 
   // W-L135 (m-w-empty-plain): the same card when nothing is filtered — only the wider zone to offer.
   const emptyZoneCard = phoneNew && !isLoading && !error && !emptyPlace && !spotItems && mapBounds != null && visible.length === 0 && activeCount === 0
   const listBody = isLoading ? (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-5">
       {Array.from({ length: 6 }).map((_, i) => <ListingTileSkeleton key={i} />)}
     </div>
   ) : error ? null : emptyPlace ? (
@@ -474,7 +475,7 @@ export default function ExplorarPage({ embedded = false }: { embedded?: boolean 
       )}
     </div>
   ) : (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-5">
       {sorted.map((item, i) => (
         <ExplorarListCard
           key={item.listing.id}
@@ -558,13 +559,13 @@ export default function ExplorarPage({ embedded = false }: { embedded?: boolean 
     return (
       <div className={embedded ? 'relative flex h-full w-full' : 'fixed inset-x-0 bottom-0 top-16 flex sm:top-[72px]'}>
         <aside className="relative flex w-[46%] min-w-[340px] max-w-[660px] shrink-0 flex-col border-r border-border bg-cream oq-page-bg">
-          <div className="flex flex-col gap-3 px-6 pb-3 pt-4">
+          <div className="flex flex-col gap-3 px-5 pb-3 pt-4">
             <SearchBox recents={[]} search={runSearch} onOpen={openPlace} onOpenAll={openFirstPlace} placeholder={directoryOn ? 'Zona, inmobiliaria o asesor' : PLACE_SEARCH_PLACEHOLDER} keyHint={directoryOn} className="max-w-none" />
             {chipRow}
             {/* A28: the empty place is the one line — no «0 propiedades», no Ordenar. */}
             {!emptyPlace && listHeader}
           </div>
-          <div ref={panelRef} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-1">
+          <div ref={panelRef} className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-1">
             {ceilingNote}
             {listBody}
             <div ref={sentinelRef} className="h-1" />
@@ -663,9 +664,9 @@ export default function ExplorarPage({ embedded = false }: { embedded?: boolean 
 
       {/* The list of what the map shows, over the map (the map stays as it was). */}
       {listOpen && (
-        <div ref={panelRef} className={`absolute inset-0 z-30 overflow-y-auto bg-cream oq-page-bg pb-28 ${phoneNew ? '' : 'px-4 pt-3'}`}>
+        <div ref={panelRef} className={`absolute inset-0 z-30 overflow-y-auto bg-cream oq-page-bg oq-page-bg-fixed pb-28 ${phoneNew ? '' : 'px-4 pt-3'}`}>
           {/* m-w-list-ios: with the switch on, the chips and the count stay put while the cards scroll. */}
-          <div className={phoneNew ? 'sticky top-0 z-10 border-b border-border bg-cream px-3 py-2.5' : ''}>
+          <div className={phoneNew ? 'sticky top-0 z-10 bg-cream oq-page-bg oq-page-bg-fixed px-3 py-2.5' : ''}>
             <div className={phoneNew ? 'mb-2.5' : 'mb-3'}>{chipRow}</div>
             {!emptyPlace && listHeader}
           </div>
