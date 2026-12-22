@@ -45,3 +45,12 @@ describe('landing words (PE-10)', () => {
     }
   })
 })
+
+describe('landing Gratis line (NEG-27)', () => {
+  it('says the same Gratis line as Planes, and the old soles price box is gone', () => {
+    const { container } = render(<PricingSection />)
+    expect(container.textContent).toContain('US$ 0')
+    expect(container.textContent).toContain('para siempre')
+    expect(container.textContent).not.toContain('S/.0')
+  })
+})

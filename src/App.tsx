@@ -19,6 +19,7 @@ import AiPrivacyPage from '@/app/features/aiHelp/AiPrivacyPage'
 // MetricsPage is lazy-loaded — it pulls in recharts (~120KB gzipped) and is
 // only used by the team-internal /app/numbers dashboard tab. No reason to
 // ship it in the main bundle for every visitor.
+const PlanesPage = lazy(() => import('@/app/features/planes/PlanesPage'))
 const BuscarPage = lazy(() => import('@/app/features/phoneDirectory/BuscarPage'))
 const TuPerfilPage = lazy(() => import('@/app/features/asesorProfile/pages/TuPerfilPage'))
 const MetricsPage = lazy(() => import('@/app/features/metrics/pages/MetricsPage'))
@@ -199,6 +200,8 @@ export default function App() {
           {/* PUB-21b: «Cómo funciona una casa compartida» (C39), behind helpCentre + sharedHouses. */}
           <Route path="/ayuda/casas-compartidas" element={<Suspense fallback={null}><SharedHelpPage /></Suspense>} />
           <Route path="/property/:id" element={<PropertyPage />} />
+          {/* NEG-27: Planes (switch negocioBilling; off, Página no encontrada). */}
+          <Route path="/planes" element={<Suspense fallback={null}><PlanesPage /></Suspense>} />
           <Route path="/explorar" element={<ExplorePage />} />
           <Route path="/guardados" element={<GuardadosPage />} />
           {/* VAR-16: Buscar as its own page on a phone (switch phoneDirectory; off, or on a computer, it goes to Explorar). */}
