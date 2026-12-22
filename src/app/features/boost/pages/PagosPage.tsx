@@ -3,8 +3,8 @@
 // Pedir reembolso lives only here (ADR-049) and only where the server would accept it; the server still enforces the 24/48 hours
 // and its refusal is shown in our Spanish. Behind `destacarCheckout` (PaymentsReturn sends /app/payments here when it is on).
 //
-// Left out, not drawn from data the server keeps: «Recibo» (a PDF link — no payment stores a receipt address, so it needs a
-// server change), and the card's brand and last four digits (only the method is stored).
+// «Recibo» (C6) / «Recibo PDF» (L103) asks the server's getPaymentReceipt for the buyer's own Stripe invoice or receipt (DISC-36b).
+// Left out, not drawn from data the server keeps: the card's brand and last four digits (only the method is stored).
 import { useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Receipt } from 'lucide-react'
@@ -27,6 +27,8 @@ import { formatApproxSoles, useFxRate } from '@/lib/fxRate'
 import { AnalyticsLogger } from '@/lib/analytics'
 import type { Payment } from '@/types/boost'
 import { isRefundEligible } from '../lib/paymentDisplay'
+import { hasReceipt } from '../lib/paymentReceipt'
+import ReceiptLink from '../components/ReceiptLink'
 import {
   PAGOS_WORDS as W, REFUND_REASONS, amountText, approxLine, conceptTitle, deadlineLine, isUsd, methodLabel, methodTo,
   pagoStatus, phoneDate, refusalMessage, shortDate, shownInPagos, type RefundReason,
@@ -196,7 +198,10 @@ function TableRow({ p, listed, rate, onAsk }: RowProps) {
       <td className="whitespace-nowrap px-2 py-3.5"><Amount p={p} rate={rate} /></td>
       <td className="px-2 py-3.5"><Status p={p} /></td>
       <td className="px-5 py-1.5 text-right">
-        {isRefundEligible(p) && <button type="button" onClick={onAsk} className={LINK}>Pedir reembolso</button>}
+        <span className="inline-flex items-center gap-4">
+          {hasReceipt(p) && <ReceiptLink paymentId={p.id} label="Recibo" className={LINK} />}
+          {isRefundEligible(p) && <button type="button" onClick={onAsk} className={LINK}>Pedir reembolso</button>}
+        </span>
       </td>
     </tr>
   )
@@ -215,12 +220,13 @@ function PhoneRow({ p, listed, rate, onAsk }: RowProps) {
         {[listed?.name, phoneDate(p.completedAt ?? p.createdAt), methodLabel(p.method)].filter(Boolean).join(' · ')}
       </p>
       <p className="mt-1"><Status p={p} /></p>
-      {eligible && (
-        <>
-          <button type="button" onClick={onAsk} className={`${LINK} mt-1`}>Pedir reembolso</button>
-          {line && <p className="font-sans text-xs text-ink-secondary">{line}</p>}
-        </>
+      {(hasReceipt(p) || eligible) && (
+        <div className="mt-1 flex flex-wrap items-center gap-x-5">
+          {hasReceipt(p) && <ReceiptLink paymentId={p.id} label="Recibo PDF" className={LINK} />}
+          {eligible && <button type="button" onClick={onAsk} className={LINK}>Pedir reembolso</button>}
+        </div>
       )}
+      {eligible && line && <p className="font-sans text-xs text-ink-secondary">{line}</p>}
     </li>
   )
 }
