@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  CASE_WORDS, JOIN_GATE_WORDS, asesorFromQuery, doneLines, gratisNote, listQuote, negocioNote, negocioPrice, resolveTeam, sumarUrl,
+  CASE_WORDS, JOIN_GATE_WORDS, asesorFromQuery, caseForState, doneLines, gratisNote, listQuote, negocioNote, negocioPrice, resolveTeam, sumarUrl,
   type Outcome,
 } from '../joinPay'
 import type { Team } from '../../services/membershipService'
@@ -113,5 +113,26 @@ describe('prices (list prices; dates wait on PAY-01)', () => {
     expect(q.subtitle).toBe('De 7 a 8 lugares')
     expect(q.todayNote).toBeNull()
     expect(q.totalLabel).toBe('Al mes')
+  })
+})
+
+describe('NEG-15d: a link that no longer waits answers by what really happened', () => {
+  it('withdrawn, declined, past its days, unknown: each its own case; a member is «ya es parte»', () => {
+    expect(caseForState('withdrawn')).toBe('withdrawn')
+    expect(caseForState('declined')).toBe('declined')
+    expect(caseForState('joined')).toBe('joined')
+    for (const s of ['expired', 'none', 'requested'] as const) expect(caseForState(s)).toBe('closed')
+    expect(caseForState(null)).toBe('closed')
+  })
+  it('the declined card says someone answered, with no number of days and nothing to do', () => {
+    const w = CASE_WORDS.declined({ asesor: 'Pedro Ruiz', inm: 'Sol del Norte', me: null, admin: null })
+    expect(w).toEqual({ title: 'Este pedido ya fue respondido', text: 'Alguien del equipo lo respondió. No tienes que hacer nada.', button: 'equipo' })
+  })
+  it('every case, every state: a title, a sentence, no «agente», no price', () => {
+    for (const which of ['joined', 'closed', 'withdrawn', 'declined', 'not-admin'] as const) {
+      const w = CASE_WORDS[which]({ asesor: 'Pedro Ruiz', inm: 'Sol del Norte', me: 'Lucía', admin: 'Carla' })
+      expect(w.title.length).toBeGreaterThan(0)
+      expect(JSON.stringify(w)).not.toMatch(/agente|US\$|S\//i)
+    }
   })
 })

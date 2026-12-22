@@ -4,13 +4,15 @@
 // /negocio/equipo/sumar?asesor=<uid>, behind `cedePlace` (and the membership
 // switches). The server decides every read and change; this only shows it.
 //
-// Money waits on PAY-01/PAY-02: the pay buttons call seatCheckoutStub.ts.
+// Money (NEG-15d, on PAY-02/PAY-03): the pay buttons call the server's manageJoinPay (services/joinPayService.ts).
+// Gratis goes to Stripe's page and comes back here; Negocio buys one place and he is accepted. The request is
+// accepted by the server when the payment goes through, never by this page.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarX, Check, CircleCheck, Lock, ShieldCheck, Undo2, Users, X, type LucideIcon } from 'lucide-react'
 import { usePhoneWidth } from '@/app/components/shell/phoneShell'
 import { useAuthStore } from '@/stores/authStore'
-import { useCapabilitySwitch, useCapabilitySwitchState } from '@/lib/capabilitySwitches'
+import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { setReturnUrl } from '@/lib/utils'
 import { thumbnail } from '@/lib/imageUrl'
 import { setPrivatePage } from '@/lib/analyticsSuppression'
@@ -27,10 +29,10 @@ import { useMembershipJoinState } from '../inmobiliariaSwitches'
 import {
   FAILED, cedePlaceTo, decide, newIdempotencyKey, readMine, readTeam, readTeamList, type Answer,
 } from '../services/membershipService'
-import { SEAT_CHECKOUT_SWITCH, startSeatCheckout } from '../services/seatCheckoutStub'
+import { finishJoinPay, joinStatus, openStripePage, startJoinPay } from '../services/joinPayService'
 import {
-  CASE_WORDS, JOIN_GATE_WORDS, SUMAR_SWITCH, asesorFromQuery, doneLines, gratisNote, listQuote, negocioNote, resolveTeam,
-  subtitle, type Case, type Outcome, type SeatQuote,
+  CASE_WORDS, JOIN_GATE_WORDS, POLL, SUMAR_SWITCH, asesorFromQuery, caseForState, doneLines, gratisNote, listQuote, negocioNote, resolveTeam,
+  subtitle, sumarUrl, type Case, type Outcome, type SeatQuote,
 } from '../lib/joinPay'
 import { firstName } from '../lib/teamWords'
 
@@ -91,14 +93,28 @@ export default function SumarAsesorPage() {
       }
       if (!asesor) return settle({ kind: 'case', which: 'closed', asesorName: null, inmName: m.name, me: null, adminName: null })
       let team = await readTeam(m.inmId)
-      // Back from Stripe the webhook may still be on its way: look a few times before saying so.
-      for (let i = 0; paid && team.ok && !team.team.members.some((x) => x.uid === asesor) && i < 5; i++) {
-        await new Promise((r) => setTimeout(r, 2000))
+      // Back from Stripe the webhook may still be on its way: look a few times, and once ask the server to finish
+      // what the payment started, before handing over to Equipo (where the request keeps waiting if it never lands).
+      let asked = false
+      for (let i = 0; paid && team.ok && !team.team.members.some((x) => x.uid === asesor) && i < POLL.tries; i++) {
+        await new Promise((r) => setTimeout(r, POLL.everyMs))
         if (!live) return
+        if (!asked && i >= 1) { asked = true; await finishJoinPay({ inmId: m.inmId, asesorUid: asesor }) }
         team = await readTeam(m.inmId)
       }
+      if (team.ok && paid && !team.team.members.some((x) => x.uid === asesor) && team.team.requests.some((r) => r.uid === asesor)) {
+        return settle({ kind: 'toEquipo' }, m.inmId)
+      }
       if (!team.ok) return settle({ kind: 'case', which: 'closed', asesorName: null, inmName: m.name, me: null, adminName: null })
-      settle(resolveTeam(team.team, asesor, paid), m.inmId)
+      const out = resolveTeam(team.team, asesor, paid)
+      // No request and not a member: say what really happened (withdrew, someone answered no, past its days).
+      if (out.kind === 'case' && out.which === 'closed') {
+        const why = await joinStatus({ inmId: m.inmId, asesorUid: asesor })
+        if (!live) return
+        const which = why.ok ? caseForState(why.state) : 'closed'
+        return settle({ ...out, which, asesorName: why.ok ? why.asesorName : null }, m.inmId)
+      }
+      settle(out, m.inmId)
     })()
     return () => { live = false }
   }, [switchesOn, uid, asesor, paid, myName])
@@ -111,7 +127,7 @@ export default function SumarAsesorPage() {
   if (out.kind === 'toEquipo') return <Navigate to={EQUIPO} replace />
   if (out.kind === 'done') return <DonePage out={out} />
   if (out.kind === 'case') return <CasePage out={out} />
-  return <ReadyPage out={out} inmId={view.inmId} />
+  return <ReadyPage out={out} inmId={view.inmId} onGone={(which, asesorName) => setView({ kind: 'out', inmId: view.inmId, out: { kind: 'case', which, asesorName, inmName: out.team.name, me: null, adminName: null } })} />
 }
 
 // ---------------------------------------------------------------- chrome
@@ -126,7 +142,7 @@ function SiteChrome({ children, phoneHeader = false }: { children: React.ReactNo
   )
 }
 
-const CASE_ICONS: Record<Case, LucideIcon> = { joined: CircleCheck, closed: CalendarX, withdrawn: Undo2, 'not-admin': ShieldCheck }
+const CASE_ICONS: Record<Case, LucideIcon> = { joined: CircleCheck, closed: CalendarX, withdrawn: Undo2, declined: CircleCheck, 'not-admin': ShieldCheck }
 
 /** F26: one message for the case this link is in. */
 export function CaseCard({ which, words, onGo }: { which: Case; words: { title: string; text: string; button: 'equipo' | 'mapa' }; onGo: () => void }) {
@@ -182,9 +198,8 @@ function DonePage({ out }: { out: Extract<Outcome, { kind: 'done' }> }) {
 
 // ---------------------------------------------------------------- the flow (F23, F24, L88)
 
-function ReadyPage({ out, inmId }: { out: Extract<Outcome, { kind: 'ready' }>; inmId: string | null }) {
+function ReadyPage({ out, inmId, onGone }: { out: Extract<Outcome, { kind: 'ready' }>; inmId: string | null; onGone: (which: Case, asesorName: string) => void }) {
   const navigate = useNavigate()
-  const checkoutOn = useCapabilitySwitch(SEAT_CHECKOUT_SWITCH)
   const { request, team, variant, holdsPlace } = out
   const first = firstName(request.name)
   const gratis = variant === 'gratis'
@@ -206,11 +221,17 @@ function ReadyPage({ out, inmId }: { out: Extract<Outcome, { kind: 'ready' }>; i
     if (busy) return
     setError(null)
     setBusy('pay')
-    const res = checkoutOn && inmId
-      ? await startSeatCheckout({ inmId, asesorUid: request.uid, kind: gratis ? 'activate-negocio' : 'add-place' })
-      : null
-    if (res && res.ok) { window.location.assign(res.url); return }
+    const res = inmId ? await startJoinPay({ inmId, asesorUid: request.uid, kind: gratis ? 'activate-negocio' : 'add-place' }) : null
+    if (res && res.ok) {
+      // Gratis: Stripe's page, and back here with «listo» or «cancelado». Negocio: the place is bought and he is
+      // accepted (or about to be): this page, with «listo», says so.
+      if (res.status === 'checkout') { openStripePage(res.url); return }
+      navigate(sumarUrl(request.uid, '&listo=1'), { replace: true })
+      return
+    }
     setBusy(null)
+    // The request is no longer waiting (he withdrew, someone answered, it closed): the card says which.
+    if (res && res.reason === 'request_gone') { onGone(caseForState(res.state), request.name); return }
     setError(res ? res.message : FAILED)
   }
 
