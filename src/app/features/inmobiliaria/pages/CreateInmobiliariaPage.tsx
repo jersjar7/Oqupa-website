@@ -272,9 +272,10 @@ function CreateForm() {
               <X aria-hidden="true" className="h-6 w-6" strokeWidth={2} />
             </button>
             <p className="min-w-0 grow text-center font-sans text-[17px] font-bold text-ink">Activar Oqupa Negocio</p>
-            <p className="shrink-0 text-[14px] text-ink-secondary">Paso 1 de 2</p>
+            {/* The claimed state is drawn without the step (m-w-rucclaimed, FIX-Q-w-ruc). */}
+            {claimed ? <span aria-hidden="true" className="w-10 shrink-0" /> : <p className="shrink-0 text-[14px] text-ink-secondary">Paso 1 de 2</p>}
           </div>
-          <div
+          {!claimed && <div
             role="progressbar"
             aria-label="Paso 1 de 2"
             aria-valuemin={1}
@@ -284,11 +285,11 @@ function CreateForm() {
           >
             <span className="h-1 grow rounded-full bg-secondary" />
             <span className="h-1 grow rounded-full bg-separator" />
-          </div>
+          </div>}
           <h1 className="mt-8 font-serif text-[34px] font-normal leading-[40px] text-ink">Datos de la empresa</h1>
         </header>
       )}
-      <p className="text-base text-ink-secondary">Con tu RUC completamos los datos de tu empresa.</p>
+      {!(phone && claimed) && <p className="text-base text-ink-secondary">Con tu RUC completamos los datos de tu empresa.</p>}
 
       <form
         className="mt-6 flex flex-col gap-4"
@@ -311,12 +312,14 @@ function CreateForm() {
             suffix={
               foundActive && !claimed ? (
                 <CircleCheck aria-hidden="true" className="h-[22px] w-[22px] text-secondary" strokeWidth={2} />
+              ) : phone && claimed ? (
+                <Info data-testid="ruc-claimed-info" aria-hidden="true" className="h-[22px] w-[22px] text-ink-secondary" strokeWidth={2} />
               ) : undefined
             }
           />
           <div aria-live="polite" className="empty:hidden">
             {claimed ? (
-              <ClaimCard claim={claimed.claim} ruc={claimed.ruc} />
+              <ClaimCard claim={claimed.claim} ruc={claimed.ruc} phone={phone} />
             ) : lookup === 'loading' ? (
               <p className="flex items-center gap-2 text-[15px] text-ink-secondary">
                 <InlineSpinner size={16} />
@@ -470,7 +473,7 @@ const initials = (name: string) =>
  * w-rucclaimed / w-rucclaimed-waiting F33): the title in Gotham with no label
  * above it, and the inmobiliaria in a muted box, as drawn.
  */
-export function ClaimCard({ claim, ruc }: { claim: Claim | null; ruc: string }) {
+export function ClaimCard({ claim, ruc, phone = false }: { claim: Claim | null; ruc: string; phone?: boolean }) {
   const drawn = useConceptAlign()
   if (!claim) return null
   const logo = claim.logoKey ? (
@@ -509,7 +512,7 @@ export function ClaimCard({ claim, ruc }: { claim: Claim | null; ruc: string }) 
             {standing}
           </div>
         </div>
-        <JoinRequest ruc={ruc} name={claim.name} />
+        <JoinRequest ruc={ruc} name={claim.name} phone={phone} />
       </div>
     )
   }

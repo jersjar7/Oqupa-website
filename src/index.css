@@ -340,3 +340,5 @@ body {
 
 /* VAR-11: the phone Activar page draws its own header (X, title, Paso 1 de 2); the shell's title steps aside. */
 html[data-phone-activar] [data-topbar] { display: none; }
+/* VAR-14: nor does the drawing keep the tab bar under a flow page; it would cover the pinned action. */
+html[data-phone-activar] nav[aria-label="Navegación móvil"] { display: none; }
