@@ -65,7 +65,7 @@ function Confirm({ inmId }: { inmId: string }) {
             <Check className="h-7 w-7" strokeWidth={2.6} />
           </span>
           <h1 className="mt-5 font-serif text-[22px] font-normal leading-[28px] text-ink sm:text-[24px]">Oqupa Negocio está activo</h1>
-          <p className="mt-1.5 max-w-[320px] font-sans text-[13px] leading-5 text-ink-secondary">Ya puedes invitar a tu equipo. Te enviamos el recibo por correo.</p>
+          <p className="mt-1.5 max-w-[420px] font-sans text-[13px] leading-5 text-ink-secondary">Ya puedes invitar a tu equipo. Te enviamos el recibo por correo.</p>
           <div className="mt-6 flex w-full max-w-[320px] flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row">
             <Link to="/app/inmobiliaria/equipo" className={`${BTN} bg-secondary text-white hover:bg-secondary-hover`}>Invitar a mi equipo</Link>
             <Link to="/app" className={`${BTN} border-[1.5px] border-secondary bg-white text-secondary hover:bg-green-soft`}>Ir al Resumen</Link>

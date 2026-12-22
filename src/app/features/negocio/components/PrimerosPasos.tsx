@@ -25,7 +25,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 export default function PrimerosPasos({ inmId, seats, used, free, invited, propertyCount, flags }: Props) {
   const steps = [
-    { key: 'negocio', title: 'Activa Oqupa Negocio', line: `Con ${plural(seats, 'lugar', 'lugares')}`, done: true },
+    { key: 'negocio', title: 'Activa Oqupa Negocio', line: `Hoy, con ${plural(seats, 'lugar', 'lugares')}`, done: true },
     { key: 'equipo', title: 'Invita a tu equipo', line: `${free} ${free === 1 ? 'lugar libre' : 'lugares libres'} · ${used} ${used === 1 ? 'persona ya está' : 'personas ya están'}`, done: invited, to: '/app/inmobiliaria/equipo', cta: 'Invitar' },
     { key: 'portada', title: 'Sube la portada de tu página', line: flags.slug ? `La ven en oqupa.com/${flags.slug}` : 'La ven en tu página de Oqupa', done: flags.cover, to: '/app/pagina', cta: 'Subir' },
     { key: 'grupos', title: 'Arma tus grupos', line: 'Por zona, por tipo o como trabajen', done: flags.groups, to: '/app/grupos', cta: 'Crear grupo' },
@@ -55,7 +55,7 @@ export default function PrimerosPasos({ inmId, seats, used, free, invited, prope
               {s.done ? (
                 <span className="font-sans text-xs font-medium text-green-d">Listo</span>
               ) : (
-                <Link to={s.to!} className={`flex min-h-9 shrink-0 items-center rounded-full border-[1.5px] border-secondary px-4 font-sans text-xs font-bold uppercase tracking-[1px] text-secondary hover:bg-green-soft ${FOCUS_RING}`}>
+                <Link to={s.to!} className={`flex min-h-11 shrink-0 items-center sm:min-h-9 rounded-full border-[1.5px] border-secondary px-4 font-sans text-xs font-bold uppercase tracking-[1px] text-secondary hover:bg-green-soft ${FOCUS_RING}`}>
                   {s.cta}
                 </Link>
               )}

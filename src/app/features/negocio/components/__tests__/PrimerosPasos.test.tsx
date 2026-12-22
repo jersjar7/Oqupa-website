@@ -20,7 +20,7 @@ describe('Primeros pasos', () => {
     expect(screen.getByText('Primeros pasos')).toBeTruthy()
     expect(t).toContain('2 de 5 listos')
     for (const s of ['Activa Oqupa Negocio', 'Invita a tu equipo', 'Sube la portada de tu página', 'Arma tus grupos', 'Pon tu página en la tele de la oficina']) expect(t).toContain(s)
-    expect(t).toContain('Con 7 lugares')
+    expect(t).toContain('Hoy, con 7 lugares')
     expect(t).toContain('2 lugares libres · 5 personas ya están')
     expect(t).toContain('La ven en oqupa.com/sol-del-norte')
     expect(t).toContain('Por zona, por tipo o como trabajen')

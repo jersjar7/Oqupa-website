@@ -100,14 +100,14 @@ function ReviewForm({ inmId, inmName, start, cameBack }: { inmId: string; inmNam
 
             <div className="mt-6 flex items-center justify-between sm:block">
               <p id="asesores-label" className={LABEL}>Asesores</p>
-              <div className="flex h-11 w-[104px] items-center justify-between rounded-lg border border-separator bg-white sm:mt-1.5">
+              <div className="flex h-11 w-[124px] items-center justify-between rounded-lg border border-separator bg-white sm:mt-1.5">
                 <button type="button" aria-label="Quitar un asesor" aria-disabled={seats <= MIN_SEATS ? 'true' : undefined} onClick={() => setSeats((n) => clampSeats(n - 1))}
-                  className="flex size-11 items-center justify-center rounded-lg text-ink aria-disabled:cursor-not-allowed aria-disabled:text-ink-tertiary/50 enabled:hover:bg-surface-muted">
+                  className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink aria-disabled:cursor-not-allowed aria-disabled:text-ink-tertiary/50 enabled:hover:bg-surface-muted">
                   <Minus aria-hidden="true" className="h-4 w-4" />
                 </button>
                 <output aria-labelledby="asesores-label" aria-label="Asesores" className="font-sans text-sm font-medium text-ink">{seats}</output>
                 <button type="button" aria-label="Agregar un asesor" aria-disabled={seats >= MAX_SEATS ? 'true' : undefined} onClick={() => setSeats((n) => clampSeats(n + 1))}
-                  className="flex size-11 items-center justify-center rounded-lg text-ink aria-disabled:cursor-not-allowed aria-disabled:text-ink-tertiary/50 enabled:hover:bg-surface-muted">
+                  className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink aria-disabled:cursor-not-allowed aria-disabled:text-ink-tertiary/50 enabled:hover:bg-surface-muted">
                   <Plus aria-hidden="true" className="h-4 w-4" />
                 </button>
               </div>
@@ -115,10 +115,11 @@ function ReviewForm({ inmId, inmName, start, cameBack }: { inmId: string; inmNam
 
             <p className={`${LABEL} mt-5`}>Comprobante</p>
             <Comprobante legal={start.legal} />
+            {cameBack && !opening && <p className="mt-4 font-sans text-[15px] leading-5 text-ink">Volviste sin pagar. No te cobramos nada.</p>}
 
             {/* On a phone the button stays fixed at the bottom with the Stripe line and the Libro (L67). */}
             <div className="mt-6 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:mt-0 max-sm:border-t max-sm:border-border max-sm:bg-white max-sm:px-4 max-sm:pb-4 max-sm:pt-3">
-              <PayArea opening={opening} onPay={pay} cameBack={cameBack} />
+              <PayArea opening={opening} onPay={pay} />
             </div>
           </section>
 
@@ -164,7 +165,7 @@ function Comprobante({ legal }: { legal: CompanyLegal | null }) {
       </div>
       {ruc && (
         <>
-          <div className="mt-3 flex h-11 items-center justify-between rounded-lg bg-cream px-3 font-sans text-sm text-ink">
+          <div className="mt-3 flex h-11 items-center justify-between rounded-lg border border-border bg-white px-3 font-sans text-sm text-ink">
             <span>{ruc}</span>
             <CircleCheck aria-label="RUC verificado" className="h-[18px] w-[18px] text-secondary" strokeWidth={2} />
           </div>
@@ -175,10 +176,9 @@ function Comprobante({ legal }: { legal: CompanyLegal | null }) {
   )
 }
 
-function PayArea({ opening, onPay, cameBack }: { opening: boolean; onPay: () => void; cameBack: boolean }) {
+function PayArea({ opening, onPay }: { opening: boolean; onPay: () => void }) {
   return (
     <div className="flex flex-col items-stretch">
-      {cameBack && !opening && <p className="mb-3 font-sans text-[15px] leading-5 text-ink-secondary">Volviste sin pagar. No te cobramos nada.</p>}
       <Button variant="main" className="w-full sm:max-w-[300px]" isLoading={opening} onClick={onPay}>
         {!opening && <Lock aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} />}
         Continuar al pago
