@@ -107,7 +107,7 @@ export default function DestacarReview({ listingId, onClose }: { listingId: stri
       aria-label={title}
       data-testid="destacar-review"
       onClick={(e) => { if (e.target === dialogRef.current) onClose() }}
-      className="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-none bg-white p-0 text-ink backdrop:bg-black/50 backdrop:backdrop-blur-sm sm:m-auto sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)] sm:max-w-[760px] sm:rounded-[22px] sm:shadow-large"
+      className="m-0 w-full max-w-none outline-none overflow-y-auto border-none bg-white p-0 text-ink backdrop:bg-black/50 backdrop:backdrop-blur-sm max-sm:h-dvh max-sm:max-h-none sm:m-auto sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)] sm:max-w-[760px] sm:rounded-[22px] sm:shadow-large"
     >
       {/* The phone's page header (L59): × and «Destacar». */}
       <div className="sticky top-0 z-10 flex h-14 items-center border-b border-border bg-white px-2 sm:hidden">
@@ -121,8 +121,8 @@ export default function DestacarReview({ listingId, onClose }: { listingId: stri
         <X aria-hidden="true" className="h-5 w-5" />
       </button>
 
-      <div className="sm:grid sm:grid-cols-2">
-        <section className="px-5 pb-2 pt-5 sm:bg-cream sm:p-9">
+      <div className="sm:grid sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <section className="px-5 pb-2 pt-5 sm:bg-cream sm:p-8">
           <div className="flex items-center gap-3 sm:block">
             <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-[11px] bg-boost text-ink sm:size-14 sm:rounded-[14px]">
               <Star className="h-5 w-5 fill-current sm:h-6 sm:w-6" />
@@ -142,11 +142,11 @@ export default function DestacarReview({ listingId, onClose }: { listingId: stri
           </ul>
         </section>
 
-        <section className="flex flex-col px-5 pb-5 pt-4 sm:justify-center sm:px-9 sm:py-9">
+        <section className="flex flex-col px-5 pb-5 pt-4 sm:justify-center sm:px-8 sm:py-9">
           <div className="max-sm:border-t max-sm:border-border max-sm:pt-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-              <p className="font-sans text-[13px] font-medium text-ink">30 días · un solo pago</p>
-              <p className="flex flex-wrap items-baseline justify-end gap-x-1.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 sm:flex-nowrap">
+              <p className="whitespace-nowrap font-sans text-[13px] font-medium text-ink">30 días · un solo pago</p>
+              <p className="flex flex-wrap items-baseline justify-end gap-x-1.5 sm:flex-nowrap sm:whitespace-nowrap">
                 <span className="font-serif text-[22px] font-normal leading-7 text-ink">US$ 4.99</span>
                 <ApproxSoles usdCents={DESTACAR_USD_CENTS} className="text-[11.5px]" />
               </p>
@@ -155,9 +155,9 @@ export default function DestacarReview({ listingId, onClose }: { listingId: stri
           </div>
 
           <div className="mt-4 rounded-xl border border-border bg-white p-3.5">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 [&_button>span:last-child]:whitespace-nowrap [&_button>span:last-child]:text-sm [&_button>span:last-child]:font-medium">
               <Checkbox label="Compro para mi empresa" checked={company} onChange={(v) => { setCompany(v); setRefusal(null) }} />
-              {!company && <span className="font-sans text-xs text-ink-secondary">· con RUC</span>}
+              {!company && <span className="whitespace-nowrap font-sans text-xs text-ink-secondary">· con RUC</span>}
             </div>
             {company && (
               <div className="mt-3">

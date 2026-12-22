@@ -51,7 +51,7 @@ export default function DestacadaDialog({ listingId, onClose }: { listingId: str
       data-testid="destacada"
       onClick={(e) => { if (e.target === dialogRef.current && live) done() }}
       onCancel={(e) => { e.preventDefault(); if (live) done() }}
-      className="m-0 h-dvh max-h-none w-full max-w-none border-none bg-white p-0 text-ink backdrop:bg-black/50 backdrop:backdrop-blur-sm sm:m-auto sm:h-auto sm:w-[calc(100%-3rem)] sm:max-w-[420px] sm:rounded-[22px] sm:shadow-large"
+      className="m-0 w-full max-w-none outline-none border-none bg-white p-0 text-ink backdrop:bg-black/50 backdrop:backdrop-blur-sm max-sm:h-dvh max-sm:max-h-none sm:m-auto sm:w-[calc(100%-3rem)] sm:max-w-[420px] sm:rounded-[22px] sm:shadow-large"
     >
       <header className="flex h-14 items-center border-b border-border px-4 sm:hidden">
         <img src={logo} alt="Oqupa" className="h-7 w-auto" />
