@@ -18,6 +18,8 @@ import { fmt } from '@/app/features/analytics/words'
 import { readTeam, type Team } from '@/app/features/inmobiliaria/services/membershipService'
 import { firstName, greeting, weeklyOpens, type TeamNumbers } from '../lib/negocioNumbers'
 import { listCompanyListings, readTeamNumbers, loadRows, type Row } from '../services/negocioService'
+import { readFirstStepFlags } from '../services/firstSteps'
+import PrimerosPasos, { type FirstStepFlags } from '../components/PrimerosPasos'
 
 const PAGE = 'mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
 const CARD = 'min-w-0 rounded-[20px] border border-border bg-white shadow-light'
@@ -29,11 +31,16 @@ export default function ResumenPage({ inmId, inmName }: { inmId: string; inmName
   const hello = firstName(name)
   // VAR-60 (m-w-resumen): the drawn phone page, behind `phonePro`.
   const pro = usePhonePro()
-  useSetPageMeta({ title: hello ? `${greeting()}, ${hello}` : greeting(), subtitle: `${inmName} · últimos 30 días` })
 
   const [numbers, setNumbers] = useState<TeamNumbers | 'none' | 'error' | null>(null)
   const [rows, setRows] = useState<Row[] | 'error' | null>(null)
   const [team, setTeam] = useState<Team | 'error' | null>(null)
+  const [flags, setFlags] = useState<FirstStepFlags | null>(null)
+  // NEG-28 (F74): with no numbers yet the page says what Negocio is now — the first steps, as drawn.
+  const first = numbers === 'none' && team !== null && team !== 'error'
+  useSetPageMeta(first
+    ? { title: 'Oqupa Negocio está activo', subtitle: `${inmName} · ${team.places.seats} lugares · ${team.places.used} en uso` }
+    : { title: hello ? `${greeting()}, ${hello}` : greeting(), subtitle: `${inmName} · últimos 30 días` })
 
   const load = useCallback(() => {
     setNumbers(null)
@@ -42,6 +49,7 @@ export default function ResumenPage({ inmId, inmName }: { inmId: string; inmName
       .then(async (out) => (out.ok ? setRows(await loadRows(out.listings, false)) : setRows('error')))
       .catch(() => setRows('error'))
     void readTeam(inmId).then((out) => setTeam(out.ok ? out.team : 'error'))
+    void readFirstStepFlags(inmId).then(setFlags)
   }, [inmId])
   useEffect(() => { load() }, [load])
 
@@ -59,7 +67,21 @@ export default function ResumenPage({ inmId, inmName }: { inmId: string; inmName
 
   return (
     <div className={`${PAGE} space-y-4`}>
-      {numbers === 'none' || !p ? (
+      {numbers === 'none' && team === null ? (
+        <PageSkeleton rows={2} />
+      ) : first && flags ? (
+        <PrimerosPasos
+          inmId={inmId}
+          seats={team.places.seats}
+          used={team.places.used}
+          free={team.places.free}
+          invited={team.members.length > 1 || team.invitations.length > 0}
+          propertyCount={Array.isArray(rows) ? rows.length : null}
+          flags={flags}
+        />
+      ) : numbers === 'none' && first ? (
+        <PageSkeleton rows={2} />
+      ) : numbers === 'none' || !p ? (
         <section className={`${CARD} p-6`}>
           <h2 className="font-serif text-[22px] font-normal text-ink">Tus números aparecen mañana</h2>
           <p className="mt-1 text-[15px] text-ink-secondary">Los preparamos cada noche, con los días completos hasta ayer.</p>
