@@ -28,6 +28,8 @@ vi.mock('@/app/features/inmobiliaria/services/membershipService', async (orig) =
   readTeam: (...a: unknown[]) => svc.team(...a),
 }))
 
+vi.mock('../../services/firstSteps', () => ({ readFirstStepFlags: async () => ({ cover: false, groups: false, slug: 'sol-del-norte' }) }))
+
 import PropiedadesPage from '../PropiedadesPage'
 import ResumenPage from '../ResumenPage'
 
@@ -237,10 +239,12 @@ describe('Resumen', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/app/listings', '/app/inmobiliaria/equipo', '/app/listings'])
   })
 
-  it('not built yet says when it comes; a refused read is an error, never zeros', async () => {
+  it('no numbers yet (NEG-28, F74): «Oqupa Negocio está activo» with the first steps and when the numbers come; a refused read is an error, never zeros', async () => {
     svc.numbers.mockResolvedValueOnce('none')
     renderResumen()
-    expect(await screen.findByText('Tus números aparecen mañana')).toBeTruthy()
+    expect(await screen.findByText('Primeros pasos')).toBeTruthy()
+    expect(screen.getByText(/Desde mañana: cuántas veces se mostraron/)).toBeTruthy()
+    expect(meta.current).toEqual({ title: 'Oqupa Negocio está activo', subtitle: 'Sol del Norte · 5 lugares · 3 en uso' })
     expect(screen.queryByTestId('numbers-totals')).toBeNull()
     cleanup()
     svc.numbers.mockResolvedValueOnce('error')
