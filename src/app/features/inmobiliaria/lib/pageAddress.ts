@@ -17,6 +17,8 @@ const RESERVED = new Set([
   'privacidad', 'terminos', 'legal', 'inmobiliaria', 'inmobiliarias', 'equipo', 'buscar', 'search', 'asesor', 'asesores',
   'staging', 'test', 'null', 'undefined', 'blog', 'prensa', 'empleos', 'reclamaciones', 'libro-de-reclamaciones',
   'ajustes', 'cuenta-eliminada', 'invitacion', 'verificar',
+  // VAR-04: the phone account's own addresses.
+  'tu', 'entrar', 'crear-cuenta', 'eliminar-cuenta',
 ])
 
 // Never more than 6 digits in all (a phone, a DNI or a RUC, hyphens or not).

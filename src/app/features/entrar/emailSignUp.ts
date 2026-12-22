@@ -93,6 +93,10 @@ export const SIGNUP_COPY = {
   okBody: (first: string | null) =>
     `${first ? `Listo, ${first}.` : 'Listo.'} Ya puedes guardar casas y seguir inmobiliarias.`,
   toMap: 'Ir al mapa',
+  // m-w-emailok-ios (VAR-04): the link opened on an iPhone after the account was made in the app.
+  okBodyApp: 'Listo. Vuelve a la app de Oqupa: ya lo sabe.',
+  openApp: 'Abrir la app',
+  stayOnWeb: 'Seguir en la web',
   okApp: '¿Creaste tu cuenta en la app? Vuelve a la app: ya lo sabe.',
   okPhone: 'Para contactar o publicar te pediremos tu celular, una sola vez.',
   expiredTitle: 'Este enlace ya no sirve',

@@ -2,6 +2,8 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { Spinner } from '@/app/components/ui'
 import { loginUrlAfterEmailChange, pendingEmailChange } from '@/lib/emailChange'
+import { usePhoneAccount, entrarUrl } from '@/app/features/phoneAccount/phoneAccount'
+import { usePhoneWidth } from '@/app/components/shell/phoneShell'
 
 interface AuthGuardProps {
   children: React.ReactNode
@@ -10,6 +12,10 @@ interface AuthGuardProps {
 export default function AuthGuard({ children }: AuthGuardProps) {
   const { firebaseUser, isLoading, isInitialized } = useAuthStore()
   const location = useLocation()
+  // VAR-04 (switch phoneAccount): at phone width the protected link goes to /entrar and back.
+  const phoneAccount = usePhoneAccount()
+  const phoneWidth = usePhoneWidth()
+  const entrarPage = phoneAccount && phoneWidth
 
   if (!isInitialized || isLoading) {
     return (
@@ -25,6 +31,7 @@ export default function AuthGuard({ children }: AuthGuardProps) {
     // email filled in, instead of a bare sign-in screen.
     const changedTo = location.pathname === '/app/verify' ? pendingEmailChange() : null
     if (changedTo) return <Navigate to={loginUrlAfterEmailChange(changedTo)} replace />
+    if (entrarPage && location.pathname !== '/app/verify') return <Navigate to={entrarUrl(location.pathname + location.search)} replace />
     return <Navigate to="/app/login" state={{ from: location }} replace />
   }
 

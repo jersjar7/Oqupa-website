@@ -7,6 +7,7 @@ import BetaMark from '@/app/components/ui/BetaMark'
 import { usePublishDoor } from '@/app/features/publicar/publishDoor'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { MAP_FIRST_SWITCH } from '@/app/features/mapFirst/mapFirst'
+import { usePhoneAccount } from '@/app/features/phoneAccount/phoneAccount'
 
 /**
  * Mobile-only bottom tab bar. Shows a curated top-5 (getMobileNavItems
@@ -71,14 +72,17 @@ type PublicTab = {
 /** Where the directory of agencies will live (DISC-31 / VAR-16, concept url oqupa.com/inmobiliarias). */
 export const INMOBILIARIAS_PATH = '/inmobiliarias'
 
-export function publicTabs(signedIn: boolean, mapIsHome = false): PublicTab[] {
+/** `tuMenu` (VAR-04, switch phoneAccount): the last tab always opens the Tú page, /tu, signed in or not. */
+export function publicTabs(signedIn: boolean, mapIsHome = false, tuMenu = false): PublicTab[] {
   return [
     { id: 'mapa', label: 'Mapa', icon: MapIcon, to: '/explorar', match: (p) => p === '/explorar' || (mapIsHome && p === '/') },
     { id: 'inmobiliarias', label: 'Inmobiliarias', icon: Building2, to: INMOBILIARIAS_PATH, match: (p) => p.startsWith(INMOBILIARIAS_PATH) },
     // As the header's PUBLICAR: a visitor signs in first, with the wizard as the way back.
     { id: 'publicar', label: 'Publicar', icon: Plus, to: signedIn ? '/app/listings/new' : '/app/login', match: () => false },
     { id: 'guardados', label: 'Guardados', icon: Heart, to: '/guardados', match: (p) => p === '/guardados' },
-    { id: 'tu', label: 'Tú', icon: User, to: signedIn ? '/app' : '/app/login', match: () => false },
+    tuMenu
+      ? { id: 'tu', label: 'Tú', icon: User, to: '/tu', match: (p) => p === '/tu' }
+      : { id: 'tu', label: 'Tú', icon: User, to: signedIn ? '/app' : '/app/login', match: () => false },
   ]
 }
 
@@ -86,7 +90,7 @@ export function publicTabs(signedIn: boolean, mapIsHome = false): PublicTab[] {
 export function PublicBottomTabs({ signedIn, tuActive = false }: { signedIn: boolean; /** VAR-60: the dashboard's pages light Tú. */ tuActive?: boolean }) {
   const { pathname } = useLocation()
   const mapIsHome = useCapabilitySwitch(MAP_FIRST_SWITCH)
-  const tabs = publicTabs(signedIn, mapIsHome)
+  const tabs = publicTabs(signedIn, mapIsHome, usePhoneAccount())
   // GAP-03: the publishing gate for a visitor, «Tienes un borrador» for a draft.
   const door = usePublishDoor()
   return (

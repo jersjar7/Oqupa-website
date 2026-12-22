@@ -13,6 +13,7 @@ import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useAuthStore } from '@/stores/authStore'
 import { readTeam, type TeamMember } from '@/app/features/inmobiliaria/services/membershipService'
 import HeirStep from './HeirStep'
+import PhoneFrame from '@/app/features/phoneAccount/PhoneFrame'
 import { closeWords, heirChoices, heirWords, scheduledWords } from './heirWords'
 
 /**
@@ -37,7 +38,7 @@ import { closeWords, heirChoices, heirWords, scheduledWords } from './heirWords'
           // (DialogActions gives its children min-w-max; this one may shrink.)says until when, and she stays signed in.
  */
 export default function DeleteAccountModal({
-  open, onClose, ctx, isTitular, loading = false, onDeleted,
+  open, onClose, ctx, isTitular, loading = false, onDeleted, asPage = false, email,
 }: {
   open: boolean
   onClose: () => void
@@ -45,6 +46,10 @@ export default function DeleteAccountModal({
   isTitular: boolean | 'unknown'
   loading?: boolean
   onDeleted: (hadWhatsapp: boolean) => void
+  /** VAR-04: the same answer as a page at phone width (m-w-delete-ios), not a window. */
+  asPage?: boolean
+  /** The account's address, under the title of the page. */
+  email?: string
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -144,18 +149,19 @@ export default function DeleteAccountModal({
     }
   }
 
-  return (
-    <Modal isOpen={open} onClose={() => { if (!busy) onClose() }} title="Antes de eliminar tu cuenta" placement="sheet" size="lg">
+  const Actions = asPage ? PageActions : DialogActions
+  const content = (
+    <>
       {scheduled ? (
         <>
           <p role="status" className="font-sans text-[15px] leading-[21px] text-ink">{scheduled}</p>
-          <DialogActions>
+          <Actions>
             <Button type="button" variant="main" onClick={onClose}>Entendido</Button>
-          </DialogActions>
+          </Actions>
         </>
       ) : (
       <>
-      <div className="grid gap-3 sm:grid-cols-[3fr_2fr]">
+      <div className={asPage ? 'grid gap-3' : 'grid gap-3 sm:grid-cols-[3fr_2fr]'}>
         <Box label="Deja de verse" items={lines.goes} />
         <Box label="Se queda" items={heirOn && !solo ? [`Lo publicado como ${inmName} sigue con ${inmName}`, ...lines.stays] : lines.stays} />
       </div>
@@ -179,8 +185,8 @@ export default function DeleteAccountModal({
         </div>
       )}
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
-      <DialogActions>
-        <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>No, volver</Button>
+      <Actions>
+        <Button type="button" variant="ghost" onClick={onClose} disabled={busy} className={asPage ? 'normal-case! tracking-normal! font-medium! text-base!' : undefined}>No, volver</Button>
         <Button
           type="button"
           variant="destructive"
@@ -195,11 +201,32 @@ export default function DeleteAccountModal({
         >
           {words ? words.button : notice ? 'Confirmar con Apple' : 'Eliminar mi cuenta'}
         </Button>
-      </DialogActions>
+      </Actions>
       </>
       )}
+    </>
+  )
+
+  if (asPage) {
+    return (
+      <PhoneFrame ariaLabel="Eliminar mi cuenta" title="Eliminar mi cuenta" onBack={() => { if (!busy) onClose() }}>
+        <h1 className="font-serif text-[28px] font-normal leading-tight text-ink">Antes de eliminar tu cuenta</h1>
+        {email && <p className="mt-1 break-all font-sans text-sm text-ink-secondary">{email}</p>}
+        <div className="mt-4">{content}</div>
+      </PhoneFrame>
+    )
+  }
+
+  return (
+    <Modal isOpen={open} onClose={() => { if (!busy) onClose() }} title="Antes de eliminar tu cuenta" placement="sheet" size="lg">
+      {content}
     </Modal>
   )
+}
+
+/** VAR-04 (m-w-delete-ios): on the page the two choices stack, ELIMINAR first and «No, volver» under it, each the full width. */
+function PageActions({ children }: { children: React.ReactNode }) {
+  return <div className="mt-6 flex flex-col-reverse gap-3 [&>*]:w-full">{children}</div>
 }
 
 function Box({ label, items }: { label: string; items: string[] }) {

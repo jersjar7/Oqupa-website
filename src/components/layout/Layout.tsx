@@ -104,7 +104,8 @@ export default function Layout() {
       {!isExplore && !newLanding && (shell ? (
         <>
           {/* Offline: the message alone above the tab bar, as in the concept. */}
-          {!offline && <PhoneFooter />}
+          {/* VAR-04: the Tú page is a menu; it ends with the store badges, not the footer (L41). */}
+          {!offline && location.pathname !== '/tu' && <PhoneFooter />}
           <div className="hidden md:block"><Footer /></div>
         </>
       ) : <Footer />)}

@@ -86,6 +86,10 @@ import NegocioMenuPage from '@/app/features/negocio/pages/NegocioMenuPage'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
 import { EditarGate, OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
 import { PublicarSignedOutDoor } from '@/app/features/publicar/PublicarSignedOutDoor'
+// VAR-04: the account at phone width (switch phoneAccount; off, each address goes to the page that existed before).
+const TuRoute = lazy(() => import('@/app/features/phoneAccount/TuRoute'))
+const EntrarPage = lazy(() => import('@/app/features/phoneAccount/EntrarPage'))
+const EliminarCuentaPage = lazy(() => import('@/app/features/phoneAccount/EliminarCuentaPage'))
 const PublicarPage = lazy(() => import('@/app/features/publicar/PublicarPage'))
 const PublicadaPage = lazy(() => import('@/app/features/publicar/PublicadaPage'))
 const EditarPage = lazy(() => import('@/app/features/publicar/EditarPage'))
@@ -206,6 +210,8 @@ export default function App() {
           {/* BLK-01: Ajustes · Usuarios bloqueados (accountBlocks switch; off, back to Ajustes). */}
           <Route path="/ajustes/bloqueados" element={<BloqueadosPage />} />
           <Route path="/cuenta-eliminada" element={<CuentaEliminadaPage />} />
+          {/* VAR-04: the Tú tab's page, signed out and signed in. */}
+          <Route path="/tu" element={<Suspense fallback={null}><TuRoute /></Suspense>} />
           {/* IA-26: Ajustes → Conexiones de IA → Privacidad y ayuda, behind aiConnections (off: Página no encontrada). */}
           <Route path="/ajustes/conexiones-ia/privacidad" element={<AiPrivacyPage />} />
           {/* Legacy public /numbers URL — moved into the gated dashboard tab
@@ -245,6 +251,11 @@ export default function App() {
           {/* ACC-05: the invitation link an admin sends from her own WhatsApp (the page checks membershipJoin). */}
           <Route path="/invitacion/:token" element={<InvitacionPage />} />
         </Route>
+
+        {/* VAR-04: the sign-in as a page (only for protected links), creating an account, and Eliminar la cuenta (the link Google Play asks for). */}
+        <Route path="/entrar" element={<ErrorBoundary><Suspense fallback={null}><EntrarPage /></Suspense></ErrorBoundary>} />
+        <Route path="/crear-cuenta" element={<ErrorBoundary><Suspense fallback={null}><EntrarPage /></Suspense></ErrorBoundary>} />
+        <Route path="/eliminar-cuenta" element={<ErrorBoundary><Suspense fallback={null}><EliminarCuentaPage /></Suspense></ErrorBoundary>} />
 
         {/* PUB-08: Publicar, its own page outside the site's menus (switch publishWizard). */}
         {/* GAP-03: signed out, the map with «Entra para publicar» over it (publishWizard + webAccount). */}

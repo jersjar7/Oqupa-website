@@ -6,6 +6,10 @@ import { useAuthStore } from '@/stores/authStore'
 import Button from '@/app/components/ui/Button'
 import { SIGNUP_COPY as C, firstNameOf } from '@/app/features/entrar/emailSignUp'
 import { useEntrarStore } from '@/app/features/entrar/entrarStore'
+import { usePhoneAccount } from '@/app/features/phoneAccount/phoneAccount'
+import { usePhoneWidth } from '@/app/components/shell/phoneShell'
+import { getPlatform } from '@/lib/utils'
+import { APP_STORE_URL } from '@/lib/appStoreLinks'
 
 type State = { kind: 'checking' } | { kind: 'ok'; email: string } | { kind: 'expired' }
 
@@ -26,6 +30,10 @@ export default function EmailConfirmedFlow({ oobCode }: { oobCode: string | null
   const navigate = useNavigate()
   const { firebaseUser, user, refreshFirebaseUser } = useAuthStore()
   const [state, setState] = useState<State>({ kind: 'checking' })
+  // VAR-04 (m-w-emailok-ios): an iPhone that opens the link after the account was made in the app.
+  const phoneAccount = usePhoneAccount()
+  const phoneWidth = usePhoneWidth()
+  const iosApp = phoneAccount && phoneWidth && getPlatform() === 'ios'
 
   useEffect(() => {
     let cancelled = false
@@ -96,11 +104,27 @@ export default function EmailConfirmedFlow({ oobCode }: { oobCode: string | null
                 <CircleCheck className="h-10 w-10 text-secondary" strokeWidth={1.8} aria-hidden="true" />
               </div>
               <h1 className="font-serif text-[32px] font-normal leading-tight text-ink">{C.okTitle}</h1>
-              <p className="text-pretty font-sans text-base text-ink-secondary">{C.okBody(mine ? firstNameOf(user?.name) : null)}</p>
+              <p className="text-pretty font-sans text-base text-ink-secondary">{iosApp && !mine ? C.okBodyApp : C.okBody(mine ? firstNameOf(user?.name) : null)}</p>
             </div>
-            <Button type="button" variant="main" className="mt-6 w-full" onClick={() => navigate(MAP)}>{C.toMap}</Button>
-            <p className="mt-4 text-balance text-center font-sans text-sm text-ink-secondary">{C.okApp}</p>
-            <p className="mt-1.5 text-balance text-center font-sans text-sm text-ink-secondary">{C.okPhone}</p>
+            {iosApp && !mine ? (
+              <>
+                <a
+                  href={APP_STORE_URL}
+                  className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full bg-secondary font-sans text-base font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2"
+                >
+                  {C.openApp}
+                </a>
+                <button type="button" onClick={() => navigate(MAP)} className="mt-3 flex min-h-12 w-full items-center justify-center font-sans text-base font-medium text-secondary hover:text-secondary-hover focus:outline-none focus-visible:underline">
+                  {C.stayOnWeb}
+                </button>
+              </>
+            ) : (
+              <>
+                <Button type="button" variant="main" className="mt-6 w-full" onClick={() => navigate(MAP)}>{C.toMap}</Button>
+                <p className="mt-4 text-balance text-center font-sans text-sm text-ink-secondary">{C.okApp}</p>
+                <p className="mt-1.5 text-balance text-center font-sans text-sm text-ink-secondary">{C.okPhone}</p>
+              </>
+            )}
           </div>
         ) : (
           <div>

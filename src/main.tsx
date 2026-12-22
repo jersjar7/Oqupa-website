@@ -12,6 +12,7 @@ import { auth } from '@/lib/firebase'
 import { captureAttribution } from '@/lib/attribution'
 import { captureArrival } from '@/lib/arrival'
 import { watchDraftOwner } from '@/stores/draftOwnerWatch'
+import { holdForRedirectReturn } from '@/lib/redirectSignIn'
 import { captureFirstPaint } from '@/app/features/phoneListing/phoneListing'
 import { stripReportFragment, stripCalendarReturn, stripAiConnectRequest } from '@/lib/privatePaths'
 
@@ -35,6 +36,8 @@ initErrorBuffer()
 captureAttribution()
 // ADR-058: how this visit arrived, for an owner's "Desde dónde llegan".
 captureArrival()
+// VAR-04: a Google sign-in coming back from its redirect is finished by the page it returns to; until then no profile guard runs on it.
+holdForRedirectReturn(window.location.pathname)
 // A different account signing in on this tab never inherits the publishing
 // draft (hostile review of the wizard fixes, #1).
 watchDraftOwner()
