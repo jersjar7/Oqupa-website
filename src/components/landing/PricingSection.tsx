@@ -107,8 +107,9 @@ export default function PricingSection() {
             <span className="rounded-full bg-primary px-5 py-1.5 text-sm font-bold uppercase tracking-wider text-white">
               Gratis
             </span>
-            <span className="text-6xl font-extrabold text-secondary sm:text-7xl">
-              S/.0<sup className="text-3xl sm:text-4xl">.00</sup>
+            <span className="flex items-baseline gap-3">
+              <span className="font-serif text-6xl font-normal text-secondary sm:text-7xl">US$ 0</span>
+              <span className="font-sans text-base font-normal text-text-secondary">para siempre</span>
             </span>
             <p className="text-center text-base font-medium text-text-secondary">
               Sin costos ocultos. Sin comisiones. Sin límites.
