@@ -246,3 +246,32 @@ describe('Agregar la asistente — the summary (J44) and the charge', () => {
     expect(await screen.findByText('No pudimos cambiar la asistente. Vuelve a intentarlo.')).toBeTruthy()
   })
 })
+
+// VAR-14 — the phone drawing (m-w-checkout-full-ios): one line per asesor «US$ 5.99 · aprox. S/. 22.50», no
+// Comprobante box and no company header on the card, and the card reads Al mes, Hoy pagas, Desde …, IGV.
+describe('Agregar la asistente — at phone width (VAR-14)', () => {
+  it('each asesor shows one line with the dollars and the soles, as drawn', async () => {
+    const { container } = renderAt()
+    await ready()
+    const lines = container.querySelectorAll('[data-testid="row-price-phone"]')
+    expect(lines).toHaveLength(3)
+    expect(lines[0]!.textContent).toBe('US$ 5.99 · aprox. S/. 22.50')
+    expect(lines[0]!.className).toContain('sm:hidden')
+  })
+
+  it('the Comprobante box and the company header of the card are for a computer only', async () => {
+    renderAt()
+    await ready()
+    expect(screen.getByTestId('comprobante-block').className).toContain('max-sm:hidden')
+    expect(screen.getByTestId('price-card-head').className).toContain('max-sm:hidden')
+  })
+
+  it('on a phone the card puts «Desde …» before the IGV line and drops «Por los días»', async () => {
+    renderAt()
+    await ready()
+    await waitFor(() => expect(screen.getByTestId('price-card').textContent).toContain('Desde el'))
+    expect(screen.getByTestId('card-since').className).toContain('max-sm:order-1')
+    expect(screen.getByTestId('card-igv').className).toContain('max-sm:order-2')
+    expect(screen.getByTestId('card-days').className).toContain('max-sm:hidden')
+  })
+})

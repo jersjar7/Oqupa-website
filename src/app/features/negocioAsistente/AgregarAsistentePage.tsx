@@ -146,7 +146,7 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
     <>
       <Header />
       <main className="min-h-[calc(100vh-57px)] bg-cream px-4 pb-40 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
-        <div className="mx-auto grid max-w-[920px] gap-8 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-16">
+        <div className="mx-auto grid max-w-[920px] grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-16">
           <section aria-labelledby="quien-title">
             <h1 id="quien-title" className="font-serif text-[28px] font-normal leading-[34px] text-ink">¿Quién tendrá asistente?</h1>
             <p className="mt-0.5 font-sans text-[13px] text-ink-secondary">{inmName} · cada asesor tiene la suya</p>
@@ -158,15 +158,19 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
                 return (
                   <li key={p.uid} className={i > 0 ? 'border-t border-border' : ''}>
                     <button type="button" role="checkbox" aria-checked={on} aria-label={p.name} onClick={() => toggle(p.uid)}
-                      className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-muted/50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-secondary">
+                      className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left max-sm:gap-2.5 hover:bg-surface-muted/50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-secondary">
                       <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-[7px] ${on ? 'bg-secondary text-white' : 'bg-white inset-ring-2 inset-ring-separator'}`}>
                         {on && <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M4 10.5l4 4 8-9" /></svg>}
                       </span>
                       <Avatar name={p.name} photoUrl={p.photoKey ? thumbnail(p.photoKey) : undefined} size={36} />
-                      <span className="min-w-0 flex-1 break-words font-sans text-sm font-medium text-ink">{p.name}</span>
-                      <span className="shrink-0 whitespace-nowrap text-right font-sans">
+                      <span className="min-w-0 flex-1 break-words font-sans text-sm font-medium text-ink max-sm:min-w-[88px]">{p.name}</span>
+                      <span className="shrink-0 whitespace-nowrap text-right font-sans max-sm:hidden">
                         <span className="block text-[13px] font-medium text-ink">{usdText(unit)} al mes</span>
                         {line && <span className="block text-xs text-ink-secondary">{line}</span>}
+                      </span>
+                      {/* The phone drawing: one line, «US$ 5.99 · aprox. S/. 22.50». */}
+                      <span data-testid="row-price-phone" className="shrink text-right font-sans text-[13px] text-ink max-sm:text-[12.5px] sm:hidden">
+                        {line ? <><span className="whitespace-nowrap">{usdText(unit)} ·</span> <span className="whitespace-nowrap">{line}</span></> : usdText(unit)}
                       </span>
                     </button>
                   </li>
@@ -174,8 +178,11 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
               })}
             </ul>
 
-            <p className={`${LABEL} mt-6`}>Comprobante</p>
-            <Comprobante legal={legal} />
+            {/* The phone drawing has no Comprobante box here: the card says «El RUC va en tu recibo». */}
+            <div data-testid="comprobante-block" className="max-sm:hidden">
+              <p className={`${LABEL} mt-6`}>Comprobante</p>
+              <Comprobante legal={legal} />
+            </div>
 
             {failure && !summary && <ErrorLine className="mt-4">{failure}</ErrorLine>}
             {/* On a phone the button stays fixed at the bottom with the Stripe line and the Libro, as in Activar Negocio (L67). */}
@@ -198,7 +205,7 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
 
           <aside aria-label="Tu pedido" className="md:pt-20">
             <div className={`${CARD} lg:max-w-[320px]`} data-testid="price-card">
-              <div className="flex items-center gap-3 border-b border-border pb-4">
+              <div data-testid="price-card-head" className="flex items-center gap-3 border-b border-border pb-4 max-sm:hidden">
                 <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-secondary font-serif text-sm text-white">{initialsOf(inmName)}</span>
                 <div className="min-w-0">
                   <p className="font-sans text-sm font-medium text-ink">Asistente · {add.length} {add.length === 1 ? 'asesor' : 'asesores'}</p>
@@ -208,8 +215,8 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
               {add.length === 0 ? (
                 <p className="mt-4 font-sans text-sm text-ink-secondary">Elige al menos un asesor.</p>
               ) : (
-                <>
-                  <div className="mt-4 flex items-baseline justify-between">
+                <div className="flex flex-col">
+                  <div className="mt-4 flex items-baseline justify-between max-sm:mt-0">
                     <span className="font-sans text-sm font-medium text-ink">Al mes</span>
                     <span className="font-serif text-[26px] font-normal leading-8 text-ink">{usdText(monthly)}</span>
                   </div>
@@ -224,20 +231,20 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
                         <span className="font-serif text-xl font-normal leading-7 text-ink">{usdText(data.prorationCents)}</span>
                       </div>
                       {soles(data.prorationCents) && <p className="mt-0.5 text-right font-sans text-xs text-ink-secondary">{soles(data.prorationCents)}</p>}
-                      <p className="mt-1 font-sans text-xs text-ink-secondary">{data.renewsAt ? `Por los días hasta el ${shortDate(data.renewsAt)}` : 'Por los días que quedan de este mes'}</p>
+                      <p data-testid="card-days" className="mt-1 font-sans text-xs text-ink-secondary max-sm:hidden">{data.renewsAt ? `Por los días hasta el ${shortDate(data.renewsAt)}` : 'Por los días que quedan de este mes'}</p>
                     </>
                   )}
-                  <p className="mt-3 flex items-center gap-1.5 font-sans text-xs text-green-d">
+                  <p data-testid="card-igv" className="mt-3 flex items-center gap-1.5 font-sans text-xs text-green-d max-sm:order-2">
                     <CircleCheck aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.8} />
                     <span>{ruc ? 'IGV incluido · El RUC va en tu recibo' : 'IGV incluido'}</span>
                   </p>
                   {data && (
-                    <p className="mt-4 border-t border-border pt-3 font-sans text-xs text-ink">
+                    <p data-testid="card-since" className="mt-4 border-t border-border pt-3 font-sans text-xs text-ink max-sm:order-1 max-sm:mt-3 max-sm:border-t-0 max-sm:pt-0">
                       {data.renewsAt ? `Desde el ${shortDate(data.renewsAt)}, con Negocio:` : 'Desde la próxima factura, con Negocio:'} {usdText(data.monthlyCents)} al mes
                       {soles(data.monthlyCents) && <> ({soles(data.monthlyCents)})</>}
                     </p>
                   )}
-                </>
+                </div>
               )}
             </div>
           </aside>

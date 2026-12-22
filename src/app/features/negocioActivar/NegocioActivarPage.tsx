@@ -160,7 +160,7 @@ export function Comprobante({ legal }: { legal: CompanyLegal | null }) {
         <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center rounded-[6px] ${ruc ? 'bg-secondary text-white' : 'bg-white inset-ring-2 inset-ring-separator'}`}>
           {ruc && <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M4 10.5l4 4 8-9" /></svg>}
         </span>
-        <span className="font-sans text-sm text-ink">Compro para mi empresa</span>
+        <span className="font-sans text-sm text-ink max-sm:font-medium">Compro para mi empresa</span>
         {!ruc && <span className="font-sans text-xs text-ink-secondary">· con RUC</span>}
       </div>
       {ruc && (

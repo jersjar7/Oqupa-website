@@ -20,6 +20,7 @@ import { useAuthStore } from '@/stores/authStore'
 import Button from '@/app/components/ui/Button'
 import { useMembershipJoinOn } from '../inmobiliariaSwitches'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { SUPPORT_EMAIL } from '@/app/features/help/helpModel'
 import { dayMonth, newIdempotencyKey, readMine, requestToJoin, withdrawRequest } from '../services/membershipService'
 
 const ASK_HINT = 'Si trabajas ahí, pide a quien la administra que te invite.'
@@ -27,9 +28,11 @@ const ASK_HINT = 'Si trabajas ahí, pide a quien la administra que te invite.'
 interface Props {
   ruc: string
   name: string
+  /** FIX-Q-w-ruc: the phone drawing (m-w-rucclaimed) also offers «Soy representante legal». */
+  phone?: boolean
 }
 
-export default function JoinRequest({ ruc, name }: Props) {
+export default function JoinRequest({ ruc, name, phone = false }: Props) {
   const on = useMembershipJoinOn()
   const uid = useAuthStore((s: { firebaseUser: { uid: string } | null }) => s.firebaseUser?.uid ?? null)
   const approved = useAuthStore((s: { user: { isVerifiedRealtor?: boolean } | null }) => s.user?.isVerifiedRealtor === true)
@@ -142,15 +145,26 @@ export default function JoinRequest({ ruc, name }: Props) {
     )
   }
 
+  const legalMail = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Soy representante legal de ${name}`)}`
   return (
     <div className="mt-3">
       <p className="text-[15px] leading-[21px] text-ink">
-        Si trabajas ahí, pide entrar. Un administrador te acepta.
+        {phone && drawn
+          ? 'Si trabajas ahí, pide entrar. Si eres representante legal, confirma tu identidad para administrarla.'
+          : 'Si trabajas ahí, pide entrar. Un administrador te acepta.'}
       </p>
       {error && <p role="alert" className="mt-2 text-[15px] text-error-strong">{error}</p>}
       <Button variant="main" className="mt-3 w-full sm:w-auto" onClick={() => void ask()} isLoading={busy}>
         Pedir entrar
       </Button>
+      {phone && drawn && (
+        <a
+          href={legalMail}
+          className={`mt-3 flex min-h-[52px] w-full items-center justify-center rounded-full bg-white px-[22px] font-sans text-base font-bold uppercase tracking-[1px] text-secondary inset-ring-[1.5px] inset-ring-secondary hover:bg-green-soft ${FOCUS_RING}`}
+        >
+          Soy representante legal
+        </a>
+      )}
     </div>
   )
 }
