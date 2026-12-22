@@ -16,6 +16,9 @@ const NOUN: Record<string, { word: string; f: boolean }> = {
 const FALLBACK = { word: 'propiedad', f: true }
 const nounOf = (type: string | null | undefined) => (type && NOUN[type]) || FALLBACK
 
+/** «casa», «departamento» … — the word for a property type, «propiedad» when unknown. */
+export const nounWord = (type: string | null | undefined): string => nounOf(type).word
+
 /** «Destacar tu casa» */
 export const reviewTitle = (type: string | null | undefined): string => `Destacar tu ${nounOf(type).word}`
 

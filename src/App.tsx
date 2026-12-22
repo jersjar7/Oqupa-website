@@ -133,6 +133,7 @@ import HelpPage from '@/app/features/help/HelpPage'
 import HelpCentrePage from '@/app/features/help/HelpCentrePage'
 const SharedHelpPage = lazy(() => import('@/app/features/sharedHouses/SharedHelpPage'))
 import LibroPage from '@/pages/LibroPage'
+import PagosPage from '@/app/features/boost/pages/PagosPage'
 import PaymentsReturn from '@/app/features/negocioActivar/PaymentsReturn'
 import AccountGuardadosPage from '@/app/features/guardados/pages/AccountGuardadosPage'
 import ActivityPage from '@/app/features/activity/pages/ActivityPage'
@@ -215,6 +216,8 @@ export default function App() {
           <Route path="/ajustes/nombre-y-foto" element={<NombreYFotoPage />} />
           {/* BLK-01: Ajustes · Usuarios bloqueados (accountBlocks switch; off, back to Ajustes). */}
           <Route path="/ajustes/bloqueados" element={<BloqueadosPage />} />
+          {/* DISC-36: Ajustes · Pagos in US$ (destacarCheckout + webAccount; /app/payments sends here when both are on). */}
+          <Route path="/ajustes/pagos" element={<PagosPage />} />
           <Route path="/cuenta-eliminada" element={<CuentaEliminadaPage />} />
           {/* VAR-04: the Tú tab's page, signed out and signed in. */}
           <Route path="/tu" element={<Suspense fallback={null}><TuRoute /></Suspense>} />

@@ -445,8 +445,8 @@ export const AnalyticsLogger = {
    * with the error code. Refunds made in Stripe's dashboard are counted on
    * Números from the payments themselves.
    */
-  boostRefund: (stage: 'requested' | 'succeeded' | 'failed', tier: string, code?: string) =>
-    logFirebaseEvent(`boost_refund_${stage}`, code ? { tier, code } : { tier }),
+  boostRefund: (stage: 'requested' | 'succeeded' | 'failed', tier: string, code?: string, reason?: string) =>
+    logFirebaseEvent(`boost_refund_${stage}`, { tier, ...(code ? { code } : {}), ...(reason ? { reason } : {}) }),
 
   /**
    * The tap on "contact", before any gate. Compare with `contact_revealed` to
