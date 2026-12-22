@@ -93,7 +93,7 @@ function ReviewForm({ inmId, inmName, start, cameBack }: { inmId: string; inmNam
     <>
       <NegocioFlowHeader step="Revisar y pagar" />
       <main className="min-h-[calc(100vh-57px)] bg-cream px-4 pb-40 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
-        <div className="mx-auto grid max-w-[880px] gap-8 sm:grid-cols-[minmax(0,380px)_minmax(0,1fr)] sm:gap-12 lg:gap-16">
+        <div className="mx-auto grid max-w-[920px] gap-8 sm:grid-cols-[minmax(0,420px)_minmax(0,1fr)] sm:gap-12 lg:gap-16">
           <section aria-labelledby="revisa-title">
             <h1 id="revisa-title" className="font-serif text-[28px] font-normal leading-[34px] text-ink">Revisa tu plan</h1>
             <p className="mt-0.5 font-sans text-[13px] text-ink-secondary">{inmName}</p>
@@ -141,7 +141,6 @@ function ReviewForm({ inmId, inmName, start, cameBack }: { inmId: string; inmNam
                 <span>{ruc ? 'IGV incluido · El RUC va en tu recibo' : 'IGV incluido'}</span>
               </p>
             </div>
-            <p className="mt-3 font-sans text-xs text-ink-secondary sm:hidden">{seatsLine(seats)}</p>
           </aside>
         </div>
       </main>
@@ -178,13 +177,13 @@ function Comprobante({ legal }: { legal: CompanyLegal | null }) {
 
 function PayArea({ opening, onPay, cameBack }: { opening: boolean; onPay: () => void; cameBack: boolean }) {
   return (
-    <div className="flex flex-col items-stretch sm:max-w-[300px]">
+    <div className="flex flex-col items-stretch">
       {cameBack && !opening && <p className="mb-3 font-sans text-[15px] leading-5 text-ink-secondary">Volviste sin pagar. No te cobramos nada.</p>}
-      <Button variant="main" className="w-full" isLoading={opening} onClick={onPay}>
+      <Button variant="main" className="w-full sm:max-w-[300px]" isLoading={opening} onClick={onPay}>
         {!opening && <Lock aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} />}
         Continuar al pago
       </Button>
-      {opening && <span role="status" className="mt-2 text-center font-sans text-[15px] leading-5 text-ink-secondary">Abriendo el pago seguro…</span>}
+      {opening && <span role="status" className="mt-2 text-center sm:max-w-[300px] font-sans text-[15px] leading-5 text-ink-secondary">Abriendo el pago seguro…</span>}
       <p className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-sans text-xs text-ink-secondary max-sm:justify-center">
         <span>Pago seguro con Stripe · Cancela cuando quieras ·</span>
         <Link to="/libro-de-reclamaciones" className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
