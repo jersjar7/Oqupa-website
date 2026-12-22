@@ -9,6 +9,7 @@
 // and proration are left out until a real quote exists (seatCheckoutStub.ts).
 import type { Places, Team, TeamMember, TeamRequest } from '../services/membershipService'
 import { dayMonth } from '../services/membershipService'
+import type { JoinState } from '../services/joinPayService'
 import { firstName } from './teamWords'
 
 export const SUMAR_PATH = '/negocio/equipo/sumar'
@@ -33,7 +34,7 @@ export const JOIN_GATE_WORDS = {
   body: 'Un asesor pide unirse a tu inmobiliaria. Entra con tu cuenta y vuelves aquí para sumarlo.',
 } as const
 
-export type Case = 'joined' | 'closed' | 'withdrawn' | 'not-admin'
+export type Case = 'joined' | 'closed' | 'withdrawn' | 'declined' | 'not-admin'
 
 export type Outcome =
   | { kind: 'toEquipo' }
@@ -136,12 +137,27 @@ export const CASE_WORDS: Record<Case, (o: { asesor: string | null; inm: string |
     text: `Ya no pide unirse a ${inm ?? 'tu inmobiliaria'}. No tienes que hacer nada.`,
     button: 'equipo',
   }),
+  // Not drawn (F26 shows four cases): built plain, logged in missing-designs.md.
+  declined: () => ({
+    title: 'Este pedido ya fue respondido',
+    text: 'Alguien del equipo lo respondió. No tienes que hacer nada.',
+    button: 'equipo',
+  }),
   'not-admin': ({ inm, me, admin }) => ({
     title: `Solo quien administra ${inm ?? 'la inmobiliaria'} puede sumar asesores`,
     text: `${me ? `Entraste como ${me}. ` : ''}${admin ? `Avísale a ${admin}, o entra con su cuenta.` : 'Avísale a quien la administra, o entra con su cuenta.'}`,
     button: 'mapa',
   }),
 }
+
+/** NEG-15d: which card a link that no longer waits shows, from what the server says really happened. */
+export function caseForState(state: JoinState | null): Case {
+  if (state === 'withdrawn' || state === 'declined' || state === 'joined') return state
+  return 'closed'
+}
+
+/** Back from Stripe: how often, and how long, the page looks for the asesor before it hands over to Equipo. */
+export const POLL = { everyMs: 2000, tries: 5 }
 
 export const doneLines = (o: { asesorName: string; inmName: string; seats: number; allUsed: boolean }) => ({
   title: `${o.asesorName} ya es parte de ${o.inmName}`,

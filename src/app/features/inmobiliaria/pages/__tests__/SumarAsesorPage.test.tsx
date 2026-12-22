@@ -14,7 +14,10 @@ const h = vi.hoisted(() => ({
   list: { ok: true, members: [{ name: 'Carla Zapata', role: 'admin', attends: true, titular: true, defaultAssignee: false }] } as unknown,
   decide: vi.fn(async () => ({ ok: true })),
   cede: vi.fn(async () => ({ ok: true })),
-  checkout: vi.fn(async () => ({ ok: false, thrown: false, code: 'unavailable', reason: null, message: 'No pudimos completar esto. Vuelve a intentarlo.', extra: {} })),
+  start: vi.fn(),
+  status: vi.fn<(...a: unknown[]) => Promise<unknown>>(),
+  finish: vi.fn(async () => ({ ok: true, status: 'waiting' })),
+  stripe: vi.fn(),
   phone: false,
 }))
 vi.mock('@/lib/capabilitySwitches', () => ({
@@ -33,10 +36,17 @@ vi.mock('../../services/membershipService', async (orig) => ({
   decide: h.decide,
   cedePlaceTo: h.cede,
 }))
-vi.mock('../../services/seatCheckoutStub', async (orig) => ({ ...(await orig<typeof import('../../services/seatCheckoutStub')>()), startSeatCheckout: h.checkout }))
+vi.mock('../../services/joinPayService', async (orig) => ({
+  ...(await orig<typeof import('../../services/joinPayService')>()),
+  startJoinPay: h.start,
+  joinStatus: h.status,
+  finishJoinPay: h.finish,
+  openStripePage: h.stripe,
+}))
 
 const { default: SumarAsesorPage } = await import('../SumarAsesorPage')
 const { useEntrarStore } = await import('@/app/features/entrar/entrarStore')
+const { POLL } = await import('../../lib/joinPay')
 
 const team = (o: { plan?: 'negocio' | 'gratis' | 'paused'; seats?: number; used?: number; held?: number; free?: number; requests?: boolean; member?: boolean } = {}): { ok: true; team: Team } => ({
   ok: true,
@@ -73,7 +83,9 @@ beforeEach(() => {
   h.auth.firebaseUser = { uid: 'lucia' }
   h.team = team()
   h.phone = false
-  h.decide.mockClear(); h.cede.mockClear(); h.checkout.mockClear()
+  h.decide.mockClear(); h.cede.mockClear(); h.start.mockReset(); h.stripe.mockClear(); h.finish.mockReset(); h.finish.mockResolvedValue({ ok: true, status: 'waiting' })
+  h.status.mockReset(); h.status.mockResolvedValue({ ok: true, state: 'expired', asesorName: null })
+  POLL.everyMs = 1
   useEntrarStore.setState({ isOpen: false, contact: null })
 })
 afterEach(cleanup)
@@ -112,19 +124,42 @@ describe('Negocio, no place left (F23 / L88)', () => {
     expect(screen.getByRole('button', { name: /no es de aquí/i })).toBeTruthy()
     expect(screen.queryByText(/agente/i)).toBeNull()
   })
-  it('pay: with the checkout off (PAY-01 missing) charges nothing and says the usual line', async () => {
+  it('pay: one place more is bought, he is accepted, and the page says «ya es parte» (F25)', async () => {
+    h.start.mockImplementation(async () => { h.team = team({ member: true, requests: false, seats: 8, used: 8, held: 0, free: 0 }); return { ok: true, status: 'accepted' } })
     open()
     fireEvent.click(await screen.findByRole('button', { name: /agregar 1 lugar y sumarlo/i }))
-    expect((await screen.findByRole('alert')).textContent).toBe('No pudimos completar esto. Vuelve a intentarlo.')
-    expect(h.checkout).not.toHaveBeenCalled()
+    await waitFor(() => expect(h.start).toHaveBeenCalledWith({ inmId: 'sol', asesorUid: 'pedro1', kind: 'add-place' }))
+    expect(await screen.findByRole('heading', { name: 'Pedro Ruiz ya es parte de Sol del Norte' })).toBeTruthy()
     expect(h.decide).not.toHaveBeenCalled()
   })
-  it('pay: with the checkout switch on, asks the checkout seam and, refused, shows its words', async () => {
-    h.switches.seatCheckout = true
+  it('pay: a refused payment shows its line and the request keeps waiting on the same page', async () => {
+    h.start.mockResolvedValue({ ok: false, reason: 'payment_pending', message: 'Primero hay que resolver el pago pendiente.', state: null })
     open()
     fireEvent.click(await screen.findByRole('button', { name: /agregar 1 lugar y sumarlo/i }))
-    await waitFor(() => expect(h.checkout).toHaveBeenCalledWith({ inmId: 'sol', asesorUid: 'pedro1', kind: 'add-place' }))
-    delete h.switches.seatCheckout
+    expect((await screen.findByRole('alert')).textContent).toBe('Primero hay que resolver el pago pendiente.')
+    expect(screen.getByRole('heading', { name: 'Suma a Pedro Ruiz' })).toBeTruthy()
+    expect(h.decide).not.toHaveBeenCalled()
+  })
+  it('pay: the request was withdrawn while she was reading — the drawn «retiró su pedido» card, never an error', async () => {
+    h.start.mockResolvedValue({ ok: false, reason: 'request_gone', message: 'Este pedido ya no está esperando.', state: 'withdrawn' })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /agregar 1 lugar y sumarlo/i }))
+    expect(await screen.findByText('Pedro retiró su pedido')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+  it('pay: another teammate added him first — «ya es parte»', async () => {
+    h.start.mockResolvedValue({ ok: false, reason: 'request_gone', message: 'x', state: 'joined' })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /agregar 1 lugar y sumarlo/i }))
+    expect(await screen.findByText('Pedro ya es parte de Sol del Norte')).toBeTruthy()
+  })
+  it('paid but he is still being added: back on this page with «listo», it asks the server to finish and shows «ya es parte»', async () => {
+    h.start.mockImplementation(async () => ({ ok: true, status: 'paid' }))
+    h.finish.mockImplementation(async () => { h.team = team({ member: true, requests: false, seats: 8, used: 8, held: 0, free: 0 }); return { ok: true, status: 'accepted' } })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /agregar 1 lugar y sumarlo/i }))
+    expect(await screen.findByRole('heading', { name: 'Pedro Ruiz ya es parte de Sol del Norte' })).toBeTruthy()
+    expect(h.finish).toHaveBeenCalledWith({ inmId: 'sol', asesorUid: 'pedro1' })
   })
   it('Ahora no and No es de aquí answer the request and go to Equipo', async () => {
     open()
@@ -149,7 +184,30 @@ describe('Gratis (F24)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /cederle mi lugar/i }))
     await waitFor(() => expect(h.cede).toHaveBeenCalledWith('sol', 'pedro1', expect.any(String)))
     await waitFor(() => expect(where()).toBe('/app/inmobiliaria/equipo'))
-    expect(h.checkout).not.toHaveBeenCalled()
+    expect(h.start).not.toHaveBeenCalled()
+  })
+  it('ACTIVAR NEGOCIO Y SUMARLO opens Stripe\'s page, and nothing is accepted yet', async () => {
+    h.start.mockResolvedValue({ ok: true, status: 'checkout', url: 'https://checkout.stripe.com/c/pay/cs_1' })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /activar negocio y sumarlo/i }))
+    await waitFor(() => expect(h.start).toHaveBeenCalledWith({ inmId: 'sol', asesorUid: 'pedro1', kind: 'activate-negocio' }))
+    await waitFor(() => expect(h.stripe).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_1'))
+    expect(h.decide).not.toHaveBeenCalled()
+    expect(h.cede).not.toHaveBeenCalled()
+  })
+  it('a cancelled payment: back on the same page, the request still waiting, nothing said as an error, nothing accepted', async () => {
+    open('?asesor=pedro1&cancelado=1')
+    expect(await screen.findByRole('heading', { name: 'Suma a Pedro Ruiz' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /activar negocio y sumarlo/i })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(h.start).not.toHaveBeenCalled()
+    expect(h.decide).not.toHaveBeenCalled()
+  })
+  it('a Gratis refusal (the plan appeared meanwhile) shows its line', async () => {
+    h.start.mockResolvedValue({ ok: false, reason: 'already_subscribed', message: 'Esta inmobiliaria ya tiene Negocio.', state: null })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /activar negocio y sumarlo/i }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Esta inmobiliaria ya tiene Negocio.')
   })
 })
 
@@ -175,9 +233,38 @@ describe('the other answers', () => {
   })
   it('F26: the request closed', async () => {
     h.team = team({ requests: false })
+    h.status.mockResolvedValue({ ok: true, state: 'expired', asesorName: null })
     open()
     expect(await screen.findByText('Este pedido se cerró')).toBeTruthy()
     expect(screen.getByText('Pasaron 7 días sin respuesta. Si el asesor es de tu equipo, invítalo desde Equipo.')).toBeTruthy()
+  })
+  it('F26: he withdrew it — the card says so (the server tells why the request is gone)', async () => {
+    h.team = team({ requests: false })
+    h.status.mockResolvedValue({ ok: true, state: 'withdrawn', asesorName: 'Pedro Ruiz' })
+    open()
+    expect(await screen.findByText('Pedro retiró su pedido')).toBeTruthy()
+    expect(screen.getByText('Ya no pide unirse a Sol del Norte. No tienes que hacer nada.')).toBeTruthy()
+    expect(h.status).toHaveBeenCalledWith({ inmId: 'sol', asesorUid: 'pedro1' })
+  })
+  it('someone already answered no — a clear answer, not «pasaron 7 días»', async () => {
+    h.team = team({ requests: false })
+    h.status.mockResolvedValue({ ok: true, state: 'declined', asesorName: 'Pedro Ruiz' })
+    open()
+    expect(await screen.findByText('Este pedido ya fue respondido')).toBeTruthy()
+    expect(screen.queryByText(/7 días/)).toBeNull()
+  })
+  it('the server cannot say why: the closed card, never an error or a blank page', async () => {
+    h.team = team({ requests: false })
+    h.status.mockResolvedValue({ ok: false })
+    open()
+    expect(await screen.findByText('Este pedido se cerró')).toBeTruthy()
+  })
+  it('back from paying and the webhook is slow: after looking, it hands over to Equipo where the request still waits', async () => {
+    h.team = team()
+    open('?asesor=pedro1&listo=1')
+    await waitFor(() => expect(where()).toBe('/app/inmobiliaria/equipo'), { timeout: 3000 })
+    expect(h.finish).toHaveBeenCalled()
+    expect(h.start).not.toHaveBeenCalled()
   })
   it('F26: someone who does not administer it', async () => {
     h.mine = { ok: true, mine: { member: { inmId: 'sol', name: 'Sol del Norte', admin: false, attends: true, titular: false }, request: null, closed: null } }
