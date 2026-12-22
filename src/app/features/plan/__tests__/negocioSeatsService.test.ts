@@ -10,7 +10,7 @@ vi.mock('firebase/functions', () => ({
 }))
 
 import {
-  previewSeats, setSeats, openStripePage, newSeatRequestId, GENERIC_ERROR,
+  previewSeats, setSeats, cancelReduction, openStripePage, newSeatRequestId, GENERIC_ERROR,
 } from '../negocioSeatsService'
 
 beforeEach(() => {
@@ -61,6 +61,22 @@ describe('setSeats', () => {
   it('refused: the reason is kept', async () => {
     call.mockRejectedValueOnce(refusal('plan_ending', 'El plan termina pronto: ya no se pueden cambiar los lugares.'))
     expect(await setSeats({ inmId: 'inmAaaaa11', seats: 4, requestId: 'req-12345678' })).toMatchObject({ ok: false, reason: 'plan_ending' })
+  })
+})
+
+describe('cancelReduction', () => {
+  it('is its own request: no number of places, the same request id on a retry', async () => {
+    call.mockResolvedValueOnce({ data: { status: 'kept', seats: 4, seatsNext: null, effectiveAt: null } })
+    const out = await cancelReduction({ inmId: 'inmAaaaa11', requestId: 'req-12345678' })
+    expect(call).toHaveBeenCalledWith({ action: 'cancelReduction', inmId: 'inmAaaaa11', requestId: 'req-12345678', client: { app: 'web' } })
+    expect(out).toEqual({ ok: true, data: { status: 'kept', seats: 4, seatsNext: null, effectiveAt: null } })
+  })
+
+  it('a refusal keeps its reason and the Spanish line', async () => {
+    call.mockRejectedValueOnce(refusal('busy', 'Hay otro cambio en curso. Inténtalo de nuevo en un momento.'))
+    expect(await cancelReduction({ inmId: 'inmAaaaa11', requestId: 'req-12345678' })).toMatchObject({ ok: false, reason: 'busy' })
+    call.mockResolvedValueOnce({ data: { status: 'scheduled', seats: 4 } })
+    expect(await cancelReduction({ inmId: 'inmAaaaa11', requestId: 'req-12345678' })).toMatchObject({ ok: false, reason: 'error' })
   })
 })
 

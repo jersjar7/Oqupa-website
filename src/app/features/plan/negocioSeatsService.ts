@@ -3,8 +3,9 @@
 // Equipo's places card (NEG-28) are the screens that use it; none is built here.
 //
 //   previewSeats  → what changing to `seats` would cost (prorated amount, new monthly price, the date); writes nothing
-//   setSeats      → more places: now, prorated by Stripe; fewer: at the period end, no credit; same number as today
-//                   while a reduction waits: cancels it. `requestId` is one per click, so a retry is the same request.
+//   setSeats      → more places: now, prorated by Stripe; fewer: at the period end, no credit. The same number as
+//                   today changes nothing, even while a reduction waits. `requestId` is one per click.
+//   cancelReduction → drops the reduction waiting for the period end, on purpose (no charge, no credit)
 //   openStripePage→ the card page or the cancel confirmation of Stripe; nothing else (the hosted portal cannot edit a
 //                   two-price subscription)
 //
@@ -102,6 +103,16 @@ export async function setSeats({ inmId, seats, requestId }: { inmId: string; sea
         effectiveAt: num(data.effectiveAt) ? (data.effectiveAt as number) : null,
       },
     }
+  } catch (e) {
+    return fail(e)
+  }
+}
+
+export async function cancelReduction({ inmId, requestId }: { inmId: string; requestId: string }): Promise<{ ok: true; data: SeatsChange } | Failure> {
+  try {
+    const { data } = (await callable('manageNegocioSeats')({ action: 'cancelReduction', inmId, requestId, client: { app: 'web' } })) as { data: Partial<SeatsChange> | null }
+    if (!data || (data.status !== 'kept' && data.status !== 'unchanged') || !num(data.seats)) return generic()
+    return { ok: true, data: { status: data.status, seats: data.seats as number, seatsNext: null, effectiveAt: null } }
   } catch (e) {
     return fail(e)
   }
