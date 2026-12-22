@@ -25,6 +25,8 @@ export interface PlanInvoice {
 
 export interface PlanFacts {
   state: 'active' | 'past_due'
+  /** false when the system ends the plan (closing, no titular) or a payment is pending: SEGUIR CON NEGOCIO would be refused. */
+  keepable: boolean
   seats: number
   negocioCents: number
   asistenteCents: number | null
@@ -74,6 +76,7 @@ export async function readPlanFacts({ inmId }: { inmId: string }): Promise<{ ok:
       ok: true,
       data: {
         state: data.state === 'past_due' ? 'past_due' : 'active',
+        keepable: data.keepable !== false,
         seats: data.seats as number,
         negocioCents: data.negocioCents as number,
         asistenteCents: nn(data.asistenteCents),

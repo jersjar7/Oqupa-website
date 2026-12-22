@@ -59,7 +59,7 @@ const inv = (id: string, createdMs: number, over: object = {}) => ({
 const facts = (over: object = {}) => ({
   ok: true as const,
   data: {
-    state: 'active', seats: 7, negocioCents: 2793, asistenteCents: 1198, totalCents: 3991, ending: false, renewsAt: JAN7, endsAt: null,
+    state: 'active', keepable: true, seats: 7, negocioCents: 2793, asistenteCents: 1198, totalCents: 3991, ending: false, renewsAt: JAN7, endsAt: null,
     card: { brand: 'visa', last4: '4242' },
     invoices: [inv('in_3', Date.UTC(2026, 11, 7, 17)), inv('in_2', Date.UTC(2026, 10, 7, 17)), inv('in_1', Date.UTC(2026, 9, 7, 17), { amountCents: 2793, includesAsistente: false })],
     ...over,
@@ -151,6 +151,12 @@ describe('a plan that is ending (F68)', () => {
     expect(screen.queryByRole('button', { name: 'Cancelar el plan' })).toBeNull()
     expect(screen.getByText('Visa •••• 4242')).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Pagos y recibos' })).toBeTruthy()
+  })
+  it('has no SEGUIR CON NEGOCIO when the system ends the plan (closing, no titular): the server would refuse it', async () => {
+    state.readPlanFacts = vi.fn(async () => facts({ ending: true, endsAt: JAN7, keepable: false }))
+    renderPage()
+    expect(await screen.findByText('Tu plan termina el 7 de enero')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Seguir con Negocio' })).toBeNull()
   })
   it('says «Tu plan termina pronto» only when even that read fails', async () => {
     state.readPlanFacts = vi.fn(async () => ({ ok: false, reason: 'error', message: 'x', minimum: null }))

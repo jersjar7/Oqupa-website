@@ -32,7 +32,13 @@ describe('readPlanFacts', () => {
     expect(callable.mock.calls[0]![1]).toBe('manageNegocioSeats')
     expect(call).toHaveBeenCalledWith({ action: 'plan', inmId: 'inmAaaaa11', client: { app: 'web' } })
     const { status: _status, ...rest } = FACTS
-    expect(out).toEqual({ ok: true, data: rest })
+    expect(out).toEqual({ ok: true, data: { ...rest, keepable: true } })
+  })
+  it('keepable defaults to yes and reads false only when the server says so', async () => {
+    call.mockResolvedValueOnce({ data: FACTS })
+    expect((await readPlanFacts({ inmId: 'inmAaaaa11' }) as { data: { keepable: boolean } }).data.keepable).toBe(true)
+    call.mockResolvedValueOnce({ data: { ...FACTS, keepable: false } })
+    expect((await readPlanFacts({ inmId: 'inmAaaaa11' }) as { data: { keepable: boolean } }).data.keepable).toBe(false)
   })
   it('keeps an ending plan with its end date', async () => {
     call.mockResolvedValueOnce({ data: { ...FACTS, ending: true, endsAt: 1_800_000_000_000 } })

@@ -58,6 +58,8 @@ interface Model {
   reducingTo: number | null
   /** The card on file (brand, last four); null when none or unknown. */
   card: PlanCard | null
+  /** SEGUIR CON NEGOCIO is offered only when the admin ended the plan herself (the server says). */
+  keepable: boolean
   /** The plan's payments; null when they could not be read. */
   invoices: PlanInvoice[] | null
 }
@@ -105,6 +107,7 @@ async function readModel(inmId: string, fallbackName: string): Promise<Load> {
     inmName: name || fallbackName, places, holderNames, attending: places.used, listings,
     reducingTo: next < places.seats ? next : null,
     card: facts?.card ?? null,
+    keepable: facts?.keepable ?? true,
     invoices: facts?.invoices ?? null,
   }
 
@@ -238,7 +241,7 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
               <p className="font-sans text-base font-medium text-ink">{date ? `Tu plan termina el ${date}` : 'Tu plan termina pronto'}</p>
               <p className="font-sans text-sm text-ink-secondary">No te cobraremos más. {date ? 'Hasta ese día todo sigue igual.' : 'Hasta el último día todo sigue igual.'}</p>
             </div>
-            <Button variant="main" size="sm" className="max-sm:w-full" isLoading={working} onClick={() => { void keepGoing() }}>Seguir con Negocio</Button>
+            {m.keepable && <Button variant="main" size="sm" className="max-sm:w-full" isLoading={working} onClick={() => { void keepGoing() }}>Seguir con Negocio</Button>}
           </div>
           {keepFailure && <ErrorLine className="mt-3">{keepFailure}</ErrorLine>}
         </div>
