@@ -23,6 +23,9 @@ const JUSTIFIED: Record<string, Record<string, string>> = {
   'src/app/features/inmobiliaria/lib/officialDistricts.ts': { Piura: 'province order: Piura first (the default)' },
   'src/lib/constants.ts': { 'Departamento de Piura': 'the name of Piura\'s boundary layer (the switch-off fence)' },
   'src/lib/map/addressSearch.ts': { Piura: 'the old Piura box of the address search, kept for peruWide off' },
+  // WEB-LANDING56: the 3D landing's own words. «Oqupa empezó en Piura. Hoy puedes publicar desde cualquier lugar del Perú.» is the Peru-wide line;
+  // the rest are the labelled examples («de ejemplo»): a house, a chat and an asesor in Piura, where the example map is drawn.
+  'src/app/features/landing56/engine/markup.html': { 'en Piura': 'the Peru-wide banner line and the labelled example house, chat and asesor' },
   // Team-only or developer pages, never public.
   'src/app/features/plan/planContent.ts': { Piura: 'the team\'s internal plan page, in English (equipo)' },
   'src/pages/ComponentsPage.tsx': { Piura: 'developer component gallery samples' },

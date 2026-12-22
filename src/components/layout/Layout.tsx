@@ -14,11 +14,12 @@ import { usePhonePro } from '@/app/components/shell/phonePro'
 
 import { useEntrarStore } from '@/app/features/entrar/entrarStore'
 import { usePublishResumeStore } from '@/app/features/publicar/publishDoor'
-import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { useCapabilitySwitch, useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { FIRST_VISIT_SWITCH } from '@/app/features/firstVisit/firstVisit'
 import OfflineBar from '@/app/features/firstVisit/OfflineBar'
 import { MAP_FIRST_SWITCH } from '@/app/features/mapFirst/mapFirst'
 import { useNewLandingActive, LANDING_LINKS } from '@/app/features/landing/landingLogic'
+import { LANDING56_SWITCH, showLanding56 } from '@/app/features/landing56/landing56Logic'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 
 // DISC-11: loaded the first time someone presses "Entrar".
@@ -35,10 +36,12 @@ export default function Layout() {
   // VAR-02 (ADR-099 #1): with `mapFirstHome` on, `/` is the map, not the landing page.
   const mapFirst = useCapabilitySwitch(MAP_FIRST_SWITCH)
   // LAND-W: the new oqupa.com landing (computer, `newLanding` on) draws its own top bar and footer.
-  const newLanding = useNewLandingActive() && location.pathname === '/'
+  const landing56 = showLanding56(useCapabilitySwitchState(LANDING56_SWITCH), location.pathname)
+  // WEB-LANDING56: the 3D landing draws its own top bar and footer, and keeps no tab bar or app strip.
+  const newLanding = (useNewLandingActive() && location.pathname === '/') || landing56
   // LAND-STYLE: on a computer the landing keeps the site's real top bar (white, 72 px, its own section links); a phone has its own bar.
   const desktop = useIsDesktop()
-  const landingBar = newLanding && desktop
+  const landingBar = newLanding && !landing56 && desktop
   const isLanding = location.pathname === '/' && !mapFirst
   const headerVariant = isLanding ? 'full' : 'minimal'
   // Non-landing pages have no hero element, so force compact header
@@ -87,9 +90,12 @@ export default function Layout() {
         )}
         {/* Offline on a phone: the page gives way to "Sin conexión"; REINTENTAR draws it again. */}
         <div className={offline ? 'contents max-md:hidden' : 'contents'}>
-          <PageTransition key={`${location.pathname}#${attempt}`}>
-            <Outlet context={{ heroRef }} />
-          </PageTransition>
+          {/* The 3D landing pins its stage with position: fixed, which a moving (transformed) parent would break. */}
+          {landing56 ? <Outlet context={{ heroRef }} /> : (
+            <PageTransition key={`${location.pathname}#${attempt}`}>
+              <Outlet context={{ heroRef }} />
+            </PageTransition>
+          )}
         </div>
       </main>
 

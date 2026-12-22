@@ -24,7 +24,8 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'dev-dist/**'],
+    // WEB-LANDING56: the 3D landing's engine is the approved prototype's code, ported as it was built.
+    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'dev-dist/**', 'src/app/features/landing56/engine/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

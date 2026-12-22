@@ -7,8 +7,10 @@ import { MemoryRouter } from 'react-router-dom'
 let state: boolean | 'loading' = 'loading'
 // LAND-W / LAND-M: the newLanding switch is read apart from mapFirstHome (off unless a test turns it on).
 let landing: boolean | 'loading' = false
+// WEB-LANDING56: the 3D landing's own switch (landing3d), off unless a test turns it on.
+let landing3d: boolean | 'loading' = false
 vi.mock('@/lib/capabilitySwitches', () => ({
-  useCapabilitySwitchState: (name?: string) => (name === 'newLanding' ? landing : state),
+  useCapabilitySwitchState: (name?: string) => (name === 'newLanding' ? landing : name === 'landing3d' ? landing3d : state),
   useCapabilitySwitch: () => state === true,
 }))
 let placeName: string | null = 'Lambayeque'
@@ -19,6 +21,7 @@ let desktop = false
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => desktop, useMediaQuery: () => desktop }))
 vi.mock('@/app/features/landing/NewLanding', () => ({ default: () => <p>new landing</p> }))
 vi.mock('@/app/features/landing/PhoneLanding', () => ({ default: () => <p>phone landing</p> }))
+vi.mock('@/app/features/landing56/Landing56', () => ({ default: () => <p>3d landing</p> }))
 let webgl = true
 let mapThrows = false
 vi.mock('../webgl', () => ({ webglAvailable: () => webgl }))
@@ -33,9 +36,29 @@ beforeEach(() => {
   mod.__resetWelcomeForTests()
   state = true
   landing = false
+  landing3d = false
   webgl = true
   mapThrows = false
   desktop = false
+})
+
+describe('the 3D landing (WEB-LANDING56)', () => {
+  it('switch on: `/` is the 3D landing, on a phone and on a computer, before the map and the older landings', async () => {
+    landing3d = true; landing = true
+    show()
+    expect(await screen.findByText('3d landing')).toBeTruthy()
+    expect(screen.queryByText('map')).toBeNull()
+    expect(screen.queryByText('phone landing')).toBeNull()
+  })
+  it('still reading its switch: nothing yet', () => {
+    landing3d = 'loading'
+    expect(show().container.textContent).toBe('')
+  })
+  it('off: nothing changes', () => {
+    landing3d = false
+    show()
+    expect(screen.queryByText('3d landing')).toBeNull()
+  })
 })
 
 describe('the first visit', () => {
