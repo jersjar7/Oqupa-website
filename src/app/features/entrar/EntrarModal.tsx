@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Modal from '@/app/components/ui/Modal'
 import { authService } from '@/services/authService'
@@ -11,7 +11,7 @@ import { refreshStoredProfile } from '@/app/features/auth/lib/createEmailAccount
 import { CONTACT_GATE_STEPS, logContactMilestone, pendingContactErrand } from '@/app/features/listings/contactFunnel'
 import TermsLine from '@/app/features/auth/components/TermsLine'
 import NewAccountTermsSheet from '@/app/features/auth/components/NewAccountTermsSheet'
-import { useEntrarStore } from './entrarStore'
+import { useEntrarStore, type EntrarClose, type EntrarContact, type EntrarStart } from './entrarStore'
 import { landingAfterEntrar } from './webAccount'
 import { useEmailSignIn } from './emailSignIn'
 import EmailSignInPanel, { type EmailSignInPanelHandle, type EmailPanelView } from './EmailSignInPanel'
@@ -21,6 +21,7 @@ import { EMAIL_CHANGE_COPY } from '@/lib/emailChange'
 import { CONTACT_STATES_COPY } from '@/app/features/contact/contactPathStates'
 import { usePhoneContact } from '@/app/features/phoneContact/phoneContact'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
+import PhoneFrame from '@/app/features/phoneAccount/PhoneFrame'
 
 type Provider = 'google' | 'apple'
 
@@ -44,8 +45,47 @@ const PROVIDER_LABEL = ' font-bold uppercase tracking-[1px]'
  *   back here. Email confirmation is never skipped.
  * Email opens the sign-in page with this page as the way back.
  */
-export default function EntrarModal() {
-  const { isOpen, closeEntrar, contact: opener, start } = useEntrarStore()
+export interface EntrarPageMode {
+  /** Where a sign-in goes on to (always an address inside the site). */
+  returnTo: string
+  /** Where × and «Ahora no» go. */
+  dismissTo: string
+  /** The Tú page's card: Google and Apple only; the email steps are their own pages. */
+  inline?: boolean
+  startOn?: 'providers' | 'email' | 'signup'
+}
+
+/** The words under «Entra a Oqupa» (concept L43). */
+const PAGE_BODY = 'Para guardar, contactar y publicar. Mirar el mapa no necesita cuenta.'
+const CARD_BODY = 'Para guardar, contactar y publicar.'
+
+/**
+ * VAR-04: with `page`, the same sign-in as a page at phone width (m-w-signin,
+ * m-w-google, m-w-email, m-w-signup, m-w-verifyemail) instead of a window over
+ * another page. Every rule below is the window's, unchanged; only the frame
+ * and the way back differ, and Google goes by redirect.
+ */
+export default function EntrarModal({ page }: { page?: EntrarPageMode } = {}) {
+  const store = useEntrarStore()
+  const pageOpener = useMemo<EntrarContact | null>(
+    () => (page ? { title: 'Entra a Oqupa', body: page.inline ? CARD_BODY : PAGE_BODY, returnTo: page.returnTo, purpose: 'join' } : null),
+    [page?.returnTo, page?.inline], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const pageStart: EntrarStart | null = page?.startOn === 'signup' ? { view: 'signup' } : null
+  const pageNavigate = useNavigate()
+  const isOpen = page ? true : store.isOpen
+  const opener = page ? pageOpener : store.contact
+  const start = page ? pageStart : store.start
+  const pageReturnTo = page?.returnTo
+  const pageDismissTo = page?.dismissTo
+  const pageClose = useCallback(
+    (how: EntrarClose = 'dismissed') => {
+      if (how === 'dismissed') pageNavigate(pageDismissTo ?? '/tu', { replace: true })
+      else if (how === 'signed-in') pageNavigate(pageReturnTo ?? '/tu', { replace: true })
+    },
+    [pageNavigate, pageDismissTo, pageReturnTo],
+  )
+  const closeEntrar = page ? pageClose : store.closeEntrar
   // GAP-03 (D16): PUBLICAR opens the same window with its own words.
   const publishing = opener?.purpose === 'publish' || opener?.purpose === 'join'
   // ONB-02b (C61): a guest's ♡ opens it as «Entra para guardar».
@@ -110,6 +150,8 @@ export default function EntrarModal() {
       setError(null)
       if (start) {
         openSignUp(start.email ?? '', start.view === 'signup' ? 'form' : 'verify', start.view === 'verify-gate')
+      } else if (page?.startOn === 'email') {
+        openEmail('')
       } else {
         setView('providers')
       }
@@ -139,6 +181,35 @@ export default function EntrarModal() {
     }
   }, [signedIn, isLoading, firebaseUser, user, here, navigate, closeEntrar])
 
+  // VAR-04: coming back from Google. Finished here, on the page that started
+  // it: an existing account signs in, a new one stops at the terms sheet,
+  // exactly as after the popup.
+  const redirectTried = useRef(false)
+  useEffect(() => {
+    if (!page || redirectTried.current || !authService.redirectReturning()) return
+    redirectTried.current = true
+    void (async () => {
+      let holding = false
+      setBusy('google')
+      try {
+        const signed = await authService.completeGoogleRedirect()
+        if (signed) setSignedIn(signed.uid)
+      } catch (err) {
+        if (isTermsRequired(err)) {
+          holding = true
+          setTermsFor({ provider: 'google', email: err.email, errand: null })
+          return
+        }
+        const info = getSocialSignInError(err)
+        if (info) setError(info.message)
+      } finally {
+        if (!holding) accountCreation.end()
+        setBusy(null)
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   async function onProvider(provider: Provider) {
     if (busy || termsFor || declining) return
     setError(null)
@@ -149,6 +220,13 @@ export default function EntrarModal() {
     accountCreation.begin()
     let holding = false
     try {
+      if (page && provider === 'google') {
+        // VAR-04: by redirect. The page leaves for Google and comes back to
+        // this same page, which finishes it below; nothing runs after this.
+        holding = true
+        await authService.startGoogleRedirect()
+        return
+      }
       const signed = provider === 'google' ? await authService.signInWithGoogle() : await authService.signInWithApple()
       logContactMilestone(CONTACT_GATE_STEPS.signedIn, errand)
       setSignedIn(signed.uid)
@@ -245,6 +323,11 @@ export default function EntrarModal() {
   }
 
   function onEmail() {
+    if (page?.inline) {
+      // The Tú card: the email steps are their own page, with Tú as the way back.
+      navigate(`/entrar?volver=${encodeURIComponent(page.returnTo)}&correo=1`)
+      return
+    }
     if (emailInWindow) {
       openEmail('')
       return
@@ -260,25 +343,8 @@ export default function EntrarModal() {
       : view === 'signup' && signUpStep !== 'verify' ? () => signUpPanel.current?.back()
       : undefined
 
-  return (
-    <>
-      <Modal
-        isOpen={isOpen}
-        // ONB-03: on step 3 the (x) is «Ahora no» — the account stays. Never while it is being created.
-        onClose={() => { if (!busy && !finishing && !declining && !signUpPanel.current?.busy()) closeEntrar() }}
-        ariaLabel={view === 'email' ? 'Entra con tu correo' : gate ? CONTACT_STATES_COPY.gateTitle : view === 'signup' ? SIGNUP_COPY.title : opener?.title ?? 'Entra a Oqupa'}
-        onBack={onBack}
-        // The gate (C61) is drawn with no step count.
-        step={view === 'signup' && !gate ? { n: signUpNumber, total: SIGNUP_TOTAL_STEPS } : undefined}
-        // Step 2's four fields sit two by two, as drawn.
-        size={view === 'signup' && signUpStep === 'name' ? 'lg' : 'md'}
-        placement="sheet"
-        // m-w-gate: the title sits on the close row, under the grab bar.
-        title={phoneGate && view === 'providers' ? contact?.title : undefined}
-        grabber={phoneGate && view === 'providers'}
-        dataAttributes={{ 'data-sheet': 'entrar' }}
-      >
-        {view === 'signup' ? (
+  const content = (
+view === 'signup' ? (
           <SignUpPanel
             key={signUpStart.key}
             ref={signUpPanel}
@@ -307,8 +373,8 @@ export default function EntrarModal() {
         ) : (
         <>
         {/* Concept C1: the multicolour logo heads the window; the phone gate is drawn without it (m-w-gate). */}
-        {!phoneGate && <img src={logo} alt="Oqupa" className="mb-3 h-7 w-auto" />}
-        {!phoneGate && <h2 className="font-serif text-[28px] font-normal leading-tight text-text-primary">{opener?.title ?? 'Entra a Oqupa'}</h2>}
+        {!phoneGate && !page && <img src={logo} alt="Oqupa" className="mb-3 h-7 w-auto" />}
+        {!phoneGate && <h2 className={`font-serif font-normal leading-tight text-text-primary ${page?.inline ? 'text-[20px]' : 'text-[28px]'}`}>{opener?.title ?? 'Entra a Oqupa'}</h2>}
         {opener ? (
           // Concept B7 / D16: the gate's one line, nothing more.
           <p className={`${phoneGate ? 'mt-0' : 'mt-1.5'} font-sans text-base text-text-secondary`}>{opener.body}</p>
@@ -322,7 +388,7 @@ export default function EntrarModal() {
             type="button"
             onClick={() => onProvider('google')}
             disabled={busy !== null || declining}
-            className={`${PROVIDER_SHAPE}${phoneGate ? PHONE_GATE_LABEL : PROVIDER_LABEL} bg-white text-ink inset-ring-[1.5px] inset-ring-separator hover:bg-cream-strong`}
+            className={`${PROVIDER_SHAPE}${phoneGate || page ? PHONE_GATE_LABEL : PROVIDER_LABEL} bg-white text-ink inset-ring-[1.5px] inset-ring-separator hover:bg-cream-strong`}
           >
             <GoogleMark />
             {busy === 'google' ? 'Entrando…' : 'Continuar con Google'}
@@ -331,7 +397,7 @@ export default function EntrarModal() {
             type="button"
             onClick={() => onProvider('apple')}
             disabled={busy !== null || declining}
-            className={`${PROVIDER_SHAPE}${phoneGate ? PHONE_GATE_LABEL : PROVIDER_LABEL} bg-ink text-white hover:bg-[color-mix(in_srgb,var(--color-ink)_85%,white)]`}
+            className={`${PROVIDER_SHAPE}${phoneGate || page ? PHONE_GATE_LABEL : PROVIDER_LABEL} bg-ink text-white hover:bg-[color-mix(in_srgb,var(--color-ink)_85%,white)]`}
           >
             <AppleMark />
             {busy === 'apple' ? 'Entrando…' : 'Continuar con Apple'}
@@ -347,10 +413,47 @@ export default function EntrarModal() {
         </div>
         {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
         {/* D16 draws the publishing gate with no terms line; C61 the saving one. */}
-        {!publishing && !saving && !phoneGate && <TermsLine />}
+        {!publishing && !saving && !phoneGate && !page && <TermsLine />}
         </>
-        )}
+        )
+  )
+  const frameTitle = view === 'email' ? 'Entrar' : view === 'signup' ? SIGNUP_COPY.title : undefined
+
+  return (
+    <>
+      {page && !page.inline ? (
+        <PhoneFrame
+          ariaLabel={view === 'email' ? 'Entra con tu correo' : view === 'signup' ? SIGNUP_COPY.title : 'Entra a Oqupa'}
+          title={frameTitle}
+          bare={view === 'providers'}
+          tabs={view === 'providers'}
+          // ← on the email page and the first two steps; step 3 has × (= «Ahora no», the account stays).
+          onBack={onBack}
+          onClose={view === 'signup' && signUpStep === 'verify' ? () => closeEntrar() : undefined}
+          step={view === 'signup' && !gate ? { n: signUpNumber, total: SIGNUP_TOTAL_STEPS } : undefined}
+        >
+          {content}
+        </PhoneFrame>
+      ) : page ? content : (
+      <Modal
+        isOpen={isOpen}
+        // ONB-03: on step 3 the (x) is «Ahora no» — the account stays. Never while it is being created.
+        onClose={() => { if (!busy && !finishing && !declining && !signUpPanel.current?.busy()) closeEntrar() }}
+        ariaLabel={view === 'email' ? 'Entra con tu correo' : gate ? CONTACT_STATES_COPY.gateTitle : view === 'signup' ? SIGNUP_COPY.title : opener?.title ?? 'Entra a Oqupa'}
+        onBack={onBack}
+        // The gate (C61) is drawn with no step count.
+        step={view === 'signup' && !gate ? { n: signUpNumber, total: SIGNUP_TOTAL_STEPS } : undefined}
+        // Step 2's four fields sit two by two, as drawn.
+        size={view === 'signup' && signUpStep === 'name' ? 'lg' : 'md'}
+        placement="sheet"
+        // m-w-gate: the title sits on the close row, under the grab bar.
+        title={phoneGate && view === 'providers' ? contact?.title : undefined}
+        grabber={phoneGate && view === 'providers'}
+        dataAttributes={{ 'data-sheet': 'entrar' }}
+      >
+        {content}
       </Modal>
+      )}
       <NewAccountTermsSheet
         open={termsFor !== null}
         email={termsFor?.email ?? null}

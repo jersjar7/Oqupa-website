@@ -21,6 +21,8 @@ import {
   OAuthProvider,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   browserPopupRedirectResolver,
   updatePhoneNumber,
   getAdditionalUserInfo,
@@ -50,6 +52,7 @@ import { requestServerAccountEmail } from '@/lib/accountEmails'
 import { normalizePersonName } from '@/lib/personName'
 import { TermsRequiredError, termsAcceptanceFields } from '@/lib/termsAcceptance'
 import { accountCreation } from '@/lib/accountCreation'
+import { clearRedirectMarker, markRedirectStarted, redirectMarked } from '@/lib/redirectSignIn'
 import { getDraftAccount, setDraftAccount, useListingFormStore } from '@/stores/listingFormStore'
 import { noteDeliberateSignOut, noteSignedInAccount } from '@/lib/returnPath'
 
@@ -179,6 +182,20 @@ async function socialSignIn(
 ) {
   pendingSocial = null
   const credential = await signInWithPopup(auth, provider, browserPopupRedirectResolver)
+  return finishSocialCredential(credential, door, providerId, termsAccepted)
+}
+
+/**
+ * What follows a Google/Apple sign-in, whether it came back from the popup or
+ * from the redirect (VAR-04): an existing account signs in, a new one is
+ * created only with the terms accepted, otherwise it is held.
+ */
+async function finishSocialCredential(
+  credential: UserCredential,
+  door: 'google' | 'apple',
+  providerId: 'google.com' | 'apple.com',
+  termsAccepted: boolean,
+) {
   const user = credential.user
   const existingDoc = await getDoc(doc(db, 'users', user.uid))
   if (!existingDoc.exists()) {
@@ -662,6 +679,40 @@ export const authService = {
     // return them to the account they were leaving (review 2026-10-24).
     provider.setCustomParameters({ prompt: 'select_account' })
     return socialSignIn(provider, 'google', 'google.com', termsAccepted)
+  },
+
+  /**
+   * VAR-04: Google by redirect (the phone page's way: popups are blocked or
+   * lost on phones). The page leaves for Google and comes back; the marker
+   * tells the returning page to finish (completeGoogleRedirect). Resolves only
+   * if the redirect could not start.
+   */
+  async startGoogleRedirect() {
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: 'select_account' })
+    pendingSocial = null
+    markRedirectStarted()
+    await signInWithRedirect(auth, provider, browserPopupRedirectResolver)
+  },
+
+  /**
+   * VAR-04: finishes a Google redirect on the page it returned to. Null when
+   * nothing came back (a page opened normally). Throws what the popup would:
+   * TermsRequiredError for a new account that has not accepted the terms yet.
+   */
+  async completeGoogleRedirect({ termsAccepted = false }: { termsAccepted?: boolean } = {}) {
+    try {
+      const credential = await getRedirectResult(auth, browserPopupRedirectResolver)
+      if (!credential) return null
+      return await finishSocialCredential(credential, 'google', 'google.com', termsAccepted)
+    } finally {
+      clearRedirectMarker()
+    }
+  },
+
+  /** Whether this page was opened by coming back from a sign-in redirect. */
+  redirectReturning() {
+    return redirectMarked()
   },
 
   /** Whether a Google/Apple sign-in is held, waiting for the terms. */

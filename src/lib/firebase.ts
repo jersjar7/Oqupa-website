@@ -5,10 +5,15 @@ import { getStorage } from 'firebase/storage'
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions'
 import { getPerformance } from 'firebase/performance'
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
+import { resolveAuthDomain } from '@/lib/authDomain'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  // VAR-04: staging signs in through its own site (Google's chooser then reads that address); production is unchanged here.
+  authDomain: resolveAuthDomain(
+    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    typeof window !== 'undefined' ? window.location.hostname : '',
+  ),
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
