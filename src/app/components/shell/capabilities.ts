@@ -83,6 +83,12 @@ export type Capabilities = {
    */
   showTuPagina?: boolean
   /**
+   * PLN-01: «Plan» is shown — an active admin whose inmobiliaria has Oqupa Negocio, while the
+   * `negocioBilling` switch is on (read in useShellCapabilities). Not a permission: the page and
+   * every money call are checked again on the server.
+   */
+  showPlan?: boolean
+  /**
    * PRO-14 (F45): an independent asesor's Negocio is shown — his Resumen, the
    * menu with Grupos and Analítica locked. A verified asesor who is not a
    * member, while `webNegocioFree` is on (read in useShellCapabilities).

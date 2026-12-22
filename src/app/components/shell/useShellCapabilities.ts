@@ -38,6 +38,10 @@ export function useShellCapabilities(): Capabilities {
   const adminGroups = negocio.status === 'on' && negocio.groups && negocio.role === 'admin'
   // H4 (batch 4): an admin's plan, read only while groups are on (the locks are theirs).
   const plan = useNegocioPlan(adminGroups && viewAs === 'self' ? negocio.inmId : null)
+  // PLN-01: Plan for an admin whose inmobiliaria has Negocio, while negocioBilling is on (the plan is the one H4's locks read).
+  const billingOn = useCapabilitySwitch('negocioBilling')
+  const adminInmId = account?.kind === 'member' && account.role === 'admin' ? account.inmId : null
+  const billingPlan = useNegocioPlan(billingOn && viewAs === 'self' ? adminInmId : null)
   // NEG-17: Equipo for an admin, while joining is on.
   const joinOn = useMembershipJoinOn()
   // PUB-05: Reclamos (the Libro's bandeja) for the Reclamos area, while the Libro is on.
@@ -63,6 +67,7 @@ export function useShellCapabilities(): Capabilities {
     showReclamos: libroOn && base.hasReclamosArea === true,
     showEquipoOqupa: opsOn && base.hasTeamArea === true,
     showTuPagina: tuPagina.status === 'on' && viewAs === 'self',
+    showPlan: billingOn && viewAs === 'self' && billingPlan === 'negocio',
     showTuPerfil: tuPerfil === 'on' && base.isRealtor,
     indepNegocio: indep === 'on' && base.isRealtor ? { join: joinOn && createOn } : null,
   }
