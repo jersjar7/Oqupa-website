@@ -514,7 +514,8 @@ describe("PasswordLoginPage — a new account asks for the terms first", () => {
     mockAuthService.finishNewSocialAccount.mockReturnValue(new Promise(() => {}));
     const page = await newGoogleAccountPage();
     acceptTerms();
-    await waitFor(() => expect(mockAuthService.finishNewSocialAccount).toHaveBeenCalledOnce());
+    // Up to 5 s: under full-suite load the call lands after waitFor's default 1 s (same as the test above it).
+    await waitFor(() => expect(mockAuthService.finishNewSocialAccount).toHaveBeenCalledOnce(), { timeout: 5000 });
     page.unmount();
     await new Promise((r) => setTimeout(r, 0));
     expect(mockAuthService.abandonNewSocialAccount).not.toHaveBeenCalled();
