@@ -110,8 +110,9 @@ describe('ResumenIndepPage', () => {
   it('his available listings with their 30 days, most shown first; Ver las N', async () => {
     show()
     const table = await screen.findByRole('table', { name: 'Tus propiedades' })
+    // The table can render before its rows arrive; under full-suite load wait for them (up to 5 s).
+    await waitFor(() => expect(within(table).getAllByRole('row').slice(1)).toHaveLength(3), { timeout: 5000 })
     const rows = within(table).getAllByRole('row').slice(1)
-    expect(rows).toHaveLength(3)
     expect(within(rows[0]!).getByText('410')).toBeTruthy()
     // Only the available ones are read, with their numbers.
     expect(svc.loadRows).toHaveBeenCalledWith([
