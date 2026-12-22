@@ -1,13 +1,27 @@
 // NEG-28 — /app/payments, and the way back from Stripe for Negocio. PAY-02's session returns to
 // /app/payments?negocio=ok|cancelado; those two go to the screens drawn for them (Negocio activo, and the review with
 // «Volviste sin pagar»). Anything else is Pagos, unchanged.
+import { useEffect } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import PaymentHistoryPage from '@/app/features/boost/pages/PaymentHistoryPage'
+import { clearPendingDestacar, readPendingDestacar } from '@/app/features/destacar/destacarService'
 
 export default function PaymentsReturn() {
   const [params] = useSearchParams()
   const negocio = params.get('negocio')
   if (negocio === 'ok') return <Navigate to="/negocio/listo" replace />
   if (negocio === 'cancelado') return <Navigate to="/negocio/activar?pago=cancelado" replace />
+  // PUB-25: Destacar's session returns here too. Its address carries no listing, so the one being bought was remembered
+  // before leaving; with no memory of it (older tab, private window) this is Pagos, as it always was.
+  const destacar = params.get('destacar')
+  const bought = destacar === 'ok' || destacar === 'cancelado' ? readPendingDestacar() : null
+  if (bought && destacar === 'ok') return <Navigate to={`/app/listings?destacada=${encodeURIComponent(bought)}`} replace />
+  if (bought) return <LeftUnpaid />
   return <PaymentHistoryPage />
+}
+
+/** Back from Stripe without paying: nothing was charged and nothing is said; the memory of the purchase is dropped. */
+function LeftUnpaid() {
+  useEffect(() => clearPendingDestacar(), [])
+  return <Navigate to="/app/listings" replace />
 }
