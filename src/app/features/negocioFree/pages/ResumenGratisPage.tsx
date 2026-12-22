@@ -35,7 +35,7 @@ export default function ResumenGratisPage({ inmId, inmName }: { inmId: string; i
     <div className={`${PAGE} flex flex-col gap-4`} data-testid="resumen-gratis">
       <PlanCard />
       <div className="grid gap-4 lg:grid-cols-2 empty:hidden">
-        <LeadsCard />
+        <LeadsCard tone="green" />
         <PageCard inmId={inmId} />
       </div>
       <Listings inmId={inmId} />

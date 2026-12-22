@@ -74,6 +74,12 @@ describe('ResumenGratisPage', () => {
     expect(screen.getByText('1 dueño pide ayuda en Piura')).toBeTruthy()
     expect(screen.getByText('Usaste 0 de 1 este mes')).toBeTruthy()
   })
+  it('the owners-asking card is green here, as drawn (orange-soft stays the independent asesor\'s)', () => {
+    show()
+    const card = screen.getByText('1 dueño pide ayuda en Piura').closest('a')!
+    expect(card.className).toContain('bg-green-soft')
+    expect(card.className).not.toContain('bg-orange-soft')
+  })
   it('nobody asking: that card is left out', () => {
     st.leads = { data: [] }
     show()

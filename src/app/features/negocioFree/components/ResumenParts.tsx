@@ -21,20 +21,21 @@ export function IconBubble({ children, white = false }: { children: ReactNode; w
 }
 
 /** «2 dueños piden ayuda en Castilla · Usaste 0 de 1 este mes», VER — only while someone is asking. */
-export function LeadsCard() {
+/** `green`: the Gratis inmobiliaria's Resumen draws it in the plan's green (F57); the independent asesor's is orange-soft (F45). */
+export function LeadsCard({ tone = 'orange' }: { tone?: 'orange' | 'green' }) {
   const leads = useAvailableLeads(true)
   const claim = useClaimStatus()
   const list = leads.data ?? []
   if (list.length === 0) return null
   const districts = list.map((l) => l.property?.location?.distrito ?? '')
   return (
-    <Link to="/app/leads" className={`flex min-h-[88px] min-w-0 items-center gap-3.5 rounded-[20px] bg-orange-soft px-5 py-4 transition-colors hover:brightness-[0.98] ${FOCUS_RING}`}>
+    <Link to="/app/leads" className={`flex min-h-[88px] min-w-0 items-center gap-3.5 rounded-[20px] ${tone === 'green' ? 'bg-green-soft' : 'bg-orange-soft'} px-5 py-4 transition-colors hover:brightness-[0.98] ${FOCUS_RING}`}>
       <IconBubble white><Inbox className="h-5 w-5" /></IconBubble>
       <span className="min-w-0 flex-1">
         <span className="block font-sans text-base font-medium text-ink">{leadsTitle(list.length, districts)}</span>
         <span className="block text-[15px] text-ink">{usedLine(claim.limit - claim.remaining, claim.limit)}</span>
       </span>
-      <span className="inline-flex h-10 shrink-0 items-center rounded-full bg-primary px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-white">{W.see}</span>
+      <span className={`inline-flex h-10 shrink-0 items-center rounded-full ${tone === 'green' ? 'bg-secondary' : 'bg-primary'} px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-white`}>{W.see}</span>
     </Link>
   )
 }
