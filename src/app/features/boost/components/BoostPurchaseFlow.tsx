@@ -1,15 +1,19 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { lazy, Suspense, useState, useCallback, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import BoostTierSelectionModal from './BoostTierSelectionModal'
 import StripePaymentModal from './StripePaymentModal'
 import { useCreateBoostPayment, useBoostTiers, usePollPaymentCompletion } from '@/hooks/useBoost'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { AnalyticsLogger, type BoostOfferPlacement } from '@/lib/analytics'
 import { DEFAULT_BOOST_TIERS, ON_SALE_BOOST_TIER } from '@/types/boost'
 import type { BoostTier, BoostTierConfiguration } from '@/types/boost'
 
-type FlowStep = 'closed' | 'tier-selection' | 'payment' | 'processing' | 'success' | 'error'
+// PUB-25: loaded only when the switch is on and the owner opens it.
+const DestacarReview = lazy(() => import('@/app/features/destacar/DestacarReview'))
+
+type FlowStep = 'closed' | 'destacar-review' | 'tier-selection' | 'payment' | 'processing' | 'success' | 'error'
 
 interface BoostPurchaseFlowProps {
   listingId: string
@@ -48,6 +52,9 @@ export default function BoostPurchaseFlow({
   // sends one event for it, not two.
   const abandonedAtPayment = useRef(false)
 
+  // PUB-25: with the server switch `destacarCheckout` on, Destacar is bought through Stripe's page after our review.
+  // Off, nothing below changes: the tier window and the in-page payment run exactly as before.
+  const destacarOn = useCapabilitySwitch('destacarCheckout')
   const createPayment = useCreateBoostPayment()
   const pollCompletion = usePollPaymentCompletion()
   const { data: tiers } = useBoostTiers()
@@ -57,8 +64,8 @@ export default function BoostPurchaseFlow({
     abandonedAtPayment.current = false
     track(() => AnalyticsLogger.boostOfferViewed(placement))
     setTierNotice(undefined)
-    setStep('tier-selection')
-  }, [placement])
+    setStep(destacarOn ? 'destacar-review' : 'tier-selection')
+  }, [placement, destacarOn])
 
   const handleTierClose = useCallback((highlightedTier: BoostTier) => {
     // A tier already confirmed, whose payment is still being created, was not abandoned.
@@ -176,6 +183,9 @@ export default function BoostPurchaseFlow({
   return (
     <>
       {children(openFlow)}
+
+      {/* PUB-25: our review before Stripe's own page (switch destacarCheckout) */}
+      {step === 'destacar-review' && <Suspense fallback={null}><DestacarReview listingId={listingId} onClose={() => setStep('closed')} /></Suspense>}
 
       {/* Step 1: Tier selection */}
       <BoostTierSelectionModal

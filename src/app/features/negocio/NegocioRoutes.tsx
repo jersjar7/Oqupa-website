@@ -15,6 +15,7 @@ import GrupoPage from './pages/GrupoPage'
 import { useIndepNegocio } from '@/app/features/negocioFree/negocioFreeSwitch'
 import { useAccountContext } from '@/app/features/account/accountContext'
 import { CLOSED_STATE_KEY, useTitularNoticeOn } from '@/app/features/inmobiliariaClose/closeSwitches'
+import DestacadaReturn from '@/app/features/destacar/DestacadaReturn'
 
 // Analítica stays out of the first download (charts, maps): App.tsx wraps the route in Suspense.
 const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/AnalyticsPage'))
@@ -75,6 +76,8 @@ export function NegocioListings() {
     <>
       <Pick before={<ListingsPage />} negocio={(n) => <PropiedadesPage inmId={n.inmId} inmName={n.inmName} role={n.role} groups={n.groups} />} />
       <ClosedNotice />
+      {/* PUB-25: «Destacada», back from Stripe (?destacada=<id>). */}
+      <DestacadaReturn />
     </>
   )
 }
