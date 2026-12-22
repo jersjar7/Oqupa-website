@@ -6,11 +6,13 @@
 // total are `previewAsistente` for one person who already has her (asked for nothing new, so it answers «unchanged» with today's
 // figures). Nothing is multiplied or added up here. «aprox. S/. …» (PAY-06) sits beside each total.
 //
-// Left out, with the reason in the verification doc and missing-designs: the card line (Visa ••••) and «Pagos y recibos» with
-// Recibo PDF (no server source), «SEGUIR CON NEGOCIO» and «Sigues con Negocio» (no undo call yet), phone width (not drawn).
+// PLN-01b: the card line (Visa •••• 4242), «Pagos y recibos» with Recibo PDF, the ending date and amounts, and SEGUIR CON NEGOCIO
+// («Sigues con Negocio. Se renueva el …») come from the server's `plan` and `keepPlan` actions (planFactsService.ts). Nothing is kept
+// in this browser any more. Left out (missing-designs): the phone width (not drawn).
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { CalendarX, CircleCheck } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button, Spinner } from '@/app/components/ui'
 import ErrorLine from '@/app/components/ui/ErrorLine'
 import { PageSkeleton } from '@/app/components/ui/EmptyState'
@@ -28,8 +30,9 @@ import { usdText } from '@/app/features/negocioActivar/price'
 import NotFoundPage from '@/pages/NotFoundPage'
 import { previewAsistente } from './asistenteAllocationService'
 import { cancelReduction, newSeatRequestId, openStripePage, previewSeats } from './negocioSeatsService'
-import { markPortalTrip, recallPlan, rememberPlan } from './planCache'
-import { firstNames as firstNamesOf, longDate, placesLine, planRefusal, shortMonthDate } from './planWords'
+import { markPortalTrip } from './planCache'
+import { keepPlan, readPlanFacts, type PlanCard, type PlanInvoice } from './planFactsService'
+import { cardLine, firstNames as firstNamesOf, longDate, periodRange, placesLine, planRefusal, shortMonthDate } from './planWords'
 import SeatsDialog, { type SeatsInfo } from './SeatsDialog'
 import CancelPlanDialog from './CancelPlanDialog'
 
@@ -53,6 +56,10 @@ interface Model {
   asistenteCents: number | null
   /** The places a waiting reduction leaves, when one waits for the period end. */
   reducingTo: number | null
+  /** The card on file (brand, last four); null when none or unknown. */
+  card: PlanCard | null
+  /** The plan's payments; null when they could not be read. */
+  invoices: PlanInvoice[] | null
 }
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'go'; to: string } | { state: 'ok'; model: Model }
@@ -78,11 +85,13 @@ export default function PlanPage() {
 const Waiting = () => <div className="flex min-h-[40vh] items-center justify-center"><Spinner size="lg" /></div>
 
 async function readModel(inmId: string, fallbackName: string): Promise<Load> {
-  const [teamOut, holders, listingsOut] = await Promise.all([
+  const [teamOut, holders, listingsOut, factsOut] = await Promise.all([
     readTeam(inmId).catch(() => null),
     readAsistenteHolders(inmId),
     listCompanyListings(inmId).catch(() => null),
+    readPlanFacts({ inmId }),
   ])
+  const facts = factsOut.ok ? factsOut.data : null
   if (!teamOut || !teamOut.ok) return { state: 'error', message: READ_ERROR }
   const { places, members, name } = teamOut.team
   if (places.plan === 'gratis') return { state: 'go', to: '/negocio/activar' }
@@ -95,18 +104,20 @@ async function readModel(inmId: string, fallbackName: string): Promise<Load> {
   const base = {
     inmName: name || fallbackName, places, holderNames, attending: places.used, listings,
     reducingTo: next < places.seats ? next : null,
+    card: facts?.card ?? null,
+    invoices: facts?.invoices ?? null,
   }
 
   const seats = await previewSeats({ inmId, seats: places.seats })
   if (!seats.ok) {
     if (seats.reason !== 'plan_ending') return { state: 'error', message: planRefusal(seats.reason) }
-    // Ending: the server answers nothing more, so the date and amounts are what it last said in this browser, if anything.
-    const last = recallPlan(inmId)
+    // Ending: every preview is refused, so the date and the amounts are the server's own `plan` read (nothing remembered here).
     return {
       state: 'ok',
       model: {
         ...base, minimum: places.seats, ending: true, reducingTo: null,
-        renewsAt: last?.renewsAt ?? null, totalCents: last?.totalCents ?? null, negocioCents: last?.negocioCents ?? null, asistenteCents: last?.asistenteCents ?? null,
+        renewsAt: facts ? (facts.endsAt ?? facts.renewsAt) : null,
+        totalCents: facts?.totalCents ?? null, negocioCents: facts?.negocioCents ?? null, asistenteCents: facts?.asistenteCents ?? null,
       },
     }
   }
@@ -119,7 +130,6 @@ async function readModel(inmId: string, fallbackName: string): Promise<Load> {
     asistenteCents = a.data.asistenteMonthlyCents
     totalCents = a.data.monthlyCents
   }
-  if (seats.data.renewsAt) rememberPlan(inmId, { renewsAt: seats.data.renewsAt, totalCents, negocioCents: seats.data.monthlyCents, asistenteCents })
   return {
     state: 'ok',
     model: { ...base, minimum: seats.data.minimum, ending: false, renewsAt: seats.data.renewsAt, totalCents, negocioCents: seats.data.monthlyCents, asistenteCents },
@@ -168,6 +178,7 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
   const [dialog, setDialog] = useState<'seats' | 'cancel' | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [working, setWorking] = useState(false)
+  const [keepFailure, setKeepFailure] = useState<string | null>(null)
   const busy = useRef(false)
 
   const name = m.holderNames.length > 0 ? 'Negocio y Asistente' : 'Negocio'
@@ -195,19 +206,46 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
     await refresh()
   }
 
+  // SEGUIR CON NEGOCIO (F68 → F69): one request per click; the page is read again, then «Sigues con Negocio. Se renueva el …».
+  const keepGoing = async () => {
+    if (busy.current) return
+    busy.current = true
+    setWorking(true)
+    setKeepFailure(null)
+    const out = await keepPlan({ inmId, requestId: newSeatRequestId() })
+    if (!out.ok) {
+      busy.current = false
+      setWorking(false)
+      setKeepFailure(planRefusal(out.reason))
+      return
+    }
+    await refresh()
+    busy.current = false
+    setWorking(false)
+    if (out.data.status === 'kept') {
+      const when = out.data.renewsAt ? longDate(out.data.renewsAt) : null
+      toast.success(when ? `Sigues con Negocio. Se renueva el ${when}.` : 'Sigues con Negocio.')
+    }
+  }
+
   return (
     <>
       {m.ending && (
-        <div role="region" aria-label="Aviso" className="mb-6 flex max-w-[485px] items-center gap-4 rounded-2xl bg-surface-muted px-5 py-4">
-          <CalendarX aria-hidden="true" className="h-6 w-6 shrink-0 text-ink-secondary" strokeWidth={1.6} />
-          <div className="min-w-0">
-            <p className="font-sans text-base font-medium text-ink">{date ? `Tu plan termina el ${date}` : 'Tu plan termina pronto'}</p>
-            <p className="font-sans text-sm text-ink-secondary">No te cobraremos más. {date ? 'Hasta ese día todo sigue igual.' : 'Hasta el último día todo sigue igual.'}</p>
+        <div role="region" aria-label="Aviso" className="mb-6 max-w-[1100px] rounded-2xl bg-surface-muted px-5 py-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <CalendarX aria-hidden="true" className="h-6 w-6 shrink-0 text-ink-secondary" strokeWidth={1.6} />
+            <div className="min-w-0 flex-1 basis-60">
+              <p className="font-sans text-base font-medium text-ink">{date ? `Tu plan termina el ${date}` : 'Tu plan termina pronto'}</p>
+              <p className="font-sans text-sm text-ink-secondary">No te cobraremos más. {date ? 'Hasta ese día todo sigue igual.' : 'Hasta el último día todo sigue igual.'}</p>
+            </div>
+            <Button variant="main" size="sm" className="max-sm:w-full" isLoading={working} onClick={() => { void keepGoing() }}>Seguir con Negocio</Button>
           </div>
+          {keepFailure && <ErrorLine className="mt-3">{keepFailure}</ErrorLine>}
         </div>
       )}
 
-      <section aria-label="Tu plan" className={`${CARD} max-w-[485px]`}>
+      <div className="grid max-w-[1100px] items-start gap-6 lg:grid-cols-[485px_minmax(0,1fr)]">
+      <section aria-label="Tu plan" className={`${CARD} w-full max-w-[485px]`}>
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-serif text-[22px] font-normal leading-7 text-ink">{name}</h2>
           <span className={`mt-1 shrink-0 rounded-full px-3 py-1 font-sans text-xs font-medium uppercase tracking-[0.5px] ${m.ending ? 'bg-surface-muted text-ink-secondary' : 'bg-green-soft text-green-d'}`}>
@@ -244,6 +282,7 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
             </p>
           )}
           <Row label="Próximo cobro">{m.ending ? `Ninguno${date ? ` · termina el ${date}` : ''}` : date ?? '—'}</Row>
+          {m.card && <Row label="Tarjeta">{cardLine(m.card)}</Row>}
         </dl>
 
         {failure && <ErrorLine className="mt-3">{failure}</ErrorLine>}
@@ -255,6 +294,8 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
           )}
         </div>
       </section>
+      <PaymentsCard inmName={m.inmName} invoices={m.invoices} soles={soles} />
+      </div>
 
       {dialog === 'seats' && (
         <SeatsDialog
@@ -282,3 +323,39 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
   )
 }
 
+
+/** «Pagos y recibos» (F66): each payment of the plan with its Recibo PDF. Only paid invoices; nothing when none can be shown. */
+function PaymentsCard({ inmName, invoices, soles }: { inmName: string; invoices: PlanInvoice[] | null; soles: (cents: number) => string | null }) {
+  const paid = (invoices ?? []).filter((i) => i.status === 'paid')
+  if (paid.length === 0) return null
+  const th = 'pb-2 text-left font-sans text-[11px] font-medium uppercase tracking-[0.5px] text-ink-secondary'
+  return (
+    <section aria-label="Pagos y recibos" className={`${CARD} min-w-0`}>
+      <h2 className="font-sans text-sm font-medium text-ink">Pagos y recibos</h2>
+      <div className="mt-3">
+        <table className="w-full border-collapse text-[13px]">
+          <thead className="max-sm:sr-only">
+            <tr><th scope="col" className={th}>Fecha</th><th scope="col" className={th}>Concepto</th><th scope="col" className={th}>Monto</th><th scope="col" className="w-20"><span className="sr-only">Recibo</span></th></tr>
+          </thead>
+          <tbody>
+            {paid.map((i) => {
+              const href = i.pdfUrl ?? i.hostedUrl
+              const sol = soles(i.amountCents)
+              return (
+                <tr key={i.id} className="border-t border-border align-top max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-3 max-sm:py-3">
+                  <td className="whitespace-nowrap py-3 pr-3 text-ink max-sm:col-start-1 max-sm:py-0 max-sm:font-medium">{shortMonthDate(i.createdMs)}</td>
+                  <td className="py-3 pr-3 text-ink max-sm:col-start-1 max-sm:row-start-2 max-sm:py-0 max-sm:pt-1">{`Oqupa Negocio${i.includesAsistente ? ' y Asistente' : ''} · ${periodRange(i.periodStartMs, i.periodEndMs)}`}</td>
+                  <td className="whitespace-nowrap py-3 pr-3 font-medium text-ink max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:py-0 max-sm:pr-0 max-sm:text-right">{usdText(i.amountCents)}{sol && <span className="block text-[11px] font-normal text-ink-secondary">{sol}</span>}</td>
+                  <td className="whitespace-nowrap py-3 text-right max-sm:col-span-2 max-sm:row-start-3 max-sm:py-0 max-sm:text-left">
+                    {href && <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-sans text-[13px] font-medium text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">Recibo PDF</a>}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 font-sans text-[12px] text-ink-secondary">Cada recibo lleva el RUC de {inmName} y el IGV que incluye el pago.</p>
+    </section>
+  )
+}

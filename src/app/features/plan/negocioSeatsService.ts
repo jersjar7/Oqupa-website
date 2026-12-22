@@ -49,7 +49,7 @@ export interface Failure {
   minimum: number | null
 }
 
-const fail = (e: unknown): Failure => {
+export const fail = (e: unknown): Failure => {
   const err = e as { details?: { reason?: unknown; minimum?: unknown }; message?: unknown } | null
   const reason = typeof err?.details?.reason === 'string' ? err.details.reason : null
   if (!reason) return { ok: false, reason: 'error', message: GENERIC_ERROR, minimum: null }
@@ -57,10 +57,10 @@ const fail = (e: unknown): Failure => {
   const minimum = typeof err?.details?.minimum === 'number' ? err.details.minimum : null
   return { ok: false, reason, message, minimum }
 }
-const generic = (): Failure => ({ ok: false, reason: 'error', message: GENERIC_ERROR, minimum: null })
+export const generic = (): Failure => ({ ok: false, reason: 'error', message: GENERIC_ERROR, minimum: null })
 
-const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
-const callable = (name: string) => httpsCallable<unknown, unknown>(getFunctions(undefined, 'southamerica-east1'), name)
+export const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+export const callable = (name: string) => httpsCallable<unknown, unknown>(getFunctions(undefined, 'southamerica-east1'), name)
 
 export function newSeatRequestId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -119,7 +119,7 @@ export async function cancelReduction({ inmId, requestId }: { inmId: string; req
 }
 
 /** Only an address on stripe.com is ever handed back to be opened. */
-const isStripeUrl = (u: unknown): u is string => {
+export const isStripeUrl = (u: unknown): u is string => {
   if (typeof u !== 'string') return false
   try {
     const url = new URL(u)

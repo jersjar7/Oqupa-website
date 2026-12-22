@@ -1,7 +1,7 @@
 // PLN-01 — «¿Cancelar Oqupa Negocio?» (concept F67 w-plan-cancel; Web PDF p. 381). Cancelling is never one click: it says
 // the date, what pauses (la asistente stops the same day, ADR-099 #7) and what stays. CANCELAR EL PLAN goes on to Stripe's
 // own confirmation page (createNegocioPortalSession, flow 'cancel'): the cancellation itself is made there, at the end of the
-// period already paid. Undoing it (SEGUIR CON NEGOCIO, F68/F69) needs a server call that does not exist yet.
+// period already paid. Undoing it is SEGUIR CON NEGOCIO on the page (PLN-01b, keepPlan).
 import { useRef, useState } from 'react'
 import { BarChart3, Folder, Home, Inbox, QrCode, Sparkles, Users, type LucideIcon } from 'lucide-react'
 import { Button } from '@/app/components/ui'

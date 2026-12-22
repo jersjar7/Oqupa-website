@@ -330,12 +330,4 @@ describe('A plan that is ending', () => {
     expect(screen.queryByRole('button', { name: 'Cancelar el plan' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Cambiar tarjeta' })).toBeTruthy()
   })
-  it('uses the date and amounts last read from the server when it has them', async () => {
-    window.sessionStorage.setItem('oqupa.plan.last.inmAaaaa11', JSON.stringify({ renewsAt: JAN7, totalCents: 3991, negocioCents: 2793, asistenteCents: 1198 }))
-    renderAt()
-    expect(await screen.findByText('Tu plan termina el 7 de enero')).toBeTruthy()
-    expect(screen.getByText('Termina el 7 ene')).toBeTruthy()
-    expect(screen.getByText('US$ 39.91')).toBeTruthy()
-    expect(screen.getByText(/Ninguno · termina el 7 de enero/)).toBeTruthy()
-  })
 })
