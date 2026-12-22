@@ -52,10 +52,10 @@ function Lines({ items }: { items: string[] }) {
   )
 }
 
-const CARD = 'relative flex flex-col rounded-2xl bg-white p-6 shadow-[0_2px_16px_rgba(0,0,0,0.06)]'
+const CARD = 'relative flex flex-col rounded-2xl border-2 border-transparent bg-white p-6 shadow-[0_2px_16px_rgba(0,0,0,0.06)]'
 const NAME = 'font-serif text-[22px] font-normal text-text-primary'
-const PRICE = 'font-serif text-[40px] font-normal leading-none text-secondary'
-const UNIT = 'font-sans text-sm font-normal text-text-secondary'
+const PRICE = 'whitespace-nowrap font-serif text-[36px] xl:text-[40px] font-normal leading-none text-secondary'
+const UNIT = 'text-pretty font-sans text-sm font-normal text-text-secondary'
 const BTN = 'flex min-h-[48px] w-full items-center justify-center rounded-full px-5 font-sans text-sm font-bold uppercase tracking-[1px]'
 
 export default function PlanesPage() {
@@ -70,8 +70,8 @@ export default function PlanesPage() {
   if (!on) return <NotFoundPage />
 
   return (
-    <main className="bg-cream px-4 pb-14 pt-24 sm:px-6 sm:pt-28">
-      <div className="mx-auto max-w-5xl">
+    <main className="bg-cream px-4 pb-24 pt-24 sm:px-6 sm:pt-28">
+      <div className="mx-auto max-w-6xl">
         <header className="text-center">
           <p className="font-sans text-xs font-medium uppercase tracking-[0.12em] text-secondary">Para inmobiliarias y asesores</p>
           <h1 className="mt-2 font-serif text-[28px] font-normal leading-tight text-text-primary md:text-[36px]">
@@ -82,7 +82,7 @@ export default function PlanesPage() {
           </p>
         </header>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3 md:items-stretch">
+        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-stretch">
           <section className={CARD} data-testid="plan-gratis" aria-labelledby="plan-gratis-name">
             <h2 id="plan-gratis-name" className={NAME}>Gratis</h2>
             <p className="mt-2 flex items-baseline gap-2">
@@ -121,17 +121,17 @@ export default function PlanesPage() {
             </div>
           </section>
 
-          <section className={`${CARD} border-2 border-secondary`} data-testid="plan-asistente" aria-labelledby="plan-asistente-name">
+          <section className={`${CARD} !border-secondary`} data-testid="plan-asistente" aria-labelledby="plan-asistente-name">
             <span className="absolute -top-3 right-4 rounded-full bg-accent px-3 py-1 font-sans text-xs font-bold uppercase tracking-[0.5px] text-text-primary">Nuevo</span>
             <h2 id="plan-asistente-name" className={NAME}>Asistente</h2>
-            <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
+            <p className="mt-2 flex items-baseline gap-2">
               <span className={PRICE}>US$ 5.99</span>
               <span className={UNIT}>por asesor al mes</span>
             </p>
             <p className={`mt-2 ${UNIT}`}>
               IGV incluido <ApproxSoles usdCents={ASISTENTE_CENTS} /> por asesor al mes
             </p>
-            <p className="mt-2 font-sans text-sm font-normal leading-snug text-text-primary">Se suma a Negocio, para cada asesor que lo quiera</p>
+            <p className="mt-2 text-balance font-sans text-sm font-normal leading-snug text-text-primary">Se suma a Negocio, para cada asesor que lo quiera</p>
             <p className="mt-4 flex gap-2.5 rounded-xl bg-green-soft px-3 py-3 font-sans text-sm font-medium leading-snug text-green-d">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
