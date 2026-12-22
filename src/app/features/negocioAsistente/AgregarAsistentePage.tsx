@@ -192,8 +192,8 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
                   <Lock aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} />
                   Continuar al pago
                 </Button>
-                <p className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-sans text-xs text-ink-secondary max-sm:justify-center">
-                  <span>Pago seguro con Stripe · Cancela cuando quieras ·</span>
+                <p className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-sans text-xs text-ink-secondary max-sm:flex-col max-sm:gap-y-1.5">
+                  <span>Pago seguro con Stripe · Cancela cuando quieras<span className="max-sm:hidden"> ·</span></span>
                   <Link to="/libro-de-reclamaciones" className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
                     <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
                     Libro de Reclamaciones

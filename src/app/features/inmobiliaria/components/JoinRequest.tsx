@@ -160,7 +160,7 @@ export default function JoinRequest({ ruc, name, phone = false }: Props) {
       {phone && drawn && (
         <a
           href={legalMail}
-          className={`mt-3 flex min-h-[52px] w-full items-center justify-center rounded-full bg-white px-[22px] font-sans text-base font-bold uppercase tracking-[1px] text-secondary inset-ring-[1.5px] inset-ring-secondary hover:bg-green-soft ${FOCUS_RING}`}
+          className={`mt-3 flex min-h-[52px] w-full items-center justify-center rounded-full bg-white px-3 font-sans text-[15px] font-bold uppercase tracking-[0.5px] whitespace-nowrap text-secondary inset-ring-[1.5px] inset-ring-secondary hover:bg-green-soft ${FOCUS_RING}`}
         >
           Soy representante legal
         </a>
