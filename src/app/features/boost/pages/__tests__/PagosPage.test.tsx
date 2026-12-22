@@ -114,6 +114,7 @@ describe('Pagos (drawn)', () => {
     await waitFor(() => expect(h.refund).toHaveBeenCalledWith('pay_usd'))
     await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith('Reembolso procesado. Se quitaron de tu destacado los días de esta compra.'))
     expect(h.boostRefund).toHaveBeenCalledWith('requested', 'destacarUsd30', undefined, 'vendida')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('the server\'s refusal is shown in our Spanish inside the sheet, never its English', async () => {
