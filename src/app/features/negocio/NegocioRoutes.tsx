@@ -13,6 +13,7 @@ import PropiedadesPage from './pages/PropiedadesPage'
 import GruposPage from './pages/GruposPage'
 import GrupoPage from './pages/GrupoPage'
 import { useIndepNegocio } from '@/app/features/negocioFree/negocioFreeSwitch'
+import { useGratisInm } from '@/app/features/negocioFree/useGratisInm'
 import { useAccountContext } from '@/app/features/account/accountContext'
 import { CLOSED_STATE_KEY, useTitularNoticeOn } from '@/app/features/inmobiliariaClose/closeSwitches'
 import DestacadaReturn from '@/app/features/destacar/DestacadaReturn'
@@ -22,6 +23,9 @@ const AnalyticsPage = lazy(() => import('@/app/features/analytics/pages/Analytic
 const AnaliticaNegocioPage = lazy(() => import('./pages/AnaliticaNegocioPage'))
 // PRO-14: only an independent asesor (switch on) downloads his Resumen.
 const ResumenIndepPage = lazy(() => import('@/app/features/negocioFree/pages/ResumenIndepPage'))
+// PRO-15: a Gratis inmobiliaria's Resumen and the locked Negocio pages (switch webNegocioFree).
+const ResumenGratisPage = lazy(() => import('@/app/features/negocioFree/pages/ResumenGratisPage'))
+const LockedNegocioPage = lazy(() => import('@/app/features/negocioFree/pages/LockedNegocioPage'))
 // PLN-03: downloaded only while their switch is on / right after a close.
 const SinTitularBanner = lazy(() => import('@/app/features/inmobiliariaClose/SinTitularBanner'))
 const CerradaDialog = lazy(() => import('@/app/features/inmobiliariaClose/CerradaDialog'))
@@ -38,11 +42,15 @@ function Pick({ negocio, before }: { negocio: (n: Extract<ReturnType<typeof useN
 /**
  * /app: the Resumen for an admin (while team numbers are on), else Mi panel.
  * PRO-14: an independent asesor's own Resumen while `webNegocioFree` is on.
+ * PRO-15: a Gratis inmobiliaria's administradora gets hers (F57).
  */
 export function NegocioHome() {
   const indep = useIndepNegocio()
-  if (indep === 'loading') return <Waiting />
+  const gratis = useGratisInm()
+  // `checking`: her plan is still being read — the business Resumen shows meanwhile (its own skeleton first).
+  if (indep === 'loading' || gratis.status === 'loading') return <Waiting />
   if (indep === 'on') return <Suspense fallback={<Waiting />}><ResumenIndepPage /></Suspense>
+  if (gratis.status === 'on') return <Suspense fallback={<Waiting />}><ResumenGratisPage inmId={gratis.inmId} inmName={gratis.inmName} /></Suspense>
   return (
     <>
       <MemberNotice />
@@ -90,6 +98,10 @@ export function NegocioListings() {
 export function NegocioAnalytics() {
   const [params] = useSearchParams()
   const personal = params.get('personal') === '1'
+  const gratis = useGratisInm()
+  // PRO-15 (F58): on Gratis the page is the locked one. `?personal=1` keeps her own personal page.
+  if (!personal && (gratis.status === 'loading' || gratis.status === 'checking')) return <Waiting />
+  if (!personal && gratis.status === 'on') return <Suspense fallback={<Waiting />}><LockedNegocioPage kind="analitica" inmName={gratis.inmName} /></Suspense>
   return (
     <Pick
       before={<AnalyticsPage />}
@@ -104,6 +116,9 @@ export function NegocioAnalytics() {
  * everyone while it is off, goes to /app — the address did not exist before.
  */
 export function NegocioGroups() {
+  const gratis = useGratisInm()
+  if (gratis.status === 'loading' || gratis.status === 'checking') return <Waiting />
+  if (gratis.status === 'on') return <Suspense fallback={<Waiting />}><LockedNegocioPage kind="grupos" inmName={gratis.inmName} /></Suspense>
   return <Pick before={<Navigate to="/app" replace />} negocio={(n) => (n.groups && n.role === 'admin' ? <GruposPage inmId={n.inmId} inmName={n.inmName} /> : null)} />
 }
 
