@@ -5,7 +5,7 @@
 //
 // Left out, not drawn from data the server keeps: «Recibo» (a PDF link — no payment stores a receipt address, so it needs a
 // server change), and the card's brand and last four digits (only the method is stored).
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Receipt } from 'lucide-react'
 import { toast } from 'sonner'
@@ -29,10 +29,18 @@ import type { Payment } from '@/types/boost'
 import { isRefundEligible } from '../lib/paymentDisplay'
 import {
   PAGOS_WORDS as W, REFUND_REASONS, amountText, approxLine, conceptTitle, deadlineLine, isUsd, methodLabel, methodTo,
-  pagoStatus, phoneDate, refusalMessage, shortDate, type RefundReason,
+  pagoStatus, phoneDate, refusalMessage, shortDate, shownInPagos, type RefundReason,
 } from '../lib/pagosView'
 
 export const PAGOS_PATH = '/ajustes/pagos'
+
+// Beside Ajustes' menu a six-column table needs a wide screen; below this the rows are the phone's cards (no tablet design, only nothing broken).
+const NARROW = '(max-width: 1023.98px)'
+const narrowNow = () => { try { return window.matchMedia(NARROW).matches } catch { return false } }
+function subscribeNarrow(cb: () => void) {
+  try { const m = window.matchMedia(NARROW); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) } catch { return () => {} }
+}
+const useNarrow = () => useSyncExternalStore(subscribeNarrow, narrowNow, () => false)
 
 interface Listed { name: string; noun: string }
 
@@ -64,6 +72,7 @@ export default function PagosPage() {
   const { firebaseUser, user, isInitialized, isLoading: authLoading } = useAuthStore()
   const location = useLocation()
   const phone = usePhoneWidth()
+  const narrow = useNarrow()
 
   if (web === false) return <Navigate to="/app/profile" replace />
   if (web === 'loading' || !isInitialized || authLoading) {
@@ -72,14 +81,14 @@ export default function PagosPage() {
   if (!firebaseUser) return <Navigate to="/app/login" state={{ from: location }} replace />
   if (!user) return <Navigate to="/app/verify" replace />
 
-  const body = <PagosBody uid={firebaseUser.uid} phone={phone} />
+  const body = <PagosBody uid={firebaseUser.uid} phone={phone} cards={phone || narrow} />
   if (phone) return <div className="mx-auto w-full max-w-[640px] px-4 pb-16 pt-24">{body}</div>
   return <AjustesShell activeTo="/app/payments">{body}</AjustesShell>
 }
 
-function PagosBody({ uid, phone }: { uid: string; phone: boolean }) {
+function PagosBody({ uid, phone, cards }: { uid: string; phone: boolean; cards: boolean }) {
   const { data, isLoading, error, refetch } = useUserBoostPayments(uid)
-  const payments = data ?? []
+  const payments = (data ?? []).filter(shownInPagos)
   const listed = useListed(payments)
   const rate = useFxRate()?.usdToPen
   const [asking, setAsking] = useState<Payment | null>(null)
@@ -103,13 +112,13 @@ function PagosBody({ uid, phone }: { uid: string; phone: boolean }) {
         <Link to="/app/listings" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-sm font-bold uppercase tracking-[1px] text-white hover:bg-primary-hover">Ir a Mis propiedades</Link>
       </div>
     )
-  } else if (phone) {
+  } else if (cards) {
     content = (
       <>
         <ul className="divide-y divide-border rounded-2xl bg-white shadow-card">
           {payments.map((p) => <PhoneRow key={p.id} p={p} listed={listed[p.listingId]} rate={rate} onAsk={() => setAsking(p)} />)}
         </ul>
-        {payments.some(isUsd) && <p className="mt-4 font-sans text-xs leading-5 text-ink-secondary">{W.note}</p>}
+        {phone && payments.some(isUsd) && <p className="mt-4 font-sans text-xs leading-5 text-ink-secondary">{W.note}</p>}
       </>
     )
   } else {
@@ -260,7 +269,7 @@ function PedirReembolso({ payment, listed, rate, onClose }: { payment: Payment; 
       </fieldset>
       {problem && <ErrorLine className="mt-3">{problem}</ErrorLine>}
       <DialogActions>
-        <Button variant="text" type="button" onClick={onClose} className="font-bold uppercase tracking-[1px] text-[13px]">{W.cancel}</Button>
+        <Button variant="ghost" type="button" onClick={onClose}>{W.cancel}</Button>
         <Button variant="main" type="button" isLoading={refund.isPending} onClick={() => void ask()}>{W.askButton}</Button>
       </DialogActions>
     </Modal>

@@ -8,6 +8,9 @@ import { paymentStatusDisplay, refundErrorMessage, refundWindowHoursOf, type Sta
 
 export const isUsd = (p: Payment): boolean => String(p.currency).toUpperCase() === 'USD'
 
+/** A checkout that was opened and never paid (still open, expired, cancelled) is not a payment she made, so it is not in her history. */
+export const shownInPagos = (p: Payment): boolean => p.status !== 'expired' && p.status !== 'cancelled' && p.status !== 'pending'
+
 /** «US$ 4.99» for a dollar payment, «S/. 29.90» for an older soles one (never converted). */
 export function amountText(p: Payment): string {
   return `${isUsd(p) ? 'US$' : 'S/.'} ${p.amount.toFixed(2)}`

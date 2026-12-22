@@ -68,6 +68,13 @@ describe('Pagos (drawn)', () => {
     expect(within(rows[2]!).getByText('Reembolsado')).toBeTruthy()
   })
 
+  it('a checkout that expired unpaid is not listed', () => {
+    h.payments = { data: [usd(), usd({ id: 'pay_exp', status: 'expired' })], isLoading: false, error: null, refetch: vi.fn() }
+    renderPage()
+    expect(screen.getAllByRole('row').slice(1)).toHaveLength(1)
+    expect(screen.queryByText('Expirado')).toBeNull()
+  })
+
   it('names the concept with the property, and says Pagado', async () => {
     renderPage()
     expect((await screen.findAllByText('Destacar 30 días · Casa en Castilla')).length).toBe(3)
@@ -133,6 +140,17 @@ describe('Pagos (drawn)', () => {
     renderPage()
     expect(screen.getByTestId('shell')).toBeTruthy()
     expect(screen.queryByText(/Puedes pedir reembolso hasta/)).toBeNull()
+  })
+
+  it('on a tablet the rows are cards beside the Ajustes menu (a six-column table would be cut off)', () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('1023'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    try {
+      renderPage()
+      expect(screen.queryByRole('table')).toBeNull()
+      expect(screen.getByTestId('shell')).toBeTruthy()
+      expect(screen.getAllByText('US$ 4.99').length).toBe(2)
+    } finally { window.matchMedia = real }
   })
 
   it('no payments, a failed load: the words Pagos already had', () => {

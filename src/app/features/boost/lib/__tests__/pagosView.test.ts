@@ -1,7 +1,7 @@
 // DISC-36 — Pagos in US$: each row in its own currency, soles beside dollars only, our words for the server's refusals.
 import { describe, it, expect } from 'vitest'
 import type { Payment } from '@/types/boost'
-import { amountText, approxLine, conceptTitle, deadlineLine, methodLabel, pagoStatus, phoneDate, refusalMessage, shortDate, isUsd } from '../pagosView'
+import { shownInPagos, amountText, approxLine, conceptTitle, deadlineLine, methodLabel, pagoStatus, phoneDate, refusalMessage, shortDate, isUsd } from '../pagosView'
 
 const HOUR = 3600_000
 const now = new Date('2026-12-08T14:12:00Z') // 9:12 in Lima
@@ -13,6 +13,15 @@ function pay(over: Partial<Payment> = {}): Payment {
     createdAt: now, updatedAt: now, completedAt: now, refundWindowHours: 48, ...over,
   }
 }
+
+describe('what the history lists', () => {
+  it('leaves out checkouts that were never paid', () => {
+    expect(shownInPagos(pay({ status: 'expired' }))).toBe(false)
+    expect(shownInPagos(pay({ status: 'cancelled' }))).toBe(false)
+    expect(shownInPagos(pay({ status: 'pending' }))).toBe(false)
+    for (const status of ['completed', 'refunded', 'failed'] as const) expect(shownInPagos(pay({ status }))).toBe(true)
+  })
+})
 
 describe('amounts, each in its own currency', () => {
   it('a dollar payment reads US$ and gets the soles line', () => {
