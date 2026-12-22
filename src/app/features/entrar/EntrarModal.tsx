@@ -118,12 +118,13 @@ export default function EntrarModal({ page }: { page?: EntrarPageMode } = {}) {
   const [signedIn, setSignedIn] = useState<string | null>(null)
   // ONB-02 (switch webEmailSignIn): «Usar mi correo» opens the email step in
   // this same window (w-email) instead of leaving for the sign-in page.
-  const emailInWindow = useEmailSignIn()
+  // VAR-04: the page IS the email step's own page, whatever the window's switch says.
+  const emailInWindow = useEmailSignIn() || Boolean(page)
   const [view, setView] = useState<'providers' | 'email' | 'signup'>('providers')
   const emailPanel = useRef<EmailSignInPanelHandle>(null)
   // ONB-03 (switch webEmailSignUp): «Crear cuenta» opens the three steps in
   // this same window (w-signup … w-verifyemail-change).
-  const signUpInWindow = useEmailSignUp()
+  const signUpInWindow = useEmailSignUp() || Boolean(page)
   const signUpPanel = useRef<SignUpPanelHandle>(null)
   const [signUpStep, setSignUpStep] = useState<SignUpView>('form')
   const [signUpStart, setSignUpStart] = useState<{ email: string; startOn: 'form' | 'verify'; key: number; gate?: boolean }>({ email: '', startOn: 'form', key: 0 })
@@ -417,7 +418,7 @@ view === 'signup' ? (
         </>
         )
   )
-  const frameTitle = view === 'email' ? 'Entrar' : view === 'signup' ? SIGNUP_COPY.title : undefined
+  const frameTitle = view === 'email' ? 'Entrar' : view === 'signup' ? 'Crear cuenta' : undefined
 
   return (
     <>

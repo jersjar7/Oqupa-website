@@ -186,7 +186,7 @@ export default function DeleteAccountModal({
       )}
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
       <Actions>
-        <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>No, volver</Button>
+        <Button type="button" variant="ghost" onClick={onClose} disabled={busy} className={asPage ? 'normal-case! tracking-normal! font-medium! text-base!' : undefined}>No, volver</Button>
         <Button
           type="button"
           variant="destructive"

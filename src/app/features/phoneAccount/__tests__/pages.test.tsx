@@ -96,6 +96,26 @@ describe('/entrar', () => {
   })
 })
 
+describe('while she signs in on the page', () => {
+  // The store reads her profile (isLoading) the moment Firebase says she is in;
+  // the flow that is deciding where she goes next must not be unmounted by that.
+  it('/entrar stays on screen', () => {
+    auth.isLoading = true
+    renderAt('/entrar')
+    expect(screen.getByTestId('entrar-flow')).toBeTruthy()
+  })
+  it('the card on /tu stays on screen', () => {
+    auth.isLoading = true
+    renderAt('/tu')
+    expect(screen.getByTestId('entrar-flow')).toBeTruthy()
+  })
+  it('only the very first read of the session is waited for', () => {
+    auth.isInitialized = false
+    renderAt('/entrar')
+    expect(screen.queryByTestId('entrar-flow')).toBeNull()
+  })
+})
+
 describe('/eliminar-cuenta', () => {
   it('asks a visitor to sign in first and comes back here', () => {
     renderAt('/eliminar-cuenta')

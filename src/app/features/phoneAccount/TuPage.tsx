@@ -31,13 +31,13 @@ const ICONS: Record<TuRow['id'], LucideIcon> = {
 const ROW = `flex min-h-[48px] w-full items-center gap-3 border-b border-border py-3 text-left font-sans text-[15px] leading-5 text-ink ${FOCUS_RING}`
 
 export default function TuPage() {
-  const { firebaseUser, user, isInitialized, isLoading } = useAuthStore()
+  const { firebaseUser, user, isInitialized } = useAuthStore()
   // A Google sign-in coming back lands here: the card finishes it even when it
   // turns out the person is already an account (then the page is hers at once).
   const returning = authService.redirectReturning()
   const signedIn = Boolean(firebaseUser && user)
-  const ready = isInitialized && !isLoading
-  if (!ready && !returning) {
+  // The first read only: signing in on the card reads a profile, and the card must stay while it does.
+  if (!isInitialized && !returning) {
     return <div className="flex min-h-[50vh] items-center justify-center"><Spinner size="lg" /></div>
   }
   return signedIn && !returning ? <SignedIn /> : <SignedOut finishing={returning} />
@@ -79,7 +79,7 @@ function Rows({ signedIn }: { signedIn: boolean }) {
 
 function SignedOut({ finishing }: { finishing: boolean }) {
   return (
-    <div data-testid="tu-page" className="mx-auto w-full max-w-[480px] px-5 pb-10 pt-4">
+    <div data-testid="tu-page" className="mx-auto w-full max-w-[480px] px-5 pb-10 pt-24 md:pt-28">
       <h1 className="font-serif text-[28px] font-normal leading-tight text-ink">Tú</h1>
       <section aria-label="Entra a Oqupa" className="mt-4 rounded-2xl bg-white p-4 shadow-card">
         <EntrarModal page={{ returnTo: '/tu', dismissTo: '/tu', inline: true }} />
@@ -101,7 +101,7 @@ function SignedIn() {
   const negocio = ctx && ctx.kind === 'member' ? accountHeader(ctx, { name, photoUrl }) : null
   const signOut = useSignOutToMap()
   return (
-    <div data-testid="tu-page" className="mx-auto w-full max-w-[480px] px-5 pb-10 pt-4">
+    <div data-testid="tu-page" className="mx-auto w-full max-w-[480px] px-5 pb-10 pt-24 md:pt-28">
       <div className="flex items-center gap-3">
         <Avatar name={name} photoUrl={photoUrl} size={48} />
         <div className="min-w-0">
