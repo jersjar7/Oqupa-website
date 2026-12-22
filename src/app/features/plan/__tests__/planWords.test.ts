@@ -32,6 +32,7 @@ describe('Plan words', () => {
     expect(floorNotice({ minimum: 6, used: 5, held: 1 })).toBe('6 es lo mínimo hoy: 5 personas atienden y 1 invitación tiene un lugar guardado. Primero quita a alguien o cancela una invitación.')
     expect(floorNotice({ minimum: 5, used: 5, held: 0 })).toBe('5 es lo mínimo hoy: 5 personas atienden. Primero quita a alguien.')
     expect(floorNotice({ minimum: 3, used: 1, held: 2 })).toBe('3 es lo mínimo hoy: 1 persona atiende y 2 invitaciones tienen un lugar guardado. Primero quita a alguien o cancela una invitación.')
+    expect(floorNotice({ minimum: 1, used: 0, held: 0 })).toBe('1 es lo mínimo: el plan siempre tiene un lugar.')
     expect(floorNotice({ minimum: 2, used: 0, held: 2 })).toBe('2 es lo mínimo hoy: 2 invitaciones tienen un lugar guardado. Primero cancela una invitación.')
   })
 

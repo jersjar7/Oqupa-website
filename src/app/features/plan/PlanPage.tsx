@@ -155,9 +155,9 @@ function Plan({ inmId, inmName }: { inmId: string; inmName: string }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-[7px] text-[15px]">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-[7px] text-[15px]">
       <dt className="shrink-0 text-ink-secondary">{label}</dt>
-      <dd className="min-w-0 text-right font-medium text-ink">{children}</dd>
+      <dd className="ml-auto min-w-0 text-right font-medium text-ink">{children}</dd>
     </div>
   )
 }

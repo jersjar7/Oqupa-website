@@ -54,7 +54,8 @@ export function floorNotice({ minimum, used, held }: { minimum: number; used: nu
   const invites = held === 1 ? '1 invitación tiene un lugar guardado' : `${held} invitaciones tienen un lugar guardado`
   if (used > 0 && held > 0) return `${minimum} es lo mínimo hoy: ${people} y ${invites}. Primero quita a alguien o cancela una invitación.`
   if (used > 0) return `${minimum} es lo mínimo hoy: ${people}. Primero quita a alguien.`
-  return `${minimum} es lo mínimo hoy: ${invites}. Primero cancela una invitación.`
+  if (held > 0) return `${minimum} es lo mínimo hoy: ${invites}. Primero cancela una invitación.`
+  return `${minimum} es lo mínimo: el plan siempre tiene un lugar.`
 }
 
 /** The confirm button of «Lugares de tu plan». */

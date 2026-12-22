@@ -63,7 +63,7 @@ export default function CancelPlanDialog({ inmId, inmName, endsAt, attending, ho
 
         <p className={`${HEAD} mt-5`}>Desde el {date} se pausan</p>
         <ul className="mt-1.5">
-          <Item icon={Users}>{`Sumar asesores. Los ${attending} que atienden siguen en el equipo.`}</Item>
+          <Item icon={Users}>{attending > 0 ? `Sumar asesores. ${attending === 1 ? 'El que atiende sigue' : `Los ${attending} que atienden siguen`} en el equipo.` : 'Sumar asesores.'}</Item>
           <Item icon={Folder}>Grupos, acciones en bloque, la portada y Modo vitrina.</Item>
           <Item icon={BarChart3}>La Analítica de toda la cuenta. La guardamos 12 meses.</Item>
           <Item icon={Inbox}>Las 5 Oportunidades del equipo: cada asesor vuelve a 1 al mes.</Item>
