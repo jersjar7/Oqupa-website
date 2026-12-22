@@ -15,7 +15,7 @@ const DRAWN_ICONS: Record<string, LucideIcon> = {
   resumen: LayoutDashboard, propiedades: House, grupos: Folder, analitica: ChartNoAxesColumn, equipoInm: Users, oportunidades: Inbox, tuPagina: Store,
 }
 
-export default function NegocioMenuList({ name, line, logoUrl, items }: { name: string; line: string; logoUrl?: string; items: Array<Pick<NavItem, 'id' | 'label' | 'to' | 'icon' | 'locked'>> }) {
+export default function NegocioMenuList({ name, line, logoUrl, items }: { name: string; line: string; logoUrl?: string; items: Array<Pick<NavItem, 'id' | 'label' | 'to' | 'icon' | 'locked' | 'planLock'>> }) {
   const pro = usePhonePro()
   return (
     <div className={PAGE}>
@@ -34,7 +34,7 @@ export default function NegocioMenuList({ name, line, logoUrl, items }: { name: 
             <li key={it.id} className="border-b border-separator last:border-b-0">
               <Link
                 to={it.to}
-                aria-label={it.locked ? `${it.label} (en pausa)` : undefined}
+                aria-label={it.planLock ? `${it.label} (con Oqupa Negocio)` : it.locked ? `${it.label} (en pausa)` : undefined}
                 className={`-mx-1.5 flex min-h-[54px] items-center gap-3.5 rounded-[12px] px-1.5 font-sans text-[17px] text-ink hover:bg-surface-muted ${FOCUS_RING}`}
               >
                 <Icon aria-hidden="true" className="h-[22px] w-[22px] shrink-0 text-ink" strokeWidth={1.75} />

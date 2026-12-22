@@ -36,6 +36,11 @@ export type NavItem = {
    * until PRO-15's locked page exists to open (w-resumen-indep).
    */
   inert?: boolean
+  /**
+   * PRO-15 (F57/F58): a page the Negocio plan adds, opened by a Gratis
+   * inmobiliaria — greyed with its lock, still a link (it opens the locked page).
+   */
+  planLock?: boolean
 }
 
 export type NavGroup = {
@@ -163,6 +168,8 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
       return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.plan, ...g.items.slice(at + 1)] }
     })
   }
+  // PRO-15 (F57): a Gratis inmobiliaria's administradora — the drawn order, Grupos and Analítica locked.
+  if (caps.gratisNegocio && caps.isMember) groups = groups.map((g) => ({ ...g, items: gratisOrder(g.items.flatMap(gratisLock)) }))
   // H4 (batch 4): her Negocio plan ended — Grupos, Analítica and Equipo show a lock (concept w-props-lapsed).
   if (caps.isMember && caps.negocioPages?.lapsed) {
     groups = groups.map((g) => ({ ...g, items: g.items.map((it) => (LAPSED_LOCKS.has(it.id) ? { ...it, locked: true } : it)) }))
@@ -171,6 +178,26 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
 }
 
 const LAPSED_LOCKS = new Set(['grupos', 'analitica', 'equipoInm'])
+
+/**
+ * PRO-15 (F57 w-resumen-gratis): Grupos and Analítica are pages Negocio adds —
+ * shown locked, and still links, because they open the locked page (F58).
+ * Grupos is added when the groups switch left it out.
+ */
+function gratisLock(it: NavItem): NavItem[] {
+  if (it.id === 'propiedades') return [it, { ...ITEMS.grupos, locked: true, planLock: true }]
+  if (it.id === 'grupos') return []
+  if (it.id === 'analitica') return [{ ...it, beta: false, locked: true, planLock: true }]
+  return [it]
+}
+
+/** The drawn order of a Gratis inmobiliaria's menu; everything else keeps its place after it. */
+const GRATIS_ORDER = ['resumen', 'propiedades', 'grupos', 'analitica', 'equipoInm', 'oportunidades', 'tuPagina', 'plan']
+function gratisOrder(items: NavItem[]): NavItem[] {
+  if (!items.some((it) => it.id === 'propiedades')) return items
+  const first = GRATIS_ORDER.flatMap((id) => items.filter((it) => it.id === id))
+  return [...first, ...items.filter((it) => !GRATIS_ORDER.includes(it.id))]
+}
 
 /**
  * PRO-14 (F45 w-resumen-indep): an independent asesor without Negocio —

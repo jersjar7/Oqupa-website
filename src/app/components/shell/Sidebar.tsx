@@ -82,19 +82,19 @@ export default function Sidebar({ caps, userName, roleLabel, onLogout, header }:
                     key={item.id}
                     to={item.to}
                     aria-current={active ? 'page' : undefined}
-                    aria-label={item.locked ? `${item.label} (en pausa)` : item.beta ? `${item.label} (beta)` : undefined}
+                    aria-label={item.planLock ? W.lockedLabel(item.label) : item.locked ? `${item.label} (en pausa)` : item.beta ? `${item.label} (beta)` : undefined}
                     className={[
                       'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40',
                       active
                         ? 'bg-background-secondary text-secondary font-medium'
-                        : 'text-text-primary hover:bg-background-secondary/60',
+                        : item.planLock ? 'text-ink-tertiary hover:bg-background-secondary/60' : 'text-text-primary hover:bg-background-secondary/60',
                     ].join(' ')}
                   >
-                    <Icon className={`h-4 w-4 ${active ? 'text-secondary' : 'text-text-secondary'}`} />
+                    <Icon className={`h-4 w-4 ${active ? 'text-secondary' : item.planLock ? 'text-ink-tertiary' : 'text-text-secondary'}`} />
                     <span className="flex flex-1 min-w-0 items-baseline"><span className="truncate">{item.label}</span>{item.beta && <BetaMark />}</span>
                     {item.locked
-                      ? <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
+                      ? <Lock aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 ${item.planLock && !active ? 'text-ink-tertiary' : 'text-ink-secondary'}`} />
                       : active && <ChevronRight className="h-3 w-3 text-secondary" />}
                   </Link>
                 )

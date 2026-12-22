@@ -9,40 +9,32 @@
 // count as Oportunidades reads them, two weeks of his agenda (visit.agenda),
 // his listings and their ownerListingAnalytics (the rules open only his own).
 // A part whose read failed or is empty is left out — never a zero for "unknown".
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, Building2, ChevronRight, IdCard, Inbox } from 'lucide-react'
+import { Building2, ChevronRight, IdCard } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { useAsesorProfileAccess } from '@/app/features/asesorProfile/asesorProfileSwitch'
-import { useAvailableLeads, useClaimStatus } from '@/hooks/useRealtorLeads'
 import { useUserListingsWithProperties } from '@/hooks/useListings'
-import { DataRow, DataTable, TableLoadingRows } from '@/app/components/ui/DataTable'
-import Button from '@/app/components/ui/Button'
 import { FOCUS_RING } from '@/app/components/ui/states'
-import { STATUS_DOT, statusLabel } from '@/app/components/ui/StatusChip'
 import { thumbnail } from '@/lib/imageUrl'
-import { fmt } from '@/app/features/analytics/words'
 import { getAgenda, type AgendaVisit } from '@/app/features/visitas/visitasService'
 import { buyer, reminderWhen, todayKey } from '@/app/features/visitas/visitasWords'
-import { loadRows, LOAD_FAILED, type Row } from '@/app/features/negocio/services/negocioService'
-import { chipStatus, firstName, greeting, isRowStatus } from '@/app/features/negocio/lib/negocioNumbers'
-import { placeLine, priceLine } from '@/app/features/negocio/lib/rowWords'
+import { loadRows, type Row } from '@/app/features/negocio/services/negocioService'
+import { firstName, greeting, isRowStatus } from '@/app/features/negocio/lib/negocioNumbers'
 import { publicPagesService } from '@/app/features/companyPages/services/publicPagesService'
 import { asesorPath } from '@/app/features/companyPages/lib/publicPages'
 import { useInmobiliariaCreateOn, useMembershipJoinOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
-import { JOIN_PATH, W, leadsTitle, nextVisitOf, topRows, usedLine } from '../negocioFreeWords'
+import TopRowsTable from '../components/TopRowsTable'
+import { IconBubble, LINK_CARD, LeadsCard, LoadFailed } from '../components/ResumenParts'
+import { JOIN_PATH, W, nextVisitOf, topRows } from '../negocioFreeWords'
 
 const PAGE = 'mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
-const CARD = 'min-w-0 rounded-[20px] border border-border bg-white shadow-light'
-const LINK_CARD = `${CARD} flex min-h-[88px] items-center gap-3.5 px-5 py-4 transition-colors hover:bg-surface-muted ${FOCUS_RING}`
 /** A visit is read two weeks ahead (the most visit.agenda gives in one read). */
 const AHEAD_DAYS = 14
 /** At most this many of his listings are read for the three rows. */
 const MAX_READ = 40
-
-const feminine = (type: string | null) => type !== 'departamento' && type !== 'terreno' && type !== 'local'
 
 export default function ResumenIndepPage() {
   const user = useAuthStore((s: { user: { id?: string; name?: string } | null }) => s.user)
@@ -62,33 +54,6 @@ export default function ResumenIndepPage() {
         <JoinCard />
       </div>
     </div>
-  )
-}
-
-function IconBubble({ children, white = false }: { children: ReactNode; white?: boolean }) {
-  return (
-    <span aria-hidden="true" className={`flex size-11 shrink-0 items-center justify-center rounded-[12px] ${white ? 'bg-white text-ink' : 'bg-green-soft text-green-d'}`}>
-      {children}
-    </span>
-  )
-}
-
-/** «2 dueños piden ayuda en Castilla · Usaste 0 de 1 este mes», VER — only while someone is asking. */
-function LeadsCard() {
-  const leads = useAvailableLeads(true)
-  const claim = useClaimStatus()
-  const list = leads.data ?? []
-  if (list.length === 0) return null
-  const districts = list.map((l) => l.property?.location?.distrito ?? '')
-  return (
-    <Link to="/app/leads" className={`flex min-h-[88px] min-w-0 items-center gap-3.5 rounded-[20px] bg-orange-soft px-5 py-4 transition-colors hover:brightness-[0.98] ${FOCUS_RING}`}>
-      <IconBubble white><Inbox className="h-5 w-5" /></IconBubble>
-      <span className="min-w-0 flex-1">
-        <span className="block font-sans text-base font-medium text-ink">{leadsTitle(list.length, districts)}</span>
-        <span className="block text-[15px] text-ink">{usedLine(claim.limit - claim.remaining, claim.limit)}</span>
-      </span>
-      <span className="inline-flex h-10 shrink-0 items-center rounded-full bg-primary px-5 font-sans text-sm font-bold uppercase tracking-[1px] text-white">{W.see}</span>
-    </Link>
   )
 }
 
@@ -153,7 +118,6 @@ function OwnListings({ uid }: { uid: string }) {
   if (listings.data && available.length === 0) return null
   if (view.kind === 'error') return <LoadFailed onRetry={load} />
 
-  const columns = [W.colProperty, W.colStatus, W.colShown, W.colSeen, W.colWhatsapp]
   return (
     <section aria-label={W.ownTitle} className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -164,55 +128,7 @@ function OwnListings({ uid }: { uid: string }) {
           </Link>
         )}
       </div>
-      <DataTable label="Tus propiedades" columns={columns}>
-        {view.kind === 'loading' ? <TableLoadingRows columns={columns.length} rows={3} /> : view.rows.map((r) => (
-          <DataRow key={r.id} label={`${placeLine(r)}, ${priceLine(r)}`} onOpen={() => window.open(`/property/${r.id}`, '_blank', 'noopener')}>
-            <td>
-              <span className="flex min-w-[220px] items-center gap-3 py-2">
-                {r.photoKey
-                  ? <img src={thumbnail(r.photoKey)} alt="" className="h-12 w-16 shrink-0 rounded-[9px] object-cover" />
-                  : <span aria-hidden="true" className="h-12 w-16 shrink-0 rounded-[9px] bg-surface-strong" />}
-                <span className="min-w-0">
-                  <span className="block font-sans font-bold text-ink">{priceLine(r)}</span>
-                  <span className="block text-sm text-ink-secondary">{placeLine(r)}</span>
-                </span>
-              </span>
-            </td>
-            <td className="whitespace-nowrap">
-              <span className="inline-flex items-center gap-2 font-sans text-sm font-medium uppercase tracking-[0.6px]">
-                <span aria-hidden="true" className={`size-[9px] rounded-full ${STATUS_DOT[chipStatus(r.status)]}`} />
-                {statusLabel(chipStatus(r.status), feminine(r.propertyType) ? 'f' : 'm')}
-              </span>
-            </td>
-            {(['shown', 'seen', 'whatsapp'] as const).map((k) => {
-              const v = r.numbers ? r.numbers.totals[k] : null
-              return (
-                <td key={k} className="font-medium tabular-nums">
-                  {v === null ? <span className="text-ink-tertiary">—</span> : fmt(v)}
-                </td>
-              )
-            })}
-          </DataRow>
-        ))}
-      </DataTable>
-    </section>
-  )
-}
-
-/** COV-07 (w-resumen-indep-error, F85): the table's title, and in its place one card — the (!), the words, REINTENTAR. */
-function LoadFailed({ onRetry }: { onRetry: () => void }) {
-  return (
-    <section aria-label={W.ownTitle} className="flex flex-col gap-2.5">
-      <h2 className="font-serif text-[22px] font-normal leading-tight text-ink">{W.ownTitle}</h2>
-      <div data-load-failed="" role="alert" className="flex flex-col gap-3 rounded-[20px] border border-border bg-white px-5 py-4 shadow-light sm:flex-row sm:items-center sm:gap-4">
-        <span className="flex min-w-0 flex-1 items-center gap-3.5">
-          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-red-soft text-error">
-            <AlertCircle className="h-5 w-5" />
-          </span>
-          <span className="min-w-0 font-sans text-base text-ink">{LOAD_FAILED}</span>
-        </span>
-        <Button variant="outline" size="sm" onClick={onRetry} className="w-full sm:w-auto">Reintentar</Button>
-      </div>
+      <TopRowsTable rows={view.kind === 'ready' ? view.rows : null} />
     </section>
   )
 }

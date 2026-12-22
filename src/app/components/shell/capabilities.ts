@@ -102,6 +102,12 @@ export type Capabilities = {
    * useShellCapabilities). Not a permission.
    */
   showTuPerfil?: boolean
+  /**
+   * PRO-15 (F57): the administradora of a Gratis inmobiliaria while `webNegocioFree`
+   * is on — Grupos and Analítica show a lock and open the locked Negocio page,
+   * Plan is listed. Read in useShellCapabilities. Not a permission.
+   */
+  gratisNegocio?: boolean
   // everyone is implicitly a property owner
 }
 

@@ -40,9 +40,13 @@ import { ToastProvider, useToast } from '@/app/components/ui/Toast'
 import { thumbnail } from '@/lib/imageUrl'
 import { useNegocioPages } from '@/app/features/negocio/negocioSwitches'
 import { listCompanyListings, loadRows } from '@/app/features/negocio/services/negocioService'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { useNegocioFreeSwitch } from '@/app/features/negocioFree/negocioFreeSwitch'
+import { ClosesLine, GratisPlanCard, GratisRequestCard } from '@/app/features/negocioFree/components/GratisEquipo'
+import { gratisTeamSubtitle } from '@/app/features/negocioFree/gratisWords'
 import { useMembershipJoinState } from '../inmobiliariaSwitches'
 import {
-  cancelInvite, changeRole, dayMonth, decide, invite, newIdempotencyKey, placesLine, readMine, readTeam,
+  cancelInvite, cedePlaceTo, changeRole, dayMonth, decide, invite, newIdempotencyKey, placesLine, readMine, readTeam,
   removeMember, setDefault,
   type Answer, type InviteLink, type Role, type Team, type TeamInvitation, type TeamMember, type TeamRequest,
 } from '../services/membershipService'
@@ -125,7 +129,11 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
   const propiedadesOn = negocio.status === 'on'
 
   const pro = usePhonePro()
-  useSetPageMeta({ title: PAGE_TITLE, subtitle: team ? teamSubtitle(team) : undefined })
+  // PRO-15 (F59/F60): a Gratis inmobiliaria's Equipo — one place, no INVITAR, requests answered with ACTIVAR NEGOCIO.
+  const freeOn = useNegocioFreeSwitch()
+  const cedeOn = useCapabilitySwitch('cedePlace')
+  const solo = freeOn === true && team?.places.plan === 'gratis'
+  useSetPageMeta({ title: PAGE_TITLE, subtitle: team ? (solo ? gratisTeamSubtitle(team.members.length, team.requests.length) : teamSubtitle(team)) : undefined })
 
   const load = useCallback(async () => {
     const out = await readTeam(inmId)
@@ -171,6 +179,24 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
     toast.show({ kind: 'done', message: a === 'yes' ? `${name} ya es parte de tu equipo` : a === 'no' ? 'Solicitud rechazada' : 'Quedó para después' })
     void load()
     if (a === 'yes') void loadListings()
+  }
+
+  /** F60: «Cederle mi lugar» — her place goes to the asesor who asked. */
+  async function cede(r: TeamRequest) {
+    const what = `cede:${r.uid}`
+    setBusy(what)
+    setRowError(null)
+    const out = await cedePlaceTo(inmId, r.uid, keys.get(what))
+    setBusy(null)
+    if (out.ok || !out.thrown) keys.done(what)
+    if (!out.ok) {
+      setRowError({ id: r.uid, text: out.message })
+      if (!out.thrown) void load()
+      return
+    }
+    toast.show({ kind: 'done', message: `${firstName(r.name)} ya es parte de tu equipo` })
+    void load()
+    void loadListings()
   }
 
   async function makeDefault(m: TeamMember) {
@@ -247,14 +273,16 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
     <div className={PAGE}>
       {pro ? (
         <>
-          <PhoneProActions>
-            <Button variant="main" size="sm" onClick={() => setDialog({ kind: 'invite' })} disabled={!canInviteSomeone}>
-              <UserPlus aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} /> Invitar
-            </Button>
-          </PhoneProActions>
-          {team.places.plan !== 'negocio' && team.requests.length === 0 && <p className="text-base text-ink">{noPlaceReason}</p>}
+          {!solo && (
+            <PhoneProActions>
+              <Button variant="main" size="sm" onClick={() => setDialog({ kind: 'invite' })} disabled={!canInviteSomeone}>
+                <UserPlus aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} /> Invitar
+              </Button>
+            </PhoneProActions>
+          )}
+          {!solo && team.places.plan !== 'negocio' && team.requests.length === 0 && <p className="text-base text-ink">{noPlaceReason}</p>}
         </>
-      ) : (
+      ) : solo ? null : (
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="min-w-0 flex-1 text-base text-ink" data-testid="team-places">
           {team.places.plan === 'negocio' ? placesLine(team.places) : team.requests.length === 0 ? noPlaceReason : null}
@@ -269,7 +297,19 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
 
       {team.requests.length > 0 && (
         <section aria-label="Piden unirse" className="mt-5 flex flex-col gap-3">
-          {team.requests.map((r) => (
+          {team.requests.map((r) => solo ? (
+            <GratisRequestCard
+              key={r.uid}
+              r={r}
+              team={team}
+              now={now}
+              busy={busy}
+              error={rowError?.id === r.uid ? rowError.text : null}
+              cedeOn={cedeOn}
+              onCede={() => void cede(r)}
+              onNo={() => void answer(r, 'no')}
+            />
+          ) : (
             <RequestCard
               key={r.uid}
               r={r}
@@ -433,6 +473,8 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
         </DataTable>
       </div>
       )}
+
+      {solo && (team.requests.length > 0 ? <ClosesLine requests={team.requests} /> : <GratisPlanCard inmName={inmName} />)}
 
       {dialog?.kind === 'invite' && (
         <InviteDialog

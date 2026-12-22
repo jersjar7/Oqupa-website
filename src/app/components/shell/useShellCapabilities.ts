@@ -17,6 +17,7 @@ import { LIBRO_SWITCH } from '@/app/features/reclamos/libroSwitch'
 import { OPS_SWITCH } from '@/app/features/equipoOqupa/opsSwitch'
 import { useIndepNegocio } from '@/app/features/negocioFree/negocioFreeSwitch'
 import { useInmobiliariaCreateOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
+import { useGratisInm } from '@/app/features/negocioFree/useGratisInm'
 import { useAsesorProfileAccess } from '@/app/features/asesorProfile/asesorProfileSwitch'
 import { capabilitiesFor, effectiveCapabilities, type Capabilities } from './capabilities'
 import { useViewAs } from './viewAsContext'
@@ -55,6 +56,8 @@ export function useShellCapabilities(): Capabilities {
   const createOn = useInmobiliariaCreateOn()
   // PRO-16: Tu perfil y QR for an independent asesor, while webAsesorProfile is on.
   const tuPerfil = useAsesorProfileAccess()
+  // PRO-15: a Gratis inmobiliaria's administradora (switch webNegocioFree).
+  const gratis = useGratisInm()
   const base = effectiveCapabilities(rawCaps, viewAs)
   return {
     ...base, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor,
@@ -67,7 +70,8 @@ export function useShellCapabilities(): Capabilities {
     showReclamos: libroOn && base.hasReclamosArea === true,
     showEquipoOqupa: opsOn && base.hasTeamArea === true,
     showTuPagina: tuPagina.status === 'on' && viewAs === 'self',
-    showPlan: billingOn && viewAs === 'self' && billingPlan === 'negocio',
+    showPlan: billingOn && viewAs === 'self' && (billingPlan === 'negocio' || gratis.status === 'on'),
+    gratisNegocio: gratis.status === 'on',
     showTuPerfil: tuPerfil === 'on' && base.isRealtor,
     indepNegocio: indep === 'on' && base.isRealtor ? { join: joinOn && createOn } : null,
   }

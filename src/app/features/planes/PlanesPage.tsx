@@ -9,12 +9,10 @@ import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useAuthStore } from '@/stores/authStore'
 import { ApproxSoles } from '@/components/pricing/ApproxSoles'
 import NotFoundPage from '@/pages/NotFoundPage'
+import { ASISTENTE_CENTS, EXTRA_ASESOR_CENTS, NEGOCIO_CENTS } from '@/lib/negocioPrices'
 
 export const PLANES_SWITCH = 'negocioBilling'
-// US$ cents, from docs/vendors/stripe-catalogue-2026-12-21.md.
-const NEGOCIO_CENTS = 999
-const EXTRA_ASESOR_CENTS = 299
-const ASISTENTE_CENTS = 599
+// US$ cents: src/lib/negocioPrices.ts (shared with the locked Negocio pages, PRO-15).
 
 const GRATIS_LINES = [
   'Publica sin límite',

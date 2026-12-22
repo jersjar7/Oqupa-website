@@ -12,7 +12,7 @@
 // REINTENTAR sends the same crop again.
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { AlertCircle, BadgeCheck, Camera, Eye, ImagePlus, TriangleAlert } from 'lucide-react'
+import { AlertCircle, BadgeCheck, Camera, Eye, Image as ImageIcon, ImagePlus, TriangleAlert } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Avatar from '@/app/components/ui/Avatar'
 import BackLink from '@/app/components/ui/BackLink'
@@ -39,6 +39,8 @@ import PhotoCropDialog, { COVER_RATIO, type CropRect } from '@/app/features/prof
 import { openPhoto, renderCrop, OUTPUT_SIZE, type OpenedPhoto } from '@/app/features/profilePhoto/cropImage'
 import { PHOTO_WORDS } from '@/app/features/profilePhoto/profilePhotoWords'
 import { COVER_MIN_WIDTH, NEGOCIO_FREE_SWITCH, W as FREE } from '@/app/features/negocioFree/negocioFreeWords'
+import { useGratisInm } from '@/app/features/negocioFree/useGratisInm'
+import { BILLING_SWITCH, G, PLANES_PATH } from '@/app/features/negocioFree/gratisWords'
 
 /** The widest cover kept (the page shows it at most ~1280 px wide). */
 const COVER_MAX_WIDTH = 1800
@@ -61,6 +63,8 @@ export default function EditarPaginaPage() {
 
 function EditarLoaded({ inmId }: { inmId: string }) {
   const data = useTuPaginaData(inmId, { withStats: false })
+  // PRO-15 (F61): on Gratis the cover shows switched off, with «Ver planes».
+  const gratis = useGratisInm()
   if (data.status === 'loading') return <div className={PAGE}><PageSkeleton rows={3} /></div>
   if (data.status === 'error') {
     return (
@@ -70,14 +74,14 @@ function EditarLoaded({ inmId }: { inmId: string }) {
     )
   }
   if (data.status === 'not_public') return <Navigate to="/app/pagina" replace />
-  return <EditarForm inmId={inmId} company={data.company} feed={data.feed} onSaved={data.setCompany} />
+  return <EditarForm inmId={inmId} company={data.company} feed={data.feed} onSaved={data.setCompany} coverOff={gratis.status === 'on' && !data.feed.extras} />
 }
 
 /** An image chosen: its key once uploaded, and what to show meanwhile. */
 type Picked = { key: string | null; shown: string | null; uploading: boolean }
 
 export function EditarForm({
-  inmId, company, feed, onSaved, photos: givenPhotos,
+  inmId, company, feed, onSaved, photos: givenPhotos, coverOff = false,
 }: {
   inmId: string
   company: PublicCompany
@@ -85,6 +89,8 @@ export function EditarForm({
   onSaved: (c: PublicCompany) => void
   /** The preview's three photos; read from the page's listings when not given. */
   photos?: string[]
+  /** PRO-15 (F61): a Gratis inmobiliaria — the cover slot is drawn switched off, not offered. */
+  coverOff?: boolean
 }) {
   const toast = useToast()
   const navigate = useNavigate()
@@ -263,6 +269,7 @@ export function EditarForm({
 
       <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[3fr_2fr]">
         <form className={`${CARD} flex flex-col gap-5 p-5 sm:p-6`} onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
+          {coverOff && <CoverOff />}
           {feed.extras && (
             <ImageSlot
               label="Portada"
@@ -354,6 +361,19 @@ export function EditarForm({
           onClose={closeCrop}
         />
       )}
+    </div>
+  )
+}
+
+/** F61 w-x-editpage-gratis: the cover is part of Negocio; a quiet band with the way to the plans, no buy button. */
+function CoverOff() {
+  const sells = useCapabilitySwitch(BILLING_SWITCH)
+  return (
+    <div data-testid="cover-off" className="flex h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[14px] bg-surface-muted px-4 text-center">
+      <ImageIcon aria-hidden="true" className="h-6 w-6 text-ink-secondary" strokeWidth={1.6} />
+      <p className="font-sans text-base text-ink-secondary">
+        {G.coverOff}{sells && <> · <Link to={PLANES_PATH} className={`rounded-sm font-medium text-secondary hover:text-secondary-hover ${FOCUS_RING}`}>{G.seePlans}</Link></>}
+      </p>
     </div>
   )
 }
