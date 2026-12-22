@@ -3,11 +3,14 @@
 // «Volviste sin pagar»). Anything else is Pagos, unchanged.
 import { useEffect } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import PaymentHistoryPage from '@/app/features/boost/pages/PaymentHistoryPage'
 import { clearPendingDestacar, readPendingDestacar } from '@/app/features/destacar/destacarService'
 
 export default function PaymentsReturn() {
   const [params] = useSearchParams()
+  // DISC-36: with Destacar through Stripe on (and the website account), Pagos is the drawn one inside Ajustes.
+  const drawnPagos = useCapabilitySwitch('destacarCheckout') && useCapabilitySwitch('webAccount')
   const negocio = params.get('negocio')
   if (negocio === 'ok') return <Navigate to="/negocio/listo" replace />
   if (negocio === 'cancelado') return <Navigate to="/negocio/activar?pago=cancelado" replace />
@@ -17,6 +20,7 @@ export default function PaymentsReturn() {
   const bought = destacar === 'ok' || destacar === 'cancelado' ? readPendingDestacar() : null
   if (bought && destacar === 'ok') return <Navigate to={`/app/listings?destacada=${encodeURIComponent(bought)}`} replace />
   if (bought) return <LeftUnpaid />
+  if (drawnPagos) return <Navigate to="/ajustes/pagos" replace />
   return <PaymentHistoryPage />
 }
 
