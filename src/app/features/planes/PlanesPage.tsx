@@ -70,7 +70,7 @@ export default function PlanesPage() {
   if (!on) return <NotFoundPage />
 
   return (
-    <main className="bg-cream px-4 py-10 sm:px-6 lg:py-14">
+    <main className="bg-cream px-4 pb-14 pt-24 sm:px-6 sm:pt-28">
       <div className="mx-auto max-w-5xl">
         <header className="text-center">
           <p className="font-sans text-xs font-medium uppercase tracking-[0.12em] text-secondary">Para inmobiliarias y asesores</p>
