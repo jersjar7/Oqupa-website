@@ -6,7 +6,7 @@
 // beside every US$ amount. Behind `negocioBilling` AND `asistenteBilling`; only an active admin gets here.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { BookOpen, CircleCheck, Lock } from 'lucide-react'
+import { BookOpen, CircleCheck, Lock, Receipt } from 'lucide-react'
 import { Button, Spinner, ToastProvider } from '@/app/components/ui'
 import Avatar from '@/app/components/ui/Avatar'
 import DialogActions from '@/app/components/ui/DialogActions'
@@ -146,7 +146,7 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
     <>
       <Header />
       <main className="min-h-[calc(100vh-57px)] bg-cream px-4 pb-40 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
-        <div className="mx-auto grid max-w-[920px] gap-8 sm:grid-cols-[minmax(0,460px)_minmax(0,1fr)] sm:gap-12 lg:gap-16">
+        <div className="mx-auto grid max-w-[920px] gap-8 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-16">
           <section aria-labelledby="quien-title">
             <h1 id="quien-title" className="font-serif text-[28px] font-normal leading-[34px] text-ink">¿Quién tendrá asistente?</h1>
             <p className="mt-0.5 font-sans text-[13px] text-ink-secondary">{inmName} · cada asesor tiene la suya</p>
@@ -163,8 +163,8 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
                         {on && <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M4 10.5l4 4 8-9" /></svg>}
                       </span>
                       <Avatar name={p.name} photoUrl={p.photoKey ? thumbnail(p.photoKey) : undefined} size={36} />
-                      <span className="min-w-0 flex-1 truncate font-sans text-sm font-medium text-ink">{p.name}</span>
-                      <span className="shrink-0 text-right font-sans">
+                      <span className="min-w-0 flex-1 break-words font-sans text-sm font-medium text-ink">{p.name}</span>
+                      <span className="shrink-0 whitespace-nowrap text-right font-sans">
                         <span className="block text-[13px] font-medium text-ink">{usdText(unit)} al mes</span>
                         {line && <span className="block text-xs text-ink-secondary">{line}</span>}
                       </span>
@@ -196,8 +196,8 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
             </div>
           </section>
 
-          <aside aria-label="Tu pedido" className="sm:pt-[72px]">
-            <div className={`${CARD} sm:max-w-[320px]`} data-testid="price-card">
+          <aside aria-label="Tu pedido" className="md:pt-20">
+            <div className={`${CARD} lg:max-w-[320px]`} data-testid="price-card">
               <div className="flex items-center gap-3 border-b border-border pb-4">
                 <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-secondary font-serif text-sm text-white">{initialsOf(inmName)}</span>
                 <div className="min-w-0">
@@ -250,13 +250,16 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
             <Row label="Ahora" value={`Negocio · ${usdText(data.monthlyCents - (data.charged + data.restored) * data.unitCents)}`} soles={soles(data.monthlyCents - (data.charged + data.restored) * data.unitCents)} />
             <Row label="Con la asistente" value={usdText(data.monthlyCents)} soles={soles(data.monthlyCents)} />
             <Row label="Asesores" value={`${add.length}, cada uno con su asistente`} />
-            <p className="mt-4 rounded-xl bg-[color:var(--color-green-l,#E7F0EB)] p-3.5 text-[13px] leading-[18px]">
-              Hoy pagas <strong className="font-bold">{usdText(data.prorationCents)}</strong>{soles(data.prorationCents) ? ` (${soles(data.prorationCents)})` : ''} por los días que quedan{data.renewsAt ? ` hasta el ${shortDate(data.renewsAt)}` : ' de este mes'}.
+            <p className="mt-4 flex items-start gap-2.5 rounded-xl bg-green-soft p-3.5 text-[13px] leading-[18px]">
+              <Receipt aria-hidden="true" className="mt-px h-4 w-4 shrink-0 text-green-d" strokeWidth={1.8} />
+              <span>
+                Hoy pagas <strong className="font-bold">{usdText(data.prorationCents)}</strong>{soles(data.prorationCents) && <span className="whitespace-nowrap"> ({soles(data.prorationCents)})</span>} por los días que quedan{data.renewsAt ? ` hasta el ${shortDate(data.renewsAt)}` : ' de este mes'}.
+              </span>
             </p>
             <p className="mt-2 text-xs text-ink-secondary">Se cobra a la tarjeta de tu plan · Cancela cuando quieras</p>
             {failure && <ErrorLine className="mt-3">{failure}</ErrorLine>}
             <DialogActions>
-              <Button variant="text" onClick={() => setSummary(false)} disabled={adding}>Cancelar</Button>
+              <Button variant="ghost" onClick={() => setSummary(false)} disabled={adding}>Cancelar</Button>
               <Button variant="main" isLoading={adding} onClick={() => { void confirm() }}>Agregar</Button>
             </DialogActions>
           </div>
@@ -267,9 +270,9 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
 
   function Row({ label, value, soles: s }: { label: string; value: string; soles?: string | null }) {
     return (
-      <div className="flex items-baseline justify-between gap-4 border-b border-border py-2.5 last:border-b-0">
-        <span className="text-xs text-ink-secondary">{label}</span>
-        <span className="text-right font-medium">{value}{s ? ` · ${s} al mes` : ''}</span>
+      <div className="flex items-baseline justify-between gap-4 border-b border-border py-2.5 last:border-b-0 max-sm:flex-col max-sm:gap-0.5">
+        <span className="shrink-0 whitespace-nowrap text-xs text-ink-secondary">{label}</span>
+        <span className="font-medium sm:text-right"><span className="whitespace-nowrap">{value}</span>{s && <span className="whitespace-nowrap"> · {s} al mes</span>}</span>
       </div>
     )
   }
