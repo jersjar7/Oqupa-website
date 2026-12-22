@@ -72,7 +72,26 @@ const LINES: Record<string, string> = {
   no_subscription: 'No encontramos un plan de pago para cambiar.',
   busy: 'Estamos aplicando otro cambio. Inténtalo en un momento.',
   unavailable: 'Esta opción todavía no está disponible.',
+  plan_ended: 'Tu plan ya terminó. Puedes contratar Negocio otra vez.',
+  closing: 'Este plan termina porque la inmobiliaria se está cerrando.',
   reduction_waiting: 'Antes de cancelar, toca Deshacer en la baja de lugares que está esperando.',
 }
 
 export const planRefusal = (reason: string): string => (Object.prototype.hasOwnProperty.call(LINES, reason) ? LINES[reason]! : GENERIC_PLAN_ERROR)
+
+const BRANDS: Record<string, string> = {
+  visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', diners: 'Diners Club', discover: 'Discover', jcb: 'JCB', unionpay: 'UnionPay', cartes_bancaires: 'Cartes Bancaires',
+}
+
+/** «Visa •••• 4242»: the card of the plan, from the brand and the last four the server gives. */
+export function cardLine(card: { brand: string; last4: string }): string {
+  const brand = BRANDS[card.brand] ?? card.brand.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+  return `${brand} •••• ${card.last4}`
+}
+
+const DAY = 86_400_000
+
+/** «7 dic – 6 ene»: the days one payment covers (the period's end is the first day of the next one). */
+export function periodRange(startMs: number, endMs: number): string {
+  return `${shortMonthDate(startMs)} – ${shortMonthDate(endMs - DAY)}`
+}
