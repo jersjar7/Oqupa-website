@@ -212,7 +212,7 @@ describe('Publicar Paso 3, PE-01', () => {
       act(() => { (screen.getByText('pin en la costa de Piura') as HTMLButtonElement).click() })
       expect(await screen.findByText('¿En qué distrito está?')).toBeTruthy()
       expect(screen.getByText('Falta el distrito')).toBeTruthy()
-      expect(screen.getByRole('button', { name: 'Siguiente' }).getAttribute('aria-disabled')).toBe('true')
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Siguiente' }).getAttribute('aria-disabled')).toBe('true'))
       act(() => screen.getByRole('button', { name: 'Elegir el distrito' }).click())
       expect(await screen.findByText('Cerca del punto')).toBeTruthy()
       fireEvent.change(screen.getByPlaceholderText('Busca un distrito'), { target: { value: 'castilla' } })
