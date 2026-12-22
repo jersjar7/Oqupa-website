@@ -1,10 +1,11 @@
 // NEG-28 — /app/payments, and the way back from Stripe for Negocio. PAY-02's session returns to
 // /app/payments?negocio=ok|cancelado; those two go to the screens drawn for them (Negocio activo, and the review with
-// «Volviste sin pagar»). Anything else is Pagos, unchanged.
-import { useEffect } from 'react'
+// «Volviste sin pagar»). PLN-01: a return from Stripe's card/cancel page goes to Plan. Anything else is Pagos, unchanged.
+import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import PaymentHistoryPage from '@/app/features/boost/pages/PaymentHistoryPage'
+import { takePortalTrip } from '@/app/features/plan/planCache'
 import { clearPendingDestacar, readPendingDestacar } from '@/app/features/destacar/destacarService'
 
 export default function PaymentsReturn() {
@@ -13,9 +14,12 @@ export default function PaymentsReturn() {
   const destacarOn = useCapabilitySwitch('destacarCheckout')
   const webAccountOn = useCapabilitySwitch('webAccount')
   const drawnPagos = destacarOn && webAccountOn
+  // PLN-01: back from Stripe's card or cancel page, which the Plan page marked before leaving (F73: «Vuelve a Plan»).
+  const [fromPlan] = useState(() => takePortalTrip())
   const negocio = params.get('negocio')
   if (negocio === 'ok') return <Navigate to="/negocio/listo" replace />
   if (negocio === 'cancelado') return <Navigate to="/negocio/activar?pago=cancelado" replace />
+  if (fromPlan && !params.get('destacar')) return <Navigate to="/app/plan" replace />
   // PUB-25: Destacar's session returns here too. Its address carries no listing, so the one being bought was remembered
   // before leaving; with no memory of it (older tab, private window) this is Pagos, as it always was.
   const destacar = params.get('destacar')

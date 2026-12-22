@@ -23,6 +23,8 @@ const PlanesPage = lazy(() => import('@/app/features/planes/PlanesPage'))
 const NegocioActivarPage = lazy(() => import('@/app/features/negocioActivar/NegocioActivarPage'))
 const NegocioListoPage = lazy(() => import('@/app/features/negocioActivar/NegocioListoPage'))
 const AgregarAsistentePage = lazy(() => import('@/app/features/negocioAsistente/AgregarAsistentePage'))
+// PLN-01: «Plan» for an admin with Negocio (switch negocioBilling; the page checks it).
+const PlanPage = lazy(() => import('@/app/features/plan/PlanPage'))
 const BuscarPage = lazy(() => import('@/app/features/phoneDirectory/BuscarPage'))
 const TuPerfilPage = lazy(() => import('@/app/features/asesorProfile/pages/TuPerfilPage'))
 const MetricsPage = lazy(() => import('@/app/features/metrics/pages/MetricsPage'))
@@ -381,6 +383,8 @@ export default function App() {
             <Route path="inmobiliaria/crear" element={<VerifiedGuard><CreateInmobiliariaPage /></VerifiedGuard>} />
             {/* ACC-05: Equipo — places, invitations, requests, roles (membershipJoin; the server checks admin). */}
             <Route path="inmobiliaria/equipo" element={<VerifiedGuard><EquipoInmobiliariaPage /></VerifiedGuard>} />
+            {/* PLN-01: Plan — the total, places, card and cancelling, behind negocioBilling (the page checks it and the admin). */}
+            <Route path="plan" element={<VerifiedGuard><Suspense fallback={null}><PlanPage /></Suspense></VerifiedGuard>} />
             {/* NEG-22: Tu página y QR, Editar página (NEG-23's Imprimir QR opens from it, behind qrPrint). */}
             {/* PRO-16: an independent asesor's Tu perfil y QR (concept w-editagent), behind webAsesorProfile. */}
             <Route path="perfil" element={<VerifiedGuard><RealtorGuard><Suspense fallback={null}><TuPerfilPage /></Suspense></RealtorGuard></VerifiedGuard>} />

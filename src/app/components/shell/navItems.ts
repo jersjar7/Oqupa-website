@@ -74,6 +74,8 @@ const ITEMS = {
   // PRO-16: an independent asesor's profile page and QR (concept w-editagent, after Oportunidades).
   tuPerfil:           { id: 'tuPerfil',           label: 'Tu perfil y QR', to: '/app/perfil',                  icon: IdCard } as NavItem,
   tuPagina:           { id: 'tuPagina',           label: 'Tu página y QR', to: '/app/pagina',                  icon: QrCode } as NavItem,
+  // PLN-01: an admin's Plan (the Negocio subscription), last in the side menu (concept F66).
+  plan:               { id: 'plan',               label: 'Plan',          to: '/app/plan',                     icon: CreditCard } as NavItem,
 }
 
 /**
@@ -148,6 +150,17 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
       if (at === undefined) return g
       placed = true
       return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.tuPagina, ...g.items.slice(at + 1)] }
+    })
+  }
+  // PLN-01: Plan for an admin with Negocio, right after Tu página y QR (concept F66), while negocioBilling is on.
+  if (caps.showPlan && caps.isMember) {
+    let placed = false
+    groups = groups.map((g) => {
+      if (placed) return g
+      const at = ['tuPagina', 'oportunidades', 'equipoInm', 'actividad', 'grupos', 'propiedades', 'dashboard'].map((id) => g.items.findIndex((it) => it.id === id)).find((i) => i !== -1)
+      if (at === undefined) return g
+      placed = true
+      return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.plan, ...g.items.slice(at + 1)] }
     })
   }
   // H4 (batch 4): her Negocio plan ended — Grupos, Analítica and Equipo show a lock (concept w-props-lapsed).
