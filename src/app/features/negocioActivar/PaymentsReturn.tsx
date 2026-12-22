@@ -10,7 +10,9 @@ import { clearPendingDestacar, readPendingDestacar } from '@/app/features/destac
 export default function PaymentsReturn() {
   const [params] = useSearchParams()
   // DISC-36: with Destacar through Stripe on (and the website account), Pagos is the drawn one inside Ajustes.
-  const drawnPagos = useCapabilitySwitch('destacarCheckout') && useCapabilitySwitch('webAccount')
+  const destacarOn = useCapabilitySwitch('destacarCheckout')
+  const webAccountOn = useCapabilitySwitch('webAccount')
+  const drawnPagos = destacarOn && webAccountOn
   const negocio = params.get('negocio')
   if (negocio === 'ok') return <Navigate to="/negocio/listo" replace />
   if (negocio === 'cancelado') return <Navigate to="/negocio/activar?pago=cancelado" replace />

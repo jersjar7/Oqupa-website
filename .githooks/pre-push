@@ -78,6 +78,16 @@ if ! CI=true $LOCK $RUN npm test; then
   exit 1
 fi
 
+# Lint as CI does (errors only fail it). On 2026-12-22 a conditional React hook passed every test and the build,
+# then failed CI's lint step, so nothing deployed and the minutes were spent for nothing.
+if ! $RUN npm run lint --silent >/dev/null 2>&1; then
+  $RUN npm run lint --silent 2>&1 | grep -E "error" | head -20 >&2
+  echo "" >&2
+  echo "BLOCKED: lint has errors, so CI would refuse this push." >&2
+  echo "" >&2
+  exit 1
+fi
+
 # `npm run build` runs tsc then vite build — the same thing CI does.
 if ! $RUN npm run build; then
   echo "" >&2
