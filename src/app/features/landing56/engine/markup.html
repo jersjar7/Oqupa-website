@@ -1,0 +1,253 @@
+<a class="salto" href="#frase">Saltar la animación</a>
+<div class="mundo" id="mundo" aria-hidden="true">
+  <div class="fondo" id="fondo"></div><div class="aro" id="aro"><i></i></div>
+  <picture class="cartel" id="cartel"><source media="(max-width:900px)" srcset="@img/cartel-m.webp"><img src="@img/cartel.webp" alt="" fetchpriority="high"></picture>
+  <canvas id="lienzo"></canvas><canvas id="velo"></canvas><div class="rotulos" id="rotulos"></div>
+</div>
+
+<main>
+<section class="acto" id="inicio" data-acto="inicio" style="--h:660;--hm:560" aria-label="Un viaje por el Perú">
+  <div class="fijo">
+    <div class="cuadro portada on" data-de="0" data-a=".075">
+      <h1>El hogar del<br> mercado inmobiliario.</h1>
+      <p>Encuentra propiedades de distintas inmobiliarias, asesores y propietarios en un solo lugar.</p>
+      <div class="acciones"><a class="btn btn-verde" href="#explorar">Ver el mapa</a><a class="enlace" href="#arma">Publicar gratis</a></div>
+    </div>
+    <div class="cuadro parada" data-de="0.235" data-a="0.335"><h2>Arequipa</h2></div><div class="cuadro parada" data-de="0.435" data-a="0.53"><h2>Cusco</h2></div><div class="cuadro parada" data-de="0.625" data-a="0.72"><h2>Iquitos</h2></div>
+    <div class="cuadro texto" data-de=".79" data-a=".955">
+      <h2>Tu próxima casa, en un mapa.</h2>
+      <p>Oqupa empezó en Piura. Hoy puedes publicar desde cualquier lugar del Perú.</p>
+    </div>
+    <div class="pines" id="pinesPeru"></div>
+    <div class="ficha-lugar" id="lugarPeru"></div>
+    <p class="ejemplo" data-de=".0" data-a=".985">Propiedades y precios de ejemplo</p>
+  </div>
+</section>
+
+<section class="acto" id="casa" data-acto="casa" data-seguido style="--h:760;--hm:700" aria-label="Del mapa a una casa">
+  <span class="ancla" id="explorar"></span>
+  <div class="fijo">
+    <div class="cuadro texto t-mapa" data-de=".07" data-a=".275">
+      <h2>Propiedades cerca de ti</h2>
+      <p>Elige venta o alquiler con un toque. Filtra por tipo de propiedad y precio.</p>
+      <div class="mando" role="group" aria-label="Operación"><button type="button" data-op="v" aria-pressed="true">Venta</button><button type="button" data-op="a" aria-pressed="false">Alquiler</button></div>
+    </div>
+    <div class="pines" id="pines"></div><div class="notas" id="notas" aria-hidden="true"></div>
+    <div class="cuadro texto" data-de=".40" data-a=".60"><h2>Ábrela. Mírala por dentro.</h2><p>Fotos, precio y medidas. Todo en una sola ficha.</p></div>
+    <div class="cuadro texto" data-de=".635" data-a=".72"><h2>La sala, primero.</h2><p>Cada propiedad puede mostrar hasta 20 fotos.</p></div>
+    <div class="cuadro texto" data-de=".735" data-a=".82"><h2>La cocina, con sus medidas.</h2><p>Habitaciones, baños, metros cuadrados y lo que tiene, a la vista.</p></div>
+    <div class="cuadro texto" data-de=".84" data-a=".925"><h2>Arriba, tres habitaciones.</h2><p>Y en el mapa, el punto exacto o solo la zona: lo decide quien publica.</p></div>
+    <div class="cuadro texto" data-de=".95" data-a="1.1"><h2>¿Te ves aquí?</h2><p>Entonces guárdala antes de seguir.</p></div>
+    <div class="ficha-lugar" id="lugar"></div>
+    <p class="ejemplo" data-de="-1" data-a=".995">Propiedades y precios de ejemplo<span id="credito"> · © Mapbox © OpenStreetMap</span></p>
+  </div>
+</section>
+
+<section class="acto frase" id="frase" data-acto="frase" data-seguido style="--h:320;--hm:310" aria-label="Guárdala y escríbele">
+  <div class="fijo">
+    <p class="dicho" id="dicho">
+      <span class="paso" data-paso="0">Te gustó. <button type="button" class="pal" data-ve="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.5-1.500 3-3.200 3-5.500A5.500 5.500 0 0 0 16.500 3c-1.800 0-3 .5-4.500 2-1.500-1.500-2.700-2-4.500-2A5.500 5.500 0 0 0 2 8.500c0 2.300 1.500 4 3 5.500l7 7Z"/></svg>Guárdala</button> con tu cuenta y te espera en la web y en la app.</span>
+      <span class="paso" data-paso="1">Si <button type="button" class="pal" data-ve="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg>baja de precio</button>, la app te avisa.</span>
+      <span class="paso" data-paso="2">Y cuando quieras, <button type="button" class="pal" data-ve="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5Z"/></svg>escríbele</button> por WhatsApp a quien publica.</span>
+    </p>
+    <div class="escena" id="escena" data-estado="-1">
+      <div class="aviso" role="status"><img src="@img/favicon.png" alt="" width="34" height="34"><span><b>Bajó de precio</b>Casa en Piura: ahora US$ 158,000</span></div>
+      <div class="ficha-lugar" id="lugar2"></div>
+      <div class="charla"><span class="canal">En WhatsApp</span><p class="yo">Hola, vi tu casa en Piura en Oqupa. ¿Sigue disponible?</p><p class="ella">Hola. Sí, sigue disponible. ¿Qué te gustaría saber?</p></div>
+    </div>
+    <p class="chica">Casa y precios de ejemplo. Contactar es gratis. Necesitas una cuenta con tu correo y tu celular confirmados.</p>
+  </div>
+</section>
+
+<section class="acto puerta osc" id="puerta" data-acto="nada" style="--h:230;--hm:200" aria-labelledby="t-puerta">
+  <div class="fijo"><div class="casa-verde" id="casaVerde"><h2 id="t-puerta">Hoy puedes publicar desde cualquier lugar del Perú.</h2></div></div>
+</section>
+
+<section class="acto osc arma" id="arma" data-acto="arma" data-pegado style="--h:170;--hm:0" aria-label="Arma tu anuncio">
+  <div class="fijo">
+    <form class="armar" id="armar" onsubmit="return false">
+      <p class="guia">Pruébalo: arma tu anuncio y mira cómo cae en la calle.</p>
+      <fieldset><legend>¿Qué quieres hacer?</legend><div class="opciones" data-campo="op"><button type="button" data-v="venta" aria-pressed="true">Venta</button><button type="button" data-v="mes" aria-pressed="false">Alquiler por mes</button><button type="button" data-v="noche" aria-pressed="false">Alquiler por noche</button></div></fieldset>
+      <fieldset><legend>¿Qué es?</legend><div class="opciones" data-campo="tipo"><button type="button" data-v="casa" aria-pressed="true">Casa</button><button type="button" data-v="depa" aria-pressed="false">Departamento</button><button type="button" data-v="lote" aria-pressed="false">Terreno</button></div></fieldset>
+      <fieldset><legend><label for="precio">Precio</label></legend><output class="monto" id="monto" for="precio">US$ 120,000</output><input type="range" id="precio" min="0" max="100" value="38"></fieldset>
+      <fieldset><legend>¿Qué se ve en el mapa?</legend><div class="opciones" data-campo="ver"><button type="button" data-v="punto" aria-pressed="true">El punto exacto</button><button type="button" data-v="zona" aria-pressed="false">Solo la zona</button></div></fieldset>
+      <a class="btn btn-naranja grande" href="/app/listings/new" data-act="publicar">Publicar gratis</a>
+      <p class="chica">Publicar siempre es gratis.</p>
+    </form>
+    <div class="opin v grande" id="pinDemo" aria-hidden="true"><b></b></div><div class="zona" id="zona" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="banda solo-tel" data-acto="nada" id="recap" aria-labelledby="t-recap">
+  <span class="ceja">PARA QUIENES PUBLICAN</span><h2 id="t-recap">Del mapa a tu negocio,<br> todo en un solo lugar.</h2><p>Tu marca, tu equipo, tus números y la app en el bolsillo. Para inmobiliarias, asesores y propietarios, con planes que empiezan gratis.</p>
+  <div class="caja invita"><img src="@img/favicon.png" alt="" width="56" height="56" loading="lazy"><h3>Para la experiencia completa, descarga la app</h3><p>Con la app tienes el mapa completo, los filtros, tus casas guardadas y avisos cuando una baje de precio.</p><div class="acciones"><a class="btn btn-tinta" href="{{APP_STORE_URL}}" target="_blank" rel="noopener noreferrer">App Store</a><a class="btn btn-tinta" href="{{GOOGLE_PLAY_URL}}" target="_blank" rel="noopener noreferrer">Google Play</a></div></div>
+</section>
+
+<section class="acto" id="directorio" data-acto="directorio" style="--h:260;--hm:290" aria-label="Tu marca">
+  <div class="fijo">
+    <div class="cuadro lado" data-de="-1" data-a=".56">
+      <span class="ceja">TU PRESENCIA EN OQUPA</span><h2>Tu marca tiene<br> su propio hogar.</h2><p>El mercado es de todos. En Oqupa, cada inmobiliaria y asesor puede tener su propia página, con identidad y propiedades propias. Las personas eligen a quién seguir y con quién trabajar.</p>
+      <div class="caja" id="caja-marca">
+        <label for="marca">Imagina tu propia página</label>
+        <input id="marca" type="text" maxlength="42" placeholder="Nombre de tu inmobiliaria o marca" autocomplete="off">
+        <div class="dir"><span>oqupa.com/</span><output id="slug" for="marca">tu-marca</output></div>
+        <div class="acciones"><a class="btn btn-verde" href="/app/pagina">Crear mi página</a><button type="button" class="enlace" id="copiar">Copiar ejemplo</button></div>
+        <p class="chica" id="notaMarca" role="status">Vista previa de un enlace · No crea una página real.</p>
+      </div>
+    </div>
+    <div class="cuadro lado der" data-de=".62" data-a="1.1">
+      <h3>Una página. Tu identidad.</h3>
+      <p>Comparte un solo enlace o código QR para mostrar exclusivamente las propiedades que tú o tu equipo gestionan. Quienes te visiten podrán explorar tu cartera y contactar al asesor a cargo.</p>
+      <div class="par"><button type="button" class="pantalla " data-ver="w-store" aria-label="Ver en grande: Página pública · ejemplo de diseño"><img data-p="w-store" alt="Página pública · ejemplo de diseño" width="1700" height="1063" loading="lazy"></button><button type="button" class="pantalla encima" data-ver="w-share-sheet" aria-label="Ver en grande: Compartir tu página"><img data-p="w-share-sheet" alt="Compartir tu página" width="1700" height="1063" loading="lazy"></button></div>
+      <p class="chica">Ejemplo de página profesional</p>
+    </div>
+  </div>
+</section>
+
+<section class="acto" id="destacar" data-acto="destacar" style="--h:190;--hm:190" aria-label="Destacar">
+  <div class="fijo">
+    <div class="cuadro lado" data-de="-1" data-a="1.1">
+      <h2>Destaca una propiedad cuando lo necesites.</h2>
+      <p>Un pin dorado y la etiqueta Destacado en las listas durante 30 días. Sin renovación automática.</p>
+      <p class="precio"><strong>US$ 4.99</strong><small>aprox. S/. 18.70 · Un solo pago · IGV incluido</small></p>
+      <button type="button" class="btn btn-linea" data-ver="w-boost">Ver cómo funciona</button>
+    </div>
+  </div>
+</section>
+
+<section class="acto" id="analitica" data-acto="analitica" data-seguido style="--h:640;--hm:640" aria-label="Analítica">
+  <div class="fijo">
+    <div class="cuadro ancho" data-de=".03" data-a=".285">
+      <div class="cab"><div><span class="ceja">ANALÍTICA E INFORMES</span><h2>Conoce lo que pasa<br> con tus propiedades.</h2></div><p>Entiende qué despierta interés, desde qué distritos llegan las personas y cómo se comporta tu cartera. Toma mejores decisiones con datos, no suposiciones.</p></div>
+      <div class="cuenta"><p class="total"><output id="total">0</output><span id="totalTxt">veces la abrieron en 30 días</span></p>
+        <div class="mando" role="group" aria-label="Qué contar"><button type="button" data-serie="abrieron" aria-pressed="true">La abrieron</button><button type="button" data-serie="mostro" aria-pressed="false">Se mostró</button><button type="button" data-serie="whatsapp" aria-pressed="false">WhatsApp</button></div></div>
+      <p class="chica nota-datos">Cada casa es un día. Datos de ejemplo.</p>
+      <table class="oculto" id="tabla"></table>
+    </div>
+    <div class="dato" id="dato" aria-hidden="true"><b></b><span></span></div>
+    <div class="historia" data-historia="analitica" data-de=".31" data-a="1.1"></div>
+  </div>
+</section>
+<section class="banda" data-acto="nada" id="informe">
+  <div class="dos">
+    <div class="par informe"><button type="button" class="pantalla hoja" data-ver="a4-report-1" aria-label="Ver en grande: Informe de propietario"><img data-p="a4-report-1" alt="Informe de propietario" width="760" height="1075" loading="lazy"></button><button type="button" class="pantalla tel encima" data-ver="report-send" aria-label="Ver en grande: Compartir informe desde el teléfono"><img data-p="report-send" alt="Compartir informe desde el teléfono" width="738" height="1600" loading="lazy"></button></div>
+    <div><h3>Que tus resultados<br> hablen por ti.</h3>
+    <p>Comparte informes con los propietarios para que entiendan cómo se muestra su inmueble, cuántas personas lo abren y cómo evoluciona su interés.</p>
+    <button type="button" class="enlace" data-ver="report-pdf">Ver un informe de ejemplo ↗</button>
+    <p class="chica">Los datos de ubicación para analítica son aproximados; la ubicación exacta de quien busca no se comparte con los anunciantes.</p></div>
+  </div>
+</section>
+
+<section class="acto" id="pro" data-acto="pro" style="--h:720;--hm:700" aria-label="Oqupa Negocio">
+  <div class="fijo">
+    <div class="cuadro lado" data-de="-1" data-a=".075"><span class="ceja">OQUPA NEGOCIO</span><h2>Más tiempo para vender.<br> Menos tiempo organizando.</h2><p>Tu inventario, equipo y oportunidades en un solo lugar. Gestiona tu negocio desde la computadora o el teléfono, estés donde estés.</p></div>
+    <div class="historia muro" data-historia="pro" data-de=".09" data-a="1.1"></div>
+  </div>
+</section>
+<section class="acto" id="movil" data-acto="movil" data-seguido style="--h:230;--hm:230" aria-label="La app">
+  <div class="fijo">
+    <div class="cuadro lado" data-de=".2" data-a="1.1"><span class="ceja">TU NEGOCIO CONTIGO</span><h2>Tu oficina no tiene<br> cuatro paredes.</h2><p>Actualiza tus publicaciones, revisa tu actividad y organiza tus visitas desde tu teléfono. El mismo negocio, estés en casa, en la oficina o mostrando una propiedad.</p>
+      <div class="acciones"><a class="btn btn-tinta" href="{{APP_STORE_URL}}" target="_blank" rel="noopener noreferrer">App Store</a><a class="btn btn-tinta" href="{{GOOGLE_PLAY_URL}}" target="_blank" rel="noopener noreferrer">Google Play</a></div></div>
+    <div class="cuadro telefonos" data-de=".38" data-a="1.1"><button type="button" class="pantalla tel " data-ver="inventory" aria-label="Ver en grande: Inventario móvil"><img data-p="inventory" alt="Inventario móvil" width="738" height="1600" loading="lazy"></button><button type="button" class="pantalla tel " data-ver="panel" aria-label="Ver en grande: Panel móvil de negocio"><img data-p="panel" alt="Panel móvil de negocio" width="738" height="1600" loading="lazy"></button><button type="button" class="pantalla tel " data-ver="visitas-all" aria-label="Ver en grande: Visitas en el teléfono"><img data-p="visitas-all" alt="Visitas en el teléfono" width="738" height="1600" loading="lazy"></button></div>
+  </div>
+</section>
+<section class="banda" data-acto="nada" id="prueba">
+  <div class="dos">
+    <div><span class="ceja">PRUÉBALO TÚ MISMO</span><h3>El mercado cambia<br> cuando tú lo decides.</h3>
+    <p>Pausa o reactiva una propiedad. Mira cómo se actualiza tu inventario y desaparece o vuelve a aparecer en el mapa.</p></div>
+    <div class="inventario" id="inventario"><strong id="activas">Sol del Norte · 2 activas</strong><div id="lista"></div><div class="mini-mapa" id="miniMapa" aria-hidden="true"></div><p class="chica credito-mini">Ejemplo · © Mapbox © OpenStreetMap</p></div>
+  </div>
+</section>
+
+<section class="acto osc noche" id="asistente" data-acto="asistente" style="--h:210;--hm:220" aria-label="Oqupa Asistente IA">
+  <div class="fijo">
+    <div class="cuadro lado ancha" data-de="-1" data-a=".34"><span class="ceja">OQUPA ASISTENTE IA</span><h2>Mientras estás mostrando una casa, otra oportunidad puede estar llegando.</h2><p>Tu asistente IA responde a los compradores desde el WhatsApp Business de cada asesor, ayuda con las consultas y agenda visitas según su disponibilidad.</p></div>
+    <div class="cuadro lado ancha" data-de=".4" data-a="1.1"><h3>Una conversación. Una visita agendada.</h3><p>Prueba una conversación simulada y descubre cómo el asistente IA puede ayudarte sin quitarte el control.</p></div>
+    <div class="cuadro charlar" data-de=".3" data-a="1.1">
+      <div class="chat" id="chat"><div class="chat-cab"><img src="@img/favicon.png" alt="" width="40" height="40"><div><strong>Asistente IA Oqupa</strong><small>Simulación interactiva</small></div></div>
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+        <div class="chat-pie"><button type="button" class="btn btn-verde" id="chatNext">Ver cómo responde →</button><button type="button" class="otra" id="chatOtra" aria-label="Reiniciar conversación">↻</button></div></div>
+    </div>
+  </div>
+</section>
+<section class="banda osc noche" data-acto="nada" data-tono="noche" id="asistente2">
+  <div class="tres"><article><h4>Responde a cualquier hora</h4><p>Atiende consultas sobre tus publicaciones desde tu propio número de WhatsApp Business.</p></article><article><h4>Organiza las visitas</h4><p>Consulta horarios disponibles y mantén las citas organizadas en el calendario.</p></article><article><h4>Tú tienes la última palabra</h4><p>Recibe avisos cuando necesitan de ti. Cuando respondes, el asistente IA se queda en silencio.</p></article></div>
+  <div class="dos">
+    <div><h3>Donde ya están tus clientes.</h3><p>Conecta tus canales de comunicación, sin cambiar la identidad de tu negocio.</p>
+      <ul class="canales"><li><strong>WhatsApp Business</strong><span>Canal de la asistente IA</span></li><li><strong>Instagram</strong><span>Próximamente</span></li><li><strong>Facebook</strong><span>Próximamente</span></li></ul><button type="button" class="pantalla " data-ver="w-ch-home" aria-label="Ver en grande: Canales del asistente IA"><img data-p="w-ch-home" alt="Canales del asistente IA" width="1700" height="1063" loading="lazy"></button></div>
+    <div class="par telefonos-2"><button type="button" class="pantalla tel " data-ver="ai-chat-book" aria-label="Ver en grande: Conversación y visita agendada"><img data-p="ai-chat-book" alt="Conversación y visita agendada" width="738" height="1600" loading="lazy"></button><button type="button" class="pantalla tel " data-ver="ai-me-report" aria-label="Ver en grande: Resumen del asistente IA"><img data-p="ai-me-report" alt="Resumen del asistente IA" width="738" height="1600" loading="lazy"></button></div>
+  </div>
+</section>
+
+<section class="acto" id="ia" data-acto="ia" style="--h:470;--hm:460" aria-label="Conexiones de IA">
+  <div class="fijo">
+    <div class="cuadro lado" data-de="-1" data-a=".13"><span class="ceja">CONEXIONES DE IA</span><h2>Tu inteligencia artificial.<br> Tus reglas.</h2><p>No necesitas abandonar las herramientas que ya usas. Conecta tu propia IA a Oqupa y decide qué puede ver, preparar o ejecutar, dentro del alcance que tú le permitas.</p></div>
+    <div class="historia" data-historia="ia" data-de=".16" data-a=".86"></div>
+    <div class="cuadro lado" data-de=".885" data-a="1.1"><h3>Tu IA nunca puede tener más permisos que tú.</h3><p>Solo puede operar dentro de los permisos y propiedades a los que ya tienes acceso. Puedes revisar su actividad, cambiar permisos, pausar la conexión o desconectarla.</p></div>
+    <div class="letreros" id="letreros" aria-hidden="true"><span><b>Ver</b></span><span><b>Preparar</b></span><span><b>Ejecutar</b></span></div>
+  </div>
+</section>
+
+<section class="acto" id="publicar" data-acto="publicar" style="--h:200;--hm:210" aria-label="Para propietarios">
+  <div class="fijo">
+    <div class="cuadro lado" data-de="-1" data-a="1.1"><span class="ceja">PARA PROPIETARIOS</span><h2>Tu propiedad también<br> tiene un lugar aquí.</h2><p>Publica sin costo, administra tu anuncio y revisa sus números. Si prefieres trabajar con un asesor, puedes solicitar ayuda desde Oqupa y decidir con quién trabajar.</p>
+      <div class="acciones"><a class="btn btn-naranja" href="/app/listings/new" data-act="publicar">Publicar gratis</a><a class="enlace" href="#asesores">Encontrar ayuda →</a></div></div>
+    <div class="cuadro par duenos" data-de=".12" data-a="1.1"><button type="button" class="pantalla " data-ver="w-pubdone" aria-label="Ver en grande: Publicación completada"><img data-p="w-pubdone" alt="Publicación completada" width="1700" height="1063" loading="lazy"></button><button type="button" class="pantalla encima" data-ver="w-numbers" aria-label="Ver en grande: Números de la propiedad"><img data-p="w-numbers" alt="Números de la propiedad" width="1700" height="1063" loading="lazy"></button></div>
+  </div>
+</section>
+<section class="banda" data-acto="nada" id="asesores" aria-labelledby="t-ase">
+  <div class="cab"><h2 id="t-ase">¿Prefieres ayuda? Tú eliges con quién.</h2><p>Pídela en tu anuncio y hasta 3 asesores aprobados por el equipo de Oqupa pueden ofrecértela. Oqupa no cobra comisión.</p></div>
+  <div class="terna" id="terna">
+    <button type="button" class="persona" aria-pressed="false"><span class="avatar" aria-hidden="true">LS</span><span class="dice">Aprobada por el equipo de Oqupa. Te ofreció su ayuda.</span><span class="quien"><b>Lucía Salazar</b>Asesora en Miraflores, Lima</span></button>
+    <button type="button" class="persona" aria-pressed="false"><span class="avatar" aria-hidden="true">DR</span><span class="dice">Aprobado por el equipo de Oqupa. Te ofreció su ayuda.</span><span class="quien"><b>Diego Ramírez</b>Asesor en Piura</span></button>
+    <button type="button" class="persona" aria-pressed="false"><span class="avatar" aria-hidden="true">PV</span><span class="dice">Aprobado por el equipo de Oqupa. Te ofreció su ayuda.</span><span class="quien"><b>Pedro Vílchez</b>Asesor en Cayma, Arequipa</span></button>
+  </div>
+  <p class="elegido" id="elegido" role="status">Elige a una persona. Son personas de ejemplo.</p>
+</section>
+
+<section class="banda planes" data-acto="nada" id="planes" aria-label="Planes">
+  <div class="cab"><h2>Empieza gratis.<br> Crece a tu ritmo.</h2><p>Publicar siempre es gratis. Si necesitas más herramientas, elige las que tengan sentido para tu negocio.</p></div>
+  <div class="tarjetas">
+    <article><h3>Gratis</h3><p class="precio"><strong>US$ 0</strong><small>para siempre</small></p><p>Para empezar a publicar.</p><ul><li>Publicaciones sin límite</li><li>Perfil con mapa, lista y código QR</li><li>Los números de cada propiedad</li><li class="solo-pc">Si eres asesor, hasta 1 propietario al mes que solicita ayuda</li></ul><a class="btn btn-linea" href="/app/listings/new" data-act="publicar">Empezar gratis</a></article>
+    <article class="fuerte"><h3>Negocio</h3><p class="precio"><strong>US$ 9.99</strong><small>al mes · aprox. S/. 37.50</small></p><p>Incluye 1 asesor · US$ 2.99 por asesor adicional al mes (aprox. S/. 11.20).</p><ul><li>Todo lo de Gratis</li><li>Tu equipo y propiedades en un solo panel</li><li>Analítica de toda tu cartera e informes</li><li>Edición masiva de propiedades</li><li class="solo-pc">Hasta 5 propietarios que piden ayuda para todo el equipo, según disponibilidad</li></ul><a class="btn btn-verde" href="/app/inmobiliaria/crear">Activar Negocio</a></article>
+    <article><h3>Asistente IA</h3><p class="precio"><strong>US$ 5.99</strong><small>por asesor al mes · aprox. S/. 22.50</small></p><p>Complemento de Negocio que puedes activar por asesor.</p><ul><li>Responde por WhatsApp Business</li><li>Agenda visitas en tu calendario</li><li>Te avisa cuando necesitan de ti</li><li class="solo-pc">Hasta 950 mensajes al mes por asesor</li></ul><a class="btn btn-linea" href="/app/asistente">Agregar Asistente IA</a></article>
+  </div>
+  <p class="chica centro">IGV incluido. Se cobra en dólares con tarjeta; los soles son solo una referencia. Cancela Negocio o Asistente IA cuando quieras.</p>
+</section>
+<section class="acto" id="equipo" data-acto="planes" style="--h:150;--hm:150" aria-label="Calculadora de equipo">
+  <div class="fijo">
+    <div class="cuadro lado" data-de="-1" data-a="1.1"><h3>¿Cuánto costaría para tu equipo?</h3><p>Ajusta el número de asesores y decide cuántos usarían Asistente&nbsp;IA.</p>
+      <div class="caja calc">
+        <div class="suma"><span id="l1">Asesores en Negocio</span><div role="group" aria-labelledby="l1"><button type="button" data-n="-1" aria-label="Quitar: Asesores en Negocio">−</button><output id="nSeats">1</output><button type="button" data-n="1" aria-label="Añadir: Asesores en Negocio">+</button></div></div>
+        <div class="suma"><span id="l2">Con Asistente IA</span><div role="group" aria-labelledby="l2"><button type="button" data-ai="-1" aria-label="Quitar: Con Asistente IA">−</button><output id="nAi">0</output><button type="button" data-ai="1" aria-label="Añadir: Con Asistente IA">+</button></div></div>
+        <div class="mes"><span>Total mensual estimado</span><strong id="mes" aria-live="polite">US$ 9.99</strong><small id="mesS">IGV incluido · aprox. S/. 37.50</small></div>
+      </div></div>
+  </div>
+</section>
+
+<section class="acto cierre" id="cierre" data-acto="cierre" style="--h:170;--hm:170" aria-labelledby="t-fin">
+  <div class="fijo"><div class="cuadro centro" data-de="-1" data-a="1.1">
+    <h2 id="t-fin">Un mercado abierto.<br> Tu negocio sigue siendo tuyo.</h2>
+    <p>Oqupa es una plataforma de software. No somos una inmobiliaria, no representamos a compradores ni vendedores, y no intervenimos en sus negociaciones. Las personas eligen con quién trabajar.</p>
+    <div class="acciones"><a class="btn btn-naranja grande" href="/explorar">Explorar propiedades</a><a class="btn btn-linea grande" href="#planes">Conocer los planes</a></div>
+  </div></div>
+</section>
+</main>
+
+<footer class="pie osc" data-acto="nada" data-tono="verde">
+  <div class="vecinos" id="vecinos" aria-hidden="true"></div>
+  <div class="pie-in">
+    <div class="marca"><img src="@img/logo-blanco.webp" alt="Oqupa" width="360" height="81" loading="lazy"><p>El hogar del mercado inmobiliario.</p><p>Hecho en Perú.</p></div>
+    <nav aria-label="El mercado"><h3 class="t4">El mercado</h3><a href="/explorar">Propiedades</a><a href="#directorio">Tu marca</a><a href="#publicar">Publicar gratis</a><a href="/guardados">Guardados</a></nav>
+    <nav aria-label="Tu negocio"><h3 class="t4">Tu negocio</h3><a href="#pro">Negocio</a><a href="#analitica">Analítica</a><a href="#asistente">Asistente IA</a><a href="#ia">Conexiones de IA</a><a href="#planes">Planes</a></nav>
+    <nav aria-label="Información"><h3 class="t4">Información</h3><a href="/privacy">Privacidad</a><a href="/terms">Términos y condiciones</a><a href="/reportar">Reportar</a><a href="mailto:admin@oqupa.com">Contacto</a></nav>
+  </div>
+  <p class="chica"><span>© Oqupa 2026 · Mapa © Mapbox © OpenStreetMap</span><a href="#inicio">Volver arriba ↑</a></p>
+</footer>
+
+<dialog id="visor" aria-labelledby="visorT">
+  <button type="button" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="visor-marco"><div class="visor-fotos" id="visorFotos" tabindex="0" role="group" aria-label="Fotos"></div><button type="button" class="flecha izq" aria-label="Foto anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><button type="button" class="flecha der" aria-label="Foto siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.500 5 7 7-7 7"/></svg></button></div>
+  <div class="visor-pie"><div><h3 id="visorT"></h3><p id="visorS"></p></div><strong id="visorP"></strong></div>
+</dialog>
+<dialog id="lupa" aria-labelledby="lupaT"><button type="button" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="lupa-marco" tabindex="0" role="group" aria-label="Imagen ampliada"><img alt=""></div><p id="lupaT"></p></dialog>

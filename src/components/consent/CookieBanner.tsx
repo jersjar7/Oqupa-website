@@ -16,6 +16,7 @@ import { isPrivatePath } from '@/lib/privatePaths'
 import CookieChoices from './CookieChoices'
 import { useWelcomeShowing } from '@/app/features/mapFirst/mapFirst'
 import { NEW_LANDING_SWITCH } from '@/app/features/landing/landingLogic'
+import { LANDING56_SWITCH } from '@/app/features/landing56/landing56Logic'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 
 /** Gap between the card and whatever it sits above. */
@@ -63,7 +64,9 @@ export default function CookieBanner() {
   // (the hero lifts itself by --consent-banner-space).
   const desktop = useIsDesktop()
   const newLanding = useCapabilitySwitch(NEW_LANDING_SWITCH)
-  const compact = newLanding && !desktop && location.pathname === '/' && choice === null
+  // WEB-LANDING56: the same short strip on the 3D landing, so its first words stay in view.
+  const landing56 = useCapabilitySwitch(LANDING56_SWITCH)
+  const compact = (newLanding || landing56) && !desktop && location.pathname === '/' && choice === null
 
   useEffect(() => onCookieConsentChange(setChoice), [])
   useEffect(

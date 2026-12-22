@@ -165,6 +165,10 @@ export default defineConfig({
           // Data fetching.
           if (pkg.startsWith('@tanstack/')) return 'query'
 
+          // three.js (WEB-LANDING56): only the 3D landing's engine imports it, and that engine is loaded by
+          // dynamic import after the landing's words are on screen. It must never fall into `vendor`.
+          if (pkg === 'three' || pkg === 'meshoptimizer') return 'three'
+
           // Mapbox GL (the explore map and the publish form's location picker
           // only — both load it lazily, so no other page downloads it).
           if (pkg === 'mapbox-gl') return 'mapbox'

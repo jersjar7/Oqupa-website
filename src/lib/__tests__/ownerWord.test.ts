@@ -13,8 +13,9 @@ import { join, relative, resolve } from 'node:path'
  * own defined terms and are not checked.
  */
 const SRC = resolve(__dirname, '../..')
+// WEB-LANDING56: the 3D landing's description is the same approved sentence as the other landings' (title and search snippet).
 // LAND-W / LAND-M: the new landing's copy (computer and phone) is the approved Batch R drawing (A32–A55, L137–L157), which says «propietarios» («Para propietarios», ADR-073's lines).
-const LEGAL = new Set(['pages/TermsPage.tsx', 'pages/PrivacyPage.tsx', 'app/features/landing/NewLanding.tsx', 'app/features/landing/landingContent.ts', 'app/features/landing/PhoneLanding.tsx', 'app/features/landing/PhoneHero.tsx'])
+const LEGAL = new Set(['pages/TermsPage.tsx', 'pages/PrivacyPage.tsx', 'app/features/landing/NewLanding.tsx', 'app/features/landing/landingContent.ts', 'app/features/landing/PhoneLanding.tsx', 'app/features/landing/PhoneHero.tsx', 'app/features/landing56/Landing56.tsx'])
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
