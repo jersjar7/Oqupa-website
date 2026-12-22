@@ -79,8 +79,8 @@ describe('the cover', () => {
     expect(await screen.findByText('Esta foto es pequeña')).toBeTruthy()
     expect(screen.getByText('Se vería borrosa. Usa una de al menos 1200 px de ancho.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Usar esta portada' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Elegir otra' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(await screen.findByRole('button', { name: 'Elegir otra' })).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
     expect(svc.uploadPageImage).not.toHaveBeenCalled()
   })
 
