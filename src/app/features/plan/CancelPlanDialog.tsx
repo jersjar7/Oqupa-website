@@ -78,8 +78,8 @@ export default function CancelPlanDialog({ inmId, inmName, endsAt, attending, ho
 
         {failure && <ErrorLine className="mt-3">{failure}</ErrorLine>}
         <DialogActions>
-          <Button variant="ghost" onClick={onClose} disabled={going}>Volver</Button>
-          <Button variant="destructive" isLoading={going} onClick={() => { void go() }}>Cancelar el plan</Button>
+          <Button variant="ghost" className="w-full" onClick={onClose} disabled={going}>Volver</Button>
+          <Button variant="destructive" className="w-full" isLoading={going} onClick={() => { void go() }}>Cancelar el plan</Button>
         </DialogActions>
       </div>
     </Modal>

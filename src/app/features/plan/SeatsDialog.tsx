@@ -104,7 +104,7 @@ export default function SeatsDialog({ inmId, places, minimum, holderNames, asist
             <Info aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
             <span>
               {floorNotice({ minimum, used: places.used, held: places.held })}{' '}
-              <Link to="/app/inmobiliaria/equipo" onClick={onClose} className="font-medium text-green-d underline underline-offset-2">Ir a Equipo</Link>
+              <Link to="/app/inmobiliaria/equipo" onClick={onClose} className="-my-2.5 inline-block py-2.5 font-medium text-green-d underline underline-offset-2">Ir a Equipo</Link>
             </span>
           </div>
         )}
@@ -125,9 +125,9 @@ export default function SeatsDialog({ inmId, places, minimum, holderNames, asist
                   <span className="font-medium text-ink">{usdText(asistenteCents)}</span>
                 </div>
               )}
-              <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-border pt-3">
+              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-border pt-3">
                 <span className="text-sm font-medium text-ink">{renews ? `Al mes, desde el ${longDate(renews)}` : 'Al mes, desde el próximo cobro'}</span>
-                <span className="font-serif text-[26px] font-normal leading-8 text-ink">{usdText(total)}</span>
+                <span className="ml-auto whitespace-nowrap font-serif text-[26px] font-normal leading-8 text-ink">{usdText(total)}</span>
               </div>
               <p className="mt-0.5 text-right text-xs text-ink-secondary">{[soles(total), 'IGV incluido'].filter(Boolean).join(' · ')}</p>
             </div>
@@ -147,8 +147,8 @@ export default function SeatsDialog({ inmId, places, minimum, holderNames, asist
 
         {failure && <ErrorLine className="mt-3">{failure}</ErrorLine>}
         <DialogActions>
-          <Button variant="ghost" onClick={onClose} disabled={sending}>Cancelar</Button>
-          <Button variant="main" isLoading={sending} aria-disabled={!canConfirm && !sending ? 'true' : undefined} onClick={() => { void confirm() }}>
+          <Button variant="ghost" className="w-full" onClick={onClose} disabled={sending}>Cancelar</Button>
+          <Button variant="main" className="w-full" isLoading={sending} aria-disabled={!canConfirm && !sending ? 'true' : undefined} onClick={() => { void confirm() }}>
             {seatsButton(places.seats, target)}
           </Button>
         </DialogActions>

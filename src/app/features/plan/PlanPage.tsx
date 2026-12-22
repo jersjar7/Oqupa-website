@@ -59,7 +59,7 @@ type Load = { state: 'loading' } | { state: 'error'; message: string } | { state
 
 const READ_ERROR = 'No pudimos leer tu plan. Vuelve a intentarlo.'
 const CARD = 'rounded-2xl bg-white p-6 shadow-[0_2px_16px_rgba(0,0,0,0.06)]'
-const LINK = 'font-sans text-[15px] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary'
+const LINK = 'inline-flex min-h-11 items-center font-sans text-[15px] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary'
 
 export default function PlanPage() {
   const on = useCapabilitySwitchState(NEGOCIO_BILLING_SWITCH)
@@ -153,11 +153,11 @@ function Plan({ inmId, inmName }: { inmId: string; inmName: string }) {
   )
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, stack = false, children }: { label: string; stack?: boolean; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-[7px] text-[15px]">
+    <div className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-[7px] text-[15px] ${stack ? 'max-sm:flex-col max-sm:items-start' : ''}`}>
       <dt className="shrink-0 text-ink-secondary">{label}</dt>
-      <dd className="ml-auto min-w-0 text-right font-medium text-ink">{children}</dd>
+      <dd className={`ml-auto min-w-0 text-right font-medium text-ink ${stack ? 'max-sm:ml-0 max-sm:text-left' : ''}`}>{children}</dd>
     </div>
   )
 }
@@ -231,16 +231,16 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
         <dl className="mt-5 divide-y-0">
           {m.negocioCents !== null && <Row label={`Negocio · ${m.places.seats} ${m.places.seats === 1 ? 'lugar' : 'lugares'}`}>{usdText(m.negocioCents)}</Row>}
           {m.asistenteCents !== null && m.holderNames.length > 0 && <Row label={`Asistente · ${firstNamesOf(m.holderNames)}`}>{usdText(m.asistenteCents)}</Row>}
-          <Row label="Lugares">
+          <Row label="Lugares" stack>
             <span>{placesLine(m.places)}</span> ·{' '}
-            <button type="button" aria-label="Cambiar lugares" onClick={() => { setFailure(null); setDialog('seats') }} className="font-medium text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
+            <button type="button" aria-label="Cambiar lugares" onClick={() => { setFailure(null); setDialog('seats') }} className="-my-3 inline-block py-3 font-medium text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
               Cambiar
             </button>
           </Row>
           {m.reducingTo !== null && (
             <p className="-mt-1 pb-1 text-right font-sans text-[13px] text-ink-secondary">
               Bajan a {m.reducingTo} {m.reducingTo === 1 ? 'lugar' : 'lugares'}{date ? ` el ${date}` : ' en el próximo cobro'} ·{' '}
-              <button type="button" disabled={working} onClick={() => { void undoReduction() }} className="font-medium text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">Deshacer</button>
+              <button type="button" disabled={working} onClick={() => { void undoReduction() }} className="-my-3 inline-block py-3 font-medium text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">Deshacer</button>
             </p>
           )}
           <Row label="Próximo cobro">{m.ending ? `Ninguno${date ? ` · termina el ${date}` : ''}` : date ?? '—'}</Row>
