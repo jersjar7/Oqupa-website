@@ -20,6 +20,8 @@ import AiPrivacyPage from '@/app/features/aiHelp/AiPrivacyPage'
 // only used by the team-internal /app/numbers dashboard tab. No reason to
 // ship it in the main bundle for every visitor.
 const PlanesPage = lazy(() => import('@/app/features/planes/PlanesPage'))
+const NegocioActivarPage = lazy(() => import('@/app/features/negocioActivar/NegocioActivarPage'))
+const NegocioListoPage = lazy(() => import('@/app/features/negocioActivar/NegocioListoPage'))
 const BuscarPage = lazy(() => import('@/app/features/phoneDirectory/BuscarPage'))
 const TuPerfilPage = lazy(() => import('@/app/features/asesorProfile/pages/TuPerfilPage'))
 const MetricsPage = lazy(() => import('@/app/features/metrics/pages/MetricsPage'))
@@ -130,7 +132,7 @@ import HelpPage from '@/app/features/help/HelpPage'
 import HelpCentrePage from '@/app/features/help/HelpCentrePage'
 const SharedHelpPage = lazy(() => import('@/app/features/sharedHouses/SharedHelpPage'))
 import LibroPage from '@/pages/LibroPage'
-import PaymentHistoryPage from '@/app/features/boost/pages/PaymentHistoryPage'
+import PaymentsReturn from '@/app/features/negocioActivar/PaymentsReturn'
 import AccountGuardadosPage from '@/app/features/guardados/pages/AccountGuardadosPage'
 import ActivityPage from '@/app/features/activity/pages/ActivityPage'
 import NotificationsPage from '@/app/features/notifications/pages/NotificationsPage'
@@ -227,6 +229,10 @@ export default function App() {
           <Route path="/a/:slug" element={<Suspense fallback={null}><AsesorProfilePage /></Suspense>} />
           <Route path="/:slug" element={<Suspense fallback={null}><CompanyBySlugPage /></Suspense>} />
         </Route>
+
+        {/* NEG-28: «Activar Negocio» (review, then Stripe) and «Negocio activo» — their own thin header (switch negocioBilling; each page checks). */}
+        <Route path="/negocio/activar" element={<ErrorBoundary><AuthGuard><VerifiedGuard><Suspense fallback={null}><NegocioActivarPage /></Suspense></VerifiedGuard></AuthGuard></ErrorBoundary>} />
+        <Route path="/negocio/listo" element={<ErrorBoundary><AuthGuard><VerifiedGuard><Suspense fallback={null}><NegocioListoPage /></Suspense></VerifiedGuard></AuthGuard></ErrorBoundary>} />
 
         {/* FIX-Q-w-joinpay: the email's SUMAR button — «Sumar a un asesor» (switch cedePlace; off, the map). */}
         <Route path="/negocio/equipo/sumar" element={<ErrorBoundary><SumarAsesorPage /></ErrorBoundary>} />
@@ -355,7 +361,8 @@ export default function App() {
             <Route path="visitas" element={<VisitasPage />} />
             {/* ASI-02: Horario de visitas, behind the leads switch; the visits switch off sends it back to Visitas. */}
             <Route path="visitas/horario" element={<VisitHoursPage />} />
-            <Route path="payments" element={<PaymentHistoryPage />} />
+            {/* NEG-28: Pagos, and the way back from Stripe for Negocio (?negocio=ok|cancelado). */}
+            <Route path="payments" element={<PaymentsReturn />} />
             <Route path="lists" element={<AccountGuardadosPage />} />
             {/* F-03b: the plain Actividad list, behind the activityList switch (the page checks it). */}
             <Route path="actividad" element={<ActivityPage />} />
