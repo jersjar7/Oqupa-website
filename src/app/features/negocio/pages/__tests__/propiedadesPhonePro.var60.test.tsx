@@ -6,7 +6,7 @@
 // ones as on a computer. Off, or on a computer: the table, as before.
 import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within, cleanup, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import type { Row } from '../../services/negocioService'
 import type { Team } from '@/app/features/inmobiliaria/services/membershipService'
@@ -124,6 +124,10 @@ describe('m-w-props — Propiedades with the phone shell', () => {
   it('the dark bar does the same one request as on a computer', async () => {
     renderProps()
     await waitFor(() => expect(cards()).toHaveLength(7))
+    // The group list loads after the cards (an effect that waits on the plan). Clicking
+    // «Mover a grupo» before it lands opens «crear grupo» instead, so let it settle first.
+    await waitFor(() => expect(svc.groups).toHaveBeenCalled())
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
     for (const i of [1, 2, 3]) fireEvent.click(within(cards()[i]!).getByRole('checkbox'))
     expect(screen.getByText('3 seleccionadas')).toBeTruthy()
     const bar = screen.getByTestId('props-bulk')

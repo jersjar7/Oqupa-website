@@ -221,7 +221,8 @@ describe('w-signup-taken — the neutral failure (ADR-026)', () => {
     expect(screen.getByRole('button', { name: '¿Olvidaste tu contraseña?' })).toBeTruthy()
     expect(screen.getByText('¿Entraste con Google o Apple? Vuelve y usa ese botón.')).toBeTruthy()
     expect(screen.queryByLabelText('Contraseña')).toBeNull()
-    expect(onStepChange).toHaveBeenLastCalledWith('form')
+    // The step report is an effect: under a loaded run it lands after the words.
+    await waitFor(() => expect(onStepChange).toHaveBeenLastCalledWith('form'))
   })
 
   it('a taken and a refused address read exactly the same', async () => {
