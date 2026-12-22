@@ -1,3 +1,4 @@
+/* global console, process */
 // Runs after every `npm run build` (npm "postbuild"): three.js and the 3D models belong to the
 // landing alone. The built entry page and the shared chunks must never reference the three.js file,
 // or every page would pay for it. Fails the build when they do, or when the three.js chunk is missing.
