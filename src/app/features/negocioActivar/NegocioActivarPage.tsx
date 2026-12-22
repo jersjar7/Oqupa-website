@@ -22,8 +22,8 @@ import { MAX_SEATS, MIN_SEATS, clampSeats, seatsLine, totalCents, usdText } from
 
 export const NEGOCIO_BILLING_SWITCH = 'negocioBilling'
 
-const LABEL = 'font-sans text-[13px] font-medium uppercase tracking-[0.5px] text-ink-secondary'
-const CARD = 'rounded-2xl bg-white p-5 shadow-[0_2px_16px_rgba(0,0,0,0.06)]'
+export const LABEL = 'font-sans text-[13px] font-medium uppercase tracking-[0.5px] text-ink-secondary'
+export const CARD = 'rounded-2xl bg-white p-5 shadow-[0_2px_16px_rgba(0,0,0,0.06)]'
 
 type Loaded = { seats: number; legal: CompanyLegal | null }
 
@@ -152,7 +152,7 @@ function ReviewForm({ inmId, inmName, start, cameBack }: { inmId: string; inmNam
 const initialsOf = (name: string) => initialsName(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => (Array.from(w)[0] ?? '').toUpperCase()).join('')
 
 /** What is on the company's file, as the receipt will carry it. Read only: the server takes the RUC from the file. */
-function Comprobante({ legal }: { legal: CompanyLegal | null }) {
+export function Comprobante({ legal }: { legal: CompanyLegal | null }) {
   const ruc = legal?.ruc ?? null
   return (
     <div className="mt-1.5 rounded-xl border border-border bg-white p-3.5">

@@ -9,7 +9,7 @@ import { useOwnPhotoRef } from '@/app/features/profilePhoto/profilePhotoSwitch'
 import { profilePhoto } from '@/lib/imageUrl'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 
-export default function NegocioFlowHeader({ step, done = false }: { step: string; done?: boolean }) {
+export default function NegocioFlowHeader({ step, done = false, title = 'Activar Oqupa Negocio', closeTo = '/planes' }: { step: string; done?: boolean; title?: string; closeTo?: string }) {
   const user = useAuthStore((s) => s.user)
   const ownPhoto = useOwnPhotoRef(user)
   const name = user?.name?.trim() || user?.email || ''
@@ -21,7 +21,7 @@ export default function NegocioFlowHeader({ step, done = false }: { step: string
           <img src={logo} alt="" className="h-7 w-auto" />
         </Link>
         <span aria-hidden="true" className="hidden h-6 w-px bg-border sm:order-2 sm:block" />
-        <span className={`font-sans text-sm font-medium text-ink max-sm:order-2 max-sm:flex-1 max-sm:text-center sm:order-3 sm:whitespace-nowrap ${phoneHide}`}>Activar Oqupa Negocio</span>
+        <span className={`font-sans text-sm font-medium text-ink max-sm:order-2 max-sm:flex-1 max-sm:text-center sm:order-3 sm:whitespace-nowrap ${phoneHide}`}>{title}</span>
         <span aria-hidden="true" className={`flex gap-1.5 max-sm:order-4 max-sm:w-full max-sm:pb-2 sm:order-4 sm:min-w-[72px] sm:max-w-[300px] sm:flex-1 ${phoneHide}`}>
           <span className="h-[5px] flex-1 rounded-[3px] bg-secondary" />
           <span className="h-[5px] flex-1 rounded-[3px] bg-secondary" />
@@ -30,7 +30,7 @@ export default function NegocioFlowHeader({ step, done = false }: { step: string
           <span className="sm:hidden">Paso 2 de 2</span>
           <span className="max-sm:hidden">{`Paso 2 de 2 · ${step}`}</span>
         </span>
-        <Link to="/planes" aria-label="Cerrar" className={`flex size-11 items-center justify-center rounded-full text-ink hover:bg-surface-muted max-sm:-ml-2 max-sm:order-1 sm:order-6 sm:-mr-2 sm:ml-auto ${phoneHide}`}>
+        <Link to={closeTo} aria-label="Cerrar" className={`flex size-11 items-center justify-center rounded-full text-ink hover:bg-surface-muted max-sm:-ml-2 max-sm:order-1 sm:order-6 sm:-mr-2 sm:ml-auto ${phoneHide}`}>
           <X aria-hidden="true" className="h-5 w-5" />
         </Link>
         {done && (

@@ -22,6 +22,7 @@ import AiPrivacyPage from '@/app/features/aiHelp/AiPrivacyPage'
 const PlanesPage = lazy(() => import('@/app/features/planes/PlanesPage'))
 const NegocioActivarPage = lazy(() => import('@/app/features/negocioActivar/NegocioActivarPage'))
 const NegocioListoPage = lazy(() => import('@/app/features/negocioActivar/NegocioListoPage'))
+const AgregarAsistentePage = lazy(() => import('@/app/features/negocioAsistente/AgregarAsistentePage'))
 const BuscarPage = lazy(() => import('@/app/features/phoneDirectory/BuscarPage'))
 const TuPerfilPage = lazy(() => import('@/app/features/asesorProfile/pages/TuPerfilPage'))
 const MetricsPage = lazy(() => import('@/app/features/metrics/pages/MetricsPage'))
@@ -233,6 +234,8 @@ export default function App() {
         {/* NEG-28: «Activar Negocio» (review, then Stripe) and «Negocio activo» — their own thin header (switch negocioBilling; each page checks). */}
         <Route path="/negocio/activar" element={<ErrorBoundary><AuthGuard><VerifiedGuard><Suspense fallback={null}><NegocioActivarPage /></Suspense></VerifiedGuard></AuthGuard></ErrorBoundary>} />
         <Route path="/negocio/listo" element={<ErrorBoundary><AuthGuard><VerifiedGuard><Suspense fallback={null}><NegocioListoPage /></Suspense></VerifiedGuard></AuthGuard></ErrorBoundary>} />
+        {/* NEG-29: «Agregar la asistente» (who gets her, then the summary) — switches negocioBilling + asistenteBilling; the page checks both. */}
+        <Route path="/negocio/asistente" element={<ErrorBoundary><AuthGuard><VerifiedGuard><Suspense fallback={null}><AgregarAsistentePage /></Suspense></VerifiedGuard></AuthGuard></ErrorBoundary>} />
 
         {/* FIX-Q-w-joinpay: the email's SUMAR button — «Sumar a un asesor» (switch cedePlace; off, the map). */}
         <Route path="/negocio/equipo/sumar" element={<ErrorBoundary><SumarAsesorPage /></ErrorBoundary>} />
