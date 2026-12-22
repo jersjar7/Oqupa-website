@@ -148,10 +148,10 @@ export default function DestacarReview({ listingId, onClose }: { listingId: stri
               <p className="whitespace-nowrap font-sans text-[13px] font-medium text-ink">30 días · un solo pago</p>
               <p className="flex flex-wrap items-baseline justify-end gap-x-1.5 sm:flex-nowrap sm:whitespace-nowrap">
                 <span className="font-serif text-[22px] font-normal leading-7 text-ink">US$ 4.99</span>
-                <ApproxSoles usdCents={DESTACAR_USD_CENTS} className="text-[11.5px]" />
+                <ApproxSoles usdCents={DESTACAR_USD_CENTS} className="text-xs" />
               </p>
             </div>
-            <p className="mt-0.5 text-right font-sans text-[11.5px] text-ink-secondary">{company ? 'IGV incluido. El RUC va en tu recibo' : 'IGV incluido.'}</p>
+            <p className="mt-0.5 text-right font-sans text-xs text-ink-secondary">{company ? 'IGV incluido. El RUC va en tu recibo' : 'IGV incluido.'}</p>
           </div>
 
           <div className="mt-4 rounded-xl border border-border bg-white p-3.5">

@@ -7,6 +7,10 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Star } from 'lucide-react'
 import { Spinner } from '@/app/components/ui'
+import Avatar from '@/app/components/ui/Avatar'
+import { useAuthStore } from '@/stores/authStore'
+import { useOwnPhotoRef } from '@/app/features/profilePhoto/profilePhotoSwitch'
+import { profilePhoto } from '@/lib/imageUrl'
 import { useListingDetails } from '@/hooks/useListings'
 import { isBoostLive } from '@/lib/boostState'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
@@ -24,6 +28,9 @@ export default function DestacadaDialog({ listingId, onClose }: { listingId: str
   const dialogRef = useRef<HTMLDialogElement>(null)
   const { data, refetch } = useListingDetails(listingId) as { data?: Loaded; refetch: () => unknown }
   const live = !!data && isBoostLive(data.listing)
+  const user = useAuthStore((s) => s.user)
+  const ownPhoto = useOwnPhotoRef(user)
+  const name = user?.name?.trim() || user?.email || ''
 
   useEffect(() => {
     const d = dialogRef.current
@@ -53,8 +60,9 @@ export default function DestacadaDialog({ listingId, onClose }: { listingId: str
       onCancel={(e) => { e.preventDefault(); if (live) done() }}
       className="m-0 w-full max-w-none outline-none border-none bg-white p-0 text-ink backdrop:bg-black/50 backdrop:backdrop-blur-sm max-sm:h-dvh max-sm:max-h-none sm:m-auto sm:w-[calc(100%-3rem)] sm:max-w-[420px] sm:rounded-[22px] sm:shadow-large"
     >
-      <header className="flex h-14 items-center border-b border-border px-4 sm:hidden">
+      <header className="flex h-14 items-center justify-between border-b border-border px-4 sm:hidden">
         <img src={logo} alt="Oqupa" className="h-7 w-auto" />
+        <Avatar name={name} photoUrl={ownPhoto ? profilePhoto(ownPhoto) : undefined} size={36} />
       </header>
       {!live || !until ? (
         <div className="flex min-h-[60vh] items-center justify-center sm:min-h-[260px]"><Spinner size="lg" /></div>

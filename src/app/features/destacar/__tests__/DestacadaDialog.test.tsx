@@ -8,6 +8,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({ state: { data: null as unknown, refetch: vi.fn() }, clear: vi.fn() }))
 vi.mock('@/hooks/useListings', () => ({ useListingDetails: () => h.state }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel?: (s: unknown) => unknown) => { const s = { user: { name: 'Carla Zapata' } }; return sel ? sel(s) : s } }))
+vi.mock('@/app/features/profilePhoto/profilePhotoSwitch', () => ({ useOwnPhotoRef: () => null }))
 vi.mock('../destacarService', async (orig) => ({ ...(await orig<typeof import('../destacarService')>()), clearPendingDestacar: () => h.clear() }))
 
 import DestacadaDialog, { GIVE_UP_MS, POLL_MS } from '../DestacadaDialog'
