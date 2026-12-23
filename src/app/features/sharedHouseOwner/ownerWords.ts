@@ -51,7 +51,7 @@ export const CONFIRM_IDENTITY_WORDS = {
   lead: 'Así decides el estado de tu casa. Toma 2 minutos.',
   steps: [
     { title: '1. Foto del frente de tu DNI', note: 'Dentro del marco, sin reflejos.' },
-    { title: '2. Una selfie en vivo', note: 'La comparamos con tu DNI y con RENIEC.' },
+    { title: '2. Una selfie en vivo', note: 'La comparamos con la foto de tu DNI.' },
   ],
   privacy: 'Borramos tus fotos cuando termina la verificación, incluida la revisión de una persona si la pides.',
   waits: `Tu publicación espera tu DNI y no se ve en el mapa. Sin confirmar en ${OWNER_CONFIRM_DAYS} días, se desactiva.`,

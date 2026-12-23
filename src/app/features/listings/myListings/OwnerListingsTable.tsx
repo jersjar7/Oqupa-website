@@ -374,7 +374,8 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
   // PUB-23: a house others offer too (two or more on the pin, her side).
   const offers = offersOnSide(house, property.operationType)
   const shared = offers >= 2
-  const confirmedWords = shared && (chip === 'available' || chip === 'reserved')
+  // PUB-41: a waiting offer is on no pin, and the owner's whole-house Reservada says when she is asked again instead.
+  const confirmedWords = shared && !waitingDni && !houseReserved && (chip === 'available' || chip === 'reserved')
     ? confirmedLine(confirmedAtOf(listing), gender)
     : null
 
@@ -481,7 +482,7 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
   const others = shared ? othersOn(house, listing.id, property.operationType) : []
   const byLine = offeredByLine(others.map((o) => o.short))
   // Always stacked, under the chip (concept w-misprops), at every width.
-  const sharedLines = shared ? (
+  const sharedLines = shared && !waitingDni ? (
     <span className="flex flex-col items-start gap-1">
       {confirmedWords && <span className="text-[12.5px] text-ink-secondary">{confirmedWords}</span>}
       <span className="inline-flex flex-wrap items-center gap-x-1.5 text-sm font-medium text-ink">

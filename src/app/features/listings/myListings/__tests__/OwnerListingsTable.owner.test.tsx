@@ -90,8 +90,10 @@ describe('E24 «Esperando tu DNI»', () => {
     expect(screen.getByRole('button', { name: 'Confirmar con mi DNI' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Ver números' })).toBeNull()
   })
-  it('zeros in the numbers, and no status menu she could use to switch it on herself', () => {
+  it('zeros in the numbers, no «Lo ofrecen» (it is on no pin), and no status menu she could use to switch it on herself', () => {
+    houses.map = new Map([['H1', { summary: { alquiler: { onPinCount: 2 } } }]])
     waiting()
+    expect(screen.queryByText(/Lo ofrecen/)).toBeNull()
     const cells = [...document.querySelectorAll('[data-num]')].map((c) => c.textContent)
     expect(cells).toEqual(['0', '0', '0'])
     expect(screen.queryByRole('button', { name: /^Estado:/ })).toBeNull()
@@ -144,6 +146,7 @@ describe('E22 the confirmed owner reserves the whole house', () => {
     expect(screen.getByRole('button', { name: 'Estado: Reservado' })).toBeTruthy()
     expect(screen.getByText('Todo el departamento: nadie recibe contactos nuevos')).toBeTruthy()
     expect(screen.getByText('Te preguntamos de nuevo el 30 de diciembre')).toBeTruthy()
+    expect(screen.queryByText(/Confirmad[ao] (hoy|hace)/)).toBeNull()
     pick('Disponible')
     await waitFor(() => expect(owner.call).toHaveBeenCalledWith('release', 'A'))
   })
