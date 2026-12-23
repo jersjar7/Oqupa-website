@@ -65,6 +65,26 @@ export async function startInmobiliariaCheck(input: { inmId: string; fullName: s
   }
 }
 
+/** DISC-27: the owner who pressed «Es mi propiedad» is checked for the listing she claimed (purpose owner_takedown). */
+export async function startOwnerTakedownCheck(input: { listingId: string; fullName: string; dni: string; agreed: boolean }): Promise<StartResult> {
+  if (input.agreed !== true) return failure({ message: 'Revisa tu nombre y tu DNI, y acepta la autorización.' })
+  try {
+    const call = httpsCallable<unknown, { checkId?: unknown; url?: unknown }>(getFunctions(undefined, REGION), 'startIdentityCheck')
+    const { data } = await call({
+      purpose: 'owner_takedown',
+      subjectId: input.listingId,
+      fullName: input.fullName,
+      dni: input.dni,
+      consent: true,
+      textVersion: CONSENT_TEXT_VERSION,
+    })
+    if (data && typeof data.checkId === 'string' && data.checkId && isHttpsUrl(data.url)) return { ok: true, checkId: data.checkId, url: data.url }
+    return failure(null)
+  } catch (e) {
+    return failure(e)
+  }
+}
+
 export interface CheckState {
   state: string
   final: boolean

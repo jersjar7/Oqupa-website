@@ -83,7 +83,7 @@ describe('the ⋯ menu (A25 w-x-listingmore)', () => {
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Ver en el mapa', 'Reportar', 'Bloquear usuario'])
   })
 
-  it('«Es mi propiedad» waits for its own screens (DISC-27): never a row that leads nowhere', () => {
+  it('«Es mi propiedad» is not a row while its switch is off: never a row that leads nowhere', () => {
     renderMenu()
     openMenu()
     expect(screen.queryByText('Es mi propiedad')).toBeNull()
