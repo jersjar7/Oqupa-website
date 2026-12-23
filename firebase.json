@@ -182,6 +182,14 @@
     ],
     "headers": [
       {
+        "//": "STU-PWA: the manifest must be served as a web manifest and never reused without asking the server.",
+        "source": "/manifest.webmanifest",
+        "headers": [
+          { "key": "Content-Type", "value": "application/manifest+json" },
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
+      {
         "//": "LST-13: Apple reads this file as JSON. Without the header Firebase sends text/plain and Cloudflare text/html (measured 2026-12-10). It claims /property/* only; see scripts/__tests__/appLinks.test.ts.",
         "source": "/.well-known/apple-app-site-association",
         "headers": [
