@@ -55,7 +55,7 @@ export function allowanceOf(i: AllowanceInput): Allowance {
 }
 
 export function counterText(a: Allowance): string {
-  if (a.used === null) return `hasta ${a.limit}`
+  if (a.used === null) return `${a.limit} al mes`
   return a.scope === 'team' ? `${a.used} de hasta ${a.limit}` : `${a.used} de ${a.limit}`
 }
 

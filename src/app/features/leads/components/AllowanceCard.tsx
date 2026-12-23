@@ -12,10 +12,10 @@ export default function AllowanceCard({ allowance }: { allowance: Allowance }) {
           <span className="min-w-0 truncate font-medium text-text-primary">{allowance.who}</span>
           <span className="shrink-0 whitespace-nowrap text-text-secondary">{counterText(allowance)}</span>
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted" role="progressbar"
+        {allowance.used !== null && <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted" role="progressbar"
           aria-label="Oportunidades usadas este mes" aria-valuemin={0} aria-valuemax={100} aria-valuenow={allowance.percent}>
           <div className="h-full rounded-full bg-secondary transition-all" style={{ width: `${allowance.percent}%` }} />
-        </div>
+        </div>}
       </div>
       {allowance.needMore && <NeedMoreLink className="mt-2" />}
     </div>

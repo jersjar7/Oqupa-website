@@ -25,7 +25,7 @@ describe('leadsAllowance', () => {
   })
   it('an unknown count shows no number and never blocks', () => {
     const a = allowanceOf({ scope: 'team', name: 'Sol del Norte', used: null, limit: 5, month: '2026-12' })
-    expect(counterText(a)).toBe('hasta 5')
+    expect(counterText(a)).toBe('5 al mes')
     expect(a.atLimit).toBe(false)
     expect(a.percent).toBe(0)
   })

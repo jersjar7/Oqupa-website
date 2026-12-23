@@ -42,8 +42,8 @@ export default function OfferPanel({ listing, property, allowance, pending, onOf
         />
         <div className="min-w-0">
           <h2 className="font-serif text-[22px] font-normal leading-tight text-text-primary">
-            {PROPERTY_TYPE_LABELS[property.propertyType]} en {property.location?.distrito} ·{' '}
-            <span className="whitespace-nowrap text-secondary">{priceOf(listing, property)}</span>
+            {PROPERTY_TYPE_LABELS[property.propertyType]} en {property.location?.distrito}
+            <span className="block text-secondary">{priceOf(listing, property)}</span>
           </h2>
           {specs && <p className="mt-1 text-sm text-text-secondary">{specs}</p>}
           <p className="text-sm text-text-secondary">Pidió ayuda {sinceText(listing.publishedAt ?? listing.createdAt)}</p>
