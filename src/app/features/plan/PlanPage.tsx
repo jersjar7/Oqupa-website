@@ -103,6 +103,8 @@ interface Model {
   pastDue: boolean
   /** When Stripe tries the card again; null when none is scheduled. */
   retryAt: number | null
+  /** ASI-19 (J51): the day the 14 days of retries end — la asistente answers until then; null when unknown. */
+  graceUntil: number | null
   /** The rejected charge, listed in «Pagos y recibos» without a receipt. */
   rejected: RejectedCharge | null
 }
@@ -153,20 +155,23 @@ async function readModel(inmId: string, fallbackName: string, asistenteOn: boole
     card: facts?.card ?? null,
     keepable: facts?.keepable ?? true,
     invoices: facts?.invoices ?? null,
-    pastDue: false, retryAt: null as number | null, rejected: null as RejectedCharge | null,
+    pastDue: false, retryAt: null as number | null, graceUntil: null as number | null, rejected: null as RejectedCharge | null,
     asistenteOn,
     asistente: { ...NO_ASISTENTE, phase: holding.length > 0 ? ('active' as const) : ('none' as const), activeUids: holding },
   }
 
   // NEG-32 (H1): while a payment is pending every preview is refused, so the page is the server's own `plan` read.
   if (facts?.state === 'past_due') {
+    // ASI-19 (J51): while the retries run la asistente keeps answering, so her card stays beside the plan.
+    const asistente: AsistenteModel = { ...base.asistente }
+    if (holding.length > 0) asistente.team = await readAsistenteTeam(inmId).then((t) => (t.ok ? t.value : null)).catch(() => null)
     return {
       state: 'ok',
       model: {
-        ...base, minimum: places.seats, ending: facts.ending, reducingTo: null,
+        ...base, asistente, minimum: places.seats, ending: facts.ending, reducingTo: null,
         renewsAt: facts.ending ? (facts.endsAt ?? facts.renewsAt) : facts.renewsAt,
         totalCents: facts.totalCents, negocioCents: facts.negocioCents, asistenteCents: facts.asistenteCents,
-        pastDue: true, retryAt: facts.retryAt, rejected: facts.rejected,
+        pastDue: true, retryAt: facts.retryAt, graceUntil: facts.graceUntil, rejected: facts.rejected,
       },
     }
   }
@@ -343,7 +348,7 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
     toast.success('Listo. La asistente sigue en tu equipo.')
   }
 
-  const asistenteCard = !m.ending && !m.pastDue && (
+  const asistenteCard = !m.ending && (!m.pastDue || as.phase === 'active') && (
     as.phase === 'none'
       ? (m.asistenteOn && as.addCount > 0 ? <AddAsistenteCard count={as.addCount} monthlyCents={as.addCents} unitCents={as.unitCents} soles={soles} /> : null)
       : <TeamAsistenteCard team={as.team} kind={cardKind(as.team)} attends={as.attends} ending={as.phase === 'ending'} />
@@ -370,7 +375,11 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
             <CreditCard aria-hidden="true" className="h-6 w-6 shrink-0 text-ink-secondary" strokeWidth={1.6} />
             <div className="min-w-0 flex-1 basis-60">
               <p className="font-sans text-base font-medium text-ink">No pudimos cobrar tu plan</p>
-              <p className="font-sans text-sm text-ink-secondary">Actualiza tu tarjeta para seguir usando las herramientas de tu equipo.</p>
+              <p className="font-sans text-sm text-ink-secondary">
+                {as.phase === 'active' && typeof m.graceUntil === 'number'
+                  ? `Actualiza tu tarjeta antes del ${shortDate(m.graceUntil)} para que las asistentes sigan respondiendo.`
+                  : 'Actualiza tu tarjeta para seguir usando las herramientas de tu equipo.'}
+              </p>
             </div>
             <Button variant="main" size="sm" className="max-sm:w-full" onClick={() => { void openCard() }}>Cambiar tarjeta</Button>
           </div>

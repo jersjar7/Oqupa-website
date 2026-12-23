@@ -166,7 +166,7 @@ export function healthLines(c: Channels): string[] {
 export const idleLine = (days: number): string => `${days} días sin escribir`
 
 /** Members who hold la asistente here (the denominator of «3 de 4 asesores conectados»). */
-export const withAsistente = (c: Channels): ChannelMember[] => c.members.filter((m) => m.state !== 'no_plan')
+export const withAsistente = (c: Channels): ChannelMember[] => c.members.filter((m) => m.state !== 'no_plan' && m.state !== 'plan_ended')
 
 /** «3 de 4 asistentes conectadas»: of the asesores holding la asistente, those whose WhatsApp is connected. */
 export function connectedLine(c: Channels): string {

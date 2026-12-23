@@ -25,6 +25,15 @@ const FACTS = {
 }
 const refusal = (reason: string, message: string) => Object.assign(new Error(message), { code: 'functions/failed-precondition', details: { reason } })
 
+describe('readPlanFacts · ASI-19 grace', () => {
+  it('carries the day the retries end when the server says it, and nothing otherwise', async () => {
+    call.mockResolvedValueOnce({ data: { ...FACTS, state: 'past_due', graceUntil: 1_801_000_000_000 } })
+    expect((await readPlanFacts({ inmId: 'inmAaaaa11' }) as { data: { graceUntil: number | null } }).data.graceUntil).toBe(1_801_000_000_000)
+    call.mockResolvedValueOnce({ data: { ...FACTS, graceUntil: 'soon' } })
+    expect((await readPlanFacts({ inmId: 'inmAaaaa11' }) as { data: { graceUntil: number | null } }).data.graceUntil).toBeNull()
+  })
+})
+
 describe('readPlanFacts', () => {
   it('asks manageNegocioSeats for the plan as the website; the server decides who she is', async () => {
     call.mockResolvedValueOnce({ data: FACTS })
@@ -32,7 +41,7 @@ describe('readPlanFacts', () => {
     expect(callable.mock.calls[0]![1]).toBe('manageNegocioSeats')
     expect(call).toHaveBeenCalledWith({ action: 'plan', inmId: 'inmAaaaa11', client: { app: 'web' } })
     const { status: _status, ...rest } = FACTS
-    expect(out).toEqual({ ok: true, data: { ...rest, keepable: true, retryAt: null, rejected: null } })
+    expect(out).toEqual({ ok: true, data: { ...rest, keepable: true, retryAt: null, rejected: null, graceUntil: null } })
   })
   it('keepable defaults to yes and reads false only when the server says so', async () => {
     call.mockResolvedValueOnce({ data: FACTS })

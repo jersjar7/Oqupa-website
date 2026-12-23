@@ -51,8 +51,8 @@ HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { t
 HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.removeAttribute('open') }
 
 function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname}</p> }
-const renderAt = () => render(
-  <MemoryRouter initialEntries={['/negocio/asistente']}>
+const renderAt = (url = '/negocio/asistente') => render(
+  <MemoryRouter initialEntries={[url]}>
     <Routes>
       <Route path="/negocio/asistente" element={<AgregarAsistentePage />} />
       <Route path="*" element={<Where />} />
@@ -273,5 +273,42 @@ describe('Agregar la asistente — at phone width (VAR-14)', () => {
     expect(screen.getByTestId('card-since').className).toContain('max-sm:order-1')
     expect(screen.getByTestId('card-igv').className).toContain('max-sm:order-2')
     expect(screen.getByTestId('card-days').className).toContain('max-sm:hidden')
+  })
+})
+
+// ASI-19 (J53 w-ai-renew): after la asistente ended, RENOVAR LA ASISTENTE lands on this same review page — same price, no
+// discount, everyone with a place already ticked — with only its words changed.
+describe('Renovar la asistente (J53)', () => {
+  it('says «Renueva la asistente», keeps every asesor ticked and shows the same prices with soles', async () => {
+    renderAt('/negocio/asistente?renovar=1')
+    expect(await screen.findByRole('heading', { name: 'Renueva la asistente' })).toBeTruthy()
+    expect(screen.getByText('Renovar la asistente')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: '¿Quién tendrá asistente?' })).toBeNull()
+    expect(screen.getByText('Sol del Norte · cada asesor tiene la suya')).toBeTruthy()
+    const boxes = screen.getAllByRole('checkbox').filter((b) => b.getAttribute('aria-label') && b.tagName === 'BUTTON')
+    expect(boxes.length).toBe(3)
+    for (const b of boxes) expect(b.getAttribute('aria-checked')).toBe('true')
+    // the same price as adding it (US$ 5.99 each), with its soles line, and no discount line anywhere
+    expect(screen.getAllByText('US$ 5.99 al mes').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('aprox. S/. 22.50').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/descuento/i)).toBeNull()
+    const calls = (state.preview as ReturnType<typeof vi.fn>).mock.calls
+    expect(calls[calls.length - 1]![0]).toMatchObject({ add: ['u1', 'u2', 'u3'], remove: [] })
+  })
+
+  it('the summary window and the success go on as for adding: the Plan page says it is done', async () => {
+    renderAt('/negocio/asistente?renovar=1')
+    await screen.findByRole('heading', { name: 'Renueva la asistente' })
+    await waitFor(() => expect(screen.getByText('Hoy pagas')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar al pago' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Renovar la asistente' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Agregar' }))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/app/plan'))
+  })
+
+  it('without the flag the page is the one for adding', async () => {
+    renderAt()
+    expect(await ready()).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Renueva la asistente' })).toBeNull()
   })
 })

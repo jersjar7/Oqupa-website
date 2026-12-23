@@ -38,7 +38,7 @@ function Stat({ big, label }: { big: string; label: string }) {
 
 export default function TeamAsistenteCard({ team, kind, attends, ending }: { team: Team | null; kind: CardKind; attends: boolean; ending: boolean }) {
   if (kind === 'connect' && team) {
-    const faces = team.members.filter((m) => m.state !== 'no_plan')
+    const faces = team.members.filter((m) => m.state !== 'no_plan' && m.state !== 'plan_ended')
     const connected = faces.filter((m) => m.whatsapp.state === 'connected' || m.whatsapp.state === 'pending').length
     return (
       <section aria-label="Ahora, que cada asesor conecte su WhatsApp" className="rounded-2xl bg-white p-6 shadow-[0_2px_16px_rgba(0,0,0,0.06)]">

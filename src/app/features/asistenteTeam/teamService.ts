@@ -15,8 +15,9 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
 import { COPY } from './teamWords'
 
-export type MemberState = 'no_plan' | 'not_set_up' | 'off' | 'team_paused' | 'whatsapp_off' | 'paused' | 'capped' | 'drafts' | 'on'
-export const STATES: MemberState[] = ['no_plan', 'not_set_up', 'off', 'team_paused', 'whatsapp_off', 'paused', 'capped', 'drafts', 'on']
+/** `plan_ended` (ASI-19): she paid for la asistente and the plan stopped it — drawn «En pausa». */
+export type MemberState = 'no_plan' | 'plan_ended' | 'not_set_up' | 'off' | 'team_paused' | 'whatsapp_off' | 'paused' | 'capped' | 'drafts' | 'on'
+export const STATES: MemberState[] = ['no_plan', 'plan_ended', 'not_set_up', 'off', 'team_paused', 'whatsapp_off', 'paused', 'capped', 'drafts', 'on']
 export type WhatsappState = 'connected' | 'pending' | 'disconnected' | 'not_connected'
 export type CalendarState = 'connected' | 'needs_reconnect' | 'missing_permission' | 'not_connected'
 export type RemindKind = 'setup' | 'disconnected'
@@ -51,6 +52,8 @@ export interface Team {
   name: string
   week: { from: string; to: string }
   paused: boolean
+  /** ASI-19 (J52): the plan stopped every paid asistente of the team — «La asistente terminó», RENOVAR. */
+  planEnded: boolean
   totals: { members: number; withAsistente: number; conversations: number; visits: number; visitsByAsistente: number; waiting: number }
   members: Member[]
   truncated: boolean
@@ -141,6 +144,7 @@ export function parseTeam(data: unknown): Team | null {
     name: str(obj(d.inmobiliaria)?.name) ?? '',
     week: { from: w.from as string, to: w.to as string },
     paused: d.paused === true,
+    planEnded: d.planEnded === true,
     totals: {
       members: num(t.members), withAsistente: num(t.withAsistente), conversations: num(t.conversations),
       visits: num(t.visits), visitsByAsistente: num(t.visitsByAsistente), waiting: num(t.waiting),

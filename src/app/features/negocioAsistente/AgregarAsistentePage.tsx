@@ -5,7 +5,7 @@
 // listed price of one asesor, for the row and the «Al mes» line, as the drawing does. «aprox. S/. …» (PAY-06) goes
 // beside every US$ amount. Behind `negocioBilling` AND `asistenteBilling`; only an active admin gets here.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { BookOpen, CircleCheck, Lock, Receipt } from 'lucide-react'
 import { Button, Spinner, ToastProvider } from '@/app/components/ui'
 import Avatar from '@/app/components/ui/Avatar'
@@ -56,9 +56,11 @@ export default function AgregarAsistentePage() {
 }
 
 const Waiting = () => <div className="flex min-h-[60vh] items-center justify-center"><Spinner size="lg" /></div>
-const Header = () => <NegocioFlowHeader step="Revisar y pagar" title="Agregar la asistente" closeTo="/app" />
+const Header = ({ renew }: { renew: boolean }) => <NegocioFlowHeader step="Revisar y pagar" title={renew ? 'Renovar la asistente' : 'Agregar la asistente'} closeTo="/app" />
 
 function Load({ inmId, inmName }: { inmId: string; inmName: string }) {
+  // ASI-19 (J53): RENOVAR LA ASISTENTE lands here with `?renovar=1`: the same page and the same price, other words.
+  const renew = useSearchParams()[0].get('renovar') === '1'
   const [loaded, setLoaded] = useState<Loaded | 'no-plan' | 'nobody' | null>(null)
 
   useEffect(() => {
@@ -77,11 +79,11 @@ function Load({ inmId, inmName }: { inmId: string; inmName: string }) {
 
   if (loaded === 'no-plan') return <Navigate to="/negocio/activar" replace />
   if (loaded === 'nobody') return <Navigate to="/app" replace />
-  if (!loaded) return <><Header /><Waiting /></>
-  return <Form inmId={inmId} inmName={inmName} people={loaded.people} legal={loaded.legal} />
+  if (!loaded) return <><Header renew={renew} /><Waiting /></>
+  return <Form inmId={inmId} inmName={inmName} people={loaded.people} legal={loaded.legal} renew={renew} />
 }
 
-function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: string; people: TeamMember[]; legal: CompanyLegal | null }) {
+function Form({ inmId, inmName, people, legal, renew }: { inmId: string; inmName: string; people: TeamMember[]; legal: CompanyLegal | null; renew: boolean }) {
   const fx = useFxRate()
   const soles = (cents: number) => formatApproxSoles(cents, fx?.usdToPen)
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(people.map((p) => p.uid)))
@@ -140,11 +142,11 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
 
   return (
     <>
-      <Header />
+      <Header renew={renew} />
       <main className="min-h-[calc(100vh-57px)] bg-cream px-4 pb-40 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
         <div className="mx-auto grid max-w-[920px] grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-16">
           <section aria-labelledby="quien-title">
-            <h1 id="quien-title" className="font-serif text-[28px] font-normal leading-[34px] text-ink">¿Quién tendrá asistente?</h1>
+            <h1 id="quien-title" className="font-serif text-[28px] font-normal leading-[34px] text-ink">{renew ? 'Renueva la asistente' : '¿Quién tendrá asistente?'}</h1>
             <p className="mt-0.5 font-sans text-[13px] text-ink-secondary">{inmName} · cada asesor tiene la suya</p>
 
             <ul className={`${CARD} mt-6 !p-0`} aria-label="Asesores">
@@ -247,7 +249,7 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
         </div>
       </main>
 
-      <Modal isOpen={summary && !!data} onClose={() => { if (!adding) setSummary(false) }} title="Agregar la asistente">
+      <Modal isOpen={summary && !!data} onClose={() => { if (!adding) setSummary(false) }} title={renew ? 'Renovar la asistente' : 'Agregar la asistente'}>
         {data && (
           <div className="mt-3 font-sans text-sm text-ink">
             <Row label="Ahora" value={`Negocio · ${usdText(data.monthlyCents - (data.charged + data.restored) * data.unitCents)}`} soles={soles(data.monthlyCents - (data.charged + data.restored) * data.unitCents)} />
