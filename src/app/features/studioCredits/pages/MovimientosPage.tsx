@@ -55,10 +55,10 @@ function Available({ balance }: { balance: Balance }) {
       <p className="font-sans text-[11px] font-medium uppercase tracking-[1px] text-ink-secondary">{MOVES.available}</p>
       <p className="mt-2 flex items-baseline gap-1.5"><span className="font-serif text-[34px] font-normal leading-10 text-ink">{balance.total}</span><span className="font-sans text-sm text-ink-secondary">{MOVES.credits}</span></p>
       <dl className="mt-3 space-y-2 font-sans text-xs text-ink-secondary">
-        <div className="flex items-center gap-2"><dt><Pill label={MOVES.included} warm={false} /></dt><dd className="flex-1">{balance.renewsAtMs !== null ? MOVES.renews(renewDate(balance.renewsAtMs)) : ''}</dd><dd className="font-medium text-ink">{balance.included}</dd></div>
+        <div className="flex items-center gap-2"><dt><Pill label={MOVES.included} warm={false} /></dt><dd className="min-w-0 flex-1 leading-4">{balance.renewsAtMs !== null ? MOVES.renews(renewDate(balance.renewsAtMs)) : ''}</dd><dd className="font-medium text-ink">{balance.included}</dd></div>
         <div className="flex items-center gap-2"><dt><Pill label={MOVES.purchased} warm /></dt><dd className="flex-1" /><dd className="font-medium text-ink">{balance.purchased}</dd></div>
       </dl>
-      <Link to={COMPRAR_PATH} className={`mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-secondary px-6 font-sans text-base font-bold uppercase tracking-[1px] text-white hover:bg-green-d ${FOCUS_RING}`}>
+      <Link to={COMPRAR_PATH} className={`mt-4 inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-secondary px-4 font-sans text-sm font-bold uppercase tracking-[1px] text-white hover:bg-green-d ${FOCUS_RING}`}>
         <WalletCards aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} />
         {MOVES.buy}
       </Link>

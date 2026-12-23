@@ -38,14 +38,14 @@ describe('Movimientos de créditos', () => {
     const first = list.getAllByRole('listitem')[0]!
     expect(first.textContent).toContain('Revisión')
     expect(first.textContent).toContain('Incluidos')
-    expect(first.textContent).toContain('Local en Centro · versión 2 · 23 dic · 09:40')
+    expect(first.textContent?.replace(/\u00a0/g, ' ')).toContain('Local en Centro · versión 2 · 23 dic · 09:40')
     expect(first.textContent).toContain('−5')
     const rows = list.getAllByRole('listitem').map((r) => r.textContent ?? '')
     expect(rows[1]).toContain('Créditos liberados'); expect(rows[1]).toContain('+30')
     expect(rows[2]).toContain('Créditos reservados')
     expect(rows[3]).toContain('Renovación mensual')
     expect(rows[4]).toContain('Vencieron créditos incluidos')
-    expect(rows[5]).toContain('Compra'); expect(rows[5]).toContain('Comprados'); expect(rows[5]).toContain('15 nov · 14:22')
+    expect(rows[5]).toContain('Compra'); expect(rows[5]).toContain('Comprados'); expect(rows[5]!.replace(/\u00a0/g, ' ')).toContain('15 nov · 14:22')
   })
 
   it('counts each chip, with reserved rows under Usados', async () => {

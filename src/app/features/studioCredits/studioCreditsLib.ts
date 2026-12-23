@@ -75,7 +75,7 @@ const two = (n: number) => String(n).padStart(2, '0')
 /** «23 dic · 09:40», Lima time. */
 export function whenLine(ms: number): string {
   const d = lima(ms)
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} · ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`
+  return `${d.getUTCDate()}\u00a0${MONTHS[d.getUTCMonth()]} · ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`
 }
 /** «14 de enero», Lima time. */
 export function renewDate(ms: number): string {
