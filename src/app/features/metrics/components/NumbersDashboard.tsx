@@ -499,7 +499,7 @@ function Negocio({ data, range }: TabProps) {
     ['Vencidas', n.aiConnections.byStatus.expired ?? 0],
     ['Desconectadas', (n.aiConnections.byStatus.revoked ?? 0) + (n.aiConnections.byStatus.role_changed ?? 0) + (n.aiConnections.byStatus.suspended ?? 0)],
   ]
-  const monthsShown = [...n.months].reverse().filter((m, i) => i < 6 || m.invoices > 0 || m.destacarUSD > 0 || m.refundsUSD > 0)
+  const monthsShown = [...n.months].reverse().filter((m, i) => i < 3 || m.invoices > 0 || m.destacarUSD > 0 || m.refundsUSD > 0)
   return (
     <>
       <Glance
