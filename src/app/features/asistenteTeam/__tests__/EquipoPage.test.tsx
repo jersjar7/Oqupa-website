@@ -272,6 +272,48 @@ describe('Recordarle (w-ai-reminded)', () => {
   })
 })
 
+describe('ASI-20: a disconnected asesor (w-ai-wa-off, w-ai-wa-off-sent)', () => {
+  const off = (sentToday: boolean) => team({}, [
+    m('carla', 'Carla Zapata', { you: true }),
+    m('jorge', 'Jorge Morales', { state: 'whatsapp_off', whatsapp: { state: 'disconnected', phone: '+51 900 *** 106' }, remind: { kind: 'disconnected', sentToday } }),
+  ])
+  const dump = async (name: string) => {
+    const dir = process.env.ASI20_DUMP
+    if (!dir) return
+    const fs = await import('node:fs')
+    fs.writeFileSync(`${dir}/${name}.html`, document.body.innerHTML)
+  }
+  it('the red banner and the row: «Avisarle» in both; the header counts who is answering', async () => {
+    svc.readTeam.mockResolvedValue(ok(off(false)))
+    mount()
+    expect(await screen.findByText('El WhatsApp de Jorge se desconectó')).toBeTruthy()
+    expect(screen.getByText('Su asistente no responde hasta que Jorge lo vuelva a conectar desde su cuenta.')).toBeTruthy()
+    expect(within(row('Jorge Morales')).getByRole('button', { name: /Avisarle/ })).toBeTruthy()
+    expect(screen.getByText(/de 4 asistentes respondiendo/)).toBeTruthy()
+    await dump('j48')
+  })
+  it('after the email: both the banner button and the row say «Correo enviado hoy», nothing left to press', async () => {
+    svc.readTeam.mockResolvedValue(ok(off(false)))
+    svc.remindMember.mockResolvedValue(ok('queued'))
+    mount()
+    await screen.findByText('El WhatsApp de Jorge se desconectó')
+    svc.readTeam.mockResolvedValue(ok(off(true)))
+    fireEvent.click(screen.getByRole('button', { name: /Avisarle por correo/ }))
+    expect(await screen.findByText('Le enviamos un correo a Jorge.')).toBeTruthy()
+    await waitFor(() => expect(screen.getAllByText('Correo enviado hoy')).toHaveLength(2))
+    expect(screen.queryByRole('button', { name: /Avisarle/ })).toBeNull()
+    await dump('j49')
+  })
+  it('a second press the same day is answered «duplicate» by the server: still one email told', async () => {
+    svc.readTeam.mockResolvedValue(ok(off(false)))
+    svc.remindMember.mockResolvedValue(ok('duplicate'))
+    mount()
+    await screen.findByText('El WhatsApp de Jorge se desconectó')
+    fireEvent.click(screen.getByRole('button', { name: /Avisarle por correo/ }))
+    expect(await screen.findByText('Le enviamos un correo a Jorge.')).toBeTruthy()
+  })
+})
+
 describe('one asesor (w-ai-agent)', () => {
   it('his week, his connections masked, his hours; no buyer', async () => {
     mount('/app/asistente/equipo/jorge')
