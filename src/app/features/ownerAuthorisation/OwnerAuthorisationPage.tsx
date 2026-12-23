@@ -116,7 +116,8 @@ function House({ h, badge, tone, phoneSub }: { h: PageHouse; badge: string; tone
           <span className="max-md:hidden">{h.address ?? ''}</span>
         </span>
       </span>
-      <span className={`flex-none rounded-full px-2.5 py-1 font-sans text-xs font-medium ${tone === 'warn' ? 'bg-accent/40 text-ink' : 'bg-white text-ink-secondary'}`}>{badge}</span>
+      {/* The phone's «Casa en …» card carries no badge before sending: its second line says it (m-w-z-aut-subir). */}
+      <span className={`flex-none rounded-full px-2.5 py-1 font-sans text-xs font-medium ${tone === 'warn' ? 'bg-accent/40 text-ink' : 'bg-white text-ink-secondary max-md:hidden'}`}>{badge}</span>
     </div>
   )
 }
