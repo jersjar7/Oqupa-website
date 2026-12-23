@@ -121,9 +121,9 @@ export function rejectedMessage(name: string, reason: RejectReason, reasonText =
     return {
       subject: `Falta un paso para verificar ${name}`,
       body: [
-        `Confirmamos que eres tú, pero no figuras como representante legal de ${name} en SUNAT.`,
+        `Confirmamos que eres tú, pero no figuras como representante legal del RUC de ${name}.`,
         `En SUNAT figura ${rep} Envíale el enlace y verifica ${name} desde su celular.`,
-        MEANWHILE,
+        'Mientras tanto, tu inmobiliaria funciona igual, sin la insignia.',
       ],
       button: 'Enviarle el enlace',
     }

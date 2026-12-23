@@ -38,7 +38,7 @@ describe('what the person receives — the server\'s emails, word for word', () 
   it('reject, not a representative, with the initials: the «Falta un paso» email', () => {
     const m = rejectedMessage('Sol del Norte', 'not_representative', '', 'R. Z.')
     expect(m.subject).toBe('Falta un paso para verificar Sol del Norte')
-    expect(m.body[0]).toBe('Confirmamos que eres tú, pero no figuras como representante legal de Sol del Norte en SUNAT.')
+    expect(m.body[0]).toBe('Confirmamos que eres tú, pero no figuras como representante legal del RUC de Sol del Norte.')
     expect(m.body[1]).toBe('En SUNAT figura R. Z. Envíale el enlace y verifica Sol del Norte desde su celular.')
     expect(m.button).toBe('Enviarle el enlace')
     // No initials yet: the plain message.
