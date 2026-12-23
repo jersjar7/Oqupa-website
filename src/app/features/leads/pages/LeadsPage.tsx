@@ -25,6 +25,9 @@ import ClaimLimitBanner from '../components/ClaimLimitBanner'
 import LeadCard from '../components/LeadCard'
 import ClaimedLeadCard from '../components/ClaimedLeadCard'
 import ClaimConsequences from '../components/ClaimConsequences'
+import AllowanceCard from '../components/AllowanceCard'
+import OffersBoard from '../components/OffersBoard'
+import { useLeadsAllowance, type LeadsAllowance } from '../hooks/useLeadsAllowance'
 import AgentAssignmentCard from '@/app/features/dashboard/components/AgentAssignmentCard'
 import type { Listing } from '@/types/listing'
 import type { Property } from '@/types/property'
@@ -58,6 +61,8 @@ export default function LeadsPage() {
   }
 
   const claimStatus = useClaimStatus()
+  // NEG-34: with the plan limits on (claimsByPlan) the page shows the shared counter and the list-and-offer layout.
+  const allowance = useLeadsAllowance()
   const availableLeads = useAvailableLeads(tab === 'disponibles')
   // Fetch claims + assignments unconditionally for verified realtors so tab
   // badges reflect the real count no matter which tab is active (prevents
@@ -84,9 +89,13 @@ export default function LeadsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Claim-limit banner (only when the Disponibles tab is active — that's
-          the only place where claim count is directly actionable) */}
-      {tab === 'disponibles' && (
+      {/* The month's allowance — the team's shared counter, or the asesor's own one — lives only here
+          (NEG-34). Switched off, the old banner stays on Disponibles. */}
+      {allowance.status === 'on' ? (
+        <div className="mb-4 flex sm:justify-end">
+          <AllowanceCard allowance={allowance.allowance} />
+        </div>
+      ) : tab === 'disponibles' && allowance.status === 'off' && (
         <div className="mb-4">
           <ClaimLimitBanner
             used={claimStatus.limit - claimStatus.remaining}
@@ -122,7 +131,7 @@ export default function LeadsPage() {
       {/* Panes */}
       <div className="mt-6">
         {tab === 'disponibles' && (
-          <DisponiblesPane canClaim={claimStatus.canClaim} query={availableLeads} />
+          <DisponiblesPane canClaim={claimStatus.canClaim} query={availableLeads} plan={allowance} />
         )}
         {tab === 'en-espera' && (
           <EnEsperaPane userId={user?.id} query={claimedLeads} />
@@ -219,10 +228,11 @@ function CountChip({ n, active, urgent }: { n: number; active: boolean; urgent?:
 // Disponibles pane — includes the claim-confirmation modal
 // ---------------------------------------------------------------------------
 function DisponiblesPane({
-  canClaim, query,
+  canClaim, query, plan,
 }: {
   canClaim: boolean
   query: ReturnType<typeof useAvailableLeads>
+  plan: LeadsAllowance
 }) {
   const user = useAuthStore((s) => s.user)
   const claimStatus = useClaimStatus()
@@ -244,7 +254,7 @@ function DisponiblesPane({
     })
   }
 
-  if (query.isLoading) {
+  if (query.isLoading || plan.status === 'loading') {
     return (
       <div className="flex justify-center py-12"><Spinner size="lg" /></div>
     )
@@ -256,6 +266,9 @@ function DisponiblesPane({
         <RetryButton onClick={() => query.refetch()} />
       </div>
     )
+  }
+  if (plan.status === 'on') {
+    return <OffersBoard items={query.data ?? []} allowance={plan.allowance} />
   }
   if (!query.data || query.data.length === 0) {
     return (
