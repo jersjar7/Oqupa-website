@@ -10,7 +10,7 @@
  * the listing moves to Mis Propiedades → Asignadas. The accept hook shows
  * a toast with a direct link to the new location.
  */
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ShieldCheck } from 'lucide-react'
@@ -35,6 +35,9 @@ import DialogActions from '@/app/components/ui/DialogActions'
 import {
   isValidLeadsTab, filterEnEspera, filterInvitaciones, type LeadsTab,
 } from './leadsHelpers'
+
+// NEG-32 (H6): an asesor is told when her inmobiliaria's Negocio plan ended.
+const LapsedMemberBanner = lazy(() => import('@/app/features/planLapse/LapsedMemberBanner'))
 
 const TAB_SUBTITLES: Record<LeadsTab, string> = {
   'disponibles':  'Propiedades que buscan un asesor. Revisa los detalles y reclama las que quieres trabajar.',
@@ -84,6 +87,7 @@ export default function LeadsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <Suspense fallback={null}><LapsedMemberBanner /></Suspense>
       {/* Claim-limit banner (only when the Disponibles tab is active — that's
           the only place where claim count is directly actionable) */}
       {tab === 'disponibles' && (

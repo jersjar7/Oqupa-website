@@ -14,6 +14,8 @@ import GruposPage from './pages/GruposPage'
 import GrupoPage from './pages/GrupoPage'
 import { useIndepNegocio } from '@/app/features/negocioFree/negocioFreeSwitch'
 import { useGratisInm } from '@/app/features/negocioFree/useGratisInm'
+import { useNegocioPlanRead } from './useNegocioPlan'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { useAccountContext } from '@/app/features/account/accountContext'
 import { CLOSED_STATE_KEY, useTitularNoticeOn } from '@/app/features/inmobiliariaClose/closeSwitches'
 import DestacadaReturn from '@/app/features/destacar/DestacadaReturn'
@@ -27,6 +29,10 @@ const ResumenIndepPage = lazy(() => import('@/app/features/negocioFree/pages/Res
 const ResumenGratisPage = lazy(() => import('@/app/features/negocioFree/pages/ResumenGratisPage'))
 const LockedNegocioPage = lazy(() => import('@/app/features/negocioFree/pages/LockedNegocioPage'))
 // PLN-03: downloaded only while their switch is on / right after a close.
+// NEG-32: an administradora's pages once her Negocio plan ended (H2 Resumen, H3 Analítica); the asesor's banner (H6).
+const ResumenLapsedPage = lazy(() => import('@/app/features/planLapse/ResumenLapsedPage'))
+const AnaliticaLapsedPage = lazy(() => import('@/app/features/planLapse/AnaliticaLapsedPage'))
+const LapsedMemberBanner = lazy(() => import('@/app/features/planLapse/LapsedMemberBanner'))
 const SinTitularBanner = lazy(() => import('@/app/features/inmobiliariaClose/SinTitularBanner'))
 const CerradaDialog = lazy(() => import('@/app/features/inmobiliariaClose/CerradaDialog'))
 
@@ -54,9 +60,32 @@ export function NegocioHome() {
   return (
     <>
       <MemberNotice />
-      <Pick before={<DashboardPage />} negocio={(n) => (n.resumen ? <ResumenPage inmId={n.inmId} inmName={n.inmName} /> : null)} />
+      <div className="mx-auto w-full max-w-7xl px-4 pt-6 empty:hidden sm:px-6 sm:pt-8 lg:px-8"><Suspense fallback={null}><LapsedMemberBanner /></Suspense></div>
+      <Pick before={<DashboardPage />} negocio={(n) => (n.resumen ? <ResumenOrLapsed inmId={n.inmId} inmName={n.inmName} /> : null)} />
     </>
   )
+}
+
+/**
+ * NEG-32 (H2): the business Resumen, or «Tu plan Negocio terminó» once the plan ended (while the website sells Negocio,
+ * `negocioBilling`). The plan is read first so the numbers page is never asked for what a lapsed plan refuses.
+ */
+function ResumenOrLapsed({ inmId, inmName }: { inmId: string; inmName: string }) {
+  // Switch off (or not read yet — the shell reads it first, so it is cached): the page she always had, nothing asked.
+  const billing = useCapabilitySwitch('negocioBilling')
+  const plan = useNegocioPlanRead(billing ? inmId : null)
+  if (plan === undefined) return <Waiting />
+  if (billing && plan === 'paused') return <Suspense fallback={<Waiting />}><ResumenLapsedPage inmId={inmId} /></Suspense>
+  return <ResumenPage inmId={inmId} inmName={inmName} />
+}
+
+/** NEG-32 (H3): Analítica for an administradora whose plan ended. */
+function AnaliticaOrLapsed({ inmId, inmName, role }: { inmId: string; inmName: string; role: 'admin' | 'asesor' }) {
+  const billing = useCapabilitySwitch('negocioBilling')
+  const plan = useNegocioPlanRead(billing && role === 'admin' ? inmId : null)
+  if (plan === undefined) return <Waiting />
+  if (billing && role === 'admin' && plan === 'paused') return <Suspense fallback={<Waiting />}><AnaliticaLapsedPage inmName={inmName} /></Suspense>
+  return <AnaliticaNegocioPage inmId={inmId} inmName={inmName} role={role} />
 }
 
 /** PLN-03 (F79/F80): a member's notice when her inmobiliaria has no titular, or she is the chosen heir. */
@@ -105,7 +134,7 @@ export function NegocioAnalytics() {
   return (
     <Pick
       before={<AnalyticsPage />}
-      negocio={(n) => (n.teamNumbers && !personal ? <AnaliticaNegocioPage inmId={n.inmId} inmName={n.inmName} role={n.role} /> : null)}
+      negocio={(n) => (n.teamNumbers && !personal ? <AnaliticaOrLapsed inmId={n.inmId} inmName={n.inmName} role={n.role} /> : null)}
     />
   )
 }
