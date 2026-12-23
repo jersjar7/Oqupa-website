@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Lightbulb } from 'lucide-react'
 import { toast } from 'sonner'
-import { PhotoDropZone, PhotoGrid } from '@/app/components/ui'
+import { PhotoDropZone, PhotoGrid, PhotoNoticeLine, usePhotoNotice } from '@/app/components/ui'
 import type { GridPhoto } from '@/app/components/ui/PhotoGrid'
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { MAX_PHOTOS } from '@/app/features/listings/components/photos/usePhotoQueue'
@@ -63,6 +63,7 @@ export default function PasoFotos({ error }: { error?: string }) {
   const updateData = useListingFormStore((s) => s.updateData)
   const { ids, urls } = usePreviews(photos)
   const phone = usePhonePublicar()
+  const { notice, setNotice } = usePhotoNotice(photos.length)
 
   const setPhotos = (next: File[]) =>
     updateData({ photos: next, photoOrder: next.map((_, index) => ({ type: 'new' as const, index })) })
@@ -82,7 +83,7 @@ export default function PasoFotos({ error }: { error?: string }) {
 
       <div className="mt-5">
         {photos.length === 0 ? (
-          <PhotoDropZone count={0} max={MAX_PHOTOS} onFiles={add} className="[&>button]:h-[220px] lg:[&>button]:h-[260px]" icon={phone ? 'camera' : 'image'} hint={phone ? `Mínimo ${MIN_PHOTOS} fotos` : undefined} />
+          <PhotoDropZone count={0} max={MAX_PHOTOS} onFiles={add} onNotice={setNotice} className="[&>button]:h-[220px] lg:[&>button]:h-[260px]" icon={phone ? 'camera' : 'image'} hint={phone ? `Mínimo ${MIN_PHOTOS} fotos` : undefined} />
         ) : (
           <PhotoGrid
             layout="cover"
@@ -103,11 +104,13 @@ export default function PasoFotos({ error }: { error?: string }) {
               })
             }}
             trailing={photos.length < MAX_PHOTOS ? (
-              <PhotoDropZone compact count={photos.length} max={MAX_PHOTOS} onFiles={add} icon={phone ? 'camera' : 'image'} solid={phone} />
+              <PhotoDropZone compact count={photos.length} max={MAX_PHOTOS} onFiles={add} onNotice={setNotice} icon={phone ? 'camera' : 'image'} solid={phone} />
             ) : undefined}
           />
         )}
       </div>
+
+      <PhotoNoticeLine notice={notice} />
 
       {error && (
         <p role="alert" data-wizard-error className="mt-3 font-sans text-[15px] leading-5 text-error-strong">{error}</p>
