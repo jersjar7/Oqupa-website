@@ -25,8 +25,8 @@ function drop(target: Element | Window, files: File[]) {
 }
 
 describe('photoDropNotice', () => {
-  it('the maximum is 20', () => {
-    expect(PHOTO_MAX).toBe(20)
+  it('the maximum is 50', () => {
+    expect(PHOTO_MAX).toBe(50)
   })
   it('uses live Publicar\'s words for a photo that cannot be used', () => {
     expect(photoDropNotice({ chosen: 2, unusable: 1, room: 20, max: 50 })).toBe('1 foto no se puede usar y no la agregamos. Elige otra foto.')
