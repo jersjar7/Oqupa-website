@@ -54,7 +54,7 @@ export default function RemoveAsistenteDialog({ inmId, uids, soles, onClose, onD
   const ok = preview.state === 'ok' ? preview : null
   const until = ok?.endsAt ? shortDate(ok.endsAt) : null
   return (
-    <Modal isOpen onClose={() => { if (!working) onClose() }} title="¿Quitar la asistente?">
+    <Modal isOpen onClose={() => { if (!working) onClose() }} title="¿Quitar la asistente?" hideClose>
       <div className="mt-3 font-sans text-sm text-ink">
         {preview.state === 'loading' && <p role="status" className="text-ink-secondary">Calculando…</p>}
         {preview.state === 'refused' && <ErrorLine>{preview.message}</ErrorLine>}
@@ -69,8 +69,8 @@ export default function RemoveAsistenteDialog({ inmId, uids, soles, onClose, onD
         )}
         {failure && <ErrorLine className="mt-3">{failure}</ErrorLine>}
         <DialogActions>
-          <Button variant="ghost" onClick={onClose} disabled={working}>Mantener la asistente</Button>
-          <Button variant="destructive" isLoading={working} disabled={!ok} onClick={() => { void remove() }}>Quitar la asistente</Button>
+          <Button variant="text" onClick={onClose} disabled={working}>Mantener la asistente</Button>
+          <Button variant="danger" isLoading={working} disabled={!ok} onClick={() => { void remove() }}>Quitar la asistente</Button>
         </DialogActions>
       </div>
     </Modal>

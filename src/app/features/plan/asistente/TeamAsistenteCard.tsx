@@ -42,7 +42,7 @@ export default function TeamAsistenteCard({ team, kind, attends, ending }: { tea
     const connected = faces.filter((m) => m.whatsapp.state === 'connected' || m.whatsapp.state === 'pending').length
     return (
       <section aria-label="Ahora, que cada asesor conecte su WhatsApp" className="rounded-2xl bg-white p-6 shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
-        <h2 className="flex items-center gap-2 font-serif text-[20px] font-normal leading-7 text-ink"><Title />Ahora, que cada asesor conecte su WhatsApp</h2>
+        <h2 className="flex items-start gap-2 font-serif text-[20px] font-normal leading-7 text-ink"><Title />Ahora, que cada asesor conecte su WhatsApp</h2>
         <p className="mt-2 font-sans text-[13px] text-ink">Cada asesor conecta su WhatsApp Business desde su cuenta.{attends ? ' Tú puedes conectar el tuyo ahora.' : ''}</p>
         <div className="mt-3 flex items-center gap-2">
           <ul className="flex -space-x-2" aria-label="Asesores">
