@@ -239,6 +239,7 @@ export default function PasoUbicacion({ errors, showErrors, section = false }: {
               enterKeyHint="search"
               autoComplete="off"
               aria-label="Dirección: calle y número"
+              maxLength={1000} // the rules cap calle at 1000
               placeholder={peruWide ? PERU_FENCE_WORDS.searchPeru : 'Busca la calle y el número'}
               value={text}
               onChange={(e) => { setChosen(null); setText(e.target.value) }}

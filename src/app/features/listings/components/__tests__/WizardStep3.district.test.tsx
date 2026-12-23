@@ -81,6 +81,14 @@ describe('WizardStep3 — ATRÁS', () => {
     resolverMock.districtForPin.mockReset()
   })
 
+  it('address fields stop at what the server accepts (1000 / 500 characters)', async () => {
+    render(<WizardStep3 />)
+    await waitFor(() => expect(pinRef.onChange).not.toBeNull())
+    await act(async () => pinRef.onChange!(-5.1738, -80.609))
+    expect((screen.getByLabelText('Dirección') as HTMLInputElement).maxLength).toBe(1000)
+    expect((screen.getByLabelText(/Urbanización o barrio/) as HTMLInputElement).maxLength).toBe(500)
+  })
+
   it('keeps the pin, the street and the district', async () => {
     resolverMock.districtForPin.mockReturnValue(findDistrict('Castilla'))
     const { unmount } = render(<WizardStep3 />)

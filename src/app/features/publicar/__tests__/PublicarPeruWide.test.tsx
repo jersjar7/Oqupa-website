@@ -104,6 +104,12 @@ describe('Publicar Paso 3, PE-01', () => {
     expect(await screen.findByPlaceholderText('Busca una dirección en Perú')).toBeTruthy()
   })
 
+  it('the address search box stops at 1000 characters, what the server accepts', async () => {
+    openOnStep3()
+    const box = (await screen.findByPlaceholderText('Busca una dirección en Perú')) as HTMLInputElement
+    expect(box.maxLength).toBe(1000)
+  })
+
   it('switch off: the old placeholder', async () => {
     sw.on = false
     openOnStep3()

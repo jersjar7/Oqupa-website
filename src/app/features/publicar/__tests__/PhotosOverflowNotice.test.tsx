@@ -58,3 +58,30 @@ describe('EditarFotos overflow notice', () => {
     await waitFor(() => expect(screen.getByText('Solo cabían 2 fotos más; agregamos las primeras 2.')).toBeTruthy())
   })
 })
+
+describe('a file dropped on the page while 50 photos are in', () => {
+  const dropFile = () => {
+    const ev = new Event('drop', { cancelable: true, bubbles: true }) as Event & { dataTransfer?: unknown }
+    ev.dataTransfer = { types: ['Files'], files: files(1, 'z') }
+    window.dispatchEvent(ev)
+    return ev
+  }
+  it('Paso Fotos: browser default is prevented and the full notice shows', async () => {
+    render(<PasoFotos />)
+    choose(files(50))
+    await waitFor(() => expect(useListingFormStore.getState().data.photos).toHaveLength(50))
+    const ev = dropFile()
+    expect(ev.defaultPrevented).toBe(true)
+    await waitFor(() => expect(screen.getByText('Ya tienes el máximo de 50 fotos.')).toBeTruthy())
+    expect(useListingFormStore.getState().data.photos).toHaveLength(50)
+  })
+  it('Editar fotos: same', async () => {
+    useListingFormStore.getState().updateData({
+      existingPhotoUrls: Array.from({ length: 50 }, (_, i) => `property-photos/p/${i}.webp`),
+    })
+    render(<EditarFotos />)
+    const ev = dropFile()
+    expect(ev.defaultPrevented).toBe(true)
+    await waitFor(() => expect(screen.getByText('Ya tienes el máximo de 50 fotos.')).toBeTruthy())
+  })
+})
