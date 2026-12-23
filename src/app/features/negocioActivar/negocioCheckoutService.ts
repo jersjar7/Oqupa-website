@@ -1,7 +1,7 @@
 // NEG-28 — opens Stripe's page for Negocio (callable createNegocioCheckoutSession, PAY-02; spec 03 §6.5).
 // The server decides who may buy (an active admin, from the website, none already subscribed); this only sends
 // and reads. `seats` is the number of asesores on the screen; the wire carries the EXTRA ones.
-// Only the five known refusals show their Spanish line; everything else is the generic one.
+// Only the known refusals show their Spanish line; everything else is the generic one.
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { MAX_SEATS, MIN_SEATS } from './price'
 
@@ -15,6 +15,8 @@ const MESSAGES: Record<string, string> = {
   forbidden: 'Solo un administrador de la inmobiliaria puede contratar Negocio.',
   wrong_account: 'Solo un administrador de la inmobiliaria puede contratar Negocio.',
   already_subscribed: 'Esta inmobiliaria ya tiene Negocio.',
+  // NEG-32: renewing with fewer places than the people who attend (the page keeps her above it; this is the server's backstop).
+  seats_in_use: 'Tu equipo usa más lugares. Sube el número e inténtalo otra vez.',
 }
 
 export type CheckoutResult = { ok: true; url: string } | { ok: false; reason: string; message: string }

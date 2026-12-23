@@ -10,6 +10,7 @@ import { LEADS_SWITCH } from '@/app/features/contactos/leadsSwitch'
 import { ASISTENTE_SWITCH } from '@/app/features/asistenteReportes/reportesWords'
 import { useAccountContext } from '@/app/features/account/accountContext'
 import { useNegocioPages } from '@/app/features/negocio/negocioSwitches'
+import { showsPlan } from './showsPlan'
 import { useNegocioPlan } from '@/app/features/negocio/useNegocioPlan'
 import { useTuPaginaAccess } from '@/app/features/tuPagina/hooks/useTuPaginaAccess'
 import { useMembershipJoinOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
@@ -70,7 +71,7 @@ export function useShellCapabilities(): Capabilities {
     showReclamos: libroOn && base.hasReclamosArea === true,
     showEquipoOqupa: opsOn && base.hasTeamArea === true,
     showTuPagina: tuPagina.status === 'on' && viewAs === 'self',
-    showPlan: billingOn && viewAs === 'self' && (billingPlan === 'negocio' || gratis.status === 'on'),
+    showPlan: showsPlan(billingOn, viewAs === 'self', billingPlan, gratis.status === 'on'),
     gratisNegocio: gratis.status === 'on',
     showTuPerfil: tuPerfil === 'on' && base.isRealtor,
     indepNegocio: indep === 'on' && base.isRealtor ? { join: joinOn && createOn } : null,

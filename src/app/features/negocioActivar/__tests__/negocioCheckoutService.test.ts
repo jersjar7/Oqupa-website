@@ -45,6 +45,7 @@ describe('startNegocioCheckout', () => {
     ['forbidden', 'Solo un administrador de la inmobiliaria puede contratar Negocio.'],
     ['wrong_account', 'Solo un administrador de la inmobiliaria puede contratar Negocio.'],
     ['already_subscribed', 'Esta inmobiliaria ya tiene Negocio.'],
+    ['seats_in_use', 'Tu equipo usa más lugares. Sube el número e inténtalo otra vez.'],
   ])('a %s refusal shows the server\'s Spanish message', async (reason, message) => {
     call.mockRejectedValueOnce(refusal(reason, message))
     expect(await startNegocioCheckout({ inmId: 'inmAaaaa11', seats: 3 })).toEqual({ ok: false, reason, message })

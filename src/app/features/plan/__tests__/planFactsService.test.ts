@@ -32,7 +32,7 @@ describe('readPlanFacts', () => {
     expect(callable.mock.calls[0]![1]).toBe('manageNegocioSeats')
     expect(call).toHaveBeenCalledWith({ action: 'plan', inmId: 'inmAaaaa11', client: { app: 'web' } })
     const { status: _status, ...rest } = FACTS
-    expect(out).toEqual({ ok: true, data: { ...rest, keepable: true } })
+    expect(out).toEqual({ ok: true, data: { ...rest, keepable: true, retryAt: null, rejected: null } })
   })
   it('keepable defaults to yes and reads false only when the server says so', async () => {
     call.mockResolvedValueOnce({ data: FACTS })

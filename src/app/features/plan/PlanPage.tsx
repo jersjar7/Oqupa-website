@@ -10,8 +10,8 @@
 // («Sigues con Negocio. Se renueva el …») come from the server's `plan` and `keepPlan` actions (planFactsService.ts). Nothing is kept
 // in this browser any more. Left out (missing-designs): the phone width (not drawn).
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
-import { CalendarX, CircleCheck } from 'lucide-react'
+import { Link, Navigate } from 'react-router-dom'
+import { CalendarX, CircleCheck, CreditCard } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Spinner } from '@/app/components/ui'
 import ErrorLine from '@/app/components/ui/ErrorLine'
@@ -31,7 +31,7 @@ import NotFoundPage from '@/pages/NotFoundPage'
 import { previewAsistente } from './asistenteAllocationService'
 import { cancelReduction, newSeatRequestId, openStripePage, previewSeats } from './negocioSeatsService'
 import { markPortalTrip } from './planCache'
-import { keepPlan, readPlanFacts, type PlanCard, type PlanInvoice } from './planFactsService'
+import { keepPlan, readPlanFacts, type PlanCard, type PlanInvoice, type RejectedCharge } from './planFactsService'
 import { cardLine, firstNames as firstNamesOf, longDate, periodRange, placesLine, planRefusal, shortMonthDate } from './planWords'
 import SeatsDialog, { type SeatsInfo } from './SeatsDialog'
 import CancelPlanDialog from './CancelPlanDialog'
@@ -62,6 +62,12 @@ interface Model {
   keepable: boolean
   /** The plan's payments; null when they could not be read. */
   invoices: PlanInvoice[] | null
+  /** NEG-32 (H1): the last charge was rejected and Stripe is retrying — every change is refused until it goes through. */
+  pastDue: boolean
+  /** When Stripe tries the card again; null when none is scheduled. */
+  retryAt: number | null
+  /** The rejected charge, listed in «Pagos y recibos» without a receipt. */
+  rejected: RejectedCharge | null
 }
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'go'; to: string } | { state: 'ok'; model: Model }
@@ -96,7 +102,8 @@ async function readModel(inmId: string, fallbackName: string): Promise<Load> {
   const facts = factsOut.ok ? factsOut.data : null
   if (!teamOut || !teamOut.ok) return { state: 'error', message: READ_ERROR }
   const { places, members, name } = teamOut.team
-  if (places.plan === 'gratis') return { state: 'go', to: '/negocio/activar' }
+  // Gratis buys Negocio; NEG-32: a plan that ended is renewed on the same page (H5 «Renueva tu plan»).
+  if (places.plan === 'gratis' || places.plan === 'paused') return { state: 'go', to: '/negocio/activar' }
   if (places.plan !== 'negocio') return { state: 'go', to: '/app' }
 
   const holding = holders.filter((uid) => members.some((m) => m.uid === uid))
@@ -109,6 +116,20 @@ async function readModel(inmId: string, fallbackName: string): Promise<Load> {
     card: facts?.card ?? null,
     keepable: facts?.keepable ?? true,
     invoices: facts?.invoices ?? null,
+    pastDue: false, retryAt: null as number | null, rejected: null as RejectedCharge | null,
+  }
+
+  // NEG-32 (H1): while a payment is pending every preview is refused, so the page is the server's own `plan` read.
+  if (facts?.state === 'past_due') {
+    return {
+      state: 'ok',
+      model: {
+        ...base, minimum: places.seats, ending: facts.ending, reducingTo: null,
+        renewsAt: facts.ending ? (facts.endsAt ?? facts.renewsAt) : facts.renewsAt,
+        totalCents: facts.totalCents, negocioCents: facts.negocioCents, asistenteCents: facts.asistenteCents,
+        pastDue: true, retryAt: facts.retryAt, rejected: facts.rejected,
+      },
+    }
   }
 
   const seats = await previewSeats({ inmId, seats: places.seats })
@@ -233,7 +254,20 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
 
   return (
     <>
-      {m.ending && (
+      {m.pastDue && (
+        <div role="region" aria-label="Aviso" className="mb-6 max-w-[1100px] rounded-2xl bg-surface-muted px-5 py-4" data-testid="past-due-banner">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <CreditCard aria-hidden="true" className="h-6 w-6 shrink-0 text-ink-secondary" strokeWidth={1.6} />
+            <div className="min-w-0 flex-1 basis-60">
+              <p className="font-sans text-base font-medium text-ink">No pudimos cobrar tu plan</p>
+              <p className="font-sans text-sm text-ink-secondary">Actualiza tu tarjeta para seguir usando las herramientas de tu equipo.</p>
+            </div>
+            <Button variant="main" size="sm" className="max-sm:w-full" onClick={() => { void openCard() }}>Cambiar tarjeta</Button>
+          </div>
+          {failure && <ErrorLine className="mt-3">{failure}</ErrorLine>}
+        </div>
+      )}
+      {m.ending && !m.pastDue && (
         <div role="region" aria-label="Aviso" className="mb-6 max-w-[1100px] rounded-2xl bg-surface-muted px-5 py-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <CalendarX aria-hidden="true" className="h-6 w-6 shrink-0 text-ink-secondary" strokeWidth={1.6} />
@@ -251,8 +285,8 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
       <section aria-label="Tu plan" className={`${CARD} w-full max-w-[485px]`}>
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-serif text-[22px] font-normal leading-7 text-ink">{name}</h2>
-          <span className={`mt-1 shrink-0 rounded-full px-3 py-1 font-sans text-xs font-medium uppercase tracking-[0.5px] ${m.ending ? 'bg-surface-muted text-ink-secondary' : 'bg-green-soft text-green-d'}`}>
-            {m.ending ? (m.renewsAt ? `Termina el ${shortMonthDate(m.renewsAt)}` : 'Termina pronto') : 'Activo'}
+          <span className={`mt-1 shrink-0 rounded-full px-3 py-1 font-sans text-xs font-medium uppercase tracking-[0.5px] ${m.pastDue ? 'bg-surface-muted text-ink' : m.ending ? 'bg-surface-muted text-ink-secondary' : 'bg-green-soft text-green-d'}`}>
+            {m.pastDue ? 'Pago pendiente' : m.ending ? (m.renewsAt ? `Termina el ${shortMonthDate(m.renewsAt)}` : 'Termina pronto') : 'Activo'}
           </span>
         </div>
 
@@ -274,9 +308,9 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
           {m.asistenteCents !== null && m.holderNames.length > 0 && <Row label={`Asistente · ${firstNamesOf(m.holderNames)}`}>{usdText(m.asistenteCents)}</Row>}
           <Row label="Lugares" stack>
             <span>{placesLine(m.places)}</span> ·{' '}
-            <button type="button" aria-label="Cambiar lugares" onClick={() => { setFailure(null); setDialog('seats') }} className="-my-3 inline-block py-3 font-medium text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
+            {m.pastDue ? <Link to="/app/inmobiliaria/equipo" className="font-medium text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">Cambiar en Equipo</Link> : <button type="button" aria-label="Cambiar lugares" onClick={() => { setFailure(null); setDialog('seats') }} className="-my-3 inline-block py-3 font-medium text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
               Cambiar
-            </button>
+            </button>}
           </Row>
           {m.reducingTo !== null && (
             <p className="-mt-1 pb-1 text-right font-sans text-[13px] text-ink-secondary">
@@ -284,11 +318,13 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
               <button type="button" disabled={working} onClick={() => { void undoReduction() }} className="-my-3 inline-block py-3 font-medium text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">Deshacer</button>
             </p>
           )}
-          <Row label="Próximo cobro">{m.ending ? `Ninguno${date ? ` · termina el ${date}` : ''}` : date ?? '—'}</Row>
+          {m.pastDue
+            ? m.retryAt !== null && <Row label="Nuevo intento de cobro">{shortMonthDate(m.retryAt)}</Row>
+            : <Row label="Próximo cobro">{m.ending ? `Ninguno${date ? ` · termina el ${date}` : ''}` : date ?? '—'}</Row>}
           {m.card && <Row label="Tarjeta">{cardLine(m.card)}</Row>}
         </dl>
 
-        {failure && <ErrorLine className="mt-3">{failure}</ErrorLine>}
+        {failure && !m.pastDue && <ErrorLine className="mt-3">{failure}</ErrorLine>}
 
         <div className="mt-4 flex items-center justify-between gap-4 border-t border-border pt-4">
           <button type="button" onClick={() => { void openCard() }} className={`${LINK} text-secondary`}>Cambiar tarjeta</button>
@@ -297,7 +333,7 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
           )}
         </div>
       </section>
-      <PaymentsCard inmName={m.inmName} invoices={m.invoices} soles={soles} />
+      <PaymentsCard inmName={m.inmName} invoices={m.invoices} rejected={m.rejected} soles={soles} />
       </div>
 
       {dialog === 'seats' && (
@@ -328,9 +364,9 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
 
 
 /** «Pagos y recibos» (F66): each payment of the plan with its Recibo PDF. Only paid invoices; nothing when none can be shown. */
-function PaymentsCard({ inmName, invoices, soles }: { inmName: string; invoices: PlanInvoice[] | null; soles: (cents: number) => string | null }) {
+function PaymentsCard({ inmName, invoices, rejected, soles }: { inmName: string; invoices: PlanInvoice[] | null; rejected: RejectedCharge | null; soles: (cents: number) => string | null }) {
   const paid = (invoices ?? []).filter((i) => i.status === 'paid')
-  if (paid.length === 0) return null
+  if (paid.length === 0 && !rejected) return null
   const th = 'pb-2 text-left font-sans text-[11px] font-medium uppercase tracking-[0.5px] text-ink-secondary'
   return (
     <section aria-label="Pagos y recibos" className={`${CARD} min-w-0`}>
@@ -341,6 +377,14 @@ function PaymentsCard({ inmName, invoices, soles }: { inmName: string; invoices:
             <tr><th scope="col" className={th}>Fecha</th><th scope="col" className={th}>Concepto</th><th scope="col" className={th}>Monto</th><th scope="col" className="w-20"><span className="sr-only">Recibo</span></th></tr>
           </thead>
           <tbody>
+            {rejected && (
+              <tr key={rejected.id} data-testid="rejected-row" className="border-t border-border align-top max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-3 max-sm:py-3">
+                <td className="whitespace-nowrap py-3 pr-3 text-ink max-sm:col-start-1 max-sm:py-0 max-sm:font-medium">{shortMonthDate(rejected.createdMs)}</td>
+                <td className="py-3 pr-3 text-ink max-sm:col-start-1 max-sm:row-start-2 max-sm:py-0 max-sm:pt-1">{`Oqupa Negocio${rejected.includesAsistente ? ' y Asistente' : ''} · ${periodRange(rejected.periodStartMs, rejected.periodEndMs)}`}</td>
+                <td className="whitespace-nowrap py-3 pr-3 font-medium text-ink max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:py-0 max-sm:pr-0 max-sm:text-right">{usdText(rejected.amountCents)} · rechazado{soles(rejected.amountCents) && <span className="block text-[11px] font-normal text-ink-secondary">{soles(rejected.amountCents)}</span>}</td>
+                <td className="whitespace-nowrap py-3 text-right font-sans text-[13px] text-ink-secondary max-sm:col-span-2 max-sm:row-start-3 max-sm:py-0 max-sm:text-left">Sin recibo</td>
+              </tr>
+            )}
             {paid.map((i) => {
               const href = i.pdfUrl ?? i.hostedUrl
               const sol = soles(i.amountCents)

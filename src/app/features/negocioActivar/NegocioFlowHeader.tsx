@@ -9,7 +9,9 @@ import { useOwnPhotoRef } from '@/app/features/profilePhoto/profilePhotoSwitch'
 import { profilePhoto } from '@/lib/imageUrl'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 
-export default function NegocioFlowHeader({ step, done = false, title = 'Activar Oqupa Negocio', closeTo = '/planes' }: { step: string; done?: boolean; title?: string; closeTo?: string }) {
+/** `single` (NEG-32, H5 «Renueva tu plan»): a flow of one step — one bar, «Paso 1 de 1». */
+export default function NegocioFlowHeader({ step, done = false, title = 'Activar Oqupa Negocio', closeTo = '/planes', single = false }: { step: string; done?: boolean; title?: string; closeTo?: string; single?: boolean }) {
+  const of = single ? 'Paso 1 de 1' : 'Paso 2 de 2'
   const user = useAuthStore((s) => s.user)
   const ownPhoto = useOwnPhotoRef(user)
   const name = user?.name?.trim() || user?.email || ''
@@ -24,11 +26,11 @@ export default function NegocioFlowHeader({ step, done = false, title = 'Activar
         <span className={`font-sans text-sm font-medium text-ink max-sm:order-2 max-sm:flex-1 max-sm:text-center sm:order-3 sm:whitespace-nowrap ${phoneHide}`}>{title}</span>
         <span aria-hidden="true" className={`flex gap-1.5 max-sm:order-4 max-sm:w-full max-sm:pb-2 sm:order-4 sm:min-w-[72px] sm:max-w-[300px] sm:flex-1 ${phoneHide}`}>
           <span className="h-[5px] flex-1 rounded-[3px] bg-secondary" />
-          <span className="h-[5px] flex-1 rounded-[3px] bg-secondary" />
+          {!single && <span className="h-[5px] flex-1 rounded-[3px] bg-secondary" />}
         </span>
         <span className={`font-sans text-xs text-ink-secondary max-sm:order-3 sm:order-5 sm:whitespace-nowrap sm:text-[13px] ${phoneHide}`}>
-          <span className="sm:hidden">Paso 2 de 2</span>
-          <span className="max-sm:hidden">{`Paso 2 de 2 · ${step}`}</span>
+          <span className="sm:hidden">{of}</span>
+          <span className="max-sm:hidden">{`${of} · ${step}`}</span>
         </span>
         <Link to={closeTo} aria-label="Cerrar" className={`flex size-11 items-center justify-center rounded-full text-ink hover:bg-surface-muted max-sm:-ml-2 max-sm:order-1 sm:order-6 sm:-mr-2 sm:ml-auto ${phoneHide}`}>
           <X aria-hidden="true" className="h-5 w-5" />

@@ -24,7 +24,7 @@
 //                        a strip names the group, one action moves into it
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronUp, CirclePause, Ellipsis, ExternalLink, FolderInput, Info, Pause, Plus, Undo2, UserRoundCheck, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Ellipsis, ExternalLink, FolderInput, Info, Pause, Plus, Undo2, UserRoundCheck, X } from 'lucide-react'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { PhoneProActions, usePhonePro } from '@/app/components/shell/phonePro'
 import Avatar from '@/app/components/ui/Avatar'
@@ -57,6 +57,7 @@ import {
 import {
   chipStatus, firstName, matchesStatus, statusCounts, type StatusFilter,
 } from '../lib/negocioNumbers'
+import LapsedBanner from '@/app/features/planLapse/LapsedBanner'
 import {
   assignAsesor, handBackListing, listCompanyListings, loadRows, LOAD_FAILED, newIdempotencyKey, type Row,
 } from '../services/negocioService'
@@ -510,15 +511,7 @@ function Propiedades({ inmId, inmName, role, groups: groupsSwitch = false }: { i
 
   return (
     <div className={PAGE}>
-      {lapsed && (
-        <section aria-labelledby="props-lapsed-title" className="mb-5 flex items-start gap-3.5 rounded-[20px] bg-surface-muted px-4 py-4 sm:px-5" data-testid="props-lapsed">
-          <CirclePause aria-hidden="true" className="mt-0.5 h-[26px] w-[26px] shrink-0 text-ink" strokeWidth={1.75} />
-          <div className="min-w-0">
-            <h2 id="props-lapsed-title" className="font-sans text-base font-medium text-ink">{LAPSED_TITLE}</h2>
-            <p className="mt-0.5 text-[15px] leading-[21px] text-ink">{LAPSED_LINE}</p>
-          </div>
-        </section>
-      )}
+      {lapsed && <LapsedBanner title={LAPSED_TITLE} line={LAPSED_LINE} testId="props-lapsed" />}
       {addTo && (
         <section aria-labelledby="props-addto-title" className="mb-5 flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[20px] bg-green-soft px-4 py-3.5 sm:flex-nowrap sm:px-5" data-testid="props-addto">
           <FolderInput aria-hidden="true" className="h-[22px] w-[22px] shrink-0 text-green-d" strokeWidth={2} />

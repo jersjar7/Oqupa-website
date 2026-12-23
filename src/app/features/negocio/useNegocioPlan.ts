@@ -35,3 +35,16 @@ export function useNegocioPlan(inmId: string | null): Plan | null {
   }, [inmId])
   return inmId && plan?.inmId === inmId ? plan.plan : null
 }
+
+/** NEG-32: like `useNegocioPlan`, but says when the read is still going (`undefined`), so a page can wait instead of guessing. */
+export function useNegocioPlanRead(inmId: string | null): Plan | null | undefined {
+  const [plan, setPlan] = useState<{ inmId: string; plan: Plan | null } | null>(null)
+  useEffect(() => {
+    if (!inmId) return
+    let live = true
+    void readPlanShared(inmId).then((p) => { if (live) setPlan({ inmId, plan: p }) })
+    return () => { live = false }
+  }, [inmId])
+  if (!inmId) return null
+  return plan?.inmId === inmId ? plan.plan : undefined
+}

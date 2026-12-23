@@ -39,6 +39,19 @@ export interface PlanFacts {
   card: PlanCard | null
   /** null when the payments could not be read. */
   invoices: PlanInvoice[] | null
+  /** NEG-32 (H1): while a payment is pending, when Stripe tries the card again (ms); null when none is scheduled. */
+  retryAt: number | null
+  /** NEG-32 (H1): the charge that was rejected, by its figures only (it has no receipt and no link); null when none. */
+  rejected: RejectedCharge | null
+}
+
+export interface RejectedCharge {
+  id: string
+  createdMs: number
+  periodStartMs: number
+  periodEndMs: number
+  amountCents: number
+  includesAsistente: boolean
 }
 
 const link = (v: unknown): string | null => (isStripeUrl(v) ? v : null)
@@ -68,6 +81,19 @@ function invoiceOf(v: unknown): PlanInvoice | null {
   }
 }
 
+function rejectedOf(v: unknown): RejectedCharge | null {
+  const r = v as Record<string, unknown> | null
+  if (!r || typeof r.id !== 'string' || !r.id || !num(r.createdMs) || !num(r.amountCents)) return null
+  return {
+    id: r.id,
+    createdMs: r.createdMs as number,
+    periodStartMs: nn(r.periodStartMs) ?? (r.createdMs as number),
+    periodEndMs: nn(r.periodEndMs) ?? (r.createdMs as number),
+    amountCents: r.amountCents as number,
+    includesAsistente: r.includesAsistente === true,
+  }
+}
+
 export async function readPlanFacts({ inmId }: { inmId: string }): Promise<{ ok: true; data: PlanFacts } | Failure> {
   try {
     const { data } = (await callable('manageNegocioSeats')({ action: 'plan', inmId, client: { app: 'web' } })) as { data: Record<string, unknown> | null }
@@ -86,6 +112,8 @@ export async function readPlanFacts({ inmId }: { inmId: string }): Promise<{ ok:
         endsAt: nn(data.endsAt),
         card: cardOf(data.card),
         invoices: Array.isArray(data.invoices) ? data.invoices.map(invoiceOf).filter((x): x is PlanInvoice => x !== null) : null,
+        retryAt: nn(data.retryAt),
+        rejected: rejectedOf(data.rejected),
       },
     }
   } catch (e) {

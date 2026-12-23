@@ -248,7 +248,7 @@ export interface ListedMember {
 }
 
 /** The team as any member reads it (ACC-01's membership.list): names and roles only. */
-export async function readTeamList(inmId: string): Promise<Result<{ members: ListedMember[] }>> {
+export async function readTeamList(inmId: string): Promise<Result<{ members: ListedMember[]; plan: Places['plan'] | null }>> {
   const out = await call({
     command: 'membership.list',
     accountKey: `inm_${inmId}`,
@@ -258,8 +258,11 @@ export async function readTeamList(inmId: string): Promise<Result<{ members: Lis
   })
   if (!out.ok) return out
   const list = Array.isArray(out.data.members) ? (out.data.members as Record<string, unknown>[]) : []
+  // NEG-32: the plan by name (a server that does not say, or says something else, is «unknown»: nothing is shown).
+  const planName = (out.data.inmobiliaria as { plan?: unknown } | undefined)?.plan
   return {
     ok: true,
+    plan: planName === 'negocio' || planName === 'gratis' || planName === 'paused' ? planName : null,
     members: list.map((m) => ({
       name: text(m.name) || 'Sin nombre',
       role: role(m.role),
