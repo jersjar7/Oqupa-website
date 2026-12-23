@@ -220,12 +220,12 @@ describe('Agregar la asistente — the summary (J44) and the charge', () => {
     expect(state.set).not.toHaveBeenCalled()
   })
 
-  it('AGREGAR sends the chosen asesores once, with one request id, then goes to the Resumen', async () => {
+  it('AGREGAR sends the chosen asesores once, with one request id, then goes to the Plan page', async () => {
     const d = await open()
     const add = within(d).getByRole('button', { name: 'Agregar' })
     fireEvent.click(add)
     fireEvent.click(add)
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/app'))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/app/plan'))
     expect(state.set).toHaveBeenCalledTimes(1)
     expect(state.set).toHaveBeenCalledWith(expect.objectContaining({ inmId: 'inmAaaaa11', add: ['u1', 'u2', 'u3'], remove: [], requestId: expect.any(String) }))
   })

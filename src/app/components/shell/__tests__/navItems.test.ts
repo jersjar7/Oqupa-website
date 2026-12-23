@@ -389,3 +389,23 @@ describe('batch 4 — the plan ended; the inmobiliaria\'s list on a phone', () =
     expect(negocioMenuItems(realtorOnly)).toEqual([])
   })
 })
+
+// ASI-18 (J42): an admin who is not an asesor — Asistente after Oportunidades, locked until her team has it.
+describe('ASI-18 — Asistente for an admin who is not an asesor', () => {
+  const admin = { ...realtorOnly, isRealtor: false, isMember: true, negocioPages: { resumen: true }, showEquipo: true }
+  it('locked: a link with a lock, right after Oportunidades when the menu has it', () => {
+    const items = flatItems({ ...adminAndRealtor, asistenteAdmin: 'locked' as const, showAsistente: false })
+    const ids = itemIds(items)
+    expect(ids[ids.indexOf('oportunidades') + 1]).toBe('asistente')
+    expect(items.find((i) => i.id === 'asistente')).toMatchObject({ to: '/app/asistente', locked: true, planLock: true })
+  })
+  it('open: the same place, no lock', () => {
+    const item = flatItems({ ...adminAndRealtor, asistenteAdmin: 'open' as const, showAsistente: false }).find((i) => i.id === 'asistente')
+    expect(item?.locked).toBeUndefined()
+  })
+  it('never for an asesor who already has it, nor without the flag', () => {
+    const ids = itemIds(flatItems({ ...adminAndRealtor, asistenteAdmin: 'locked' as const, showAsistente: true }))
+    expect(ids.filter((i) => i === 'asistente')).toHaveLength(1)
+    expect(itemIds(flatItems({ ...admin }))).not.toContain('asistente')
+  })
+})

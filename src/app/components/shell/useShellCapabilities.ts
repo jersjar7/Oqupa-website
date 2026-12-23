@@ -20,6 +20,7 @@ import { useIndepNegocio } from '@/app/features/negocioFree/negocioFreeSwitch'
 import { useInmobiliariaCreateOn } from '@/app/features/inmobiliaria/inmobiliariaSwitches'
 import { useGratisInm } from '@/app/features/negocioFree/useGratisInm'
 import { useAsesorProfileAccess } from '@/app/features/asesorProfile/asesorProfileSwitch'
+import { useAsistenteAdminNav } from '@/app/features/plan/asistente/useAsistenteAdminNav'
 import { capabilitiesFor, effectiveCapabilities, type Capabilities } from './capabilities'
 import { useViewAs } from './viewAsContext'
 
@@ -60,8 +61,10 @@ export function useShellCapabilities(): Capabilities {
   // PRO-15: a Gratis inmobiliaria's administradora (switch webNegocioFree).
   const gratis = useGratisInm()
   const base = effectiveCapabilities(rawCaps, viewAs)
+  // ASI-18 (J42): an admin who is not an asesor — Asistente, locked until her team has it.
+  const asistenteAdmin = useAsistenteAdminNav(viewAs === 'self' && !base.isRealtor && billingPlan === 'negocio' ? adminInmId : null, asistenteOn)
   return {
-    ...base, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor,
+    ...base, asistenteAdmin, showActivity: activityOn, showVisitas: visitasOn, showAsistente: asistenteOn && base.isRealtor,
     // View-as previews another kind of person: then she is not a member either.
     isMember: account?.kind === 'member' && viewAs === 'self',
     negocioPages: negocio.status === 'on' && viewAs === 'self'

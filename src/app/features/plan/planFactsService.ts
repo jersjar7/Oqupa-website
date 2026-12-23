@@ -17,6 +17,8 @@ export interface PlanInvoice {
   amountCents: number
   status: string
   includesAsistente: boolean
+  /** ASI-18: set when the charge is only la asistente's days (bought mid-month): how many asesores. */
+  asistenteUnits?: number
   pdfUrl: string | null
   hostedUrl: string | null
   number: string | null
@@ -76,6 +78,7 @@ function invoiceOf(v: unknown): PlanInvoice | null {
     currency: typeof i.currency === 'string' ? i.currency : 'usd',
     status: i.status,
     includesAsistente: i.includesAsistente === true,
+    ...(num(i.asistenteUnits) && (i.asistenteUnits as number) > 0 ? { asistenteUnits: i.asistenteUnits as number } : {}),
     pdfUrl: link(i.pdfUrl),
     hostedUrl: link(i.hostedUrl),
   }

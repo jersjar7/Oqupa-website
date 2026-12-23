@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
   toastOk: vi.fn(),
 }))
 vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => state.toastOk(...a), error: vi.fn() } }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'u3' }, user: {} }) }))
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: () => true, useCapabilitySwitch: () => true }))
 vi.mock('@/app/features/account/accountContext', () => ({
   useAccountContext: () => ({ on: true, ctx: { kind: 'member', inmId: 'inmAaaaa11', inmName: 'Sol del Norte', logoKey: null, role: 'admin' }, settled: true, ready: true }),
