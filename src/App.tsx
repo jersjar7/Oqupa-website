@@ -116,7 +116,7 @@ import AsistentePrivacyPage from '@/app/features/asistentePrivacy/AsistentePriva
 import WhatsAppConnectPage from '@/app/features/whatsapp/WhatsAppConnectPage'
 import ReportesPage from '@/app/features/asistenteReportes/pages/ReportesPage'
 import AsistenteSetupPage from '@/app/features/asistenteSetup/AsistenteSetupPage'
-import MiAsistentePage from '@/app/features/asistenteMine/MiAsistentePage'
+import AsistenteEntry from '@/app/features/plan/asistente/AsistenteSinActivarPage'
 import ConversacionesPage from '@/app/features/asistenteConversations/ConversacionesPage'
 import EquipoPage from '@/app/features/asistenteTeam/EquipoPage'
 import AsesorPage from '@/app/features/asistenteTeam/AsesorPage'
@@ -410,8 +410,8 @@ export default function App() {
             <Route path="asistente/datos" element={<AsistentePrivacyPage />} />
             {/* WA-01: connect his WhatsApp Business (coexistence) through Meta's Embedded Signup; behind the whatsappConnect switch (the server says). */}
             <Route path="whatsapp" element={<VerifiedGuard><WhatsAppConnectPage /></VerifiedGuard>} />
-            {/* ASI-12: Mi asistente — her state, the 950 counter, Cómo te ayudo; behind the asistente switch (the page checks it; the server checks her plan). */}
-            <Route path="asistente" element={<VerifiedGuard><MiAsistentePage /></VerifiedGuard>} />
+            {/* ASI-12 / ASI-18: Mi asistente for an asesor; «Asistente sin activar» (J42) for an admin whose team has not added her. */}
+            <Route path="asistente" element={<VerifiedGuard><AsistenteEntry /></VerifiedGuard>} />
             {/* ASI-13: Conversaciones — his own chats, Oqupa's read-only copy, no reply box (DEC-5); behind the asistente switch (the page checks it). */}
             <Route path="asistente/conversaciones/:convId?" element={<VerifiedGuard><ConversacionesPage /></VerifiedGuard>} />
             {/* ASI-15: Asistente · el equipo, Uso — for an admin of an inmobiliaria (the page asks; the server checks on every call, AS-11). */}

@@ -157,6 +157,15 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
       return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.tuPagina, ...g.items.slice(at + 1)] }
     })
   }
+  // ASI-18 (J42): an admin who is not an asesor — Asistente after Oportunidades (else Equipo), locked until the team has her.
+  if (caps.asistenteAdmin && !caps.showAsistente) {
+    const item = caps.asistenteAdmin === 'locked' ? { ...ITEMS.asistente, locked: true, planLock: true } : ITEMS.asistente
+    groups = groups.map((g) => {
+      let i = g.items.findIndex((it) => it.id === 'oportunidades')
+      if (i === -1) i = g.items.findIndex((it) => it.id === 'equipoInm')
+      return i === -1 ? g : { ...g, items: [...g.items.slice(0, i + 1), item, ...g.items.slice(i + 1)] }
+    })
+  }
   // PLN-01: Plan for an admin with Negocio, right after Tu página y QR (concept F66), while negocioBilling is on.
   if (caps.showPlan && caps.isMember) {
     let placed = false

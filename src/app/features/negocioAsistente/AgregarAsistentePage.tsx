@@ -29,18 +29,13 @@ import { newAsistenteRequestId, previewAsistente, setAsistente, type AsistentePr
 import { readAsistenteHolders } from './holders'
 import { asistenteRefusal } from './messages'
 
-export const ASISTENTE_BILLING_SWITCH = 'asistenteBilling'
+import { ASISTENTE_BILLING_SWITCH, LIST_UNIT_CENTS } from './switches'
+import { shortDate } from './dates'
+export { ASISTENTE_BILLING_SWITCH }
 /** The listed price of one asesor's asistente a month (US$ cents, IGV inside). Display only: the preview's `unitCents` replaces it once it arrives. */
-export const LIST_UNIT_CENTS = 599
+export { LIST_UNIT_CENTS }
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
-/** «8 ene», in Lima time, as drawn. */
-export function shortDate(ms: number): string {
-  const p = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'numeric', timeZone: 'America/Lima' }).formatToParts(new Date(ms))
-  const day = p.find((x) => x.type === 'day')?.value ?? ''
-  const month = Number(p.find((x) => x.type === 'month')?.value ?? 0)
-  return `${day} ${MONTHS[month - 1] ?? ''}`.trim()
-}
+export { shortDate }
 
 type Loaded = { people: TeamMember[]; legal: CompanyLegal | null }
 type Preview = { state: 'idle' } | { state: 'loading' } | { state: 'ok'; data: AsistentePreview } | { state: 'refused'; message: string }
@@ -140,7 +135,8 @@ function Form({ inmId, inmName, people, legal }: { inmId: string; inmName: strin
     setFailure(asistenteRefusal(out.reason))
   }
 
-  if (done) return <Navigate to="/app" replace />
+  // ASI-18 (J45): she lands on the Plan page, which says «Listo. Tu equipo ya tiene la asistente.»
+  if (done) return <Navigate to="/app/plan" replace state={{ asistenteAdded: true }} />
 
   return (
     <>

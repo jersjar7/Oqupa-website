@@ -56,6 +56,12 @@ export type Capabilities = {
    */
   showAsistente?: boolean
   /**
+   * ASI-18 (J42): an admin who is not an asesor sees Asistente in the menu while her Negocio team can buy her: `locked`
+   * (a lock, the page is «Asistente sin activar») when nobody holds her yet, `open` (Asistente · el equipo) once someone does.
+   * Read in useShellCapabilities. Not a permission.
+   */
+  asistenteAdmin?: 'locked' | 'open' | null
+  /**
    * NEG-13 (ADR-086, ADR-082): an active member of an inmobiliaria — she
    * publishes only under it, so she has no Mis propiedades. Read in
    * DashboardShell (the `inmobiliarias` switch). Not a permission.

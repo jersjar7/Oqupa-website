@@ -27,6 +27,7 @@ const state = vi.hoisted(() => ({
   openStripePage: vi.fn(),
   openPage: vi.fn(),
 }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'u3' }, user: {} }) }))
 vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitchState: (n: string) => state.sw[n] ?? false,
   useCapabilitySwitch: (n: string) => state.sw[n] === true,
@@ -128,7 +129,7 @@ describe('Plan al día (F66)', () => {
   it('shows the total with IGV, its parts, the places, the next charge — all from the server', async () => {
     renderAt()
     await ready()
-    expect(screen.getByText('Negocio y Asistente')).toBeTruthy()
+    expect(screen.getByText('Negocio con asistente')).toBeTruthy()
     expect(screen.getByText('Activo')).toBeTruthy()
     expect(screen.getByText('US$ 39.91')).toBeTruthy()
     expect(screen.getByText(/al mes · aprox\. S\/\. 149\.70/)).toBeTruthy()
