@@ -77,7 +77,7 @@ const PhotoTile = forwardRef<HTMLButtonElement, PhotoTileProps>(function PhotoTi
       data-demo={demo === 'hover' ? 'hover' : undefined}
       style={style}
       className={`group/photo relative ${aspect} w-full overflow-hidden rounded-[14px] bg-surface-strong ${
-        isMoving ? '-rotate-3 shadow-float' : ''
+        isMoving ? '-rotate-3 scale-105 shadow-float' : ''
       } ${className}`}
     >
       <img src={src} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
@@ -91,7 +91,7 @@ const PhotoTile = forwardRef<HTMLButtonElement, PhotoTileProps>(function PhotoTi
             onClick={() => { if (!cover) onMakeCover?.() }}
             onKeyDown={onKey}
             {...dragProps}
-            className={`absolute inset-0 flex cursor-pointer items-center justify-center rounded-[14px] ${FOCUS_RING}`}
+            className={`absolute inset-0 flex ${dragProps ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} items-center justify-center rounded-[14px] ${FOCUS_RING}`}
           >
             {!cover && (
               <span className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-ink/35 group-hover/photo:flex group-data-[demo=hover]/photo:flex group-focus-within/photo:flex">

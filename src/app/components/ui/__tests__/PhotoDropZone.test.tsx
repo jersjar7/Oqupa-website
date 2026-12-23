@@ -7,7 +7,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react'
 import PhotoDropZone, { photoDropNotice, PHOTO_MAX } from '../PhotoDropZone'
 import PhotoTile, { PhotoSlot, PhotoDuplicateNotice } from '../PhotoTile'
-import PhotoGrid, { type GridPhoto } from '../PhotoGrid'
+import PhotoGrid, { MOUSE_DRAG, TOUCH_DRAG, type GridPhoto } from '../PhotoGrid'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
@@ -222,6 +222,16 @@ describe('PhotoGrid', () => {
     expect(onChange.mock.calls[0]![0].map((p: GridPhoto) => p.id)).toEqual(['b', 'a', 'c'])
     fireEvent.keyDown(screen.getByRole('button', { name: /Foto 1 de 3/ }), { key: 'ArrowLeft' })
     expect(onChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('a finger picks a photo up by press-and-hold, so a swipe still scrolls (Jerson 2026-12-23)', () => {
+    expect(TOUCH_DRAG).toEqual({ delay: 200, tolerance: 5 })
+    expect(MOUSE_DRAG).toEqual({ distance: 6 })
+  })
+
+  it('photos show a grab cursor, so dragging is discoverable', () => {
+    render(<PhotoGrid photos={photos} onChange={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /Foto 1 de 3/ }).className).toContain('cursor-grab')
   })
 
   it('× hands the removed photo and its place to the caller (for Deshacer)', () => {

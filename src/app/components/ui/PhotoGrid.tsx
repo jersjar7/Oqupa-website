@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import PhotoTile, { type PhotoStatus } from './PhotoTile'
@@ -15,6 +15,14 @@ const A11Y = {
     onDragCancel: () => 'La foto quedó en su lugar.',
   },
 }
+
+/**
+ * Mouse: a 6 px move starts a drag. Finger: press and hold 200 ms (a swipe
+ * before that still scrolls the page; 5 px of wobble is forgiven) — a pointer
+ * sensor with only a distance would fight the page scroll on a phone.
+ */
+export const MOUSE_DRAG = { distance: 6 }
+export const TOUCH_DRAG = { delay: 200, tolerance: 5 }
 
 export interface GridPhoto {
   id: string
@@ -51,7 +59,7 @@ function SortablePhoto({ photo, index, total, onCover, onMove, onRemove, onRetry
   const { role: _role, tabIndex: _tab, 'aria-roledescription': _rd, 'aria-describedby': _db, ...dragAttrs } = attributes
   void _role; void _tab; void _rd; void _db
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition: transition ?? 'transform 200ms ease' }} className={`${isDragging ? 'relative z-10' : ''} ${aspect === 'h-full' ? 'h-full' : ''}`}>
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition: transition ?? 'transform 200ms ease' }} className={`select-none [-webkit-touch-callout:none] ${isDragging ? 'relative z-10 cursor-grabbing' : ''} ${aspect === 'h-full' ? 'h-full' : ''}`}>
       <PhotoTile
         ref={focusRef}
         src={photo.src}
@@ -80,7 +88,10 @@ function SortablePhoto({ photo, index, total, onCover, onMove, onRemove, onRetry
  */
 export default function PhotoGrid({ photos, onChange, onRemoved, onRetry, className = '', layout = 'even', trailing }: PhotoGridProps) {
   const cover = layout === 'cover'
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: MOUSE_DRAG }),
+    useSensor(TouchSensor, { activationConstraint: TOUCH_DRAG }),
+  )
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const refocus = useRef<string | null>(null)
 
