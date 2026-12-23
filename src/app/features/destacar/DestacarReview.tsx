@@ -144,11 +144,11 @@ export default function DestacarReview({ listingId, onClose }: { listingId: stri
 
         <section className="flex flex-col px-5 pb-5 pt-4 sm:justify-center sm:px-8 sm:py-9">
           <div className="max-sm:border-t max-sm:border-border max-sm:pt-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 sm:flex-nowrap">
-              <p className="whitespace-nowrap font-sans text-[13px] font-medium text-ink">30 días · un solo pago</p>
-              <p className="flex flex-wrap items-baseline justify-end gap-x-1.5 sm:flex-nowrap sm:whitespace-nowrap">
+            <div className="flex items-baseline justify-between gap-x-2 max-sm:items-start sm:flex-nowrap">
+              <p className="whitespace-nowrap font-sans text-[13px] font-medium text-ink max-sm:pt-2">30 días · un solo pago</p>
+              <p className="flex items-baseline justify-end gap-x-1.5 max-sm:flex-col max-sm:items-end sm:flex-nowrap sm:whitespace-nowrap">
                 <span className="font-serif text-[22px] font-normal leading-7 text-ink">US$ 4.99</span>
-                <ApproxSoles usdCents={DESTACAR_USD_CENTS} className="text-xs" />
+                <ApproxSoles usdCents={DESTACAR_USD_CENTS} className="text-xs" stackOnPhone />
               </p>
             </div>
             <p className="mt-0.5 text-right font-sans text-xs text-ink-secondary">{company ? 'IGV incluido. El RUC va en tu recibo' : 'IGV incluido.'}</p>
@@ -176,7 +176,7 @@ export default function DestacarReview({ listingId, onClose }: { listingId: stri
               </div>
             )}
           </div>
-          {company && <p className="mt-2 font-sans text-xs text-ink-secondary">Te enviamos el recibo con tu RUC.</p>}
+          {company && !rucError && <p className="mt-2 font-sans text-xs text-ink-secondary">Te enviamos el recibo con tu RUC.</p>}
 
           {refusal && <ErrorLine className="mt-3">{refusal}</ErrorLine>}
 
@@ -185,8 +185,8 @@ export default function DestacarReview({ listingId, onClose }: { listingId: stri
             Continuar al pago
           </Button>
           {opening && <span role="status" className="mt-2 text-center font-sans text-[15px] leading-5 text-ink-secondary">Abriendo el pago seguro…</span>}
-          <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 font-sans text-xs text-ink-secondary">
-            <span>Pago seguro con Stripe ·</span>
+          <p className="mt-3 flex flex-col items-center justify-center gap-x-1.5 gap-y-1 font-sans text-xs text-ink-secondary sm:flex-row sm:flex-wrap">
+            <span>Pago seguro con Stripe<span className="max-sm:hidden"> ·</span></span>
             <Link to="/libro-de-reclamaciones" className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
               <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
               Libro de Reclamaciones

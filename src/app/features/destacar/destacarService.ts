@@ -21,7 +21,7 @@ export const DESTACAR_MESSAGES: Record<string, string> = {
   paymentInProgress: 'Ya tienes un pago en proceso para esta propiedad. Espera a que termine.',
   capFull: CAP_PERSONAL,
   rucInvalid: 'El RUC no es válido. Revisa los 11 números.',
-  rucNotFound: 'No encontramos ese RUC en la SUNAT.',
+  rucNotFound: 'No encontramos este RUC en SUNAT. Revisa el número.',
   rucNotActive: 'Ese RUC no está activo en la SUNAT.',
   rucUnavailable: 'No pudimos revisar el RUC ahora. Inténtalo en unos minutos.',
   internal: GENERIC_DESTACAR_ERROR,

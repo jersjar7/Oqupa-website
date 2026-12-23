@@ -4,9 +4,11 @@
 // than an invented number. Display only: Stripe charges the US$ price.
 import { formatApproxSoles, useFxRate } from '@/lib/fxRate'
 
-export function ApproxSoles({ usdCents, className = '' }: { usdCents: number; className?: string }) {
+export function ApproxSoles({ usdCents, className = '', stackOnPhone = false }: { usdCents: number; className?: string; stackOnPhone?: boolean }) {
   const fx = useFxRate()
   const text = formatApproxSoles(usdCents, fx?.usdToPen)
   if (!text) return null
+  // stackOnPhone (VAR-15, L59): on a phone the soles sit under the dollars, so the separating dot goes.
+  if (stackOnPhone) return <span className={`font-sans text-[color:var(--color-text-secondary)] ${className}`.trim()}><span className="max-sm:hidden">· </span>{text}</span>
   return <span className={`font-sans text-[color:var(--color-text-secondary)] ${className}`.trim()}>· {text}</span>
 }
