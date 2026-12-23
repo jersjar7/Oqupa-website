@@ -35,7 +35,7 @@ const DEMAND = '#3A6A55'
 const GRID = '#EFE8DF'
 const AXIS = '#737373'
 
-type ChartTabKey = 'checkpoint' | 'resumen' | 'buscadores' | 'oferta' | 'cierres' | 'dinero' | 'publicidad' | 'ganchos'
+type ChartTabKey = 'checkpoint' | 'resumen' | 'buscadores' | 'oferta' | 'cierres' | 'dinero' | 'negocio' | 'publicidad' | 'ganchos'
 type TabKey = ChartTabKey | 'asistente' | 'usuarios'
 
 const TABS: Array<{ key: ChartTabKey; label: string; question: string }> = [
@@ -45,6 +45,8 @@ const TABS: Array<{ key: ChartTabKey; label: string; question: string }> = [
   { key: 'oferta', label: 'Oferta', question: '¿Qué se publica, dónde, y recibe contactos?' },
   { key: 'cierres', label: 'Cierres', question: '¿Se vende y se alquila gracias a Oqupa?' },
   { key: 'dinero', label: 'Dinero', question: '¿Alguien paga por un boost?' },
+  // AN-05: the Negocio side — inmobiliarias, places, US$ money, la asistente, leads, visits, AI connections.
+  { key: 'negocio', label: 'Negocio', question: '¿Cómo va Negocio? Inmobiliarias, plazas y dólares' },
   { key: 'publicidad', label: 'Publicidad', question: '¿Lo que gastamos en anuncios trae gente?' },
   // AN-05a: the hooks week by week (platform spec 04 §7).
   { key: 'ganchos', label: 'Ganchos', question: '¿Se usan los ganchos? Semana a semana' },
@@ -465,6 +467,146 @@ function Dinero({ data, range }: TabProps) {
   )
 }
 
+const usd = (v: number | null) => (v === null ? '—' : `US$ ${num(v, 2)}`)
+
+/** Numbers of one series over the range; 0 when the series has nothing. */
+const sumIn = (series: DailySeries, range: RangeKey, today: string) => rangeStat(series, 'sum', range, today).value ?? 0
+
+function Negocio({ data, range }: TabProps) {
+  const n = data.negocio
+  if (!n) {
+    return (
+      <p className="font-sans text-sm text-text-secondary">
+        Aún no hay números de Negocio. Aparecen después de la actualización de esta noche.
+      </p>
+    )
+  }
+  const { series: s, today } = n
+  const words = RANGES.find((r) => r.key === range)?.words ?? ''
+  const charged = sumIn(s.revenueNegocioUSD, range, today) + sumIn(s.revenueDestacarUSD, range, today)
+  const refunded = sumIn(s.refundsNegocioUSD, range, today) + sumIn(s.refundsDestacarUSD, range, today)
+  const leads = rangeStat(s.leadsNew, 'sum', range, today)
+  const visits = rangeStat(s.visitsBooked, 'sum', range, today)
+  const providers: Array<[string, number]> = [
+    ['Claude', n.aiConnections.byProvider.claude],
+    ['ChatGPT', n.aiConnections.byProvider.chatgpt],
+    ['Otras', n.aiConnections.byProvider.other],
+  ]
+  const states: Array<[string, number]> = [
+    ['Activas', n.aiConnections.byStatus.active ?? 0],
+    ['En pausa', n.aiConnections.byStatus.paused ?? 0],
+    ['Por reconectar', n.aiConnections.byStatus.reauth_needed ?? 0],
+    ['Vencidas', n.aiConnections.byStatus.expired ?? 0],
+    ['Desconectadas', (n.aiConnections.byStatus.revoked ?? 0) + (n.aiConnections.byStatus.role_changed ?? 0) + (n.aiConnections.byStatus.suspended ?? 0)],
+  ]
+  const monthsShown = [...n.months].reverse().filter((m, i) => i < 6 || m.invoices > 0 || m.destacarUSD > 0 || m.refundsUSD > 0)
+  return (
+    <>
+      <Glance
+        items={[
+          { label: 'Inmobiliarias con plan', value: num(n.inmobiliarias.withPlan), detail: `de ${num(n.inmobiliarias.open)} abiertas` },
+          { label: 'Plazas pagadas', value: num(n.seats.paid), detail: `${num(n.seats.used)} en uso` },
+          { label: 'Con la asistente', value: num(n.seats.asistente), detail: 'plazas con la asistente' },
+          { label: 'Cobrado', value: usd(charged), detail: `${words}; reembolsos ${usd(refunded)}` },
+          { label: 'Contactos nuevos', value: num(leads.value), detail: <Change stat={leads} /> },
+          { label: 'Visitas agendadas', value: num(visits.value), detail: <Change stat={visits} /> },
+          { label: 'IA conectadas', value: num(n.aiConnections.active), detail: `de ${num(n.aiConnections.total)}; ${num(n.aiConnections.usedLastWeek)} la usaron esta semana` },
+        ]}
+        footnote={
+          n.inmobiliarias.pastDue > 0
+            ? `${n.inmobiliarias.pastDue} inmobiliaria${n.inmobiliarias.pastDue === 1 ? '' : 's'} con un pago fallido, aún dentro de su plazo.`
+            : undefined
+        }
+      />
+      <Section title="Dólares por mes" note="Lo cobrado por Negocio y por Destacar, con IGV incluido, el día que se cobró. Un reembolso resta el mes en que se devolvió.">
+        <div className="overflow-x-auto rounded-2xl border border-border bg-white">
+          <table className="w-full min-w-[560px] border-collapse font-sans text-sm">
+            <thead>
+              <tr className="border-b border-border text-left">
+                {['Mes', 'Negocio', 'Destacar', 'Reembolsos', 'Neto', 'Cobros'].map((h, i) => (
+                  <th key={h} scope="col" className={`px-4 py-3 text-[11px] font-medium uppercase tracking-wider text-text-secondary ${i ? 'text-right' : ''}`}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {monthsShown.map((m) => (
+                <tr key={m.month} className="border-b border-border last:border-b-0">
+                  <th scope="row" className="px-4 py-3 text-left font-medium capitalize text-text-primary">{monthName(m.month)}</th>
+                  <td className="px-4 py-3 text-right tabular-nums">{usd(m.negocioUSD)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{usd(m.destacarUSD)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{usd(m.refundsUSD)}</td>
+                  <td className="px-4 py-3 text-right font-medium tabular-nums text-text-primary">{usd(m.netUSD)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{num(m.invoices)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {n.since.invoices === null && (
+          <p className="mt-2 font-sans text-xs text-text-tertiary">Aún no hay cobros de Negocio registrados.</p>
+        )}
+      </Section>
+      <Charts>
+        <Section title="Con plan, noche a noche" note={`Inmobiliarias con plan al cierre de cada noche${n.since.seats ? `, desde el ${shortDay(n.since.seats)}` : ''}.`}>
+          <Trend series={s.plans} kind="level" color={DEMAND} range={range} today={today} />
+        </Section>
+        <Section title="Plazas pagadas, noche a noche" note="Las que cobra Stripe cada mes; una plaza sumada a mitad de mes aparece ese día.">
+          <Trend series={s.seatsPaid} kind="level" color={DEMAND} range={range} today={today} />
+        </Section>
+        <Section title="Plazas en uso, noche a noche" note="Asesores con plaza en una inmobiliaria con plan.">
+          <Trend series={s.seatsUsed} kind="level" color={DEMAND} range={range} today={today} />
+        </Section>
+        <Section title="Inmobiliarias nuevas" note="Creadas en el periodo, con plan o sin él.">
+          <Trend series={s.inmobiliariasNew} color={DEMAND} range={range} today={today} />
+        </Section>
+        <Section title="Cobrado por Negocio" note="Dólares cobrados, con IGV incluido.">
+          <Trend series={s.revenueNegocioUSD} color={DEMAND} range={range} today={today} prefix="US$ " digits={2} />
+        </Section>
+        <Section title="Reembolsos de Negocio" note="Dólares devueltos, el día que se devolvieron.">
+          <Trend series={s.refundsNegocioUSD} color={DEMAND} range={range} today={today} prefix="US$ " digits={2} />
+        </Section>
+        <Section title="Respuestas de la asistente" note={`Turnos de chats reales de cada día${n.since.asistenteDays ? `, desde el ${shortDay(n.since.asistenteDays)}` : ''}.`}>
+          <Trend series={s.asistenteTurns} color={DEMAND} range={range} today={today} />
+        </Section>
+        <Section title="Costo de la asistente" note="Dólares por día, solo chats reales.">
+          <Trend series={s.asistenteCostUSD} color={DEMAND} range={range} today={today} prefix="US$ " digits={2} />
+        </Section>
+        <Section title="Contactos nuevos, por día" note="Compradores que contactaron un listado, sin los del equipo.">
+          <Trend series={s.leadsNew} color={DEMAND} range={range} today={today} />
+        </Section>
+        <Section title="Visitas agendadas, por día" note="El día en que se agendaron, pase lo que pase después.">
+          <Trend series={s.visitsBooked} color={DEMAND} range={range} today={today} />
+        </Section>
+        <Section title="IA conectadas, noche a noche" note="Conexiones activas al cierre de cada noche.">
+          <Trend series={s.aiConnectionsActive} kind="level" color={DEMAND} range={range} today={today} />
+        </Section>
+        <Section title="Conexiones nuevas" note="Personas que conectaron Claude, ChatGPT u otra IA.">
+          <Trend series={s.aiConnectionsNew} color={DEMAND} range={range} today={today} />
+        </Section>
+      </Charts>
+      <Charts>
+        <Section title="Mensajes de la asistente por mes" note="Los que ella envió por el WhatsApp de cada asesor (tope de 950 al mes por asesor).">
+          <Ranked
+            rows={[...n.asistenteMonths].reverse().map((m) => [`${monthName(m.month)}`, m.messages] as [string, number])}
+            color={DEMAND}
+          />
+        </Section>
+        <Section title="IA conectadas, por proveedor" note="Conexiones activas o en pausa.">
+          <Ranked rows={providers} color={DEMAND} />
+        </Section>
+        <Section title="IA conectadas, por estado" note="Todas las conexiones, sin las del equipo.">
+          <Ranked rows={states} color={DEMAND} />
+        </Section>
+      </Charts>
+      <p className="mt-6 font-sans text-xs text-text-tertiary">
+        Solo cuentas y dólares: nunca nombres ni correos. Las plazas se
+        guardan cada noche{n.since.seats ? ` desde el ${shortDay(n.since.seats)}` : ''}; antes no se pueden reconstruir.
+        {n.ignoredCurrency > 0 ? ` ${n.ignoredCurrency} cobro${n.ignoredCurrency === 1 ? '' : 's'} en otra moneda no se suma${n.ignoredCurrency === 1 ? '' : 'n'}.` : ''}
+      </p>
+    </>
+  )
+}
+
 function Publicidad({ data, range }: TabProps) {
   const { series: s, analytics: ga, today } = data
   const spend = rangeStat(s.spendUSD, 'sum', range, today)
@@ -808,6 +950,7 @@ const PANELS: Record<ChartTabKey, (props: TabProps) => ReactNode> = {
   oferta: Oferta,
   cierres: Cierres,
   dinero: Dinero,
+  negocio: Negocio,
   publicidad: Publicidad,
   ganchos: ({ data }: TabProps) => <GanchosPanel hooks={data.hooks} />,
 }
