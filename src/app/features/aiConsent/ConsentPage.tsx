@@ -10,7 +10,7 @@
 // /oauth/finish. Behind the `aiConnections` switch (off: Página no encontrada).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, Building2, User } from 'lucide-react'
+import { Check, Building2, CalendarDays, Lock, User } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { Spinner } from '@/app/components/ui'
@@ -31,8 +31,8 @@ import {
   summaryLines, tapMode, visibleRows, whatIsNew, MODE_ORDER,
   type AccountDetail, type AccountInfo, type GrantMode, type OptionsAnswer, type Resource,
 } from './consentModel'
-import { AI_CONSENT_PATH, AI_SETTINGS_PATH, AI_TERMS_PATH, COPY, PROVIDERS, UNKNOWN_PROVIDER, type Provider } from './consentWords'
-import { DISABLED, Frame, GroupIcon, Hint, Nav, OUTLINE, PRIMARY, Provisional, QUIET, StatusPage, Title } from './ConsentParts'
+import { AI_CONSENT_PATH, AI_SETTINGS_PATH, AI_TERMS_PATH, COPY, GROUP_ROWS, PROVIDERS, UNKNOWN_PROVIDER, type GroupRow, type Provider } from './consentWords'
+import { DISABLED, Frame, GroupIcon, MiniIcon, Hint, Nav, OUTLINE, PRIMARY, Provisional, QUIET, StatusPage, Title } from './ConsentParts'
 
 const REQ_RE = /^[A-Za-z0-9_-]{20,100}$/
 
@@ -328,7 +328,7 @@ export default function ConsentPage() {
           <p className="mt-1"><span className="font-medium text-green-d">{COPY.modes.ejecutar}</span>{'  '}{COPY.legendExecute}</p>
         </div>
         <div className="mt-3 rounded-2xl bg-surface-muted px-4 py-3">
-          <p className="font-sans text-[14px] font-medium text-ink">{COPY.onlyYouTitle}</p>
+          <p className="flex items-center gap-1.5 font-sans text-[14px] font-medium text-ink"><Lock className="h-3.5 w-3.5" aria-hidden="true" />{COPY.onlyYouTitle}</p>
           <p className="mt-0.5 font-sans text-[13px] leading-[19px] text-ink-secondary">{COPY.onlyYou}</p>
         </div>
         <Nav onBack={() => setStep(2)} onNext={() => setStep(4)} nextDisabled={!hasAnyPermission(modes)} onCancel={cancel} />
@@ -351,7 +351,7 @@ export default function ConsentPage() {
             hint={r.allKind === 'company' ? undefined : r.listings.length ? COPY.count(r.listings.length) : COPY.noProps}>
             {resource.kind === 'all' && r.allKind !== 'company' && (
               <ul className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
-                {shownList.map((l) => <ListingLine key={l.id} l={l} />)}
+                {shownList.map((l) => <ListingLine key={l.id} l={l} ticked />)}
                 {r.listings.length > shownList.length && <li className="pl-1 font-sans text-[13px] text-ink-secondary">{COPY.more(r.listings.length - shownList.length)}</li>}
                 <li className="pl-1 font-sans text-[13px] text-ink-secondary">{r.allKind === 'portfolio' ? COPY.andLater : COPY.andLaterPersonal}</li>
               </ul>
@@ -408,18 +408,20 @@ export default function ConsentPage() {
       <Title>{COPY.reviewTitle}</Title>
       <div className="mt-5 rounded-2xl border border-border bg-white px-4 py-4 shadow-light">
         <p className="font-sans text-[15px] font-medium text-ink">{pname} · {accountName === COPY.doneAccountPersonal ? COPY.personal : accountName}</p>
-        <ul className="mt-2 flex flex-col gap-1 font-sans text-[15px] text-ink">
-          {lines.map((l) => <li key={l.group}>{l.label}: {l.words}</li>)}
-          <li>{propertiesLine(detail.resources.allKind, resource, total, groupNames)}</li>
-          <li>{COPY.until(until)}</li>
+        <ul className="mt-3 flex flex-col gap-2 font-sans text-[15px] text-ink">
+          {lines.map((l) => <SummaryLi key={l.group} icon={GROUP_ROWS.find((r) => r.group === l.group)!.icon}>{l.label}: {l.words}</SummaryLi>)}
+          <SummaryLi icon="building">{propertiesLine(detail.resources.allKind, resource, total, groupNames)}</SummaryLi>
+          <SummaryLi icon="calendar">{COPY.until(until)}</SummaryLi>
         </ul>
       </div>
       <div className="mt-3 rounded-2xl border border-border bg-white px-4 py-4 shadow-light">
         <h2 className="font-serif text-[20px] font-normal leading-[26px] text-ink">{COPY.beforeTitle}</h2>
         <p className="mt-1 font-sans text-[14px] leading-[20px] text-ink">{COPY.beforeBody(known ? pname : provider.name, provider.company)} {COPY.lasts(days)}</p>
-        <Link to={AI_TERMS_PATH} target="_blank" rel="noopener" className="mt-1 inline-flex min-h-11 items-center font-sans text-[15px] font-medium text-secondary hover:text-green-d">{COPY.seeTerms}</Link>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4">
+          <Link to={AI_TERMS_PATH} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-sans text-[15px] font-medium text-secondary hover:text-green-d">{COPY.seeTerms}</Link>
+          <Provisional />
+        </div>
       </div>
-      <div className="mt-3"><Provisional /></div>
       <AcceptBox label={COPY.acceptBox(pname)} checked={accepted} onChange={setAccepted} title={COPY.explicit} />
       {problem && <Problem text={problem} reverify={reverify} />}
       <Nav onBack={() => setStep(4)} onNext={() => void decide('allow')} nextLabel={COPY.connect(pname)} nextDisabled={!accepted} busy={busy} onCancel={cancel} />
@@ -428,6 +430,17 @@ export default function ConsentPage() {
 }
 
 // ---------------------------------------------------------------------------
+
+function SummaryLi({ icon, children }: { icon: GroupRow['icon'] | 'building' | 'calendar'; children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-2.5">
+      {icon === 'building' ? <Building2 className="mt-0.5 h-[18px] w-[18px] flex-none text-secondary" aria-hidden="true" />
+        : icon === 'calendar' ? <CalendarDays className="mt-0.5 h-[18px] w-[18px] flex-none text-secondary" aria-hidden="true" />
+          : <MiniIcon icon={icon} />}
+      <span>{children}</span>
+    </li>
+  )
+}
 
 function SectionLabel({ children }: { children: string }) {
   return <p className="font-sans text-xs font-medium uppercase tracking-wide text-secondary">{children}</p>
@@ -447,7 +460,7 @@ function AcceptBox({ title, label, checked, onChange }: { title: string; label: 
   return (
     <div className="mt-3 rounded-2xl border border-border bg-white px-4 py-4 shadow-light">
       <p className="font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary">{title}</p>
-      <label className="mt-2 flex cursor-pointer items-start gap-3">
+      <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-3">
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-6 w-6 flex-none accent-[#3A6A55]" />
         <span className="font-sans text-[14px] leading-[20px] text-ink">{label}</span>
       </label>
@@ -500,9 +513,10 @@ function AccountChoice({ account, chosen, onChoose, userName }: { account: Accou
   )
 }
 
-function ListingLine({ l, bare = false }: { l: { title: string; price: string | null; photoKey: string | null }; bare?: boolean }) {
+function ListingLine({ l, bare = false, ticked = false }: { l: { title: string; price: string | null; photoKey: string | null }; bare?: boolean; ticked?: boolean }) {
   const line = (
     <>
+      {ticked && <span aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center rounded-md bg-secondary text-white"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>}
       <span className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-lg bg-green-soft text-secondary" aria-hidden="true">
         {l.photoKey ? <img src={cardPhoto(l.photoKey)} alt="" className="h-full w-full object-cover" loading="lazy" /> : <Building2 className="h-5 w-5" />}
       </span>

@@ -7,7 +7,7 @@ import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 import { COPY, STEPS_TOTAL, type GroupRow } from './consentWords'
 
 export const PRIMARY = 'flex min-h-[52px] w-full items-center justify-center rounded-full bg-secondary px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2'
-export const DISABLED = 'flex min-h-[52px] w-full cursor-not-allowed items-center justify-center rounded-full bg-[#E4E9E6] px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-ink-tertiary'
+export const DISABLED = 'flex min-h-[52px] w-full cursor-not-allowed items-center justify-center rounded-full bg-[#E4E9E6] px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-[#5B6560]'
 export const OUTLINE = 'flex min-h-[52px] w-full items-center justify-center rounded-full bg-white px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary inset-ring-[1.5px] inset-ring-secondary hover:bg-green-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2'
 export const QUIET = 'inline-flex min-h-11 items-center justify-center px-3 font-sans text-[15px] font-medium text-secondary hover:text-green-d focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-full'
 const PILL = 'inline-flex min-h-[52px] items-center justify-center rounded-full bg-secondary px-8 font-sans text-sm font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2'
@@ -21,6 +21,11 @@ export function GroupIcon({ icon, muted = false }: { icon: GroupRow['icon']; mut
       <I className="h-[18px] w-[18px]" aria-hidden="true" />
     </span>
   )
+}
+
+export function MiniIcon({ icon }: { icon: GroupRow['icon'] }) {
+  const I = ICONS[icon]
+  return <I className="mt-0.5 h-[18px] w-[18px] flex-none text-secondary" aria-hidden="true" />
 }
 
 /** The flow's own header: not the site's menu — one job, one way out. */
@@ -39,16 +44,16 @@ export function Frame({ provider, step, onCancel, children, wide = false }: {
               <StepBar step={step} />
               <span className="font-sans text-[13px] text-ink-secondary">{COPY.step(step)}</span>
             </div>
-          ) : <span className="ml-auto" />}
+          ) : null}
           {onCancel && (
             <button type="button" onClick={onCancel} aria-label={COPY.cancelAria}
-              className="flex h-11 w-11 flex-none items-center justify-center rounded-full text-ink-secondary hover:bg-cream-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+              className="ml-auto flex h-11 w-11 flex-none items-center justify-center rounded-full text-ink-secondary hover:bg-cream-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
         </div>
         {step ? (
-          <div className="flex items-center gap-3 border-t border-border px-4 py-2 sm:hidden">
+          <div className="flex items-center gap-3 border-t border-border px-4 py-2.5 sm:hidden">
             <StepBar step={step} />
             <span className="font-sans text-[13px] text-ink-secondary">{COPY.step(step)}</span>
           </div>
@@ -91,11 +96,11 @@ export function Nav({ onBack, onNext, nextLabel = COPY.next, nextDisabled = fals
 }) {
   return (
     <div className="mt-6 flex flex-col items-center gap-1">
-      <div className="grid w-full grid-cols-2 gap-3">
-        {onBack ? <button type="button" className={OUTLINE} onClick={onBack} disabled={busy}>{COPY.back}</button> : <span />}
+      <div className="grid w-full grid-cols-[1fr_1.35fr] gap-3 sm:grid-cols-2">
+        {onBack ? <button type="button" className={`${OUTLINE} !px-3`} onClick={onBack} disabled={busy}>{COPY.back}</button> : <span />}
         {nextDisabled || busy
-          ? <button type="button" className={DISABLED} disabled aria-disabled="true">{busy ? COPY.sending : nextLabel}</button>
-          : <button type="button" className={PRIMARY} onClick={onNext}>{nextLabel}</button>}
+          ? <button type="button" className={`${DISABLED} !px-3`} disabled aria-disabled="true">{busy ? COPY.sending : nextLabel}</button>
+          : <button type="button" className={`${PRIMARY} !px-3`} onClick={onNext}>{nextLabel}</button>}
       </div>
       {onCancel && <button type="button" onClick={onCancel} disabled={busy} className={QUIET}>{COPY.cancel}</button>}
     </div>
