@@ -15,7 +15,9 @@ export function openBlob(f: OpenedFile): boolean {
   const bytes = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i)
   const url = URL.createObjectURL(new Blob([bytes], { type: f.contentType }))
-  const w = window.open(url, '_blank', 'noopener')
+  // No `noopener` feature: it makes window.open answer null even when the tab opened. The opener is cut after.
+  const w = window.open(url, '_blank')
+  if (w) w.opener = null
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
   return !!w
 }

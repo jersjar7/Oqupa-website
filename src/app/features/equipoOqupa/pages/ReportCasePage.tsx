@@ -154,9 +154,13 @@ function CaseBody({ c, busy, first, onTake, onTakeOver, onRelease, onDecide }: {
   const due = dueLabel(c.dueAt, now)
   // RE-01: the publisher corrected a removed listing: it is reviewed again.
   const rereview = open && !!c.rereview
-  const title = rereview ? 'Corregida por quien la publicó' : topReasonTitle(c.kind, c.reports.byReason)
+  // LST-10b: the re-review started by the owner's paper (sent after the removal), not by an edit.
+  const paper = rereview && !!c.authorisation
+  const title = paper ? 'Envió la autorización del dueño' : rereview ? 'Corregida por quien la publicó' : topReasonTitle(c.kind, c.reports.byReason)
   const n = c.reports.total
-  const sub = rereview
+  const sub = paper
+    ? 'La retiramos y quien la publicó envió la autorización del dueño. Léela y decide: no se muestra hasta que la apruebes'
+    : rereview
     ? `La retiramos y quien la publicó la cambió${(c.rereview?.edits ?? 1) > 1 ? ` (${c.rereview?.edits} veces)` : ''}. Revísala de nuevo: no se muestra hasta que la apruebes`
     : c.kind === 'takedown'
       ? 'Un dueño pide retirar esta publicación'
@@ -447,7 +451,7 @@ function DecisionCard({ c, mine, busy, onDecide }: {
   // RE-01: on a re-review, approving comes first.
   const offered = ((rereview ? ['restore', 'hidden'] : ['hidden', 'kept', 'restore']) as Decision[]).filter((d) => c.decisions.includes(d))
   const [choice, setChoice] = useState<Decision>(offered[0] ?? 'kept')
-  const options = rereview ? REREVIEW_OPTIONS : OPTIONS
+  const options = rereview ? (c.authorisation ? { ...REREVIEW_OPTIONS, restore: { title: 'Aprobar la autorización', description: REREVIEW_OPTIONS.restore.description } } : REREVIEW_OPTIONS) : OPTIONS
   const actions = rereview ? REREVIEW_ACTION : ACTION
   // RE-01: a re-review starts on the reason it was removed for.
   const [reason, setReason] = useState(() => (rereview && c.listing.heldReason && c.reasons.includes(c.listing.heldReason)

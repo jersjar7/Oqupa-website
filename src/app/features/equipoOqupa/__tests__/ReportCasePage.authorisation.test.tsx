@@ -109,3 +109,19 @@ describe('the owner\'s authorisation on a takedown case', () => {
     expect(screen.queryByTestId('rep-authorisation')).toBeNull()
   })
 })
+
+describe('a re-review started by the owner\'s paper (after the removal)', () => {
+  it('says the publisher sent the authorisation, not that she corrected the listing, and offers «Aprobar la autorización»', async () => {
+    rep.get.mockResolvedValue(reportCase({
+      round: 2, rereview: { at: Date.now() - 600_000, edits: 1 }, reviewToken: 'tok', decisions: ['restore', 'hidden'],
+      authorisation: SENT,
+      listing: { ...reportCase().listing, status: 'deactivated', statusWord: 'Pausada', held: true, heldReason: 'not_authorised', review: { description: 'Casa amplia.', photoKeys: [] } },
+    }))
+    open()
+    expect(await screen.findByText('Envió la autorización del dueño')).toBeTruthy()
+    expect(screen.queryByText('Corregida por quien la publicó')).toBeNull()
+    expect(document.body.textContent).toContain('Aprobar la autorización')
+    expect(document.body.textContent).not.toContain('Aprobar la corrección')
+    expect(screen.getByTestId('rep-authorisation')).toBeTruthy()
+  })
+})
