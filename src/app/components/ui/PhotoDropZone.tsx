@@ -11,6 +11,31 @@ export function photoDropNotice(p: { chosen: number; unusable: number; room: num
   return photoIntakeNotice(p)
 }
 
+/** What the last choice or drop said, and the photo count it is true for. */
+export interface PhotoNotice { text: string; refused: boolean; forCount: number }
+
+/**
+ * The notice, kept by the screen that owns the photo list so it stays when
+ * the list reaches the maximum and the drop zone is gone (PHOTOS-50). It is
+ * dropped for good as soon as the photo count differs from the one it was
+ * written for.
+ */
+export function usePhotoNotice(count: number) {
+  const [notice, setNotice] = useState<PhotoNotice | null>(null)
+  useEffect(() => {
+    setNotice((n) => (n && n.forCount !== count ? null : n))
+  }, [count])
+  return { notice: notice && notice.forCount === count ? notice : null, setNotice }
+}
+
+export function PhotoNoticeLine({ notice }: { notice: PhotoNotice | null }) {
+  return (
+    <p role="status" className={`mt-3 text-[15px] leading-5 ${notice?.refused ? 'text-error-strong' : 'text-ink-secondary'} ${notice ? '' : 'sr-only'}`}>
+      {notice?.text ?? ''}
+    </p>
+  )
+}
+
 type ZoneState = 'idle' | 'hover' | 'dragging' | 'wrong'
 
 interface PhotoDropZoneProps {
@@ -33,6 +58,11 @@ interface PhotoDropZoneProps {
   solid?: boolean
   /** FIX-Q-w-pub: a small line under the label of the big empty zone («Mínimo 3 fotos», m-w-pub1-empty). */
   hint?: string
+  /**
+   * The screen shows the notice itself (PhotoNoticeLine), so it outlives this
+   * zone at the maximum; the zone then draws no notice line of its own.
+   */
+  onNotice?: (notice: PhotoNotice | null) => void
 }
 
 const hasFiles = (e: { dataTransfer?: DataTransfer | null }) =>
@@ -51,7 +81,7 @@ const DEMO_WRONG = photoDropNotice({ chosen: 2, unusable: 1, room: PHOTO_MAX, ma
  * never opens it in place of the page. Keyboard: the zone is a button
  * (Enter/Space opens the file chooser).
  */
-export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, className = '', compact = false, icon = 'image', solid = false, hint }: PhotoDropZoneProps) {
+export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, className = '', compact = false, icon = 'image', solid = false, hint, onNotice }: PhotoDropZoneProps) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<{ text: string; refused: boolean } | null>(null)
@@ -76,6 +106,7 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
     const accepted = usable.slice(0, room)
     noticeFor.current = text ? count + accepted.length : null
     setNotice(text ? { text, refused: unusable > 0 } : null)
+    onNotice?.(text ? { text, refused: unusable > 0, forCount: count + accepted.length } : null)
     if (accepted.length) onFiles(accepted)
   }
   const takeRef = useRef(take)
@@ -166,9 +197,9 @@ export default function PhotoDropZone({ count, max = PHOTO_MAX, onFiles, demo, c
         {hint && !compact && <span className="text-[13px] leading-4 text-ink-tertiary">{hint}</span>}
       </button>
       {/* Read out, and shown under the zone: what happened to the photos not added. */}
-      <p role="status" className={`text-[15px] leading-5 ${shown?.refused ? 'text-error-strong' : 'text-ink-secondary'} ${shown ? '' : 'sr-only'}`}>
+      {!onNotice && <p role="status" className={`text-[15px] leading-5 ${shown?.refused ? 'text-error-strong' : 'text-ink-secondary'} ${shown ? '' : 'sr-only'}`}>
         {shown?.text ?? ''}
-      </p>
+      </p>}
       <input
         ref={input}
         type="file"

@@ -8,7 +8,7 @@
 // photoOrder), which the shared save engine reads (saveListingEdit).
 import { useEffect } from 'react'
 import { toast } from 'sonner'
-import { PhotoDropZone, PhotoGrid } from '@/app/components/ui'
+import { PhotoDropZone, PhotoGrid, PhotoNoticeLine, usePhotoNotice } from '@/app/components/ui'
 import type { GridPhoto } from '@/app/components/ui/PhotoGrid'
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { thumbnail } from '@/lib/imageUrl'
@@ -32,6 +32,7 @@ export default function EditarFotos({ error }: { error?: string | null }) {
     photos: data.photos,
   })
   const { items, previewUrls, toSubmitData } = queue
+  const { notice, setNotice } = usePhotoNotice(items.length)
 
   // Every change goes into the form at once; GUARDAR CAMBIOS reads it there.
   useEffect(() => {
@@ -58,9 +59,10 @@ export default function EditarFotos({ error }: { error?: string | null }) {
           })
         }}
         trailing={items.length < MAX_PHOTOS ? (
-          <PhotoDropZone compact count={items.length} max={MAX_PHOTOS} onFiles={(files) => queue.addFiles(files)} icon="image" />
+          <PhotoDropZone compact count={items.length} max={MAX_PHOTOS} onFiles={(files) => queue.addFiles(files)} onNotice={setNotice} icon="image" />
         ) : undefined}
       />
+      <PhotoNoticeLine notice={notice} />
       {error && (
         <p role="alert" data-wizard-error className="mt-3 font-sans text-[15px] leading-5 text-error-strong">{error}</p>
       )}
