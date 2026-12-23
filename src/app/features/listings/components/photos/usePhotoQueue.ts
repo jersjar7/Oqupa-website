@@ -6,7 +6,7 @@ export type PhotoItem = { id: string } & (
 )
 
 /** The same on the app and the website (ADR-043 D8). */
-export const MAX_PHOTOS = 20
+export const MAX_PHOTOS = 50
 
 export interface SubmitData {
   photos: File[]

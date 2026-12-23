@@ -88,7 +88,7 @@ function PhotosBoard() {
     <Board
       id="fotos"
       title="Zona para soltar fotos"
-      sub="Agregar fotos en Publicar en la web: arrástralas o elígelas. Hasta 20."
+      sub="Agregar fotos en Publicar en la web: arrástralas o elígelas. Hasta 50."
       rules={[
         'Arrastrar archivos a cualquier parte de la página resalta la zona; al soltarlos se suben enseguida, en segundo plano. Una foto que falla queda en rojo con Reintentar — nunca se pierde en silencio.',
         'Clic en una foto la hace portada; arrastrar cambia el orden; × la quita y un aviso ofrece Deshacer. Teclado: Enter la hace portada, ← → la mueven.',
@@ -107,7 +107,7 @@ function PhotosBoard() {
         </Cell>
       </Grid>
       <Grid cols="sm:grid-cols-2">
-        <Cell label="Llena" cream minH="min-h-[110px]"><div className="w-full max-w-[420px]"><PhotoDropZone count={20} onFiles={noop} /></div></Cell>
+        <Cell label="Llena" cream minH="min-h-[110px]"><div className="w-full max-w-[420px]"><PhotoDropZone count={50} onFiles={noop} /></div></Cell>
         <Cell label="Usada en otra propiedad" cream minH="min-h-[110px]"><PhotoDuplicateNotice src={i17} /></Cell>
       </Grid>
       <Cell label="En vivo · suelta o elige fotos, ordénalas, quítalas" cream minH="min-h-[260px]" align="items-start justify-start" testId="live-photos"><LivePhotos /></Cell>

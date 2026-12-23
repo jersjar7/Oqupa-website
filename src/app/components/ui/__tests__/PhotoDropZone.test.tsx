@@ -93,16 +93,16 @@ describe('PhotoDropZone', () => {
     expect(onFiles2).not.toHaveBeenCalled()
   })
 
-  it('full at 20: a quiet box, no button, says how to add another', () => {
-    render(<PhotoDropZone count={20} onFiles={vi.fn()} />)
+  it('full at 50: a quiet box, no button, says how to add another', () => {
+    render(<PhotoDropZone count={50} onFiles={vi.fn()} />)
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByText('Máximo 20 fotos')).toBeTruthy()
+    expect(screen.getByText('Máximo 50 fotos')).toBeTruthy()
     expect(screen.getByText('Quita una para agregar otra.')).toBeTruthy()
   })
 
   it('full: a file dropped on the page is still caught, so the browser never opens it', () => {
     const onFiles = vi.fn()
-    render(<PhotoDropZone count={20} onFiles={onFiles} />)
+    render(<PhotoDropZone count={50} onFiles={onFiles} />)
     const over = new Event('dragover', { bubbles: true, cancelable: true })
     Object.defineProperty(over, 'dataTransfer', { value: { types: ['Files'] } })
     act(() => { window.dispatchEvent(over) })

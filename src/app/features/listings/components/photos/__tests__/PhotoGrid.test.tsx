@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // ADR-043 D8 (approved 2026-11-01): one big AGREGAR FOTOS button, "Mínimo 3
 // fotos" from the start, "Tocar para hacer portada" instead of dragging, a
-// maximum of 20. This replaces the drag-to-reorder tests ("Reordenar foto N
+// maximum of 50 (20 until 2026-12-23). This replaces the drag-to-reorder tests ("Reordenar foto N
 // de M", the mouse / finger drag hints) and the "Sube al menos 3 fotos para
 // continuar (2/3)" counter, which D8 removed.
 import { describe, it, expect, vi } from 'vitest'
@@ -84,12 +84,12 @@ describe('PhotoGrid (D8)', () => {
     expect(p.onRemove).toHaveBeenCalledWith(1)
   })
 
-  it('at the maximum of 20 the add button goes and the page says so', () => {
-    expect(MAX_PHOTOS).toBe(20)
-    const items = Array.from({ length: 20 }, (_, i) => existing(`p${i}`, `k${i}`))
+  it('at the maximum of 50 the add button goes and the page says so', () => {
+    expect(MAX_PHOTOS).toBe(50)
+    const items = Array.from({ length: 50 }, (_, i) => existing(`p${i}`, `k${i}`))
     render(<PhotoGrid {...props(items)} />)
     expect(screen.queryByRole('button', { name: /agregar foto/i })).toBeNull()
-    expect(screen.getByText('Máximo 20 fotos')).toBeTruthy()
+    expect(screen.getByText('Máximo 50 fotos')).toBeTruthy()
   })
 
   it('an edit that asks for fewer says so in the singular', () => {

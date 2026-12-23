@@ -3,8 +3,8 @@ import { Camera, ImagePlus } from 'lucide-react'
 import { photoIntakeNotice, sortChosenPhotos } from '@/app/features/listings/components/photos/photoIntake'
 import { FOCUS_RING } from './states'
 
-/** Up to 20 photos per listing (board b-w-dropzone). */
-export const PHOTO_MAX = 20
+/** Up to 50 photos per listing (board b-w-dropzone). */
+export const PHOTO_MAX = 50
 
 /** What to say after a drop or a choice, or null when every photo went in — live Publicar's words. */
 export function photoDropNotice(p: { chosen: number; unusable: number; room: number; max: number }): string | null {
