@@ -162,11 +162,7 @@ function CasePage({ out }: { out: Extract<Outcome, { kind: 'case' }> }) {
   const words = CASE_WORDS[out.which]({ asesor: out.asesorName, inm: out.inmName, me: out.me, admin: out.adminName })
   return (
     <SiteChrome phoneHeader>
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-8 sm:px-6 lg:px-8">
-        <div>
-          <p className="font-sans text-[13px] font-medium uppercase tracking-[0.5px] text-ink">Sumar a un asesor · cuando el enlace ya no sirve</p>
-          <h1 className="mt-1 font-serif text-[26px] font-normal leading-8 text-ink">Un mensaje por cada caso</h1>
-        </div>
+      <main className="flex min-h-screen w-full items-center justify-center px-4 pb-8 pt-24">
         <CaseCard which={out.which} words={words} onGo={() => navigate(words.button === 'equipo' ? EQUIPO : '/explorar')} />
       </main>
     </SiteChrome>
