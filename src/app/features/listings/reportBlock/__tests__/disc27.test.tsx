@@ -172,7 +172,7 @@ describe('¿Es tu propiedad? (w-report-mine)', () => {
     openMine()
     fireEvent.click(within(mine()).getByRole('checkbox', { name: /Ana Lucía Ruiz/ }))
     fireEvent.click(screen.getByRole('button', { name: 'No los autoricé' }))
-    await waitFor(() => expect(h.claim).toHaveBeenCalledWith({ listingId: 'L1', authorised: ['L2'] }))
+    await waitFor(() => expect(h.claim).toHaveBeenCalledWith({ listingId: 'L1', authorised: ['L2'], shown: ['L1', 'L2', 'L3'] }))
     // The DNI card now opens.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar con mi DNI' })).toBeTruthy())
   })
@@ -218,6 +218,9 @@ describe('¿Es tu propiedad? (w-report-mine)', () => {
     h.claim.mockResolvedValue({ ok: true, reviewing: 3, authorised: 0, identity: 'confirmed' })
     await waitFor(() => expect(screen.getByText('Confirmamos que eres tú')).toBeTruthy(), { timeout: 6000 })
     expect(h.claim).toHaveBeenCalledTimes(2)
+    // The claim said again after the check repeats exactly the offers the first one showed.
+    expect(h.claim.mock.calls[1]![0].shown).toEqual(h.claim.mock.calls[0]![0].shown)
+    expect(h.claim.mock.calls[0]![0].shown).toEqual(['L1', 'L2', 'L3'])
   })
 
   it('an identity that is already confirmed goes straight to done', async () => {

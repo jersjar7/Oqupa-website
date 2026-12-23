@@ -27,12 +27,15 @@ const fail = (e: unknown): ClaimResult => {
   return { ok: false, message: KNOWN.has(m) ? m : CLAIM_GENERIC }
 }
 
-/** `authorised` = the listing ids she marks as authorised; every other offer of the house (but her own) is claimed. */
-export async function claimOwnProperty(input: { listingId: string; authorised: string[] }): Promise<ClaimResult> {
+/**
+ * `shown` = every listing id her screen listed (ticked or not); `authorised` = the ones she marked. The server removes
+ * only offers in `shown` that are not in `authorised`; any other offer of the house goes to the team, never removed.
+ */
+export async function claimOwnProperty(input: { listingId: string; authorised: string[]; shown: string[] }): Promise<ClaimResult> {
   try {
     const call = httpsCallable<unknown, { status?: unknown; reviewing?: unknown; authorised?: unknown; identity?: unknown }>(
       getFunctions(undefined, REGION), 'claimOwnProperty')
-    const { data } = await call({ listingId: input.listingId, authorised: input.authorised })
+    const { data } = await call({ listingId: input.listingId, authorised: input.authorised, shown: input.shown })
     const identity = data?.identity
     if (identity !== 'needed' && identity !== 'confirmed' && identity !== 'review') return fail(null)
     return {
