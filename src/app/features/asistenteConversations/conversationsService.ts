@@ -60,7 +60,7 @@ export async function readLeftNotices(convId: string): Promise<[string, Doc][]> 
 }
 
 export type ConvAnswer =
-  | { ok: true; result: string; whatsappUrl: string | null; windowClosed: boolean }
+  | { ok: true; result: string; whatsappUrl: string | null; windowClosed: boolean; data: Doc }
   | { ok: false; code: string; message: string }
 
 async function run(uid: string, command: string, convId: string, args: Record<string, unknown>): Promise<ConvAnswer> {
@@ -82,7 +82,7 @@ async function run(uid: string, command: string, convId: string, args: Record<st
   const d = data && typeof data === 'object' ? (data as Doc) : null
   if (d?.status === 'ok') {
     const s = (k: string) => (typeof d[k] === 'string' && d[k] ? (d[k] as string) : null)
-    return { ok: true, result: s('result') ?? 'ok', whatsappUrl: s('whatsappUrl'), windowClosed: d.windowClosed === true }
+    return { ok: true, result: s('result') ?? 'ok', whatsappUrl: s('whatsappUrl'), windowClosed: d.windowClosed === true, data: d }
   }
   const r = d?.refusal && typeof d.refusal === 'object' ? (d.refusal as Doc) : null
   // Server words are for the team; he reads one plain Spanish line (brand rule).
@@ -102,3 +102,33 @@ export const reportReply = (uid: string, convId: string, messageId: string, reas
 /** ENVIAR POR WHATSAPP: her words and the buyer's number, for his own WhatsApp. */
 export const replyWindow = (uid: string, convId: string, noticeId: string) =>
   run(uid, 'asistente.replyWindow', convId, { noticeId })
+
+// IA-36 — the draft his own AI (ChatGPT, Claude) left in a chat. Oqupa never sends it (DEC-5).
+export interface AiDraft { id: string; text: string; provider: string; mode: string }
+export type AiDraftRead = { ok: true; draft: AiDraft | null } | { ok: false }
+export type AiDraftUse = { ok: true; stale: true } | { ok: true; stale: false; text: string; whatsappUrl: string | null } | { ok: false }
+
+/** The open draft of this chat, or null. A failed read is `ok: false` (the page stays as it was). */
+export async function readAiDraft(uid: string, convId: string): Promise<AiDraftRead> {
+  const a = await run(uid, 'asistente.aiDraftUse', convId, { op: 'read' })
+  if (!a.ok) return { ok: false }
+  const d = a.data.draft
+  if (!d || typeof d !== 'object') return { ok: true, draft: null }
+  const x = d as Doc
+  if (typeof x.id !== 'string' || typeof x.text !== 'string' || !x.id || !x.text) return { ok: true, draft: null }
+  return { ok: true, draft: { id: x.id, text: x.text, provider: typeof x.provider === 'string' ? x.provider : '', mode: typeof x.mode === 'string' ? x.mode : '' } }
+}
+
+/** USAR BORRADOR: the text and the buyer's number, for his own WhatsApp. */
+export async function claimAiDraft(uid: string, convId: string, draftId: string): Promise<AiDraftUse> {
+  const a = await run(uid, 'asistente.aiDraftUse', convId, { draftId, op: 'use' })
+  if (!a.ok) return { ok: false }
+  if (a.result === 'stale') return { ok: true, stale: true }
+  const text = typeof a.data.text === 'string' ? a.data.text : ''
+  return { ok: true, stale: false, text, whatsappUrl: a.whatsappUrl }
+}
+
+export async function discardAiDraft(uid: string, convId: string, draftId: string): Promise<{ ok: boolean }> {
+  const a = await run(uid, 'asistente.aiDraftUse', convId, { draftId, op: 'discard' })
+  return { ok: a.ok }
+}

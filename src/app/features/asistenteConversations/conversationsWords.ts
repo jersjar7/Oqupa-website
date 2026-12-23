@@ -151,7 +151,23 @@ export interface ConvRow {
   state: ConvState
   /** The last message's words, once read. */
   preview?: string | null
+  /** IA-36: his own AI left a draft here (the chat's `aiDraft` pointer): its provider. */
+  aiDraft?: string | null
 }
+
+// --- IA-36: the draft his own AI left ---------------------------------------------------
+/** The provider's name as he knows it; anything else reads «Tu IA». */
+export function aiProviderName(p: unknown): string {
+  return p === 'chatgpt' ? 'ChatGPT' : p === 'claude' ? 'Claude' : 'Tu IA'
+}
+/** The permission he gave it, in a word. */
+export const aiModeWord = (mode: unknown): string => (mode === 'execute' || mode === 'ejecutar' ? 'Ejecutar' : 'Preparar')
+/** The chat's `aiDraft` pointer: {id, provider, at}; its provider, or null when none. */
+export function aiDraftPointer(c: Doc): { provider: string } | null {
+  const d = obj(c.aiDraft)
+  return d && str(d.id) ? { provider: str(d.provider) ?? '' } : null
+}
+export const aiDraftChip = (provider: string) => `Borrador de ${aiProviderName(provider)}`
 
 export const needsHim = (s: ConvState) => s === 'needsYou' || s === 'wroteAgain' || s === 'leftForYou'
 /** «Respondes tú»: every chat he answers now. */
@@ -162,7 +178,8 @@ export function buildList(docs: [string, Doc][], opts: { now: number; herStopped
   for (const [id, c] of docs) {
     const at = toMs(c.lastMessageAt ?? c.createdAt)
     if (at == null) continue
-    rows.push({ id, name: chatName(c), at, state: listState(c, opts) })
+    const ai = isSimulated(c) ? null : aiDraftPointer(c)
+    rows.push({ id, name: chatName(c), at, state: listState(c, opts), ...(ai ? { aiDraft: ai.provider } : {}) })
   }
   return rows.sort((a, b) => b.at - a.at)
 }
@@ -310,6 +327,16 @@ export function wroteLabel(ms: number, nowMs: number): string {
 // --- Words (tú to the asesor; the app's ConversationsCopy) ------------------------
 
 export const COPY = {
+  aiDraftTitle: (provider: string) => `${aiProviderName(provider)} preparó un borrador`,
+  aiDraftWarn: (provider: string) => `Debes revisarlo. ${aiProviderName(provider)} no sabe si lo aceptan.`,
+  aiDraftDiscard: 'Descartar',
+  aiDraftUse: 'Usar borrador',
+  aiDraftDiscarded: 'Borrador descartado',
+  aiDraftGone: 'Ese borrador ya no está.',
+  aiPermitTitle: (mode: string) => `Mensajes y visitas · ${aiModeWord(mode)}`,
+  aiPermitLine: (provider: string) => `Permiso que le diste a ${aiProviderName(provider)}`,
+  aiSoloTitle: 'Responder solo',
+  aiSoloLine: 'No disponible. En tus chats responden solo tú o tu asistente',
   title: 'Conversaciones',
   tab: 'Conversaciones',
   listLabel: 'Tus conversaciones',

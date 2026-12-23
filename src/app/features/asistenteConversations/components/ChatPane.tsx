@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, Ban, CalendarDays, ChevronRight, Clock, FlaskConical, Flag, Hand, MessageCircle, MoreHorizontal, PauseCircle, Sparkles, User, VolumeX,
+  ArrowLeft, Ban, CalendarDays, Check, ChevronRight, CircleAlert, Clock, Lock, FlaskConical, Flag, Hand, MessageCircle, MoreHorizontal, PauseCircle, Sparkles, User, VolumeX,
 } from 'lucide-react'
 import { EmptyState, Menu, Modal, PageSkeleton, useToast, Button } from '@/app/components/ui'
 import { useToastLift } from '@/app/components/ui/Toast'
@@ -14,9 +14,9 @@ import type { MenuEntry } from '@/app/components/ui/Menu'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { WhatsAppGlyph } from '@/app/features/share/WhatsAppGlyph'
 import type { Status } from '@/app/features/asistenteMine/mineWords'
-import { handback, readChat, readLeftNotices, readMessages, replyWindow, reportReply, setBlocked } from '../conversationsService'
+import { discardAiDraft, handback, readAiDraft, readChat, readLeftNotices, readMessages, replyWindow, reportReply, setBlocked, claimAiDraft, type AiDraft } from '../conversationsService'
 import {
-  clock, COPY, convState, handbackId, isBlocked, isSimulated, lastWrote, latestNotice, maskedPhone, quietPillBefore, REPORT_REASONS,
+  aiDraftPointer, clock, COPY, convState, handbackId, isBlocked, isSimulated, lastWrote, latestNotice, maskedPhone, quietPillBefore, REPORT_REASONS,
   whatsappUrl, windowOpen, wroteLabel, chatName, mediaLabel, messageList,
   type ConvMessage, type ConvState, type Doc, type LeftNotice,
 } from '../conversationsWords'
@@ -222,6 +222,47 @@ function Bubble({ m, onReport }: { m: ConvMessage; onReport?: () => void }) {
   )
 }
 
+/** IA-36 (board w-ch-ai-draft): what his own AI prepared, and the permission he gave it. Oqupa never sends it (DEC-5). */
+function DraftCards({ draft, busy, onUse, onDiscard }: { draft: AiDraft; busy: boolean; onUse: () => void; onDiscard: () => void }) {
+  return (
+    <aside aria-label={COPY.aiDraftTitle(draft.provider)} data-testid="ai-draft" className="space-y-4">
+      <section className="rounded-card bg-white p-5 shadow-card">
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden="true" className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full bg-secondary">
+            <Sparkles className="h-4 w-4 text-white" strokeWidth={2} />
+          </span>
+          <h3 className="font-sans text-[16px] font-medium leading-6 text-ink">{COPY.aiDraftTitle(draft.provider)}</h3>
+        </div>
+        <p data-testid="ai-draft-text" className="mt-2.5 whitespace-pre-wrap break-words rounded-[12px] bg-surface-muted px-3.5 py-3 font-sans text-[15px] leading-6 text-ink">{draft.text}</p>
+        <p className="mt-2 flex items-start gap-2 font-sans text-[14px] leading-5 text-ink">
+          <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary" strokeWidth={2} />
+          <span>{COPY.aiDraftWarn(draft.provider)}</span>
+        </p>
+        <div className="mt-3 flex gap-1.5">
+          <Button variant="ghost" className="shrink-0 !px-2" disabled={busy} onClick={onDiscard}>{COPY.aiDraftDiscard}</Button>
+          <Button variant="main" className="min-w-0 flex-1 !px-3 whitespace-nowrap" isLoading={busy} onClick={onUse}>{COPY.aiDraftUse}</Button>
+        </div>
+      </section>
+      <section className="rounded-card bg-white px-5 py-2 shadow-card">
+        <div className="flex items-start gap-3 border-b border-border py-3">
+          <Check aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-secondary" strokeWidth={2.4} />
+          <div>
+            <p className="font-sans text-[15px] font-medium leading-6 text-ink">{COPY.aiPermitTitle(draft.mode)}</p>
+            <p className="font-sans text-[14px] leading-5 text-ink-secondary">{COPY.aiPermitLine(draft.provider)}</p>
+          </div>
+        </div>
+        <div className="flex items-start gap-3 py-3">
+          <Lock aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink-secondary" strokeWidth={1.8} />
+          <div>
+            <p className="font-sans text-[15px] font-medium leading-6 text-ink-secondary">{COPY.aiSoloTitle}</p>
+            <p className="font-sans text-[14px] leading-5 text-ink-secondary">{COPY.aiSoloLine}</p>
+          </div>
+        </div>
+      </section>
+    </aside>
+  )
+}
+
 function QuietPill() {
   return (
     <div className="flex justify-center">
@@ -279,6 +320,7 @@ export default function ChatPane({ uid, convId, status, backHref, onChanged }: P
   const toast = useToast()
   const navigate = useNavigate()
   const [data, setData] = useState<Loaded | null>(null)
+  const [draft, setDraft] = useState<AiDraft | null>(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusyState] = useState(false)
   const busyRef = useRef(false)
@@ -324,13 +366,19 @@ export default function ChatPane({ uid, convId, status, backHref, onChanged }: P
           if (left && last != null && left.at < last) left = null
         } catch { left = null }
       }
+      // IA-36: only a chat that points at a draft (and is not simulated) is asked for it; a failed read leaves the page as it was.
+      let ai: AiDraft | null | undefined
+      if (!isSimulated(chat) && aiDraftPointer(chat)) {
+        try { const r = await readAiDraft(uid, convId); ai = r.ok ? r.draft : undefined } catch { ai = undefined }
+      } else ai = null
       if (mine !== seq.current) return
+      if (ai !== undefined) setDraft(ai)
       setData({ chat, messages: messageList(msgs), left, at: now })
       setFailed(false)
     } catch {
       if (mine === seq.current) setFailed(true)
     }
-  }, [convId])
+  }, [convId, uid])
   useEffect(() => { void load() }, [load])
 
   // Back from WhatsApp: his message there makes her quiet in this chat.
@@ -437,6 +485,27 @@ export default function ChatPane({ uid, convId, status, backHref, onChanged }: P
     if (!to || !sendTo(w, to)) { w?.close(); toast.show({ kind: 'error', message: COPY.failed }) }
   }
 
+  // USAR BORRADOR: the text, ready in HIS WhatsApp. Oqupa sends nothing; he presses send there.
+  const openDraft = async () => {
+    if (!draft || !claim()) return
+    const w = openPending()
+    const a = await claimAiDraft(uid, convId, draft.id)
+    release()
+    if (!a.ok) { w?.close(); toast.show({ kind: 'error', message: COPY.failed }) }
+    else if (a.stale) { w?.close(); toast.show({ kind: 'error', message: COPY.aiDraftGone }); void load() }
+    else if (!a.whatsappUrl || !sendTo(w, a.whatsappUrl)) { w?.close(); toast.show({ kind: 'error', message: COPY.failed }) }
+    else { void load(); onChanged() }
+  }
+  const discardDraft = async () => {
+    if (!draft || !claim()) return
+    const a = await discardAiDraft(uid, convId, draft.id)
+    release()
+    if (!a.ok) { toast.show({ kind: 'error', message: COPY.failed }); return }
+    toast.show({ kind: 'done', message: COPY.aiDraftDiscarded })
+    void load()
+    onChanged()
+  }
+
   const block = async (on: boolean) => {
     if (!claim()) return
     const a = await setBlocked(uid, convId, on)
@@ -492,7 +561,8 @@ export default function ChatPane({ uid, convId, status, backHref, onChanged }: P
   if (!simulated && !blocked) entries.push({ id: 'block', label: COPY.block, description: COPY.blockDetail, tone: 'danger', icon: <Ban className="h-5 w-5" strokeWidth={2} />, onSelect: () => { void block(true) } })
 
   return (
-    <div className="flex min-h-0 flex-col lg:h-full">
+    <div className={`flex min-h-0 flex-col lg:h-full ${draft ? 'gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_350px] xl:items-start xl:gap-5' : ''}`}>
+      <div className="flex min-h-0 flex-1 flex-col xl:h-full">
       {back}
       {/* One screen tall below 1024 px (the topbar, the back link and, on a phone, the tabs taken off): the copy
           scrolls inside and the bar stays at the bottom, as in the app. */}
@@ -526,13 +596,15 @@ export default function ChatPane({ uid, convId, status, backHref, onChanged }: P
           <div ref={endRef} />
           </div>
         </div>
-        <div ref={barRef} data-testid="conv-bar" className="border-t border-border bg-white px-4 py-4 sm:px-5">
+        {!draft && <div ref={barRef} data-testid="conv-bar" className="border-t border-border bg-white px-4 py-4 sm:px-5">
           {who && (
             <Bar who={who} drafts={status === 'drafts'} url={url} busy={busy} resuming={resuming}
               onYes={yes} onUndo={undo} onIReply={() => void iReply()} onSend={() => void send()} />
           )}
-        </div>
+        </div>}
       </section>
+      </div>
+      {draft && <DraftCards draft={draft} busy={busy} onUse={() => void openDraft()} onDiscard={() => void discardDraft()} />}
       <ReportDialog open={!!reporting} onClose={() => setReporting(null)} onPick={(r) => { if (reporting) void report(reporting, r) }} />
     </div>
   )
