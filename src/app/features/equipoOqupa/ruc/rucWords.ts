@@ -98,7 +98,36 @@ export const REJECT_REASONS: { value: RejectReason; title: string; description: 
   { value: 'other', title: 'Otro motivo', description: 'Escribes el motivo en una frase.' },
 ]
 
-export function rejectedMessage(name: string, reason: RejectReason, reasonText = ''): Message {
+/** «R. Z.» from what the reviewer typed, or null — the server's rule (a name never gets through). */
+export function normalizeRepInitials(v: string): string | null {
+  const s = v.normalize('NFC').trim()
+  let letters: string[]
+  if (/[.\s]/u.test(s)) {
+    if (/[^\p{L}.\s]/u.test(s)) return null
+    const tokens = s.split(/[.\s]+/u).filter(Boolean)
+    if (!tokens.every((t) => /^\p{L}$/u.test(t))) return null
+    letters = tokens
+  } else if (/^\p{L}{2}$/u.test(s) && (s === s.toUpperCase() || s === s.toLowerCase())) {
+    letters = [...s]
+  } else return null
+  if (letters.length < 2 || letters.length > 4) return null
+  return `${letters.map((c) => c.toUpperCase()).join('. ')}.`
+}
+
+export function rejectedMessage(name: string, reason: RejectReason, reasonText = '', initials = ''): Message {
+  // The concept's «Falta un paso» (stories-ops-mail §4): who SUNAT shows, by initials only.
+  const rep = reason === 'not_representative' ? normalizeRepInitials(initials) : null
+  if (rep) {
+    return {
+      subject: `Falta un paso para verificar ${name}`,
+      body: [
+        `Confirmamos que eres tú, pero no figuras como representante legal del RUC de ${name}.`,
+        `En SUNAT figura ${rep} Envíale el enlace y verifica ${name} desde su celular.`,
+        'Mientras tanto, tu inmobiliaria funciona igual, sin la insignia.',
+      ],
+      button: 'Enviarle el enlace',
+    }
+  }
   const why = reason === 'not_representative'
     ? `Revisamos el RUC de ${name} en SUNAT y no figuras entre sus representantes legales. Si una vigencia de poder de SUNARP te autoriza a representarla, escríbenos a equipo@oqupa.com y te enviaremos un enlace privado para subirla. No la adjuntes a un correo.`
     : reason === 'ruc_not_active'

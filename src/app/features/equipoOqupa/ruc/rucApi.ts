@@ -39,7 +39,7 @@ export interface RucCase {
 export type Decision =
   | { decision: 'approve'; representative: { name: string; role: string }; checkedFullList: true; isRequester: true; basis: 'consulta_ruc' | 'document'; sunatByHand: boolean }
   | { decision: 'ask'; doc: AskDoc; docLabel?: string }
-  | { decision: 'reject'; reason: RejectReason; reasonText?: string }
+  | { decision: 'reject'; reason: RejectReason; reasonText?: string; representativeInitials?: string }
   | { decision: 'reopen' }
 
 // The decision's own refusals are worded by the server for the reviewer

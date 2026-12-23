@@ -524,8 +524,11 @@ function DecisionCard({ c, name, who, mine, busy, onDecide, rep, fullList, isReq
       />
       <RejectDialog
         open={dialog === 'reject'} onClose={() => setDialog(null)} name={name} who={first} busy={busy} initial={initialReason}
-        onReject={async (reason, reasonText) => {
-          if (await onDecide(reason === 'other' ? { decision: 'reject', reason, reasonText } : { decision: 'reject', reason })) setDialog(null)
+        onReject={async (reason, reasonText, representativeInitials) => {
+          const d: Decision = reason === 'other' ? { decision: 'reject', reason, reasonText }
+            : reason === 'not_representative' && representativeInitials ? { decision: 'reject', reason, representativeInitials }
+              : { decision: 'reject', reason }
+          if (await onDecide(d)) setDialog(null)
         }}
       />
     </Panel>

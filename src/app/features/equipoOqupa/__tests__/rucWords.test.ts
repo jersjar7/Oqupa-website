@@ -2,7 +2,7 @@
 // emails word for word (oqupa/functions lib/ruc-review.js emailSpec, spec 18 §6).
 import { describe, it, expect } from 'vitest'
 import {
-  approvedMessage, askedMessage, initialsOf, outcomeLine, padronCell, rejectedMessage, sizeLabel, sunatWord, whenLabel, within, LIMITS,
+  approvedMessage, askedMessage, initialsOf, normalizeRepInitials, outcomeLine, padronCell, rejectedMessage, sizeLabel, sunatWord, whenLabel, within, LIMITS,
 } from '../ruc/rucWords'
 import { decisionHref, rowSubject } from '../opsWords'
 
@@ -33,6 +33,24 @@ describe('what the person receives — the server\'s emails, word for word', () 
     expect(other.body[0]).toBe('La vigencia de poder que enviaste está vencida.')
     expect(other.button).toBeUndefined()
     expect(rejectedMessage('X', 'ruc_not_active').body[1]).toBe('Mientras tanto, tu inmobiliaria funciona igual, sin la insignia de verificada.')
+  })
+
+  it('reject, not a representative, with the initials: the «Falta un paso» email', () => {
+    const m = rejectedMessage('Sol del Norte', 'not_representative', '', 'R. Z.')
+    expect(m.subject).toBe('Falta un paso para verificar Sol del Norte')
+    expect(m.body[0]).toBe('Confirmamos que eres tú, pero no figuras como representante legal del RUC de Sol del Norte.')
+    expect(m.body[1]).toBe('En SUNAT figura R. Z. Envíale el enlace y verifica Sol del Norte desde su celular.')
+    expect(m.button).toBe('Enviarle el enlace')
+    // No initials yet: the plain message.
+    expect(rejectedMessage('Sol del Norte', 'not_representative', '', '').subject).toBe('No pudimos verificar Sol del Norte')
+  })
+
+  it('the initials: two to four single letters, never a name', () => {
+    expect(normalizeRepInitials('r z')).toBe('R. Z.')
+    expect(normalizeRepInitials('RZ')).toBe('R. Z.')
+    expect(normalizeRepInitials('R.Z.')).toBe('R. Z.')
+    expect(normalizeRepInitials('A. B. C. D.')).toBe('A. B. C. D.')
+    for (const bad of ['Raúl Zapata', 'Raul', 'ANA', 'R', 'R. Z. A. B. C.', 'R1 Z', 'R-Z', '', '  ', 'R. Zapata']) expect(normalizeRepInitials(bad)).toBeNull()
   })
 
   it('never a RUC in any message', () => {

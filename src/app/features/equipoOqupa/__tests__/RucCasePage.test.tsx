@@ -126,6 +126,27 @@ describe('one RUC case', () => {
     expect(ruc.decide).toHaveBeenCalledWith(CASE, 3, { decision: 'reject', reason: 'other', reasonText: 'La vigencia de poder que enviaste está vencida.' })
   })
 
+  it('En SUNAT figura otra persona: asks for the initials (never a name) and sends them', async () => {
+    ruc.get.mockResolvedValue(rucCase())
+    ruc.decide.mockResolvedValue({ status: 'rejected', caseId: CASE, version: 4, mailQueued: true })
+    open()
+    fireEvent.click(await screen.findByRole('radio', { name: /Rechazar/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Rechazar' })
+    fireEvent.click(within(dialog).getByRole('radio', { name: /En SUNAT figura otra persona/ }))
+    const field = within(dialog).getByLabelText('Iniciales de quien figura en SUNAT')
+    const send = within(dialog).getByRole('button', { name: /Rechazar y avisar/ })
+    expect(send.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.change(field, { target: { value: 'Raúl Zapata' } })
+    expect(send.getAttribute('aria-disabled')).toBe('true')
+    expect(within(dialog).getByText(/Solo las iniciales, nunca el nombre/)).toBeDefined()
+    fireEvent.change(field, { target: { value: 'r z' } })
+    expect(send.getAttribute('aria-disabled')).not.toBe('true')
+    expect(within(dialog).getByText('Falta un paso para verificar Norte Hogar', { exact: false })).toBeDefined()
+    fireEvent.click(send)
+    expect(ruc.decide).toHaveBeenCalledWith(CASE, 3, { decision: 'reject', reason: 'not_representative', representativeInitials: 'R. Z.' })
+  })
+
   it('pedir un documento: the vigencia de poder, with the message she receives', async () => {
     ruc.get.mockResolvedValue(rucCase())
     ruc.decide.mockResolvedValue({ status: 'asked', caseId: CASE, version: 4, mailQueued: true })
