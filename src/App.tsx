@@ -22,6 +22,8 @@ import AiPrivacyPage from '@/app/features/aiHelp/AiPrivacyPage'
 const PlanesPage = lazy(() => import('@/app/features/planes/PlanesPage'))
 const NegocioActivarPage = lazy(() => import('@/app/features/negocioActivar/NegocioActivarPage'))
 const NegocioListoPage = lazy(() => import('@/app/features/negocioActivar/NegocioListoPage'))
+// NEG-44: «Verificar la inmobiliaria» on a computer (switch identityCheck; the page checks it and the titular).
+const VerifyInmobiliariaPage = lazy(() => import('@/app/features/identityCheck/VerifyInmobiliariaPage'))
 const AgregarAsistentePage = lazy(() => import('@/app/features/negocioAsistente/AgregarAsistentePage'))
 // PLN-01: «Plan» for an admin with Negocio (switch negocioBilling; the page checks it).
 const PlanPage = lazy(() => import('@/app/features/plan/PlanPage'))
@@ -240,6 +242,8 @@ export default function App() {
 
         {/* NEG-28: «Activar Negocio» (review, then Stripe) and «Negocio activo» — their own thin header (switch negocioBilling; each page checks). */}
         <Route path="/negocio/activar" element={<ErrorBoundary><AuthGuard><VerifiedGuard><Suspense fallback={null}><NegocioActivarPage /></Suspense></VerifiedGuard></AuthGuard></ErrorBoundary>} />
+        {/* NEG-44: Verificar la inmobiliaria — its own thin header (switch identityCheck; the page checks it and that she is the titular). */}
+        <Route path="/negocio/verificar" element={<ErrorBoundary><AuthGuard><VerifiedGuard><Suspense fallback={null}><VerifyInmobiliariaPage /></Suspense></VerifiedGuard></AuthGuard></ErrorBoundary>} />
         <Route path="/negocio/listo" element={<ErrorBoundary><AuthGuard><VerifiedGuard><Suspense fallback={null}><NegocioListoPage /></Suspense></VerifiedGuard></AuthGuard></ErrorBoundary>} />
         {/* NEG-29: «Agregar la asistente» (who gets her, then the summary) — switches negocioBilling + asistenteBilling; the page checks both. */}
         <Route path="/negocio/asistente" element={<ErrorBoundary><AuthGuard><VerifiedGuard><Suspense fallback={null}><AgregarAsistentePage /></Suspense></VerifiedGuard></AuthGuard></ErrorBoundary>} />
