@@ -25,7 +25,7 @@ vi.mock('../identityCheckService', async (orig) => ({
 }))
 vi.mock('@/app/features/companyPages/components/QrCode', () => ({ default: ({ text, label }: { text: string; label: string }) => <div role="img" aria-label={label} data-qr-text={text} /> }))
 
-import VerifyInmobiliariaPage, { POLL_MS } from '../VerifyInmobiliariaPage'
+import VerifyInmobiliariaPage, { POLL_MS, GIVE_UP_MS } from '../VerifyInmobiliariaPage'
 
 function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname}</p> }
 const renderIt = () => render(
@@ -134,7 +134,7 @@ describe('F79 — Permiso para tu rostro', () => {
   it('sends the typed name and DNI for her inmobiliaria and nothing else', async () => {
     await toConsent()
     await acceptAndGo()
-    await waitFor(() => expect(h.start).toHaveBeenCalledWith({ inmId: 'inmAaaaa11', fullName: 'Carla Zapata Ruiz', dni: '12345678' }))
+    await waitFor(() => expect(h.start).toHaveBeenCalledWith({ inmId: 'inmAaaaa11', fullName: 'Carla Zapata Ruiz', dni: '12345678', agreed: true }))
   })
   it('says the server\'s refusal in place and stays on the consent', async () => {
     h.start = vi.fn(async () => ({ ok: false, message: 'Ya hiciste varios intentos. Escríbenos a admin@oqupa.com.', already: false }))
@@ -173,6 +173,13 @@ describe('F80 — Sigue en tu celular', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(POLL_MS + 50) })
     expect(await screen.findByRole('heading', { name: 'Confirmamos que eres tú' })).toBeTruthy()
     expect(text()).toContain('Revisamos el RUC en 1 día hábil y te avisamos cuando Sol del Norte esté verificada. Ya borramos tus fotos.')
+  })
+  it('stops asking after the ten minutes the QR says it lasts, and offers to try again', async () => {
+    await toConsent()
+    await acceptAndGo()
+    await screen.findByRole('heading', { name: 'Sigue en tu celular' })
+    await act(async () => { await vi.advanceTimersByTimeAsync(GIVE_UP_MS + 30_000) })
+    expect(await screen.findByRole('heading', { name: 'No pudimos confirmar que eres tú' })).toBeTruthy()
   })
   it('stops asking once she leaves the page', async () => {
     await toConsent()
@@ -223,6 +230,15 @@ describe('the answers', () => {
     await reach({ state: 'approved', final: true, outcome: 'approved' })
     fireEvent.click(await screen.findByRole('link', { name: 'Listo' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/app'))
+  })
+  it('«Intentar de nuevo» refused while the declined check is open says so plainly', async () => {
+    await reach({ state: 'declined', canRequestReview: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Intentar de nuevo' }))
+    await screen.findByText('Tu rostro es un dato sensible')
+    h.start = vi.fn(async () => ({ ok: false, message: 'No podemos confirmar esto con tu cuenta.', already: false }))
+    await acceptAndGo()
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(text()).toContain('Tu verificación sigue abierta. Pide que una persona la revise o espera a que termine.')
   })
   it('says a refused review in place', async () => {
     h.review = vi.fn(async () => ({ ok: false, message: 'Ya no puedes pedir una revisión de esta verificación.', already: false }))

@@ -15,32 +15,40 @@ beforeEach(() => { calls.fn.mockReset() })
 describe('startInmobiliariaCheck', () => {
   it('sends the consent with the current wording and returns the link', async () => {
     calls.fn.mockResolvedValue({ data: { checkId: 'c1', url: 'https://verify.didit.me/s/abc' } })
-    const out = await startInmobiliariaCheck({ inmId: 'inm1', fullName: 'Carla Zapata', dni: '12345678' })
+    const out = await startInmobiliariaCheck({ inmId: 'inm1', fullName: 'Carla Zapata', dni: '12345678', agreed: true })
     expect(out).toEqual({ ok: true, checkId: 'c1', url: 'https://verify.didit.me/s/abc' })
     expect(calls.fn).toHaveBeenCalledWith('startIdentityCheck', {
       purpose: 'inmobiliaria_creator', subjectId: 'inm1', fullName: 'Carla Zapata', dni: '12345678', consent: true, textVersion: CONSENT_TEXT_VERSION,
     })
   })
-  it('refuses a link that is not https', async () => {
+  it('never sends consent without the tick', async () => {
+    const out = await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678', agreed: false })
+    expect(out.ok).toBe(false)
+    expect(calls.fn).not.toHaveBeenCalled()
+  })
+  it('refuses a link that is not on Didit over https', async () => {
     calls.fn.mockResolvedValue({ data: { checkId: 'c1', url: 'javascript:alert(1)' } })
-    expect((await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678' })).ok).toBe(false)
+    expect((await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678', agreed: true })).ok).toBe(false)
     expect(isHttpsUrl('http://x.test')).toBe(false)
-    expect(isHttpsUrl('https://x.test')).toBe(true)
+    expect(isHttpsUrl('https://x.test')).toBe(false)
+    expect(isHttpsUrl('https://didit.me@evil.test/x')).toBe(false)
+    expect(isHttpsUrl('https://evil-didit.me.test/x')).toBe(false)
+    expect(isHttpsUrl('https://verify.didit.me/s/abc')).toBe(true)
   })
   it('shows only the server\'s known sentences, else the generic one', async () => {
     calls.fn.mockRejectedValue({ message: 'Ya hiciste varios intentos. Escríbenos a admin@oqupa.com.' })
-    expect(await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678' })).toMatchObject({ ok: false, message: 'Ya hiciste varios intentos. Escríbenos a admin@oqupa.com.' })
+    expect(await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678', agreed: true })).toMatchObject({ ok: false, message: 'Ya hiciste varios intentos. Escríbenos a admin@oqupa.com.' })
     calls.fn.mockRejectedValue({ message: 'internal stack with DNI 12345678' })
-    const out = await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678' })
+    const out = await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678', agreed: true })
     expect(out).toMatchObject({ ok: false, message: 'No pudimos completar el pedido. Intenta de nuevo.' })
   })
   it('matches the sentence the SDK sends with the HTTP status on its end', async () => {
     calls.fn.mockRejectedValue({ message: 'Tu identidad ya está confirmada. [400]' })
-    expect(await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678' })).toMatchObject({ ok: false, already: true })
+    expect(await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678', agreed: true })).toMatchObject({ ok: false, already: true })
   })
   it('knows when she is already confirmed', async () => {
     calls.fn.mockRejectedValue({ message: 'Tu identidad ya está confirmada.' })
-    expect(await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678' })).toMatchObject({ ok: false, already: true })
+    expect(await startInmobiliariaCheck({ inmId: 'i', fullName: 'Carla Zapata', dni: '12345678', agreed: true })).toMatchObject({ ok: false, already: true })
   })
 })
 

@@ -34,15 +34,20 @@ function failure(e: unknown): Failure {
   return { ok: false, message, already: message === ALREADY_CONFIRMED }
 }
 
-/** Didit's link opens only when it is https. */
+/** Didit's link opens only when it is https and on Didit's own domain (it is shown as a QR and opened in a tab). */
 export const isHttpsUrl = (u: unknown): u is string => {
   if (typeof u !== 'string') return false
-  try { return new URL(u).protocol === 'https:' } catch { return false }
+  try {
+    const url = new URL(u)
+    return url.protocol === 'https:' && !url.username && !url.password && (url.hostname === 'didit.me' || url.hostname.endsWith('.didit.me'))
+  } catch { return false }
 }
 
 export type StartResult = { ok: true; checkId: string; url: string } | Failure
 
-export async function startInmobiliariaCheck(input: { inmId: string; fullName: string; dni: string }): Promise<StartResult> {
+export async function startInmobiliariaCheck(input: { inmId: string; fullName: string; dni: string; agreed: boolean }): Promise<StartResult> {
+  // The tick is the person's own: never sent as true on its own.
+  if (input.agreed !== true) return failure({ message: 'Revisa tu nombre y tu DNI, y acepta la autorización.' })
   try {
     const call = httpsCallable<unknown, { checkId?: unknown; url?: unknown }>(getFunctions(undefined, REGION), 'startIdentityCheck')
     const { data } = await call({

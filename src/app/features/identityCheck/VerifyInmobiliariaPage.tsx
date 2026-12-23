@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { IdCard, ScanFace, Trash2, UserCheck, UserSearch, ShieldCheck, Settings, X } from 'lucide-react'
 import { Button, Spinner, TextField } from '@/app/components/ui'
+import { InlineSpinner } from '@/app/components/ui/states'
 import Checkbox from '@/app/components/ui/Checkbox'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
@@ -19,11 +20,13 @@ import { readTeam } from '@/app/features/inmobiliaria/services/membershipService
 import QrCode from '@/app/features/companyPages/components/QrCode'
 import NotFoundPage from '@/pages/NotFoundPage'
 import { askForReview, readCheck, screenFor, startInmobiliariaCheck } from './identityCheckService'
-import { CLOSE_LABEL, CONSENT_WORDS, FAIL_WORDS, INTRO_WORDS, OK_WORDS, PHONE_WORDS, REVIEW_WORDS, header } from './identityWords'
+import { CLOSE_LABEL, CONSENT_WORDS, FAIL_WORDS, INTRO_WORDS, OK_WORDS, PHONE_WORDS, REVIEW_WORDS, SERVER_FORBIDDEN, STILL_OPEN, header } from './identityWords'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 
 export const IDENTITY_CHECK_SWITCH = 'identityCheck'
 export const POLL_MS = 3000
+/** The QR says it is good for 10 minutes: the page stops asking then. */
+export const GIVE_UP_MS = 10 * 60 * 1000
 const RESUMEN = '/app'
 
 type Phase = 'intro' | 'consent' | 'phone' | 'ok' | 'fail' | 'failFinal' | 'review'
@@ -74,6 +77,7 @@ function Steps({ inmId, inmName }: { inmId: string; inmName: string }) {
   const [error, setError] = useState<string | null>(null)
   const [link, setLink] = useState<{ checkId: string; url: string } | null>(null)
   const [asking, setAsking] = useState(false)
+  const [afterDecline, setAfterDecline] = useState(false)
   const sendingRef = useRef(false)
 
   const nameOk = fullName.trim().length >= 3
@@ -84,34 +88,44 @@ function Steps({ inmId, inmName }: { inmId: string; inmName: string }) {
     sendingRef.current = true
     setSending(true)
     setError(null)
-    const out = await startInmobiliariaCheck({ inmId, fullName: fullName.trim(), dni })
+    const out = await startInmobiliariaCheck({ inmId, fullName: fullName.trim(), dni, agreed })
     sendingRef.current = false
     setSending(false)
     if (out.ok) { setLink({ checkId: out.checkId, url: out.url }); setPhase('phone'); return }
     if (out.already) { setPhase('ok'); return }
-    setError(out.message)
+    // A check declined a moment ago stays open for her to ask for a review: the server says no to a new one.
+    setError(afterDecline && out.message === SERVER_FORBIDDEN ? STILL_OPEN : out.message)
   }
 
-  // The answer: asked every 3 s while the phone works; stops when she leaves or an answer comes.
+  // The answer: asked every 3 s while the phone works (slower after a failed read, not at all in a hidden tab);
+  // stops when she leaves, when an answer comes, or after the 10 minutes the QR says it lasts.
   const checkId = link?.checkId
   useEffect(() => {
     if (phase !== 'phone' || !checkId) return
     let live = true
     let timer: ReturnType<typeof setTimeout> | undefined
+    const started = Date.now()
+    let misses = 0
+    const later = () => { timer = setTimeout(() => { void ask() }, POLL_MS * 2 ** Math.min(misses, 3)) }
     const ask = async () => {
+      if (Date.now() - started >= GIVE_UP_MS) { setPhase('failFinal'); return }
+      if (typeof document !== 'undefined' && document.hidden) { later(); return }
       const out = await readCheck(checkId)
       if (!live) return
       if (out.ok) {
+        misses = 0
         const next = screenFor(out)
         if (next !== 'waiting') { setPhase(next); return }
+      } else {
+        misses += 1
       }
-      timer = setTimeout(() => { void ask() }, POLL_MS)
+      later()
     }
-    timer = setTimeout(() => { void ask() }, POLL_MS)
+    later()
     return () => { live = false; if (timer) clearTimeout(timer) }
   }, [phase, checkId])
 
-  const again = useCallback(() => { setLink(null); setAgreed(false); setError(null); setPhase('consent') }, [])
+  const again = useCallback(() => { setAfterDecline(phase === 'fail'); setLink(null); setAgreed(false); setError(null); setPhase('consent') }, [phase])
   const review = async () => {
     if (!link || asking) return
     setAsking(true)
@@ -153,7 +167,7 @@ function Steps({ inmId, inmName }: { inmId: string; inmName: string }) {
             {error && <p role="alert" className="mt-3 text-[15px] leading-5 text-error-strong">{error}</p>}
             <div className="mt-5 flex flex-col gap-3">
               <Button variant="main" className="w-full" onClick={again}>{FAIL_WORDS.again}</Button>
-              {phase === 'fail' && <Button variant="outline" className="w-full" onClick={review} isLoading={asking}>{FAIL_WORDS.review}</Button>}
+              {phase === 'fail' && <Button variant="outline" className="w-full !px-3 max-sm:!text-[13px] max-sm:!tracking-[0.5px]" onClick={review} isLoading={asking}>{FAIL_WORDS.review}</Button>}
             </div>
           </section>
         )}
@@ -238,7 +252,7 @@ function Phone({ url }: { url: string }) {
           <h1 id="idphone-title" className="text-balance font-serif text-[28px] font-normal leading-[34px] text-ink">{PHONE_WORDS.title}</h1>
           <p className="mt-2 font-sans text-[15px] leading-[22px] text-ink-secondary">{PHONE_WORDS.lead}</p>
           <p className="mt-4 flex items-center gap-2 font-sans text-sm text-ink" role="status">
-            <Spinner size="sm" /> {PHONE_WORDS.waiting}
+            <InlineSpinner size={18} className="text-secondary" /> {PHONE_WORDS.waiting}
           </p>
           <p className="mt-1 font-sans text-[13px] text-ink-secondary">{PHONE_WORDS.waitingNote}</p>
           <button
