@@ -15,6 +15,7 @@ const mine = vi.hoisted(() => ({ readUsage: vi.fn() }))
 const svc = vi.hoisted(() => ({
   readChats: vi.fn(), readLatestMessages: vi.fn(), readChat: vi.fn(), readMessages: vi.fn(), readLeftNotices: vi.fn(),
   handback: vi.fn(), setBlocked: vi.fn(), reportReply: vi.fn(), replyWindow: vi.fn(),
+  readAiDraft: vi.fn(), claimAiDraft: vi.fn(), discardAiDraft: vi.fn(),
 }))
 
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: (n: string) => (n === 'asistente' ? st.on : false) }))
@@ -107,6 +108,7 @@ beforeEach(() => {
     ? [['wa1', { at: ago(1), parts: { a: { text: 'Hola, Diego. Está en la calle Los Cocos 245.', turnSeq: 1, pos: 0 } } }]]
     : []))
   for (const f of [svc.handback, svc.setBlocked, svc.reportReply, svc.replyWindow]) f.mockResolvedValue(okAnswer())
+  svc.readAiDraft.mockResolvedValue({ ok: true, draft: null })
   opened.length = 0
   vi.spyOn(window, 'open').mockImplementation(((url?: string | URL) => {
     const w = { url: url ? String(url) : null, closed: false, opener: {}, location: { href: '' }, close() { this.closed = true } }
@@ -438,5 +440,88 @@ describe('⋯, blocking and reporting', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ofensiva o inapropiada' }))
     await waitFor(() => expect(svc.reportReply).toHaveBeenCalledWith('me', 'lucia', 'a1', 'offensive'))
     expect(await screen.findByText('Gracias. El equipo de Oqupa la revisará.')).toBeTruthy()
+  })
+})
+
+// IA-36 — the draft his own AI left (board w-ch-ai-draft): never sent by Oqupa (DEC-5).
+describe('IA-36: the AI draft', () => {
+  const POINTER = { id: 'd1', provider: 'chatgpt', at: ago(0.1) }
+  const DRAFT = { id: 'd1', text: 'Te confirmo hoy si aplica el crédito Mivivienda.', provider: 'chatgpt', mode: 'preparar' }
+  beforeEach(() => {
+    CHATS.gustavo = base(7, 'Gustavo Mejía', 0.1, { aiDraft: POINTER })
+    MSGS.gustavo = [['b1', { author: 'buyer', type: 'text', text: '¿Aceptan Mivivienda?', at: ago(0.2) }]]
+    svc.readAiDraft.mockResolvedValue({ ok: true, draft: DRAFT })
+    svc.readChats.mockResolvedValue(Object.entries(CHATS))
+  })
+  afterEach(() => { delete CHATS.gustavo; delete MSGS.gustavo })
+  const path = '/app/asistente/conversaciones/gustavo'
+
+  it('shows the draft card and the permission card, and the who-answers bar gives way', async () => {
+    mount(path)
+    expect(await screen.findByText('ChatGPT preparó un borrador')).toBeTruthy()
+    expect(svc.readAiDraft).toHaveBeenCalledWith('me', 'gustavo')
+    expect(screen.getByTestId('ai-draft-text').textContent).toBe(DRAFT.text)
+    expect(screen.getByText('Debes revisarlo. ChatGPT no sabe si lo aceptan.')).toBeTruthy()
+    expect(screen.getByText('Mensajes y visitas · Preparar')).toBeTruthy()
+    expect(screen.getByText('Permiso que le diste a ChatGPT')).toBeTruthy()
+    expect(screen.getByText('Responder solo')).toBeTruthy()
+    expect(screen.getByText('No disponible. En tus chats responden solo tú o tu asistente')).toBeTruthy()
+    expect(screen.queryByTestId('conv-bar')).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('no draft, no card; a chat without the pointer is never asked', async () => {
+    mount('/app/asistente/conversaciones/rosa')
+    await screen.findByTestId('conv-bar')
+    expect(screen.queryByTestId('ai-draft')).toBeNull()
+    expect(svc.readAiDraft).not.toHaveBeenCalled()
+  })
+
+  it('a failed read leaves the page as it was', async () => {
+    svc.readAiDraft.mockResolvedValue({ ok: false })
+    mount(path)
+    await screen.findByTestId('conv-bar')
+    expect(screen.queryByTestId('ai-draft')).toBeNull()
+  })
+
+  it('USAR BORRADOR opens his own WhatsApp with the text, and calls only the use command', async () => {
+    svc.claimAiDraft.mockResolvedValue({ ok: true, stale: false, text: DRAFT.text, whatsappUrl: 'https://wa.me/51900000007?text=Te%20confirmo' })
+    mount(path)
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar borrador' }))
+    await waitFor(() => expect(opened.some((w) => w.url === 'https://wa.me/51900000007?text=Te%20confirmo')).toBe(true))
+    expect(svc.claimAiDraft).toHaveBeenCalledWith('me', 'gustavo', 'd1')
+    expect(svc.replyWindow).not.toHaveBeenCalled()
+    expect(svc.handback).not.toHaveBeenCalled()
+  })
+
+  it('USAR on a draft already closed says «Ese borrador ya no está.»', async () => {
+    svc.claimAiDraft.mockResolvedValue({ ok: true, stale: true })
+    mount(path)
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar borrador' }))
+    expect(await screen.findByText('Ese borrador ya no está.')).toBeTruthy()
+    expect(opened.every((w) => w.closed)).toBe(true)
+  })
+
+  it('USAR that fails says one plain line', async () => {
+    svc.claimAiDraft.mockResolvedValue({ ok: false })
+    mount(path)
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar borrador' }))
+    expect(await screen.findByText('No se pudo. Inténtalo de nuevo.')).toBeTruthy()
+  })
+
+  it('DESCARTAR discards, says so, and reads the chat again', async () => {
+    svc.discardAiDraft.mockResolvedValue({ ok: true })
+    mount(path)
+    const reads = () => svc.readChat.mock.calls.filter((c) => c[0] === 'gustavo').length
+    fireEvent.click(await screen.findByRole('button', { name: 'Descartar' }))
+    expect(await screen.findByText('Borrador descartado')).toBeTruthy()
+    expect(svc.discardAiDraft).toHaveBeenCalledWith('me', 'gustavo', 'd1')
+    await waitFor(() => expect(reads()).toBeGreaterThan(1))
+  })
+
+  it('the list shows «Borrador de ChatGPT» in place of who answers', async () => {
+    mount()
+    const chip = await screen.findByTestId('ai-draft-chip')
+    expect(chip.textContent).toBe('Borrador de ChatGPT')
   })
 })

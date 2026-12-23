@@ -27,7 +27,7 @@ import { COPY as MINE, statusOf, type Status } from '@/app/features/asistenteMin
 import AsistenteTabs, { TABS_TITLE } from '@/app/features/asistenteMine/components/AsistenteTabs'
 import { readChats, readLatestMessages } from './conversationsService'
 import {
-  buildList, COPY, EMPTY, filterLabel, filterRows, messageList, needsHim, rowLine, whenLabel,
+  aiDraftChip, buildList, COPY, EMPTY, filterLabel, filterRows, messageList, needsHim, rowLine, whenLabel,
   type ConvFilter, type ConvRow, type ConvState,
 } from './conversationsWords'
 import ChatPane from './components/ChatPane'
@@ -52,8 +52,17 @@ export default function ConversacionesPage() {
 type Load = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'gone' } | { kind: 'notSetUp' } | { kind: 'ready' }
 
 /** Who answers, under the row's line: Hoy's words; only a waiting chat is yellow. */
-function RowState({ state, drafts }: { state: ConvState; drafts: boolean }) {
-  const text = rowLine(state, drafts)
+function RowState({ state, drafts, aiDraft }: { state: ConvState; drafts: boolean; aiDraft?: string | null }) {
+  const text = aiDraft != null ? aiDraftChip(aiDraft) : rowLine(state, drafts)
+  if (aiDraft != null) {
+    // IA-36: his own AI left a draft here: the warn chip, in place of who answers.
+    return (
+      <span data-testid="ai-draft-chip" className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-yellow-soft px-2.5 py-1 font-sans text-[14px] font-medium leading-5 text-ink">
+        <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
+        <span className="truncate">{text}</span>
+      </span>
+    )
+  }
   if (needsHim(state)) {
     return (
       <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-yellow-soft px-2.5 py-1 font-sans text-[14px] font-medium leading-5 text-ink">
@@ -93,7 +102,7 @@ function Row({ row, drafts, selected, to, nowMs }: { row: ConvRow; drafts: boole
             <span className="shrink-0 font-sans text-[13px] leading-5 text-ink-tertiary">{whenLabel(row.at, nowMs)}</span>
           </span>
           {row.preview && <span className="block truncate font-sans text-[15px] leading-[22px] text-ink-secondary">{row.preview}</span>}
-          <span className="mt-1.5 flex"><RowState state={row.state} drafts={drafts} /></span>
+          <span className="mt-1.5 flex"><RowState state={row.state} drafts={drafts} aiDraft={row.aiDraft} /></span>
         </span>
       </Link>
     </li>
