@@ -82,7 +82,9 @@ export default function LeadsPage() {
 
   useSetPageMeta({
     title: 'Oportunidades',
-    subtitle: invitationsCount > 0
+    subtitle: allowance.status === 'on' && invitationsCount === 0
+      ? 'Dueños que buscan asesor.'
+      : invitationsCount > 0
       ? `Tienes ${invitationsCount} ${invitationsCount === 1 ? 'invitación pendiente' : 'invitaciones pendientes'} que requieren tu atención.`
       : 'Descubre propiedades, reclama las que te interesan y acepta las invitaciones de los dueños.',
   })
@@ -116,9 +118,11 @@ export default function LeadsPage() {
       />
 
       {/* Educational subtitle */}
-      <p className="mt-3 text-sm text-text-secondary">
-        {TAB_SUBTITLES[tab]}
-      </p>
+      {!(allowance.status === 'on' && tab === 'disponibles') && (
+        <p className="mt-3 text-sm text-text-secondary">
+          {TAB_SUBTITLES[tab]}
+        </p>
+      )}
       {/* The app links its Buenas prácticas from here (ADR-046 #20). */}
       <Link
         to="/app/buenas-practicas"

@@ -6,11 +6,11 @@ import NeedMoreLink from './NeedMoreLink'
 
 export default function AllowanceCard({ allowance }: { allowance: Allowance }) {
   return (
-    <div className="w-full sm:w-[300px]" data-testid="allowance">
+    <div className="w-full sm:w-[340px]" data-testid="allowance">
       <div className="rounded-2xl border border-border bg-white px-4 py-3">
         <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="font-medium text-text-primary">{allowance.who}</span>
-          <span className="text-text-secondary">{counterText(allowance)}</span>
+          <span className="min-w-0 truncate font-medium text-text-primary">{allowance.who}</span>
+          <span className="shrink-0 whitespace-nowrap text-text-secondary">{counterText(allowance)}</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted" role="progressbar"
           aria-label="Oportunidades usadas este mes" aria-valuemin={0} aria-valuemax={100} aria-valuenow={allowance.percent}>
