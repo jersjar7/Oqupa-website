@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   meta: null as unknown,
   query: { data: undefined as unknown, isLoading: false, error: null as unknown, refetch: vi.fn() },
   names: {} as Record<string, { label: string; found: boolean }>,
+  account: { on: false, ctx: null as unknown, settled: true, ready: true },
 }))
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: () => state.switchState }))
 vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: (m: unknown) => { state.meta = m } }))
@@ -22,6 +23,8 @@ vi.mock('../../services/undoService', () => ({
   undoActivityEvent: (...a: unknown[]) => undo.fn(...a),
   newIdempotencyKey: () => `key-0000000000000${++undo.keys}`,
 }))
+vi.mock('@/app/features/account/accountContext', () => ({ useAccountContext: () => state.account }))
+vi.mock('../../company/CompanyActivity', () => ({ default: (p: { inmName: string; role: string }) => <div>EMPRESA {p.inmName} {p.role}</div> }))
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => false }))
 vi.mock('../../hooks/useMyActivity', () => ({
   useMyActivity: () => state.query,
@@ -58,6 +61,7 @@ const renderPage = () =>
 
 beforeEach(() => {
   state.switchState = true
+  state.account = { on: false, ctx: null, settled: true, ready: true }
   state.query = { data: [], isLoading: false, error: null, refetch: vi.fn() }
   state.names = {}
   undo.fn.mockReset()
@@ -281,5 +285,25 @@ describe('ActivityPage', () => {
     await within(dialog).findByText('Esto todavía no está disponible.')
     fireEvent.click(within(dialog).getByRole('button', { name: /cancelar/i }))
     expect(screen.queryByRole('button', { name: /deshacer/i })).toBeNull()
+  })
+})
+
+describe('ACT-CO — a member of an inmobiliaria', () => {
+  it('sees the company Actividad, not the personal list', () => {
+    state.account = { on: true, ctx: { kind: 'member', inmId: 'inmA', inmName: 'Sol del Norte', logoKey: null, role: 'asesor' }, settled: true, ready: true }
+    renderPage()
+    expect(screen.getByText('EMPRESA Sol del Norte asesor')).toBeTruthy()
+    expect(screen.queryByText('Aún no hay actividad')).toBeNull()
+  })
+  it('a person who is not a member, or whose membership could not be read, keeps the personal list', () => {
+    state.account = { on: true, ctx: { kind: 'person' }, settled: true, ready: true }
+    renderPage()
+    expect(screen.getByText('Aún no hay actividad')).toBeTruthy()
+  })
+  it('waits for the answer rather than flashing the wrong list', () => {
+    state.account = { on: true, ctx: null, settled: false, ready: false }
+    renderPage()
+    expect(screen.queryByText('Aún no hay actividad')).toBeNull()
+    expect(screen.queryByText(/EMPRESA/)).toBeNull()
   })
 })
