@@ -285,7 +285,7 @@ function Body({ inmId, model: m, refresh }: { inmId: string; model: Model; refre
       <section aria-label="Tu plan" className={`${CARD} w-full max-w-[485px]`}>
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-serif text-[22px] font-normal leading-7 text-ink">{name}</h2>
-          <span className={`mt-1 shrink-0 rounded-full px-3 py-1 font-sans text-xs font-medium uppercase tracking-[0.5px] ${m.ending || m.pastDue ? 'bg-surface-muted text-ink-secondary' : 'bg-green-soft text-green-d'}`}>
+          <span className={`mt-1 shrink-0 rounded-full px-3 py-1 font-sans text-xs font-medium uppercase tracking-[0.5px] ${m.pastDue ? 'bg-surface-muted text-ink' : m.ending ? 'bg-surface-muted text-ink-secondary' : 'bg-green-soft text-green-d'}`}>
             {m.pastDue ? 'Pago pendiente' : m.ending ? (m.renewsAt ? `Termina el ${shortMonthDate(m.renewsAt)}` : 'Termina pronto') : 'Activo'}
           </span>
         </div>

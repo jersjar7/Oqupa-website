@@ -28,7 +28,7 @@ export default function AnaliticaLapsedPage({ inmName }: { inmName: string }) {
         <ul className="mt-3 list-disc space-y-1.5 pl-5 font-sans text-base text-ink">
           {L.anPausedLines.map((t) => <li key={t}>{t}</li>)}
         </ul>
-        <p className="mt-4 font-sans text-sm text-ink-secondary">{L.anPausedNote}</p>
+        <p className="mt-4 font-sans text-sm text-ink">{L.anPausedNote}</p>
         {sells && <div className="mt-4"><Link to={RENEW_PATH} className={`${conceptButtonLook('main')} min-h-[46px] px-6 text-sm`}>{L.anSeePlan}</Link></div>}
       </section>
     </div>
