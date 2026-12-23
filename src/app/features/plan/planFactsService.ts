@@ -43,6 +43,8 @@ export interface PlanFacts {
   invoices: PlanInvoice[] | null
   /** NEG-32 (H1): while a payment is pending, when Stripe tries the card again (ms); null when none is scheduled. */
   retryAt: number | null
+  /** ASI-19 (J51): while a payment is pending, the day the 14 days of retries end (ms) — la asistente answers until then; null when unknown. */
+  graceUntil: number | null
   /** NEG-32 (H1): the charge that was rejected, by its figures only (it has no receipt and no link); null when none. */
   rejected: RejectedCharge | null
 }
@@ -116,6 +118,7 @@ export async function readPlanFacts({ inmId }: { inmId: string }): Promise<{ ok:
         card: cardOf(data.card),
         invoices: Array.isArray(data.invoices) ? data.invoices.map(invoiceOf).filter((x): x is PlanInvoice => x !== null) : null,
         retryAt: nn(data.retryAt),
+        graceUntil: nn(data.graceUntil),
         rejected: rejectedOf(data.rejected),
       },
     }

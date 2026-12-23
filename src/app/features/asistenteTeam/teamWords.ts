@@ -79,6 +79,16 @@ export const COPY = {
   perDayNote: 'Todo el equipo, por día.',
   truncated: 'Hay más actividad de la que mostramos aquí.',
   emptyTeam: 'Todavía no hay asesores en tu equipo.',
+  // ASI-19 (J52 w-ai-lapsed): la asistente ended after 14 days without payment; nothing is lost.
+  endedTitle: 'La asistente terminó',
+  endedLine: 'No pudimos cobrar la asistente en 14 días. Tus propiedades siguen publicadas y los mensajes llegan al WhatsApp de cada asesor.',
+  endedRenew: 'Renovar la asistente',
+  keepConversations: 'Conversaciones',
+  keepConversationsLine: 'Cada asesor sigue viendo las suyas',
+  keepVisits: 'Visitas agendadas',
+  keepVisitsLine: 'Siguen en cada calendario',
+  keepReports: 'Reportes',
+  keepReportsLine: 'Los anteriores se pueden descargar',
 } as const
 
 /** The badge on a row: the word and its dot. */
@@ -88,6 +98,7 @@ export function stateLabel(s: MemberState): { text: string; tone: 'on' | 'neutra
     case 'drafts': return { text: 'Borradores', tone: 'on' }
     case 'off': return { text: 'Apagada', tone: 'neutral' }
     case 'team_paused':
+    case 'plan_ended':
     case 'paused': return { text: 'En pausa', tone: 'neutral' }
     case 'capped': return { text: 'Llegó a 950', tone: 'neutral' }
     case 'whatsapp_off': return { text: 'Desconectada', tone: 'alert' }

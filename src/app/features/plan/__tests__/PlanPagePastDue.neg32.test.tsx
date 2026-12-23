@@ -32,6 +32,15 @@ vi.mock('@/app/features/inmobiliaria/services/membershipService', async (orig) =
   ...(await orig<typeof import('@/app/features/inmobiliaria/services/membershipService')>()),
   readTeam: vi.fn(async () => ({ ok: true, team: { name: 'Sol del Norte', places: state.places, members: MEMBERS } })),
 }))
+vi.mock('@/app/features/asistenteTeam/teamService', async (orig) => ({
+  ...(await orig<typeof import('@/app/features/asistenteTeam/teamService')>()),
+  readTeam: vi.fn(async () => ({ ok: true, value: {
+    name: 'Sol del Norte', week: { from: '2027-02-01', to: '2027-02-07' }, paused: false,
+    totals: { members: 5, withAsistente: 4, conversations: 236, visits: 41, visitsByAsistente: 41, waiting: 0 },
+    members: [{ uid: 'u1', name: 'Lucía Paredes', photoKey: null, you: false, state: 'on', enabled: true, canSwitch: true, whatsapp: { state: 'connected', phone: null }, calendar: { state: 'connected' }, week: null, hours: null, remind: null }],
+    truncated: false,
+  } })),
+}))
 vi.mock('@/app/features/negocioAsistente/holders', () => ({ readAsistenteHolders: vi.fn(async () => ['u1', 'u3']) }))
 vi.mock('@/app/features/negocio/services/negocioService', async (orig) => ({
   ...(await orig<typeof import('@/app/features/negocio/services/negocioService')>()),
@@ -82,6 +91,44 @@ beforeEach(() => {
   state.readPlanFacts = vi.fn(async () => pastDue())
   state.openStripePage = vi.fn(async (p: { flow: string }) => ({ ok: true, url: `https://billing.stripe.com/p/session/${p.flow}` }))
   state.openPage = vi.fn()
+})
+
+describe('ASI-19 · Asistente · pago rechazado (J51)', () => {
+  const FEB22 = Date.UTC(2027, 1, 22, 17)
+  it('the banner names the day she must change the card by, because the asistentes keep answering until then', async () => {
+    state.readPlanFacts = vi.fn(async () => pastDue({ graceUntil: FEB22 }))
+    renderAt()
+    const banner = await screen.findByTestId('past-due-banner')
+    expect(within(banner).getByText('No pudimos cobrar tu plan')).toBeTruthy()
+    expect(within(banner).getByText('Actualiza tu tarjeta antes del 22 feb para que las asistentes sigan respondiendo.')).toBeTruthy()
+    expect(within(banner).getByRole('button', { name: 'Cambiar tarjeta' })).toBeTruthy()
+  })
+
+  it('without la asistente on the plan the banner keeps its Negocio words, even with a date', async () => {
+    state.readPlanFacts = vi.fn(async () => pastDue({ graceUntil: FEB22, asistenteCents: null }))
+    const holders = await import('@/app/features/negocioAsistente/holders')
+    vi.mocked(holders.readAsistenteHolders).mockResolvedValueOnce([])
+    renderAt()
+    const banner = await screen.findByTestId('past-due-banner')
+    expect(within(banner).getByText('Actualiza tu tarjeta para seguir usando las herramientas de tu equipo.')).toBeTruthy()
+  })
+
+  it('with la asistente the page still shows «Asistentes de tu equipo» beside the plan (they keep answering)', async () => {
+    state.readPlanFacts = vi.fn(async () => pastDue({ graceUntil: FEB22 }))
+    renderAt()
+    await screen.findByTestId('past-due-banner')
+    const card = await screen.findByRole('region', { name: 'Asistentes de tu equipo' })
+    expect(within(card).getByText('236')).toBeTruthy()
+    expect(within(card).getByRole('link', { name: 'Ir a Asistente' })).toBeTruthy()
+  })
+
+  it('every US$ amount of the page, the rejected one included, has its soles line', async () => {
+    state.readPlanFacts = vi.fn(async () => pastDue({ graceUntil: FEB22 }))
+    renderAt()
+    const row = await screen.findByTestId('rejected-row')
+    expect(within(row).getByText(/US\$ 51\.90 · rechazado/)).toBeTruthy()
+    expect(within(row).getByText(/aprox\. S\/\. 194\.60/)).toBeTruthy()
+  })
 })
 
 describe('Plan · pago pendiente (H1)', () => {

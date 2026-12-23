@@ -6,8 +6,8 @@
 // the server checks she is an active admin on every read and change (AS-11).
 // Never a buyer's name, number or words.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
-import { Check, ChevronRight, CirclePause, Mail, Pause, Play, Sparkles, Unplug, Users } from 'lucide-react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Calendar, Check, ChevronRight, CirclePause, FileText, Mail, MessageCircle, Pause, Play, Sparkles, Unplug, Users } from 'lucide-react'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { useAuthStore } from '@/stores/authStore'
@@ -15,6 +15,7 @@ import { Button, ConfirmDialog, DataTable, DataRow, EmptyState, PageSkeleton, Sw
 import { useToastLift } from '@/app/components/ui/Toast'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
+import { readTeam as readCompany } from '@/app/features/inmobiliaria/services/membershipService'
 import { ASISTENTE_SWITCH } from '@/app/features/asistenteReportes/reportesWords'
 import AsistenteTabs, { TABS_TITLE, TEAM_PATH } from '@/app/features/asistenteMine/components/AsistenteTabs'
 import { useTeamAccess } from './teamAccess'
@@ -95,6 +96,7 @@ function Equipo({ inmId, asesor }: { inmId: string; asesor: boolean }) {
 
   const team = load.team
   const answering = team.members.filter((m) => m.state === 'on' || m.state === 'drafts').length
+  const ended = team.planEnded
   const waOff = team.members.find((m) => m.state === 'whatsapp_off' && m.remind?.kind === 'disconnected')
   const active = team.members.filter((m) => m.enabled).length
 
@@ -150,7 +152,8 @@ function Equipo({ inmId, asesor }: { inmId: string; asesor: boolean }) {
   return (
     <div className={PAGE}>
       <AsistenteTabs className="mb-5" mine={asesor} />
-      {team.paused && (
+      {ended && <EndedBanner inmId={inmId} />}
+      {!ended && team.paused && (
         <section role="region" aria-label={COPY.pausedTitle} className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-surface-muted px-5 py-4">
           <CirclePause className="h-[26px] w-[26px] shrink-0 text-ink" strokeWidth={1.8} aria-hidden="true" />
           <div className="min-w-[200px] flex-1">
@@ -162,7 +165,7 @@ function Equipo({ inmId, asesor }: { inmId: string; asesor: boolean }) {
           </Button>
         </section>
       )}
-      {!team.paused && waOff && (
+      {!ended && !team.paused && waOff && (
         <section role="region" aria-label={COPY.waOffTitle(firstName(waOff.name))} className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-red-soft px-5 py-4">
           <Unplug className="h-[26px] w-[26px] shrink-0 text-error-strong" strokeWidth={1.8} aria-hidden="true" />
           <div className="min-w-[200px] flex-1">
@@ -181,16 +184,24 @@ function Equipo({ inmId, asesor }: { inmId: string; asesor: boolean }) {
         </section>
       )}
 
-      <p className="mb-4 font-sans text-[15px] leading-5 text-ink-secondary">{weekSub(team.name, team.week.from, team.week.to)}</p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat value={team.totals.conversations} label={COPY.conversations} />
-        <Stat value={team.totals.visits} label={COPY.visitsWeek} note={team.totals.visitsByAsistente ? bookedLine(team.totals.visitsByAsistente) : undefined} />
-        <Stat value={team.totals.waiting} label={COPY.waiting} />
-      </div>
+      {!ended && <p className="mb-4 font-sans text-[15px] leading-5 text-ink-secondary">{weekSub(team.name, team.week.from, team.week.to)}</p>}
+      {ended ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="ended-keeps">
+          <KeepCard to="/app/asistente/conversaciones" icon={MessageCircle} title={COPY.keepConversations} line={COPY.keepConversationsLine} />
+          <KeepCard to="/app/visitas" icon={Calendar} title={COPY.keepVisits} line={COPY.keepVisitsLine} />
+          <KeepCard to="/app/asistente/reportes" icon={FileText} title={COPY.keepReports} line={COPY.keepReportsLine} />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Stat value={team.totals.conversations} label={COPY.conversations} />
+          <Stat value={team.totals.visits} label={COPY.visitsWeek} note={team.totals.visitsByAsistente ? bookedLine(team.totals.visitsByAsistente) : undefined} />
+          <Stat value={team.totals.waiting} label={COPY.waiting} />
+        </div>
+      )}
 
       <div className="mb-3 mt-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-sans text-[17px] font-medium leading-6 text-ink">{titleLine(team.totals, answering, !!waOff, team.paused)}</h2>
-        {!team.paused && active > 0 && (
+        {!ended && <h2 className="font-sans text-[17px] font-medium leading-6 text-ink">{titleLine(team.totals, answering, !!waOff, team.paused)}</h2>}
+        {!ended && !team.paused && active > 0 && (
           <Button variant="outline" size="sm" disabled={busy} onClick={() => { setError(null); setConfirm({ kind: 'pause' }) }}>
             <Pause className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />{COPY.pauseAll}
           </Button>
@@ -282,6 +293,42 @@ function Equipo({ inmId, asesor }: { inmId: string; asesor: boolean }) {
         onCancel={() => { setConfirm(null); setEpoch((n) => n + 1) }}
       />
     </div>
+  )
+}
+
+/** ASI-19 (J52 w-ai-lapsed): la asistente ended after 14 days without payment. RENOVAR goes to the review page; with Negocio itself ended it goes to Renovar Negocio first. */
+function EndedBanner({ inmId }: { inmId: string }) {
+  const [negocioEnded, setNegocioEnded] = useState(false)
+  useEffect(() => {
+    let live = true
+    void readCompany(inmId).then((out) => { if (live && out.ok && out.team.places.plan !== 'negocio') setNegocioEnded(true) }).catch(() => {})
+    return () => { live = false }
+  }, [inmId])
+  return (
+    <section role="region" aria-label={COPY.endedTitle} className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-surface-muted px-5 py-4">
+      <CirclePause className="h-[26px] w-[26px] shrink-0 text-ink" strokeWidth={1.8} aria-hidden="true" />
+      <div className="min-w-[200px] flex-1">
+        <p className="font-sans text-[17px] font-medium leading-6 text-ink">{COPY.endedTitle}</p>
+        <p className="font-sans text-[15px] leading-5 text-ink">{COPY.endedLine}</p>
+      </div>
+      <Link to={negocioEnded ? '/negocio/activar' : '/negocio/asistente?renovar=1'}
+        className={`inline-flex h-[46px] w-full items-center justify-center rounded-full bg-secondary px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-white hover:bg-secondary-hover sm:w-auto ${FOCUS_RING}`}>
+        {COPY.endedRenew}
+      </Link>
+    </section>
+  )
+}
+
+/** One of the three things the team keeps (J52): a door, not a number. */
+function KeepCard({ to, icon: Icon, title, line }: { to: string; icon: typeof Users; title: string; line: string }) {
+  return (
+    <Link to={to} className={`flex items-center gap-3 rounded-card bg-white px-5 py-4 shadow-card ${FOCUS_RING}`}>
+      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-green-soft text-green-d"><Icon className="h-5 w-5" strokeWidth={1.8} /></span>
+      <span className="min-w-0">
+        <span className="block font-sans text-[15px] font-medium leading-5 text-ink">{title}</span>
+        <span className="block font-sans text-[14px] leading-5 text-ink-secondary">{line}</span>
+      </span>
+    </Link>
   )
 }
 

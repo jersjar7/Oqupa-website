@@ -367,7 +367,7 @@ function Whatsapp({ c, busy, onPause, onResume, onDisconnect }: {
               <div className="min-w-0 flex-1 font-sans text-[15px] leading-5 text-ink">
                 <p className="font-medium">{m.name}{m.you && <span className="ml-1 font-normal text-ink-secondary">{COPY.you}</span>}</p>
                 <div className="mt-1.5"><StateBadge state={m.state} /></div>
-                {m.state !== 'no_plan' && <div className="mt-1.5 text-[14.5px]"><WaState m={m} /></div>}
+                {m.state !== 'no_plan' && m.state !== 'plan_ended' && <div className="mt-1.5 text-[14.5px]"><WaState m={m} /></div>}
                 {m.messages && <p className="mt-1 text-[14.5px] text-ink-secondary">{[msgsLine(m), failsWord(m.failures)].filter(Boolean).join(' · ')}</p>}
               </div>
             </li>
@@ -382,7 +382,7 @@ function Whatsapp({ c, busy, onPause, onResume, onDisconnect }: {
                   <span className="whitespace-nowrap font-medium">{m.name}{m.you && <span className="ml-1 font-normal text-ink-secondary">{COPY.you}</span>}</span>
                 </span>
               </td>
-              <td>{m.state === 'no_plan' ? dash : <WaState m={m} />}</td>
+              <td>{m.state === 'no_plan' || m.state === 'plan_ended' ? dash : <WaState m={m} />}</td>
               <td><StateBadge state={m.state} /></td>
               <td>{m.messages ? <CapBar count={m.messages.count} cap={m.messages.cap} /> : dash}</td>
               <td className="font-medium">{m.failures === null ? dash : m.failures}</td>

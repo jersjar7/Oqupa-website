@@ -9,6 +9,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const st = vi.hoisted(() => ({ on: true as boolean | 'loading', access: { inmId: 'sol01', admin: true } as unknown, asesor: true }))
+const plan = vi.hoisted(() => ({ value: 'negocio' as 'negocio' | 'paused' }))
 const svc = vi.hoisted(() => ({ readTeam: vi.fn(), readTeamUsage: vi.fn(), switchMember: vi.fn(), pauseAll: vi.fn(), remindMember: vi.fn() }))
 
 vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: (n: string) => (n === 'asistente' ? st.on : false) }))
@@ -16,6 +17,10 @@ vi.mock('@/app/components/shell/pageMetaContext', () => ({ useSetPageMeta: () =>
 vi.mock('@/hooks/useMediaQuery', () => ({ useIsDesktop: () => true, useMediaQuery: () => true }))
 vi.mock('@/stores/authStore', () => ({
   useAuthStore: (sel: (s: unknown) => unknown) => sel({ firebaseUser: { uid: 'carla' }, user: { isVerifiedRealtor: st.asesor } }),
+}))
+vi.mock('@/app/features/inmobiliaria/services/membershipService', async (orig) => ({
+  ...(await orig<typeof import('@/app/features/inmobiliaria/services/membershipService')>()),
+  readTeam: vi.fn(async () => ({ ok: true, team: { name: 'Sol del Norte', places: { plan: plan.value, seats: 5, used: 5, held: 0, free: 0 }, members: [] } })),
 }))
 vi.mock('../teamAccess', () => ({ useTeamAccess: () => st.access, readTeamAccess: async () => st.access, forgetTeamAccess: () => {} }))
 vi.mock('../teamService', async (orig) => ({
@@ -125,6 +130,59 @@ describe('the team this week (w-ai-home)', () => {
     expect(svc.readTeam).toHaveBeenCalledWith('sol01')
     // UI review r1: every row says it opens (the board's VER), no hover needed.
     expect(within(row('Diego Paz')).getByTestId('row-opens')).toBeTruthy()
+  })
+})
+
+describe('ASI-19 · Asistente terminada (J52)', () => {
+  const ended = (over: Record<string, unknown> = {}) => team({ planEnded: true, totals: { members: 5, withAsistente: 0, conversations: 0, visits: 0, visitsByAsistente: 0, waiting: 0 }, ...over }, [
+    m('lucia', 'Lucía Paredes', { state: 'plan_ended', enabled: false, canSwitch: false, week: null }),
+    m('carla', 'Carla Zapata', { you: true, state: 'plan_ended', enabled: false, canSwitch: false, week: null }),
+    m('andrea', 'Andrea Seminario', { state: 'no_plan', enabled: false, canSwitch: false, week: null, whatsapp: { state: 'not_connected', phone: null }, calendar: { state: 'not_connected' } }),
+  ])
+  beforeEach(() => { plan.value = 'negocio'; svc.readTeam.mockResolvedValue(ok(ended())) })
+
+  it('says she ended, that nothing is lost, and RENOVAR LA ASISTENTE goes to the review page', async () => {
+    mount()
+    const banner = await screen.findByRole('region', { name: 'La asistente terminó' })
+    expect(within(banner).getByText('No pudimos cobrar la asistente en 14 días. Tus propiedades siguen publicadas y los mensajes llegan al WhatsApp de cada asesor.')).toBeTruthy()
+    const link = within(banner).getByRole('link', { name: 'Renovar la asistente' })
+    await waitFor(() => expect(link.getAttribute('href')).toBe('/negocio/asistente?renovar=1'))
+  })
+
+  it('nothing is lost: the three doors stay (conversations, visits, past reports) and the rows read «En pausa»', async () => {
+    mount()
+    await screen.findByRole('region', { name: 'La asistente terminó' })
+    const keeps = within(screen.getByTestId('ended-keeps'))
+    expect(keeps.getByRole('link', { name: /Conversaciones/ }).getAttribute('href')).toBe('/app/asistente/conversaciones')
+    expect(keeps.getByRole('link', { name: /Visitas agendadas/ }).getAttribute('href')).toBe('/app/visitas')
+    expect(keeps.getByRole('link', { name: /Reportes/ }).getAttribute('href')).toBe('/app/asistente/reportes')
+    expect(screen.getByText('Cada asesor sigue viendo las suyas')).toBeTruthy()
+    expect(within(row('Lucía Paredes')).getByText('En pausa')).toBeTruthy()
+    expect(within(row('Andrea Seminario')).queryByText('En pausa')).toBeNull()
+    // No control for a stopped asistente: no switch, no Pausar todas, no weekly numbers.
+    expect(screen.queryByRole('button', { name: /Pausar todas/ })).toBeNull()
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByText(/esta semana/)).toBeNull()
+  })
+
+  it('with Negocio itself ended, RENOVAR goes to Renovar Negocio first (her asistente is added from Plan after)', async () => {
+    plan.value = 'paused'
+    mount()
+    const link = await screen.findByRole('link', { name: 'Renovar la asistente' })
+    await waitFor(() => expect(link.getAttribute('href')).toBe('/negocio/activar'))
+  })
+
+  it('a team whose asistente is on has none of this', async () => {
+    svc.readTeam.mockResolvedValue(ok(team()))
+    mount()
+    await screen.findByText('4 de 5 asesores con asistente')
+    expect(screen.queryByRole('region', { name: 'La asistente terminó' })).toBeNull()
+  })
+
+  it('the server word and the flag are read as the server says them', () => {
+    expect(ended().planEnded).toBe(true)
+    expect(team().planEnded).toBe(false)
+    expect(ended().members[0]!.state).toBe('plan_ended')
   })
 })
 
