@@ -48,11 +48,13 @@ export default function OwnerClaimDialog({
   const [agreed, setAgreed] = useState(false)
   const [link, setLink] = useState<{ checkId: string; url: string } | null>(null)
   const busy = useRef(false)
+  // The offers her screen listed when she filed the claim; the claim said again after the DNI check repeats exactly these.
+  const shown = useRef<string[]>([])
 
   useEffect(() => {
     if (!open) return
     setStep('mark'); setMarked(new Set()); setError(null); setDni(''); setAgreed(false); setLink(null); setFullName(userName)
-    busy.current = false
+    busy.current = false; shown.current = []
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const one = options.length === 1
@@ -70,7 +72,8 @@ export default function OwnerClaimDialog({
     if (busy.current || allMarked || options.length === 0) return
     busy.current = true
     setStep('sending'); setError(null)
-    const out = await claimOwnProperty({ listingId, authorised })
+    shown.current = options.map((o) => o.listingId)
+    const out = await claimOwnProperty({ listingId, authorised, shown: shown.current })
     busy.current = false
     if (!out.ok) { setError(out.message); setStep('mark'); return }
     after(out.identity)
@@ -90,7 +93,7 @@ export default function OwnerClaimDialog({
 
   // The check is approved: say the claim again so the offers move now instead of at the next hourly run.
   async function finish() {
-    const out = await claimOwnProperty({ listingId, authorised })
+    const out = await claimOwnProperty({ listingId, authorised, shown: shown.current })
     setStep(out.ok && out.identity === 'confirmed' ? 'done' : out.ok && out.identity === 'review' ? 'review' : 'wait')
   }
 
