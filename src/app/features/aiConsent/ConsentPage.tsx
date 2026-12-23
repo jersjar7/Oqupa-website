@@ -135,7 +135,9 @@ export default function ConsentPage() {
     const grant = decision === 'allow' && !reconsent && detail ? buildGrant(modes, resource) : undefined
     const r = await postConsent(base, {
       req, decision,
-      ...(decision === 'allow' ? { accountKey: reconsent ? reconsent.accountKey : accountKey, accepted: reconsent ? reconsentOk : accepted, ...(grant ? { grant } : {}) } : {}),
+      ...(decision === 'allow' ? { accountKey: reconsent ? reconsent.accountKey : accountKey, accepted: reconsent ? reconsentOk : accepted, ...(grant ? { grant } : {}),
+        // The yes is for what this page showed: the waiting connection and its version, or none.
+        ...(reconsent ? { reconsentOf: { id: reconsent.connectionId, grantVersion: reconsent.grantVersion } } : {}) } : {}),
     }, await firebaseUser.getIdToken(true))
     setBusy(false)
     if (r.ok) {
@@ -154,6 +156,8 @@ export default function ConsentPage() {
       // PERMITIR needs a sign-in from the last 15 minutes: sign out and come back here, the request stays remembered.
       case 'reauth_required': await switchAccount({ logout: () => authService.logout(), navigate, returnTo: AI_CONSENT_PATH }); return
       case 'request_not_found': clearAiConnectRequest(); setDone({ kind: 'error' }); return
+      // She changed the connection elsewhere while deciding: show the page again with what is true now.
+      case 'options_changed': window.location.reload(); return
       case 'grant': setProblem(COPY.noPermission); setStep(3); return
       default: setProblem(COPY.retry)
     }

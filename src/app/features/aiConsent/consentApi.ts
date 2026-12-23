@@ -56,11 +56,11 @@ export async function fetchOptions(
 
 export type ConsentResult =
   | { ok: true; redirectTo: unknown }
-  | { ok: false; code: 'not_verified' | 'reauth_required' | 'request_not_found' | 'acceptance_required' | 'grant' | 'error' }
+  | { ok: false; code: 'not_verified' | 'reauth_required' | 'request_not_found' | 'acceptance_required' | 'options_changed' | 'grant' | 'error' }
 
 export async function postConsent(
   base: string,
-  body: { req: string; decision: 'allow' | 'deny'; accountKey?: string; accepted?: boolean; grant?: Grant },
+  body: { req: string; decision: 'allow' | 'deny'; accountKey?: string; accepted?: boolean; grant?: Grant; reconsentOf?: { id: string; grantVersion: number } },
   idToken: string,
 ): Promise<ConsentResult> {
   try {
@@ -72,7 +72,7 @@ export async function postConsent(
     const b = await json(r)
     if (r.ok) return { ok: true, redirectTo: b.redirectTo }
     switch (b.error) {
-      case 'not_verified': case 'reauth_required': case 'request_not_found': case 'acceptance_required':
+      case 'not_verified': case 'reauth_required': case 'request_not_found': case 'acceptance_required': case 'options_changed':
         return { ok: false, code: b.error }
       case 'invalid_grant': case 'grant_not_allowed': case 'grant_empty': case 'wrong_account':
         return { ok: false, code: 'grant' }

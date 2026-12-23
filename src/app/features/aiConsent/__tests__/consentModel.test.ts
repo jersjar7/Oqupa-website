@@ -82,6 +82,9 @@ describe('the review and «pide un permiso más»', () => {
     expect(whatIsNew(limited, wider).resources).toBe(true)
     expect(whatIsNew(limited, all).resources).toBe(true)
     expect(whatIsNew(all, limited).resources).toBe(false)
+    const grp = { groups: { publicaciones: 'ver' }, resources: { scope: 'groups', listingIds: [], groupIds: ['g'] } } as never
+    expect(whatIsNew(limited, grp).resources).toBe(true)
+    expect(whatIsNew(null, limited).resources).toBe(true)
   })
 
   it('the properties line says what the connection reaches, including «las que te asignen después»', () => {

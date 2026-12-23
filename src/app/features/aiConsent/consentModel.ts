@@ -25,7 +25,7 @@ export interface Grant {
 export interface OptionsAnswer {
   accounts: AccountInfo[]
   days: number
-  reconsent: { accountKey: string; accountName: string | null; since: number | null; had: Grant | null; wants: Grant } | null
+  reconsent: { accountKey: string; accountName: string | null; since: number | null; had: Grant | null; wants: Grant; connectionId: string; grantVersion: number } | null
   account: AccountDetail | null
 }
 
@@ -106,6 +106,14 @@ export function summaryLines(grant: Grant | null | undefined): SummaryLine[] {
   })
 }
 
+function resourcesWithin(next: Grant['resources'], prev: Grant['resources'] | undefined): boolean {
+  if (!prev) return false
+  if (prev.scope === 'all') return true
+  if (next.scope !== prev.scope) return false
+  const key = prev.scope === 'listings' ? 'listingIds' : 'groupIds'
+  return next[key].every((id) => prev[key].includes(id))
+}
+
 /** What a re-consent adds: groups whose mode rose, and whether the properties widened. */
 export function whatIsNew(had: Grant | null, wants: Grant): { groups: SummaryLine[]; resources: boolean } {
   const groups = GROUP_ROWS.flatMap((r) => {
@@ -113,11 +121,8 @@ export function whatIsNew(had: Grant | null, wants: Grant): { groups: SummaryLin
     const after = (wants.groups[r.group] ?? 'none') as GrantMode
     return RANK[after] > RANK[before] ? [{ group: r.group, label: r.label, words: modeWords(after) }] : []
   })
-  const a = had?.resources
-  const b = wants.resources
-  const widened = !!a && !!b && (a.scope !== 'all' && b.scope === 'all'
-    || (a.scope === b.scope && b.scope !== 'all'
-      && (b.scope === 'listings' ? b.listingIds : b.groupIds).some((id) => !(a.scope === 'listings' ? a.listingIds : a.groupIds).includes(id))))
+  // Wider unless every property the new grant reaches was already reached: «all» covers everything, a different scope covers nothing.
+  const widened = !resourcesWithin(wants.resources, had?.resources)
   return { groups, resources: widened }
 }
 

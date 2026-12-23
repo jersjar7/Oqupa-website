@@ -340,7 +340,7 @@ describe('Tu IA pide un permiso más', () => {
   const MORE = {
     ...OPTIONS,
     reconsent: {
-      accountKey: 'inm_x1', accountName: 'Sol del Norte', since: Date.parse('2026-12-04T15:00:00Z'),
+      accountKey: 'inm_x1', accountName: 'Sol del Norte', since: Date.parse('2026-12-04T15:00:00Z'), connectionId: 'aic_1', grantVersion: 2,
       had: { groups: { publicaciones: 'preparar', analitica: 'ver' }, resources: { scope: 'all', listingIds: [], groupIds: [] } },
       wants: { groups: { publicaciones: 'preparar', analitica: 'ver', explorar: 'ver' }, resources: { scope: 'all', listingIds: [], groupIds: [] } },
     },
@@ -369,7 +369,21 @@ describe('Tu IA pide un permiso más', () => {
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'PERMITIR' }))
     expect(await screen.findByRole('heading', { name: 'ChatGPT ya está conectado' })).toBeTruthy()
-    expect(posts('consent')[0]!.body).toEqual({ req: REQ, decision: 'allow', accountKey: 'inm_x1', accepted: true })
+    expect(posts('consent')[0]!.body).toEqual({ req: REQ, decision: 'allow', accountKey: 'inm_x1', accepted: true, reconsentOf: { id: 'aic_1', grantVersion: 2 } })
+  })
+
+  it('if she changed the connection elsewhere meanwhile, the server says so and the page loads again', async () => {
+    routes['POST /oauth/options'] = () => json(200, MORE)
+    routes['POST /oauth/consent'] = () => json(409, { error: 'options_changed' })
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign, reload })
+    signedIn()
+    renderPage()
+    await screen.findByRole('heading', { name: 'ChatGPT pide un permiso más' })
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'PERMITIR' }))
+    await waitFor(() => expect(reload).toHaveBeenCalled())
+    expect(screen.queryByRole('heading', { name: /ya está conectado/ })).toBeNull()
   })
 
   it('AHORA NO answers the AI with a no and goes straight back', async () => {
