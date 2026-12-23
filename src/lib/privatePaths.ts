@@ -6,7 +6,7 @@
 
 // ACC-05: an invitation link (/invitacion/<token>) is a key too: with it, a
 // signed-in person can read whose invitation it is.
-const PRIVATE = /^\/(informe|invitacion)\/[^/]+/
+const PRIVATE = /^\/(informe|invitacion|autorizacion)\/[^/]+/
 
 /** True on a page whose address is a key. */
 export function isPrivatePath(pathname: string): boolean {

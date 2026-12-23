@@ -16,7 +16,7 @@ const RESERVED = new Set([
   'oqupa', 'www', 'admin', 'api', 'login', 'registro', 'cuenta', 'perfil', 'inicio', 'home', 'soporte', 'contacto',
   'privacidad', 'terminos', 'legal', 'inmobiliaria', 'inmobiliarias', 'equipo', 'buscar', 'search', 'asesor', 'asesores',
   'staging', 'test', 'null', 'undefined', 'blog', 'prensa', 'empleos', 'reclamaciones', 'libro-de-reclamaciones',
-  'ajustes', 'cuenta-eliminada', 'invitacion', 'verificar',
+  'ajustes', 'cuenta-eliminada', 'invitacion', 'verificar', 'autorizacion',
   // VAR-04: the phone account's own addresses.
   'tu', 'entrar', 'crear-cuenta', 'eliminar-cuenta',
 ])
