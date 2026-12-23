@@ -210,7 +210,7 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
               <Button variant="outline" size="sm" onClick={() => setAll(true)}>Ver las {items.length} propiedades</Button>
             </div>
           )}
-          {!own && <div className="mt-6 border-t border-border pt-2"><ReportPageButton pageKind="asesor" pageId={profile.uid} /></div>}
+          {!own && <div className="mt-6 border-t border-border pt-2"><ReportPageButton pageKind="asesor" pageId={profile.uid} pageName={profile.name} /></div>}
         </section>
       </div>
     )
@@ -245,7 +245,7 @@ function AsesorView({ profile, states }: { profile: AsesorProfile; states: boole
           <p className="mt-4 break-all font-sans text-sm text-ink-secondary">{`${origin.replace(/^https?:\/\//, '')}${asesorPath(profile.slug!)}`}</p>
           {!own && (
             <div className="mt-3 w-full border-t border-border pt-2">
-              <ReportPageButton pageKind="asesor" pageId={profile.uid} />
+              <ReportPageButton pageKind="asesor" pageId={profile.uid} pageName={profile.name} />
             </div>
           )}
         </section>

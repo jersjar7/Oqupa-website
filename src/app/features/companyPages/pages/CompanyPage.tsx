@@ -363,7 +363,7 @@ function CompanyAbout({ company, items, places }: { company: PublicCompany; item
           <p className="mt-2 font-sans text-base text-ink-secondary">Oqupa aún no verificó el RUC de esta empresa.</p>
         )}
         <div className="mt-4 border-t border-border pt-2">
-          <ReportPageButton pageKind="inmobiliaria" pageId={company.id} />
+          <ReportPageButton pageKind="inmobiliaria" pageId={company.id} pageName={company.name} />
         </div>
       </aside>
     </div>

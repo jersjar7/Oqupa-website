@@ -9,11 +9,12 @@
 // website, so Bloquear is offered only to an account, with `accountBlocks` on
 // and her list read.
 //
-// «Es mi propiedad» is drawn in this menu too; it arrives with its own screens
-// (DISC-27) — never a row that leads nowhere.
+// DISC-27 (switch `webSharedReport`): Reportar asks whom first (w-report) and «Es mi propiedad» is the row
+// and link that open «¿Es tu propiedad?» (w-report-mine) — only while the server's `ownerClaim` is on and she
+// has an account, never a row that leads nowhere. Off, Reportar is the one-tap list.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Ban, Ellipsis, Flag, Map as MapIcon } from 'lucide-react'
+import { Ban, Ellipsis, Flag, House, Map as MapIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import Menu, { type MenuEntry } from '@/app/components/ui/Menu'
 import Modal from '@/app/components/ui/Modal'
@@ -28,8 +29,11 @@ import { blockTargetsOf, REPORT_BLOCK_WORDS as W, type BlockTarget, type OfferFo
 import { markReported, reportedIds } from './reportedOnDevice'
 import ReportSentDialog from './ReportSentDialog'
 import BlockWhoDialog from './BlockWhoDialog'
+import ReportDialog from './ReportDialog'
+import OwnerClaimDialog from './OwnerClaimDialog'
+import { OWNER_CLAIM_SWITCH, OWNER_CLAIM_WORDS, SHARED_REPORT_SWITCH, whomOptionsOf, type WhomOption } from './reportWhomWords'
 
-type Stage = 'none' | 'reasons' | 'sending' | 'sent' | 'failed' | 'block'
+type Stage = 'none' | 'reasons' | 'sending' | 'sent' | 'failed' | 'block' | 'mine'
 
 interface Props {
   /** The listing whose page this is. */
@@ -40,15 +44,21 @@ interface Props {
   offers: OfferForBlock[]
   /** Where the map draws it. */
   point: { lat: number; lng: number } | null
+  /** «Casa en Los Ejidos · Calle Los Robles», under «¿Es tu propiedad?». */
+  place?: string | null
 }
 
 const ic = 'h-[19px] w-[19px]'
 
-export default function ListingMoreMenu({ listing, offerer, offers, point }: Props) {
+export default function ListingMoreMenu({ listing, offerer, offers, point, place = null }: Props) {
   const navigate = useNavigate()
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const blocksOn = useCapabilitySwitch(ACCOUNT_BLOCKS_SWITCH)
   const blocks = useBlockedOwners()
+  const whomOn = useCapabilitySwitch(SHARED_REPORT_SWITCH)
+  const claimOn = useCapabilitySwitch(OWNER_CLAIM_SWITCH)
+  const [reportedOffers, setReportedOffers] = useState<string[]>(() => reportedIds())
+  const [reportedOwnerId, setReportedOwnerId] = useState<string | null>(null)
   const [stage, setStage] = useState<Stage>('none')
   const [reported, setReported] = useState(() => reportedIds().includes(listing.id))
   const [blocking, setBlocking] = useState(false)
@@ -67,7 +77,10 @@ export default function ListingMoreMenu({ listing, offerer, offers, point }: Pro
   // The page's own offer is always among them, even when the house lists only the others (a closed offer).
   const all = offers.some((o) => o.listing.id === listing.id) ? offers : [{ listing, offerer }, ...offers]
   const targets = canBlock ? blockTargetsOf(all, { me: uid, blocked: blocks.ids }) : []
-  const thisOne = targets.find((t) => t.ownerId === listing.ownerId) ?? null
+  const thisOne = targets.find((t) => t.ownerId === (whomOn && reportedOwnerId ? reportedOwnerId : listing.ownerId)) ?? null
+  // DISC-27: whom she can report (each offer once) and whom she can claim against (never her own offers).
+  const whomOptions: WhomOption[] = whomOn ? whomOptionsOf(all, uid).filter((o) => !reportedOffers.includes(o.listingId)) : []
+  const claimOptions: WhomOption[] = whomOn && claimOn && uid ? whomOptionsOf(all, uid) : []
 
   const toMap = () => {
     navigate('/explorar', point ? { state: { focusLat: point.lat, focusLng: point.lng, focusOperation: listing.operationType } } : undefined)
@@ -78,6 +91,19 @@ export default function ListingMoreMenu({ listing, offerer, offers, point }: Pro
     try {
       await reportService.reportListing({ listingId: listing.id, ownerUserId: listing.ownerId, reason })
       markReported(listing.id)
+      setStage('sent')
+    } catch {
+      setStage('failed')
+    }
+  }
+
+  async function sendTo(target: WhomOption, reason: ReportReason) {
+    setStage('sending')
+    try {
+      await reportService.reportListing({ listingId: target.listingId, ownerUserId: target.ownerId, reason })
+      markReported(target.listingId)
+      setReportedOffers(reportedIds())
+      setReportedOwnerId(target.ownerId)
       setStage('sent')
     } catch {
       setStage('failed')
@@ -118,7 +144,8 @@ export default function ListingMoreMenu({ listing, offerer, offers, point }: Pro
 
   const entries: MenuEntry[] = [
     { id: 'map', label: W.menu.map, icon: <MapIcon className={ic} />, onSelect: toMap },
-    ...(!reported ? [{ id: 'report', label: W.menu.report, icon: <Flag className={ic} />, onSelect: () => setStage('reasons') }] : []),
+    ...((whomOn ? whomOptions.length > 0 : !reported) ? [{ id: 'report', label: W.menu.report, icon: <Flag className={ic} />, onSelect: () => setStage('reasons') }] : []),
+    ...(claimOptions.length > 0 ? [{ id: 'mine', label: OWNER_CLAIM_WORDS.menu, icon: <House className={ic} />, onSelect: () => setStage('mine') }] : []),
     ...(targets.length > 0
       ? [{ id: 'block', label: W.menu.block, icon: <Ban className={ic} />, tone: 'danger' as const, onSelect: () => { setBlockError(null); setStage('block') } }]
       : []),
@@ -145,7 +172,21 @@ export default function ListingMoreMenu({ listing, offerer, offers, point }: Pro
       />
 
       {/* The app's six reasons, word for word (report_listing_actions.dart). */}
-      <Modal isOpen={stage === 'reasons' || stage === 'sending' || stage === 'failed'} onClose={close} title={stage === 'failed' ? W.failedTitle : W.reasonsTitle} placement="sheet">
+      {whomOn && (
+        <ReportDialog
+          open={stage === 'reasons' || stage === 'sending'}
+          options={whomOptions}
+          sending={stage === 'sending'}
+          onClose={close}
+          onSend={(t, r) => void sendTo(t, r)}
+          onOwner={claimOptions.length > 0 ? () => setStage('mine') : null}
+        />
+      )}
+      {whomOn && claimOptions.length > 0 && (
+        <OwnerClaimDialog open={stage === 'mine'} listingId={listing.id} place={place} options={claimOptions} onClose={close} />
+      )}
+
+      <Modal isOpen={(stage === 'reasons' && !whomOn) || (stage === 'sending' && !whomOn) || stage === 'failed'} onClose={close} title={stage === 'failed' ? W.failedTitle : W.reasonsTitle} placement="sheet">
         {stage === 'failed' ? (
           <div>
             <p className="text-sm text-text-secondary">{W.failedLine}</p>
