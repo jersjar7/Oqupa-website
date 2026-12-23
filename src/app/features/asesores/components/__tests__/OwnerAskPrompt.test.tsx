@@ -53,6 +53,8 @@ describe('OwnerAskPrompt', () => {
     expect(await screen.findByText('Miguel Castro ahora trabaja en Sol del Norte')).toBeTruthy()
     expect(screen.getByText('Te ayuda con tu casa en Castilla')).toBeTruthy()
     expect(screen.getByText(/Si no respondes hasta el 2 de enero, los compradores te escribirán a ti\./)).toBeTruthy()
+    // Wait for the window's buttons to be accessible (under a loaded full suite the text can land first).
+    await screen.findByRole('button', { name: 'Seguir con Miguel' })
     const buttons = screen.getAllByRole('button').map((b) => b.textContent)
     const keep = buttons.indexOf('Seguir con Miguel')
     expect(keep).toBeGreaterThanOrEqual(0)
