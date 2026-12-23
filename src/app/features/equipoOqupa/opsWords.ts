@@ -107,6 +107,8 @@ export function decisionHref(row: { kind: string; caseId?: string; subject?: { i
   if (row.kind === 'libro.hoja' && row.subject?.id) return `/app/reclamos/${encodeURIComponent(row.subject.id)}`
   // PUB-29: a RUC case is decided on its own page.
   if (row.kind === 'ruc.check' && row.caseId) return `/app/equipo-oqupa/verificar-ruc/${encodeURIComponent(row.caseId)}`
+  // PUB-30: an identity review is decided on its own page.
+  if (row.kind === 'identity.review' && row.caseId) return `/app/equipo-oqupa/identidad/${encodeURIComponent(row.caseId)}`
   // PUB-31: an asesor's MVCS number is checked on its own page.
   if (row.kind === 'mvcs.check' && row.caseId) return `/app/equipo-oqupa/registro-asesores/${encodeURIComponent(row.caseId)}`
   // PUB-36: a personal-data request is decided on its own page.

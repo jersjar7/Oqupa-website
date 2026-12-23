@@ -121,7 +121,7 @@ function Notice({ tone, icon, children, action }: { tone: 'red' | 'yellow'; icon
 export function DiditNotDeleted() {
   return (
     <Notice tone="red" icon={<AlertTriangle aria-hidden="true" className="h-[18px] w-[18px] text-error-strong" strokeWidth={2.2} />}>
-      <strong className="font-medium text-error-strong">Didit no confirmó el borrado.</strong> Lo reintentamos cada 15 minutos. El caso sigue abierto.
+      <strong className="font-medium text-error-strong">Didit no confirmó el borrado.</strong> Lo reintentamos solos cada hora. El caso sigue abierto.
     </Notice>
   )
 }

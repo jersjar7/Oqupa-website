@@ -49,6 +49,7 @@ const ParaContactarPage = lazy(() => import('@/app/features/equipoOqupa/pages/Pa
 const RegistroPage = lazy(() => import('@/app/features/equipoOqupa/pages/RegistroPage'))
 const DatosQueuePage = lazy(() => import('@/app/features/equipoOqupa/pages/DatosQueuePage'))
 const DatosCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/DatosCasePage'))
+const IdentityCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/IdentityCasePage'))
 const MvcsCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/MvcsCasePage'))
 const ReportQueuePage = lazy(() => import('@/app/features/equipoOqupa/pages/ReportQueuePage'))
 const ReportCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/ReportCasePage'))
@@ -444,6 +445,8 @@ export default function App() {
             <Route path="equipo-oqupa/para-contactar" element={<TeamAreaGuard area="sales"><Suspense fallback={null}><ParaContactarPage /></Suspense></TeamAreaGuard>} />
             <Route path="equipo-oqupa/registro" element={<TeamAreaGuard area="supervision"><Suspense fallback={null}><RegistroPage /></Suspense></TeamAreaGuard>} />
             {/* PUB-31: no client gate, as every case page — the server checks Verificar and logs the try */}
+            {/* PUB-30: one identity review — no client gate: getIdentityReviewCase checks and logs. */}
+            <Route path="equipo-oqupa/identidad/:caseId" element={<Suspense fallback={null}><IdentityCasePage /></Suspense>} />
             <Route path="equipo-oqupa/registro-asesores/:caseId" element={<Suspense fallback={null}><MvcsCasePage /></Suspense>} />
             {/* PUB-36: personal-data requests (Privacidad). The case page has no client gate: the server checks the area and logs. */}
             <Route path="equipo-oqupa/datos" element={<TeamAreaGuard area="privacy"><Suspense fallback={null}><DatosQueuePage /></Suspense></TeamAreaGuard>} />
