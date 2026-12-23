@@ -31,4 +31,12 @@ describe('ApproxSoles', () => {
     await waitFor(() => expect(getDoc).toHaveBeenCalled())
     expect(container.textContent).toBe('')
   })
+
+  it('VAR-15 (L59): stacked under the dollars on a phone, the dot is the only part hidden there', async () => {
+    getDoc.mockResolvedValue({ exists: () => true, data: () => ({ usdToPen: 3.75, rateDate: new Date().toISOString().slice(0, 10) }) })
+    const { container } = render(<ApproxSoles usdCents={499} stackOnPhone />)
+    expect(await screen.findByText(/aprox\. S\/\. 18\.70/)).toBeTruthy()
+    expect(container.textContent).toBe('· aprox. S/. 18.70')
+    expect(container.querySelector('.max-sm\\:hidden')?.textContent).toBe('· ')
+  })
 })

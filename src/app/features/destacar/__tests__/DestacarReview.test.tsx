@@ -44,7 +44,7 @@ describe('Destacar · revisar y pagar (E13)', () => {
     expect(screen.getByText('Dura 30 días. No se renueva solo')).toBeTruthy()
     expect(screen.getByText('30 días · un solo pago')).toBeTruthy()
     expect(screen.getByText('US$ 4.99')).toBeTruthy()
-    expect(screen.getByText('· aprox. S/. 18.70')).toBeTruthy()
+    expect(screen.getByText(/aprox\. S\/\. 18\.70/)).toBeTruthy()
     expect(screen.getByText('IGV incluido.')).toBeTruthy()
   })
 
@@ -153,7 +153,7 @@ describe('Destacar · compro para mi empresa (E14)', () => {
   })
 
   it.each([
-    [{ state: 'not_found' }, 'No encontramos ese RUC en la SUNAT.'],
+    [{ state: 'not_found' }, 'No encontramos este RUC en SUNAT. Revisa el número.'],
     [{ state: 'found', ruc: VALID_RUC, legalName: 'X', estado: 'BAJA', condicion: 'HABIDO', active: false, habido: true, goodStanding: false }, 'Ese RUC no está activo en la SUNAT.'],
     [{ state: 'unavailable', reason: 'error' }, 'No pudimos revisar el RUC ahora. Inténtalo en unos minutos.'],
   ])('a padrón answer of %j says %s and does not let her pay', async (answer, line) => {

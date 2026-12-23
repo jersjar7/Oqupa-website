@@ -379,10 +379,10 @@ function PaymentsCard({ inmName, invoices, rejected, soles }: { inmName: string;
           <tbody>
             {rejected && (
               <tr key={rejected.id} data-testid="rejected-row" className="border-t border-border align-top max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-3 max-sm:py-3">
-                <td className="whitespace-nowrap py-3 pr-3 text-ink max-sm:col-start-1 max-sm:py-0 max-sm:font-medium">{shortMonthDate(rejected.createdMs)}</td>
-                <td className="py-3 pr-3 text-ink max-sm:col-start-1 max-sm:row-start-2 max-sm:py-0 max-sm:pt-1">{`Oqupa Negocio${rejected.includesAsistente ? ' y Asistente' : ''} · ${periodRange(rejected.periodStartMs, rejected.periodEndMs)}`}</td>
-                <td className="whitespace-nowrap py-3 pr-3 font-medium text-ink max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:py-0 max-sm:pr-0 max-sm:text-right">{usdText(rejected.amountCents)} · rechazado{soles(rejected.amountCents) && <span className="block text-[11px] font-normal text-ink-secondary">{soles(rejected.amountCents)}</span>}</td>
-                <td className="whitespace-nowrap py-3 text-right font-sans text-[13px] text-ink-secondary max-sm:col-span-2 max-sm:row-start-3 max-sm:py-0 max-sm:text-left">Sin recibo</td>
+                <td className="whitespace-nowrap py-3 pr-3 text-ink max-sm:col-start-1 max-sm:row-start-2 max-sm:py-0 max-sm:pt-0.5 max-sm:text-ink-secondary">{shortMonthDate(rejected.createdMs)}</td>
+                <td className="py-3 pr-3 text-ink max-sm:col-start-1 max-sm:row-start-3 max-sm:py-0 max-sm:text-ink-secondary">{`Oqupa Negocio${rejected.includesAsistente ? ' y Asistente' : ''} · ${periodRange(rejected.periodStartMs, rejected.periodEndMs)}`}</td>
+                <td className="whitespace-nowrap py-3 pr-3 font-medium text-ink max-sm:col-start-1 max-sm:row-start-1 max-sm:py-0 max-sm:pr-0 max-sm:text-left max-sm:text-[15px]">{usdText(rejected.amountCents)} · rechazado{soles(rejected.amountCents) && <span className="block text-[11px] font-normal text-ink-secondary">{soles(rejected.amountCents)}</span>}</td>
+                <td className="whitespace-nowrap py-3 text-right font-sans text-[13px] text-ink-secondary max-sm:col-start-2 max-sm:row-span-3 max-sm:row-start-1 max-sm:py-0 max-sm:text-right">Sin recibo</td>
               </tr>
             )}
             {paid.map((i) => {
@@ -390,10 +390,10 @@ function PaymentsCard({ inmName, invoices, rejected, soles }: { inmName: string;
               const sol = soles(i.amountCents)
               return (
                 <tr key={i.id} className="border-t border-border align-top max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-3 max-sm:py-3">
-                  <td className="whitespace-nowrap py-3 pr-3 text-ink max-sm:col-start-1 max-sm:py-0 max-sm:font-medium">{shortMonthDate(i.createdMs)}</td>
-                  <td className="py-3 pr-3 text-ink max-sm:col-start-1 max-sm:row-start-2 max-sm:py-0 max-sm:pt-1">{`Oqupa Negocio${i.includesAsistente ? ' y Asistente' : ''} · ${periodRange(i.periodStartMs, i.periodEndMs)}`}</td>
-                  <td className="whitespace-nowrap py-3 pr-3 font-medium text-ink max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:py-0 max-sm:pr-0 max-sm:text-right">{usdText(i.amountCents)}{sol && <span className="block text-[11px] font-normal text-ink-secondary">{sol}</span>}</td>
-                  <td className="whitespace-nowrap py-3 text-right max-sm:col-span-2 max-sm:row-start-3 max-sm:py-0 max-sm:text-left">
+                  <td className="whitespace-nowrap py-3 pr-3 text-ink max-sm:col-start-1 max-sm:row-start-2 max-sm:py-0 max-sm:pt-0.5 max-sm:text-ink-secondary">{shortMonthDate(i.createdMs)}</td>
+                  <td className="py-3 pr-3 text-ink max-sm:col-start-1 max-sm:row-start-3 max-sm:py-0 max-sm:text-ink-secondary">{`Oqupa Negocio${i.includesAsistente ? ' y Asistente' : ''} · ${periodRange(i.periodStartMs, i.periodEndMs)}`}</td>
+                  <td className="whitespace-nowrap py-3 pr-3 font-medium text-ink max-sm:col-start-1 max-sm:row-start-1 max-sm:py-0 max-sm:pr-0 max-sm:text-left max-sm:text-[15px]">{usdText(i.amountCents)}{sol && <span className="block text-[11px] font-normal text-ink-secondary">{sol}</span>}</td>
+                  <td className="whitespace-nowrap py-3 text-right max-sm:col-start-2 max-sm:row-span-3 max-sm:row-start-1 max-sm:py-0 max-sm:text-right">
                     {href && <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-sans text-[13px] font-medium text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">Recibo PDF</a>}
                   </td>
                 </tr>

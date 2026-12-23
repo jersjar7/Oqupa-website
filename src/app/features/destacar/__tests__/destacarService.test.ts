@@ -64,7 +64,7 @@ describe('startDestacarCheckout', () => {
 
   it('every message is Spanish with accents and free of English', () => {
     for (const m of [...Object.values(DESTACAR_MESSAGES), GENERIC_DESTACAR_ERROR]) expect(m).toMatch(/[a-záéíóú]/i)
-    expect(DESTACAR_MESSAGES.rucNotFound).toBe('No encontramos ese RUC en la SUNAT.')
+    expect(DESTACAR_MESSAGES.rucNotFound).toBe('No encontramos este RUC en SUNAT. Revisa el número.')
   })
 })
 
