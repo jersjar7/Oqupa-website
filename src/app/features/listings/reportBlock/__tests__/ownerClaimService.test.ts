@@ -4,7 +4,8 @@ const call = vi.hoisted(() => vi.fn())
 vi.mock('firebase/functions', () => ({ getFunctions: () => ({}), httpsCallable: () => call }))
 const { claimOwnProperty } = await import('../ownerClaimService')
 
-beforeEach(() => call.mockReset())
+// Braces matter: an arrow that returns the mock makes vitest call it as a teardown after each test.
+beforeEach(() => { call.mockReset() })
 
 describe('claimOwnProperty', () => {
   it('sends the listing and the marked offers, and returns the counts and identity', async () => {
