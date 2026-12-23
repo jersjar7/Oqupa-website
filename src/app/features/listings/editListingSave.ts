@@ -36,6 +36,12 @@ export interface EditExpected {
    * bookkeeping, not someone else's change the direct write would undo.
    */
   fingerprint?: string
+  /**
+   * The inmobiliaria the listing belongs to (FIX-COMPANY-EDIT). Such a listing
+   * and its property take no direct write: the whole edit goes through the
+   * gateway (`listing.editDetails`).
+   */
+  inmId?: string
 }
 
 const LISTING_CONTENT = ['description', 'price', 'operationType', 'role', 'media', 'showExactLocation', 'contactNotes'] as const
@@ -62,7 +68,7 @@ export function editFingerprint(listing: object, property: object): string {
 }
 
 export function expectedFromListing(
-  listing: { version?: unknown; description?: unknown; contactNotes?: unknown },
+  listing: { version?: unknown; description?: unknown; contactNotes?: unknown; inmId?: unknown },
   property?: object | null,
 ): EditExpected {
   const out: EditExpected = {
@@ -71,6 +77,7 @@ export function expectedFromListing(
     contactNotes: typeof listing.contactNotes === 'string' ? listing.contactNotes : null,
   }
   if (property) out.fingerprint = editFingerprint(listing, property)
+  if (typeof listing.inmId === 'string' && listing.inmId) out.inmId = listing.inmId
   return out
 }
 
