@@ -7,7 +7,7 @@ import PrivacyPage from '@/pages/PrivacyPage'
 import TermsPage from '@/pages/TermsPage'
 import BugReportPage from '@/pages/BugReportPage'
 import PropertyPage from '@/pages/PropertyPage'
-import ConectarIaPage from '@/app/features/aiConnect/ConectarIaPage'
+import ConsentPage from '@/app/features/aiConsent/ConsentPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import ExplorePage from '@/pages/ExplorePage'
 import AjustesPage from '@/app/features/ajustes/AjustesPage'
@@ -307,9 +307,9 @@ export default function App() {
             <Route path="register" element={<GuestGuard><RegisterPage /></GuestGuard>} />
             <Route path="forgot-password" element={<GuestGuard><ForgotPasswordPage /></GuestGuard>} />
             <Route path="verify" element={<AuthGuard><AuthPipelinePage /></AuthGuard>} />
-            {/* AI-00: sign-in and consent when Claude or ChatGPT connects (staging spike). */}
-            <Route path="conectar-ia" element={<ConectarIaPage />} />
           </Route>
+          {/* IA-20: the consent pages Claude or ChatGPT opens (its own header, not the app's), behind aiConnections. */}
+          <Route path="conectar-ia" element={<ErrorBoundary><ConsentPage /></ErrorBoundary>} />
 
           {/* Authenticated app — sidebar + topbar dashboard shell. */}
           {/* AuthGuard wraps once; per-page guards (VerifiedGuard, AdminGuard, etc.) */}
