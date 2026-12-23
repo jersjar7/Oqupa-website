@@ -17,6 +17,8 @@ import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import { Button, ConfirmDialog, EmptyState, PageSkeleton, ToastProvider, useToast } from '@/app/components/ui'
 import { useToastLift } from '@/app/components/ui/Toast'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
+import { useAccountContext } from '@/app/features/account/accountContext'
+import CompanyActivity from '../company/CompanyActivity'
 import { useListingNames, useMyActivity, type ListingName } from '../hooks/useMyActivity'
 import { newIdempotencyKey, undoActivityEvent } from '../services/undoService'
 import { ACTIVITY_SWITCH } from '../activitySwitch'
@@ -50,9 +52,28 @@ export default function ActivityPage() {
   if (!on) return <Navigate to="/app" replace />
   return (
     <ToastProvider>
-      <ActivityList />
+      <ActivityEntry />
     </ToastProvider>
   )
+}
+
+/**
+ * ACT-CO: a member of an inmobiliaria sees the company's Actividad (Z50, Z51);
+ * everyone else the personal list, exactly as before. A failed read of her
+ * membership leaves the personal list, never a guess.
+ */
+function ActivityEntry() {
+  const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
+  const { ctx, settled } = useAccountContext()
+  if (!settled) return <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6"><PageSkeleton rows={3} /></div>
+  if (ctx?.kind === 'member' && uid) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+        <CompanyActivity inmId={ctx.inmId} inmName={ctx.inmName} role={ctx.role} uid={uid} />
+      </div>
+    )
+  }
+  return <ActivityList />
 }
 
 // Above the phone's bottom tabs (56 px + the home line).

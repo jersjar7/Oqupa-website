@@ -28,7 +28,7 @@ export interface ListingName {
  * properties are world-readable, so this reads them like any visitor. While
  * loading the row says "Cargando…"; if a read fails, just "Publicación".
  */
-export function useListingNames(events: ActivityEvent[] | undefined): Record<string, ListingName> {
+export function useListingNames(events: { target: ActivityEvent['target'] }[] | undefined): Record<string, ListingName> {
   const ids = [...new Set((events ?? []).filter((e) => e.target?.kind === 'listing').map((e) => e.target!.id))]
   const results = useQueries({
     queries: ids.map((id) => ({
