@@ -43,7 +43,7 @@ export default function OwnerAuthorisationPage() {
       <FlowHead />
       <main className="mx-auto flex w-full justify-center px-4 pb-16 pt-5 md:pb-20 md:pt-[116px]">
         <div className="w-full max-w-[600px] rounded-[24px] bg-white px-5 py-6 shadow-light md:px-9 md:py-8">
-          {state === 'loading' && <div className="flex min-h-[40vh] items-center justify-center"><Spinner size="lg" /></div>}
+          {state === 'loading' && <div className="flex min-h-[280px] items-center justify-center"><Spinner size="lg" /></div>}
           {state === null && <Unreadable onRetry={() => { setState('loading'); void load() }} />}
           {state && state !== 'loading' && state.status === 'missing' && <Missing />}
           {state && state !== 'loading' && state.status === 'already' && <Already house={state} />}
@@ -73,7 +73,7 @@ const Bubble = ({ children, size = 'lg' }: { children: ReactNode; size?: 'lg' | 
 
 function Missing() {
   return (
-    <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2.5 text-center" data-testid="aut-missing">
+    <div className="flex min-h-[280px] flex-col items-center justify-center gap-2.5 text-center" data-testid="aut-missing">
       <Bubble size="md"><SearchX aria-hidden="true" className="h-7 w-7 text-secondary" strokeWidth={1.8} /></Bubble>
       <h1 className="font-sans text-[19px] font-medium text-ink">{W.missingTitle}</h1>
       <p className="text-[15px] leading-5 text-ink-secondary">{W.missingLine}</p>
@@ -84,7 +84,7 @@ function Missing() {
 function Already({ house }: { house: PageHouse }) {
   void house
   return (
-    <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 px-2 text-center" data-testid="aut-already">
+    <div className="flex min-h-[280px] flex-col items-center justify-center gap-2 px-2 text-center" data-testid="aut-already">
       <Bubble size="md"><Hourglass aria-hidden="true" className="h-7 w-7 text-secondary" strokeWidth={1.8} /></Bubble>
       <h1 className="font-sans text-[19px] font-medium text-ink">{W.alreadyTitle}</h1>
       <p className="text-[15px] leading-5 text-ink">{W.alreadyLine}</p>
@@ -94,7 +94,7 @@ function Already({ house }: { house: PageHouse }) {
 
 function Unreadable({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
+    <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 text-center">
       <ErrorLine>{W.failed}</ErrorLine>
       <button type="button" className={OUTLINE} onClick={onRetry}>Reintentar</button>
     </div>
@@ -110,8 +110,8 @@ function House({ h, badge, tone, phoneSub }: { h: PageHouse; badge: string; tone
         {photo && <img src={photo} alt="" className="h-full w-full object-cover" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14.5px] font-medium text-ink md:text-base">{h.title}</span>
-        <span className="block truncate text-[12.5px] text-ink-secondary md:text-sm">
+        <span className="block text-[14.5px] font-medium text-ink max-md:[overflow-wrap:anywhere] md:truncate md:text-base">{h.title}</span>
+        <span className="block text-[12.5px] text-ink-secondary max-md:[overflow-wrap:anywhere] md:truncate md:text-sm">
           <span className="md:hidden">{phoneSub ?? h.address ?? ''}</span>
           <span className="max-md:hidden">{h.address ?? ''}</span>
         </span>
@@ -216,9 +216,9 @@ function Form({ listingId, page, reload, onSent }: {
     <div data-testid="aut-form">
       {removed ? (
         <>
-          <p className="font-sans text-sm font-medium uppercase tracking-wide text-ink-secondary">{W.label}</p>
-          <h1 className="mt-2 font-serif text-[25px] font-normal leading-[30px] text-ink md:text-[32px] md:leading-[38px]">{W.removedTitle}</h1>
-          <p className="mt-1.5 text-[15px] leading-[22px] text-ink md:text-base md:leading-6">{W.removedLine}</p>
+          {/* Z55 «Después de retirar la publicación»: a small title, one line and the box — no label, no house card. */}
+          <h1 className="font-sans text-xl font-medium leading-7 text-ink">{W.removedTitle}</h1>
+          <p className="mt-1 text-[15px] leading-[22px] text-ink">{W.removedLine}</p>
         </>
       ) : (
         <>
@@ -249,26 +249,26 @@ function Form({ listingId, page, reload, onSent }: {
           >
             <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-green-soft"><FileText aria-hidden="true" className="h-[22px] w-[22px] text-secondary" strokeWidth={1.9} /></span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15.5px] font-medium text-ink">{picked.file.name}</span>
+              <span className="line-clamp-2 text-[15.5px] font-medium text-ink [overflow-wrap:anywhere]">{picked.file.name}</span>
               <span className="block text-sm text-ink-secondary">{fileSub(fileKind(picked.file), picked.file.size, picked.problem === 'too-big')}</span>
             </span>
-            <button type="button" onClick={clear} disabled={sending} className="min-h-11 flex-none px-1 font-sans text-[14.5px] font-medium text-secondary disabled:opacity-50">{W.remove}</button>
+            <button type="button" onClick={clear} disabled={sending} className="min-h-11 min-w-11 flex-none px-1 font-sans text-[14.5px] font-medium text-secondary disabled:opacity-50">{W.remove}</button>
           </div>
-          {problemLine && <ErrorLine className="mt-2 text-sm">{problemLine}</ErrorLine>}
+          {problemLine && <ErrorLine className="mt-2">{problemLine}</ErrorLine>}
         </>
       ) : (
         <>
-          <div className={`mt-2 rounded-2xl border-[1.5px] border-dashed bg-white px-5 py-6 text-center max-md:p-4 ${problemLine ? 'border-error-strong' : 'border-[#9DB5AB]'}`}>
+          <div className={`${removed ? 'mt-3' : 'mt-2'} rounded-2xl border-[1.5px] border-dashed bg-white px-5 py-6 text-center max-md:p-4 ${problemLine ? 'border-error-strong' : 'border-[#9DB5AB]'}`}>
             <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-green-soft max-md:hidden"><FileUp aria-hidden="true" className="h-[26px] w-[26px] text-secondary" strokeWidth={1.9} /></span>
             <p className="font-medium text-ink max-md:text-base md:mt-2.5 md:text-[17px]">{W.dropTitle}</p>
             <p className="mt-0.5 text-sm text-ink-secondary max-md:text-[13px]">{W.dropHint}</p>
             <button type="button" onClick={() => input.current?.click()} className={`${OUTLINE} mt-3.5 max-md:mt-2.5 max-md:w-full md:mx-auto`}>{W.choose}</button>
           </div>
-          {problemLine && <ErrorLine className="mt-2 text-sm">{problemLine}</ErrorLine>}
+          {problemLine && <ErrorLine className="mt-2">{problemLine}</ErrorLine>}
         </>
       )}
 
-      {error && <ErrorLine className="mt-2 text-sm">{error}</ErrorLine>}
+      {error && <ErrorLine className="mt-2">{error}</ErrorLine>}
 
       {blocked ? (
         <button type="button" disabled className={`${DISABLED} mt-[18px] max-md:mt-3 max-md:min-h-12`}>{W.send}</button>
@@ -277,7 +277,8 @@ function Form({ listingId, page, reload, onSent }: {
       )}
 
       <p className="mt-3 flex items-start gap-2 text-sm text-ink-secondary max-md:text-[13px] max-md:leading-[18px]"><Lock aria-hidden="true" className="mt-0.5 h-[15px] w-[15px] flex-none" strokeWidth={2} />{W.privateLine}</p>
-      <p className="mt-1.5 text-sm text-ink max-md:text-[13px] max-md:leading-[18px]">{W.noneLine}</p>
+      {/* Not after the withdrawal: it has already happened. */}
+      {!removed && <p className="mt-1.5 text-sm text-ink max-md:text-[13px] max-md:leading-[18px]">{W.noneLine}</p>}
     </div>
   )
 }
