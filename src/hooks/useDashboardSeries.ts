@@ -93,6 +93,58 @@ export interface DashboardHooks {
   switches: { shareKit: boolean | null; ownerReports: boolean | null; leads: boolean | null; visits: boolean | null }
 }
 
+/** One Lima month of money in US$ (AN-05): Negocio invoices, Destacar, refunds on the month refunded. */
+export interface NegocioMonth {
+  month: string
+  negocioUSD: number
+  destacarUSD: number
+  refundsUSD: number
+  netUSD: number
+  invoices: number
+}
+
+/**
+ * The Negocio side for the team (AN-05, platform spec 03 §11): counts and dollars only, team accounts left out
+ * (ADR-050). No names, emails or ids of anyone. Absent on documents built before AN-05; null on a night it failed.
+ */
+export interface NegocioNumbers {
+  today: string
+  inmobiliarias: { open: number; withPlan: number; pastDue: number; ended: number }
+  seats: { paid: number; used: number; asistente: number; asesores: number }
+  aiConnections: {
+    total: number
+    active: number
+    usedLastWeek: number
+    byStatus: Record<string, number>
+    byProvider: Record<'claude' | 'chatgpt' | 'other', number>
+  }
+  /** Oldest first, twelve months ending with this one. */
+  months: NegocioMonth[]
+  /** La asistente's WhatsApp messages sent, by Lima month (the counter that caps her at 950). */
+  asistenteMonths: Array<{ month: string; messages: number; asesores: number }>
+  series: {
+    inmobiliariasNew: DailySeries
+    plans: DailySeries
+    seatsPaid: DailySeries
+    seatsUsed: DailySeries
+    asistenteSeats: DailySeries
+    aiConnectionsActive: DailySeries
+    aiConnectionsNew: DailySeries
+    revenueNegocioUSD: DailySeries
+    refundsNegocioUSD: DailySeries
+    invoicesPaid: DailySeries
+    revenueDestacarUSD: DailySeries
+    refundsDestacarUSD: DailySeries
+    asistenteTurns: DailySeries
+    asistenteCostUSD: DailySeries
+    asistenteActive: DailySeries
+    leadsNew: DailySeries
+    visitsBooked: DailySeries
+  }
+  since: { invoices: string | null; seats: string | null; asistenteDays: string | null }
+  ignoredCurrency: number
+}
+
 /** dashboardSeries/current, rebuilt nightly by the buildDashboardSeries Cloud Function. */
 export interface DashboardSeries {
   today: string
@@ -134,6 +186,8 @@ export interface DashboardSeries {
   checkpoint?: Checkpoint
   /** Ganchos (AN-05a). */
   hooks?: DashboardHooks | null
+  /** Negocio numbers for the team (AN-05). */
+  negocio?: NegocioNumbers | null
   metaReported: { installs?: number; spendUSD?: number } | null
   since: { snapshots: string | null; contactLog: string | null; analytics: string | null; phoneStepFailures?: string | null }
 }
