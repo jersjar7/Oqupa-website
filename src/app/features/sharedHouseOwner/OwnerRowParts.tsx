@@ -30,7 +30,7 @@ export function WaitingDniLines({ deadline }: { deadline: string | null }) {
 }
 
 export function ConfirmWithDniButton({ onClick, busy = false }: { onClick: () => void; busy?: boolean }) {
-  return <Button variant="main" size="sm" onClick={onClick} disabled={busy} aria-busy={busy || undefined}>{WD.action}</Button>
+  return <Button variant="main" size="sm" onClick={onClick} disabled={busy} aria-busy={busy || undefined} className="max-lg:flex-1">{WD.action}</Button>
 }
 
 /** «✓ Todo el departamento: nadie recibe contactos nuevos» (+ the day she is asked again). */
@@ -67,7 +67,7 @@ export function StillReservedCard({ photo, summary, body, rental, saving, onAvai
           ? <img src={imageUrl.thumbnail(photo)} alt="" className="size-[60px] flex-none rounded-[14px] object-cover sm:size-[72px]" />
           : <span aria-hidden="true" className="size-[60px] flex-none rounded-[14px] bg-surface-strong sm:size-[72px]" />}
         <div className="min-w-0">
-          <h2 id="sigue-reservado-titulo" className="font-serif text-[20px] font-normal leading-[26px] text-ink">{SR.title}</h2>
+          <h2 id="sigue-reservado-titulo" className="mb-0.5 font-serif text-[20px] font-normal leading-[26px] text-ink">{SR.title}</h2>
           <p className="text-sm leading-5 text-ink">{summary}</p>
           <p className="mt-1 text-pretty text-sm leading-5 text-ink">{body}</p>
         </div>

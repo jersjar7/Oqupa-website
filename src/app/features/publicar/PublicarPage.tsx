@@ -61,7 +61,7 @@ import { draftPhotoHashes, findHouseMatches, readHouseView, readYourOffer, remem
 import { AsiSeVera, CasaYaEnOqupa, CasaYaEnOqupaFooter } from './sharedHouse/CasaYaEnOqupa'
 import { EstaCasaYaEsta, EstaCasaYaEstaFooter, YaLaOfreces, YaLaOfrecesFooter } from './sharedHouse/OtherMatches'
 import { ConfirmIdentitySheet, OwnerQuestion, OwnerQuestionFooter } from '@/app/features/sharedHouseOwner/OwnerQuestion'
-import { SHARED_HOUSE_OWNER_SWITCH } from '@/app/features/sharedHouseOwner/ownerWords'
+import { OWNER_QUESTION_WORDS, SHARED_HOUSE_OWNER_SWITCH } from '@/app/features/sharedHouseOwner/ownerWords'
 import { rememberOwnerDniIntent } from '@/app/features/sharedHouseOwner/ownerIntent'
 import type { PublishedState } from './PublicadaPage'
 
@@ -665,7 +665,7 @@ export default function PublicarPage() {
               <AsiSeVera
                 count={dupSide.count}
                 rows={dup.view.rows}
-                you={{ byLine: publishAs ? publisherLine(publishAs) : 'Dueño directo', price: priceText(data) }}
+                you={{ byLine: dup.kind === 'owner' ? OWNER_QUESTION_WORDS.youSub : publishAs ? publisherLine(publishAs) : 'Dueño directo', price: priceText(data) }}
               />
             )
           ) : preview}

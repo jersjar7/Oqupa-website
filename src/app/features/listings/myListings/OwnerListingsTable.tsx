@@ -142,7 +142,7 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
   const phoneCard = usePhoneMisPropiedades()
   const byId = new Map((analytics.status === 'ready' ? analytics.data.listings : []).map((l) => [l.id, l]))
   const loadingNumbers = analytics.status === 'loading'
-  const missing = !loadingNumbers && items.some(({ listing }) => !numbersOf(byId.get(listing.id), period))
+  const missing = !loadingNumbers && items.some(({ listing }) => !numbersOf(byId.get(listing.id), period) && listing.status !== 'draft')
   const houses = useSharedHouses(items.map((i) => i.listing))
   const emailMenu = useEmailLink(items)
   const ask = useStillAvailable(items, houses)

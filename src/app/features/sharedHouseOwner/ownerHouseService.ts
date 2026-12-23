@@ -14,6 +14,7 @@ const KNOWN = new Set([
   'No encontramos esta publicación.',
   'Esta publicación no es tuya.',
   'Primero confirma que eres el dueño con tu DNI.',
+  'Podrás volver a reservar la casa en unos días.',
   OWNER_HOUSE_GENERIC,
 ])
 

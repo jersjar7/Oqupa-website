@@ -134,7 +134,7 @@ export function stillReservedSummary(parts: { propertyWord: string; place: strin
   const reserved = gender === 'm' ? 'reservado' : 'reservada'
   return [
     place ? `${type} en ${place}` : type,
-    price,
+    price ? price.replace(/ /g, '\u00a0') : null,
     validDate(since) ? `${reserved} desde el ${limaDayWords(since)}` : null,
   ].filter(Boolean).join(' · ')
 }
