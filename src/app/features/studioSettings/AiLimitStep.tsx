@@ -26,7 +26,7 @@ export default function AiLimitStep({ onSave, onBack, onCancel, busy = false, er
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
         <Button type="button" variant="outline" className="w-full sm:flex-1" onClick={onBack} disabled={busy}>{W.back}</Button>
-        <Button type="button" variant="main" className="w-full sm:flex-[1.3]" isLoading={busy} disabled={busy} onClick={() => onSave(value)}>{W.saveContinue}</Button>
+        <Button type="button" variant="main" className="w-full sm:flex-1" isLoading={busy} disabled={busy} onClick={() => onSave(value)}>{W.saveContinue}</Button>
       </div>
       <div className="mt-3 text-center">
         <button type="button" onClick={onCancel} disabled={busy} className="min-h-11 rounded-sm px-2 font-sans text-[15px] font-medium text-secondary hover:text-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary disabled:opacity-50">{W.cancel}</button>

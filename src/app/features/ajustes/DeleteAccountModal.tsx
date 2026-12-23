@@ -174,6 +174,8 @@ export default function DeleteAccountModal({
   // STU-S1 (I9, I12, L49): CONSERVAR MI CUENTA is always the first choice (on top when they stack) and each button fills its place; in a window both are the small size so the pair sits side by side.
   const Actions = studioOn ? (asPage ? KeepFirstActions : KeepFirstWindowActions) : asPage ? PageActions : DialogActions
   const studioBtn = studioOn ? 'w-full' : undefined
+  // The drawn «Eliminar definitivamente» is sentence case (I9, I12, L49), unlike CONSERVAR MI CUENTA.
+  const studioDestructive = studioOn ? 'w-full normal-case! tracking-normal!' : undefined
   const studioSize = studioOn && !asPage ? ('sm' as const) : undefined
   const content = (
     <>
@@ -236,7 +238,7 @@ export default function DeleteAccountModal({
           // width: it wraps onto two lines instead of running off the window
           // (DialogActions gives its children min-w-max; this one may shrink.)
           size={studioSize}
-          className={words ? `h-auto! min-h-[52px] min-w-0! basis-full! whitespace-normal! py-3 text-center leading-5 ${studioBtn ?? ''}` : studioBtn}
+          className={words ? `h-auto! min-h-[52px] min-w-0! basis-full! whitespace-normal! py-3 text-center leading-5 ${studioDestructive ?? ''}` : studioDestructive}
           isLoading={busy}
           disabled={busy || loading || heirLoading || creditsLoading || needsPick || (heirOn && team === 'failed')}
           reason={(loading || heirLoading || creditsLoading) && !busy ? DELETE_WORDS.checking : needsPick && !busy ? 'Elige quién la recibe' : undefined}
