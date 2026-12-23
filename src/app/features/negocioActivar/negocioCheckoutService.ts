@@ -42,7 +42,12 @@ export async function startNegocioCheckout({ inmId, seats }: { inmId: string; se
     const { data } = await call({ inmId, extraSeats: seats - 1, client: { app: 'web' } })
     return data && isStripeUrl(data.url) ? { ok: true, url: data.url } : generic()
   } catch (e) {
-    const reason = (e as { details?: { reason?: unknown } } | null)?.details?.reason
+    const details = (e as { details?: { reason?: unknown; minimum?: unknown } } | null)?.details
+    const reason = details?.reason
+    // The server names the fewest places allowed; say the number when it is a whole one.
+    if (reason === 'seats_in_use' && typeof details?.minimum === 'number' && Number.isInteger(details.minimum) && details.minimum > 0) {
+      return { ok: false, reason, message: `Tu equipo usa ${details.minimum} lugares. Sube el número a ${details.minimum} o más e inténtalo otra vez.` }
+    }
     return typeof reason === 'string' && Object.prototype.hasOwnProperty.call(MESSAGES, reason) ? { ok: false, reason, message: MESSAGES[reason]! } : generic()
   }
 }

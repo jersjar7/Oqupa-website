@@ -146,6 +146,9 @@ describe('Negocio, no place left (F23 / L88)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /agregar 1 lugar y sumarlo/i }))
     expect(await screen.findByText('Pedro retiró su pedido')).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
+    // The concept board's own heading is a design label, not product text (walk 2026-12-23).
+    expect(screen.queryByText('Un mensaje por cada caso')).toBeNull()
+    expect(screen.queryByText(/cuando el enlace ya no sirve/i)).toBeNull()
   })
   it('pay: another teammate added him first — «ya es parte»', async () => {
     h.start.mockResolvedValue({ ok: false, reason: 'request_gone', message: 'x', state: 'joined' })

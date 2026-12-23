@@ -51,6 +51,13 @@ describe('startNegocioCheckout', () => {
     expect(await startNegocioCheckout({ inmId: 'inmAaaaa11', seats: 3 })).toEqual({ ok: false, reason, message })
   })
 
+  it('seats_in_use with the server\'s minimum names the number (NEG-32 walk)', async () => {
+    call.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'functions/failed-precondition', details: { reason: 'seats_in_use', minimum: 4 } }))
+    expect(await startNegocioCheckout({ inmId: 'inmAaaaa11', seats: 2 })).toEqual({
+      ok: false, reason: 'seats_in_use', message: 'Tu equipo usa 4 lugares. Sube el número a 4 o más e inténtalo otra vez.',
+    })
+  })
+
   it('an unknown reason, a raw error or a message in English reads as the generic line', async () => {
     call.mockRejectedValueOnce(refusal('no_such_price', 'No such price: price_123'))
     expect(await startNegocioCheckout({ inmId: 'inmAaaaa11', seats: 3 })).toEqual({ ok: false, reason: 'error', message: GENERIC_CHECKOUT_ERROR })
