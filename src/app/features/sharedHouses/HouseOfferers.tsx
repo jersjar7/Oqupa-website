@@ -17,6 +17,7 @@ import { choosingLine, offererOf, priceWithPeriod, type Offerer } from '@/app/fe
 import type { Listing } from '@/types/listing'
 import type { ReactNode } from 'react'
 import { offerAgo, type HouseDoc } from './sharedHouse'
+import { usePhoneSharedHouses } from './phoneSharedHouses'
 
 export interface OfferRow {
   listing: Listing
@@ -124,8 +125,10 @@ export function HouseOffersRow({ rows, range, onOpen }: { rows: OfferRow[]; rang
 
 /** The phone's sheet: one card per offer, newest first. */
 export function HouseOffersSheet({ open, onClose, rows, onContact, busyId, revealed }: { open: boolean; onClose: () => void; rows: OfferRow[] } & ContactProps) {
+  // VAR-13 (m-w-offerers): the drawn sheet has a grab bar and no ×; the backdrop, Esc and swipe-less VoiceOver close it.
+  const drawn = usePhoneSharedHouses()
   return (
-    <Modal isOpen={open} onClose={onClose} title={`Lo ofrecen ${rows.length}`} placement="sheet" surface="white">
+    <Modal isOpen={open} onClose={onClose} title={`Lo ofrecen ${rows.length}`} placement="sheet" surface="white" grabber={drawn} hideClose={drawn}>
       <p className="-mt-1 font-sans text-sm text-ink-secondary">Es la misma casa. Elige con quién quieres hablar; el precio puede variar.</p>
       <ul className="mt-3.5 flex max-h-[60dvh] flex-col gap-2.5 overflow-y-auto">
         {rows.map((r) => (

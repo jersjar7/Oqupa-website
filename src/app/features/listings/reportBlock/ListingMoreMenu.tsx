@@ -46,11 +46,13 @@ interface Props {
   point: { lat: number; lng: number } | null
   /** «Casa en Los Ejidos · Calle Los Robles», under «¿Es tu propiedad?». */
   place?: string | null
+  /** The house's photo, for the phone page of «¿Es tu propiedad?». */
+  photoUrl?: string | null
 }
 
 const ic = 'h-[19px] w-[19px]'
 
-export default function ListingMoreMenu({ listing, offerer, offers, point, place = null }: Props) {
+export default function ListingMoreMenu({ listing, offerer, offers, point, place = null, photoUrl = null }: Props) {
   const navigate = useNavigate()
   const uid = useAuthStore((s) => s.firebaseUser?.uid ?? null)
   const blocksOn = useCapabilitySwitch(ACCOUNT_BLOCKS_SWITCH)
@@ -183,7 +185,7 @@ export default function ListingMoreMenu({ listing, offerer, offers, point, place
         />
       )}
       {whomOn && claimOptions.length > 0 && (
-        <OwnerClaimDialog open={stage === 'mine'} listingId={listing.id} place={place} options={claimOptions} onClose={close} />
+        <OwnerClaimDialog open={stage === 'mine'} listingId={listing.id} place={place} photoUrl={photoUrl} options={claimOptions} onClose={close} />
       )}
 
       <Modal isOpen={(stage === 'reasons' && !whomOn) || (stage === 'sending' && !whomOn) || stage === 'failed'} onClose={close} title={stage === 'failed' ? W.failedTitle : W.reasonsTitle} placement="sheet">

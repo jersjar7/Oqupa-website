@@ -7,8 +7,9 @@
 // check for a claim she has already filed (it looks for her takedown report), so the marks come first and the DNI
 // card unlocks once the claim is filed (missing-designs.md).
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { ScanFace } from 'lucide-react'
+import { ArrowLeft, House, ScanFace } from 'lucide-react'
 import Modal from '@/app/components/ui/Modal'
 import Button from '@/app/components/ui/Button'
 import TextField from '@/app/components/ui/TextField'
@@ -19,6 +20,7 @@ import { OffererAvatar } from '@/app/features/listings/detail/OfferersPanel'
 import { useAuthStore } from '@/stores/authStore'
 import { CONSENT_WORDS, PHONE_WORDS } from '@/app/features/identityCheck/identityWords'
 import { readCheck, screenFor, startOwnerTakedownCheck } from '@/app/features/identityCheck/identityCheckService'
+import { placeLines, usePhoneSharedHouses } from '@/app/features/sharedHouses/phoneSharedHouses'
 import { claimOwnProperty, type ClaimIdentity } from './ownerClaimService'
 import { OWNER_CLAIM_WORDS as W, type WhomOption } from './reportWhomWords'
 
@@ -28,13 +30,15 @@ const GIVE_UP_MS = 10 * 60 * 1000
 const lineOf = (o: WhomOption) => (o.offerer.kind === 'asesor' ? 'Asesor' : null)
 
 export default function OwnerClaimDialog({
-  open, listingId, place, options, onClose,
+  open, listingId, place, photoUrl = null, options, onClose,
 }: {
   open: boolean
   /** The listing she is on: the claim and the DNI check are about it. */
   listingId: string
   /** «Casa en Los Ejidos · Calle Los Robles» */
   place: string | null
+  /** The house's photo for the phone page's card (m-w-reportar-mine-ios). */
+  photoUrl?: string | null
   /** Everyone who offers the house except her own offers. */
   options: WhomOption[]
   onClose: () => void
@@ -56,6 +60,18 @@ export default function OwnerClaimDialog({
     setStep('mark'); setMarked(new Set()); setError(null); setDni(''); setAgreed(false); setLink(null); setFullName(userName)
     busy.current = false; shown.current = []
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // VAR-13 (m-w-reportar-mine-ios): on a phone this is one page — back arrow, the house's card, the same steps.
+  const page = usePhoneSharedHouses()
+  const lock = step === 'sending'
+  useEffect(() => {
+    if (!open || !page) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !lock) onClose() }
+    document.addEventListener('keydown', onKey)
+    const was = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = was }
+  }, [open, page, lock]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const one = options.length === 1
   const allMarked = options.length > 0 && marked.size === options.length
@@ -126,9 +142,8 @@ export default function OwnerClaimDialog({
   const finished = step === 'done' || step === 'review' || step === 'wait'
   const canConsent = agreed && dni.length === 8 && fullName.trim().length >= 3
 
-  return (
-    <Modal isOpen={open} onClose={() => { if (step !== 'sending') onClose() }} title={W.title} placement="sheet" size="lg" grabber>
-      {place && <p className="-mt-2 font-sans text-sm text-ink-secondary">{place}</p>}
+  const body = (
+    <>
 
       {finished ? (
         <div className="mt-4 text-center">
@@ -171,7 +186,7 @@ export default function OwnerClaimDialog({
 
           {!locked && (
             <div className="mt-4 flex gap-3">
-              <Button variant="outline" className="grow" onClick={onClose} disabled={step === 'sending'}>{W.cancel}</Button>
+              {!page && <Button variant="outline" className="grow" onClick={onClose} disabled={step === 'sending'}>{W.cancel}</Button>}
               <Button variant="main" className="grow" disabled={allMarked || options.length === 0 || step === 'sending'} isLoading={step === 'sending'} onClick={() => void submit()}>
                 {one ? W.submitOne : W.submit}
               </Button>
@@ -225,6 +240,43 @@ export default function OwnerClaimDialog({
           </div>
         </>
       )}
+    </>
+  )
+
+  if (page) {
+    if (!open) return null
+    const lines = placeLines(place)
+    return createPortal(
+      <div role="dialog" aria-modal="true" aria-labelledby="owner-claim-page-title" data-owner-claim-page="" className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-cream">
+        <header className="sticky top-0 z-10 grid h-14 flex-none grid-cols-[44px_1fr_44px] items-center bg-cream px-2">
+          <button type="button" aria-label="Atrás" disabled={lock} onClick={onClose} className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-cream-strong disabled:opacity-50">
+            <ArrowLeft aria-hidden="true" className="h-5 w-5" />
+          </button>
+          <h1 id="owner-claim-page-title" className="text-center font-sans text-base font-medium text-ink">{W.title}</h1>
+        </header>
+        <div className="mx-auto w-full max-w-md flex-1 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-2">
+          {lines && (
+            <div className="flex items-center gap-3 rounded-2xl bg-white p-2.5 shadow-card">
+              <span aria-hidden="true" className="flex size-12 flex-none items-center justify-center overflow-hidden rounded-xl bg-green-soft text-secondary">
+                {photoUrl ? <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : <House className="h-5 w-5" />}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate font-sans text-[15px] font-medium text-ink">{lines.title}</p>
+                {lines.sub && <p className="truncate font-sans text-sm text-ink-secondary">{lines.sub}</p>}
+              </div>
+            </div>
+          )}
+          {body}
+        </div>
+      </div>,
+      document.body,
+    )
+  }
+
+  return (
+    <Modal isOpen={open} onClose={() => { if (step !== 'sending') onClose() }} title={W.title} placement="sheet" size="lg" grabber>
+      {place && <p className="-mt-2 font-sans text-sm text-ink-secondary">{place}</p>}
+      {body}
     </Modal>
   )
 }
