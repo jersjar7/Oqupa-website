@@ -3,7 +3,7 @@ import { Mail } from 'lucide-react'
 import { Button, ChoiceGroup, DialogActions, Modal, TextField } from '@/app/components/ui'
 import { FIELD_FOCUS } from '@/app/components/ui/states'
 import {
-  askedMessage, LIMITS, rejectedMessage, REJECT_REASONS, within, cleanLength,
+  askedMessage, LIMITS, normalizeRepInitials, rejectedMessage, REJECT_REASONS, within, cleanLength,
   type AskDoc, type Message, type RejectReason,
 } from './rucWords'
 
@@ -78,16 +78,26 @@ export function AskDialog({ open, onClose, name, who, emailVerified, busy, onSen
 
 export function RejectDialog({ open, onClose, name, who, initial, busy, onReject }: {
   open: boolean; onClose: () => void; name: string; who: string; initial: RejectReason; busy: boolean
-  onReject: (reason: RejectReason, text: string) => void
+  onReject: (reason: RejectReason, text: string, initials?: string) => void
 }) {
   const [reason, setReason] = useState<RejectReason>(initial)
   const [text, setText] = useState('')
+  const [initials, setInitials] = useState('')
   const id = useId()
-  const textOk = reason !== 'other' || within(text, LIMITS.reasonText)
+  const rep = normalizeRepInitials(initials)
+  const textOk = reason === 'other' ? within(text, LIMITS.reasonText) : reason === 'not_representative' ? !!rep : true
   const n = cleanLength(text)
   return (
     <Modal isOpen={open} onClose={onClose} title="Rechazar" size="lg">
       <ChoiceGroup<RejectReason> label="Motivo" wide value={reason} onChange={setReason} options={REJECT_REASONS} />
+      {reason === 'not_representative' && (
+        <div className="mt-3">
+          <TextField label="Iniciales de quien figura en SUNAT" value={initials} maxLength={12} onChange={(e) => setInitials(e.target.value)}
+            placeholder="R. Z."
+            error={initials.trim() && !rep ? 'Escribe solo las iniciales, por ejemplo R. Z.' : undefined} />
+          <p className="mt-1.5 text-[13px] text-ink-secondary">Solo las iniciales, nunca el nombre completo. Es lo que ve la titular en su correo.</p>
+        </div>
+      )}
       {reason === 'other' && (
         <div className="mt-3 flex flex-col gap-1.5">
           <label htmlFor={id} className="font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary">El motivo, en una frase</label>
@@ -106,12 +116,12 @@ export function RejectDialog({ open, onClose, name, who, initial, busy, onReject
         </div>
       )}
       <div className="mt-4">
-        <MessagePreview who={who} message={rejectedMessage(name, reason, text)} />
+        <MessagePreview who={who} message={rejectedMessage(name, reason, text, initials)} />
       </div>
       <p className="mt-3 text-[14px] leading-5 text-ink-secondary">Nada más de su cuenta cambia: la inmobiliaria sigue funcionando, sin la insignia.</p>
       <DialogActions>
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-        <Button variant="destructive" isLoading={busy} disabled={!textOk} reason={textOk ? undefined : 'Escribe el motivo (de 10 a 300 caracteres).'} onClick={() => onReject(reason, text)}>
+        <Button variant="destructive" isLoading={busy} disabled={!textOk} reason={textOk ? undefined : reason === 'other' ? 'Escribe el motivo (de 10 a 300 caracteres).' : 'Escribe las iniciales de quien figura en SUNAT.'} onClick={() => onReject(reason, text, rep ?? undefined)}>
           Rechazar y avisar
         </Button>
       </DialogActions>
