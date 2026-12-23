@@ -50,7 +50,7 @@ export { default as EmptyState, PageSkeleton } from './EmptyState'
 // UI-03b — component library II (boards b-w-card, b-w-dropzone, b-w-payment,
 // b-w-status-notif, b-w-opportunity). Also on the /components page.
 export { default as ListingTile, ListingTileSkeleton, listingFacts } from './ListingTile'
-export { default as PhotoDropZone, PhotoNoticeLine, usePhotoNotice } from './PhotoDropZone'
+export { default as PhotoDropZone, PhotoNoticeLine, usePhotoNotice, useFullPhotoDropGuard } from './PhotoDropZone'
 export { default as PhotoTile, PhotoSlot, PhotoDuplicateNotice } from './PhotoTile'
 export { default as PhotoGrid } from './PhotoGrid'
 export { PriceCard, CompanyPurchase, PayButton, PaymentResult, formatUsd, approxSoles, usdWithSoles } from './PaymentReview'

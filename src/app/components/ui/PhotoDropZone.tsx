@@ -36,6 +36,30 @@ export function PhotoNoticeLine({ notice }: { notice: PhotoNotice | null }) {
   )
 }
 
+/**
+ * PHOTOS-50: at the maximum the drop zone is gone, and with it the page-wide
+ * drop listeners, so a file dropped on the page made the browser open it. The
+ * screen calls this: while full, a dropped file is caught and the full notice
+ * shown instead.
+ */
+export function useFullPhotoDropGuard(count: number, max: number, setNotice: (n: PhotoNotice | null) => void) {
+  useEffect(() => {
+    if (count < max) return
+    const over = (e: globalThis.DragEvent) => { if (hasFiles(e)) e.preventDefault() }
+    const drop = (e: globalThis.DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      setNotice({ text: photoDropNotice({ chosen: 1, unusable: 0, room: 0, max }) ?? '', refused: false, forCount: count })
+    }
+    window.addEventListener('dragover', over)
+    window.addEventListener('drop', drop)
+    return () => {
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('drop', drop)
+    }
+  }, [count, max, setNotice])
+}
+
 type ZoneState = 'idle' | 'hover' | 'dragging' | 'wrong'
 
 interface PhotoDropZoneProps {

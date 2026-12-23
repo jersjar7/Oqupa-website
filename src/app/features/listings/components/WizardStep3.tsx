@@ -240,6 +240,7 @@ export default function WizardStep3() {
           <Input
             label="Dirección"
             placeholder="Ej: Av. Grau 123-A"
+            maxLength={1000} // the rules cap calle at 1000
             error={errors.calle?.message}
             {...register('calle')}
           />
@@ -247,6 +248,7 @@ export default function WizardStep3() {
           <Input
             label="Urbanización o barrio (opcional)"
             placeholder="Ej: Urb. San Eduardo"
+            maxLength={500} // the rules cap urbanizacion at 500
             error={errors.urbanizacion?.message}
             {...register('urbanizacion')}
           />

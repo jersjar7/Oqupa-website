@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Lightbulb } from 'lucide-react'
 import { toast } from 'sonner'
-import { PhotoDropZone, PhotoGrid, PhotoNoticeLine, usePhotoNotice } from '@/app/components/ui'
+import { PhotoDropZone, PhotoGrid, PhotoNoticeLine, usePhotoNotice, useFullPhotoDropGuard } from '@/app/components/ui'
 import type { GridPhoto } from '@/app/components/ui/PhotoGrid'
 import { useListingFormStore } from '@/stores/listingFormStore'
 import { MAX_PHOTOS } from '@/app/features/listings/components/photos/usePhotoQueue'
@@ -64,6 +64,7 @@ export default function PasoFotos({ error }: { error?: string }) {
   const { ids, urls } = usePreviews(photos)
   const phone = usePhonePublicar()
   const { notice, setNotice } = usePhotoNotice(photos.length)
+  useFullPhotoDropGuard(photos.length, MAX_PHOTOS, setNotice)
 
   const setPhotos = (next: File[]) =>
     updateData({ photos: next, photoOrder: next.map((_, index) => ({ type: 'new' as const, index })) })
