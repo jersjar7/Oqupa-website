@@ -51,8 +51,8 @@ describe('OffersBoard', () => {
     renderBoard([entry('a', 0), entry('b', 2)])
     fireEvent.click(screen.getByRole('button', { name: /Ofrecer ayuda/ }))
     expect(mutate).toHaveBeenCalledTimes(1)
-    expect(mutate.mock.calls[0][0]).toMatchObject({ listingId: 'a', realtorId: 'jorge' })
-    mutate.mock.calls[0][1].onSuccess()
+    expect(mutate.mock.calls[0]![0]).toMatchObject({ listingId: 'a', realtorId: 'jorge' })
+    mutate.mock.calls[0]![1].onSuccess()
     return screen.findByTestId('offer-sent').then(() => {
       expect(screen.getByText('Enviado')).toBeTruthy()
       expect(screen.getByText('Si te elige, recibes su WhatsApp.')).toBeTruthy()
