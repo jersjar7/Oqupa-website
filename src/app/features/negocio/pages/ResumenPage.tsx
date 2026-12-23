@@ -19,6 +19,7 @@ import { readTeam, type Team } from '@/app/features/inmobiliaria/services/member
 import { firstName, greeting, weeklyOpens, type TeamNumbers } from '../lib/negocioNumbers'
 import { listCompanyListings, readTeamNumbers, loadRows, type Row } from '../services/negocioService'
 import { readFirstStepFlags } from '../services/firstSteps'
+import VerifyBanner from '@/app/features/identityCheck/VerifyBanner'
 import PrimerosPasos, { type FirstStepFlags } from '../components/PrimerosPasos'
 
 const PAGE = 'mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
@@ -67,6 +68,7 @@ export default function ResumenPage({ inmId, inmName }: { inmId: string; inmName
 
   return (
     <div className={`${PAGE} space-y-4`}>
+      <VerifyBanner inmId={inmId} />
       {numbers === 'none' && team === null ? (
         <PageSkeleton rows={2} />
       ) : first && flags ? (

@@ -54,6 +54,7 @@ const renderPage = (from?: string) =>
       <Routes>
         <Route path="/app/inmobiliaria/crear" element={<CreateInmobiliariaPage />} />
         <Route path="/app/profile" element={<div>MI PERFIL</div>} />
+        <Route path="/negocio/verificar" element={<div>VERIFICAR PAGE</div>} />
         <Route path="/app/listings" element={<div>MIS PROPIEDADES</div>} />
       </Routes>
     </MemoryRouter>,
@@ -432,6 +433,27 @@ describe('CreateInmobiliariaPage — CREAR INMOBILIARIA', () => {
     fireEvent.click(createButton())
     await screen.findByRole('heading', { name: 'Creaste Brisa del Valle Inmobiliaria' })
     expect(keyOf(0)).toBe(keyOf(1))
+  })
+
+  it('NEG-44b (Z52): with identityCheck on, «Creaste …» offers VERIFICAR LA INMOBILIARIA and Ahora no', async () => {
+    state.switches.identityCheck = true
+    svc.create.mockResolvedValue({ ok: true, inmId: 'inm1', name: 'Brisa del Valle Inmobiliaria' })
+    await fillFound()
+    fireEvent.click(createButton())
+    await screen.findByRole('heading', { name: 'Creaste Brisa del Valle Inmobiliaria' })
+    expect(screen.getByText('Tu página ya está en Oqupa. Falta un paso para que diga «Verificada»: confirmar que eres tú.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Listo' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
+    expect(await screen.findByText('MIS PROPIEDADES')).toBeTruthy()
+  })
+
+  it('NEG-44b (Z52): VERIFICAR LA INMOBILIARIA opens the check page', async () => {
+    state.switches.identityCheck = true
+    svc.create.mockResolvedValue({ ok: true, inmId: 'inm1', name: 'Brisa' })
+    await fillFound()
+    fireEvent.click(createButton())
+    fireEvent.click(await screen.findByRole('button', { name: 'Verificar la inmobiliaria' }))
+    expect(await screen.findByText('VERIFICAR PAGE')).toBeTruthy()
   })
 
   it('after a thrown error, changing the name is a new attempt with a new key', async () => {

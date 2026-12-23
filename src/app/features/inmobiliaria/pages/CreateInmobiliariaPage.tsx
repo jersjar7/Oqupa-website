@@ -16,7 +16,7 @@
 // idempotency key; any edit, or a definite answer, starts a new attempt.
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, BadgeCheck, Check, CircleCheck, Info, MapPin, X } from 'lucide-react'
+import { AlertCircle, BadgeCheck, Building2, Check, CircleCheck, Info, MapPin, X } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
 import Button from '@/app/components/ui/Button'
@@ -32,6 +32,7 @@ import { SLUG_MAX, normalizeSlugInput, slugError, suggestSlug } from '../lib/pag
 import { countLabel, useDistrictNames } from '../lib/officialDistricts'
 import { PERU_WIDE_SWITCH } from '@/lib/map/peruFence'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { OFFER_WORDS, VERIFY_PATH } from '@/app/features/identityCheck/identityWords'
 import { usePhoneActivar } from '../lib/phoneActivar'
 import DistrictPicker from '../components/DistrictPicker'
 import JoinRequest from '../components/JoinRequest'
@@ -88,6 +89,7 @@ function CreateForm() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as { from?: unknown } | null)?.from
+  const verifyOffer = useCapabilitySwitch('identityCheck')
   const backTo = typeof from === 'string' && from.startsWith('/') ? from : '/app/profile'
 
   const [ruc, setRuc] = useState('')
@@ -239,6 +241,23 @@ function CreateForm() {
     // The address is the field's own problem: said under it, not above the button.
     else if (result.reason === 'slug_taken' || result.reason === 'slug') setSlugRefused({ slug, message: result.message })
     else setFailure(result.message)
+  }
+
+  if (created !== null && verifyOffer) {
+    // Z52 (NEG-44b): the creator is the titular; the check is offered right here, as drawn.
+    return (
+      <div className={`${COLUMN} flex flex-col items-center py-10 text-center sm:py-14`}>
+        <span aria-hidden="true" className="flex h-[84px] w-[84px] items-center justify-center rounded-full bg-secondary">
+          <Building2 className="h-[38px] w-[38px] text-white" strokeWidth={2} />
+        </span>
+        <h1 className="mt-5 break-words font-serif text-[30px] font-normal leading-9 text-ink">Creaste {created}</h1>
+        <p className="mt-3 text-base text-ink-secondary">{OFFER_WORDS.created}</p>
+        <div className="mt-8 flex w-full flex-col gap-2">
+          <Button variant="main" className="w-full" onClick={() => navigate(VERIFY_PATH, { replace: true })}>{OFFER_WORDS.go}</Button>
+          <Button variant="ghost" className="w-full" onClick={() => navigate(backTo, { replace: true })}>{OFFER_WORDS.later}</Button>
+        </div>
+      </div>
+    )
   }
 
   if (created !== null) {

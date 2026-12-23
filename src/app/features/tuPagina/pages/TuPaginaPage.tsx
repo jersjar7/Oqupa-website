@@ -29,6 +29,7 @@ import {
   type CompanyFeed, type PublicCompany, type VitrinaSettings,
 } from '@/app/features/companyPages/lib/publicPages'
 import ImprimirQrDialog, { QR_PRINT_SWITCH } from '@/app/features/qrPrint/ImprimirQrDialog'
+import VerifyBanner from '@/app/features/identityCheck/VerifyBanner'
 import { useTuPaginaAccess, useTuPaginaData } from '../hooks/useTuPagina'
 import { VITRINA_SHOW_LABEL, secondsLabel, shownAddress, visitsWord } from '../lib/tuPagina'
 import { updateProfile, type PageStats } from '../services/tuPaginaService'
@@ -150,6 +151,7 @@ export function TuPaginaView({
 
   return (
     <div className={`${PAGE} flex flex-col gap-4 sm:gap-5`} data-testid="tu-pagina">
+      <VerifyBanner inmId={company.id} />
       {!phone && (
         <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:justify-end">
           <Link to={companyPath(company)} className={OUTLINE_LINK}><Eye aria-hidden="true" className="h-[18px] w-[18px]" /> Ver mi página</Link>
