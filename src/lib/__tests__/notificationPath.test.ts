@@ -26,7 +26,7 @@ describe('the catalogue copy', () => {
     expect(createHash('sha256').update(raw).digest('hex')).toBe(
       // Changed by design (WA-04 + LEAD-06 / ACC-13 + LST-12 + PRO-00): whatsappIdle, hand-over notices, Reservada check,
       // a join request closed after 7 days, joinPaid (FIX-Q-a-asj), planEnding (FIX-Q-a-plan), all off.
-      '2afac7ba6af63e002fed245720015fa994a357a37abad80f39ce38bdc85bf846',
+      'ef56fdbccca5042547b9a9e7cbcc85e88f8a162f56a51057cca1a42c9e21ed4e',
     )
   })
 
