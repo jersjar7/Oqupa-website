@@ -34,7 +34,7 @@ describe('PUB-41 owner words', () => {
   })
   it('writes the still-reserved summary', () => {
     expect(stillReservedSummary({ propertyWord: 'departamento', place: 'Castilla', price: 'S/ 950 al mes', since: new Date('2026-12-16T15:00:00Z'), gender: 'm' }))
-      .toBe('Departamento en Castilla · S/ 950 al mes · reservado desde el 16 de diciembre')
+      .toBe('Departamento en Castilla · S/\u00a0950\u00a0al\u00a0mes · reservado desde el 16 de diciembre') // the price never breaks across lines
     expect(stillReservedSummary({ propertyWord: 'casa', place: '', price: null, since: null, gender: 'f' })).toBe('Casa')
   })
 })

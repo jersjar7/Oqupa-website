@@ -31,7 +31,10 @@ import { usePhonePublicar } from './phonePublicar'
 import { previewCard, publishedSentence, type PreviewCard } from './wizardModel'
 import { INITIAL_DATA as INITIAL_FORM_DATA } from '@/stores/listingFormStore'
 import { JOIN_REFUSED_TITLE, joinRefusedLine } from './sharedHouse/houseMatch'
-import { joinAnswerFor } from './sharedHouse/houseService'
+import { joinAnswerFor, ownerWaitFor } from './sharedHouse/houseService'
+import OwnerDniDialog from '@/app/features/sharedHouseOwner/OwnerDniDialog'
+import { ownerDniIntentFor } from '@/app/features/sharedHouseOwner/ownerIntent'
+import { WAITING_DNI_WORDS, deadlineLine } from '@/app/features/sharedHouseOwner/ownerWords'
 
 const ShareWindow = lazy(() => import('@/app/features/share/ShareWindow'))
 
@@ -100,6 +103,21 @@ export default function PublicadaPage() {
     return () => { live = false }
   }, [id])
 
+  // PUB-41: «Sí, soy el dueño» — the offer waits for her DNI (not on the map until then). CONTINUAR on D13 opens the check.
+  const [ownerWait, setOwnerWait] = useState<{ houseId: string | null; deadline: Date | null } | null>(null)
+  const [dniOpen, setDniOpen] = useState(false)
+  useEffect(() => {
+    const answer = ownerWaitFor(id)
+    if (!answer) return
+    let live = true
+    void answer.then((out) => {
+      if (!live || !out.ok || out.state !== 'waiting') return
+      setOwnerWait({ houseId: out.houseId, deadline: out.deadline })
+      if (ownerDniIntentFor(id)) setDniOpen(true)
+    })
+    return () => { live = false }
+  }, [id])
+
   // The listing itself: for COMPARTIR, and for the card after a refresh.
   useEffect(() => {
     let live = true
@@ -146,8 +164,12 @@ export default function PublicadaPage() {
               <span aria-hidden="true" className="flex size-[72px] items-center justify-center rounded-full bg-secondary lg:size-[88px]">
                 <Check className="h-9 w-9 text-white lg:h-11 lg:w-11" strokeWidth={2.6} />
               </span>
-              <h1 className="mt-5 font-serif text-[34px] font-normal leading-10 text-ink lg:text-[40px] lg:leading-[46px]">Publicada</h1>
-              <p className="mt-2 text-[17px] leading-[26px] text-ink-secondary">{publishedSentence(state.propertyType, state.wantsHelp)}</p>
+              <h1 className="mt-5 font-serif text-[34px] font-normal leading-10 text-ink lg:text-[40px] lg:leading-[46px]">{ownerWait ? WAITING_DNI_WORDS.chip : 'Publicada'}</h1>
+              <p className="mt-2 text-[17px] leading-[26px] text-ink-secondary">
+                {ownerWait
+                  ? [WAITING_DNI_WORDS.line, deadlineLine(ownerWait.deadline)].filter(Boolean).join(' ')
+                  : publishedSentence(state.propertyType, state.wantsHelp)}
+              </p>
               {joinRefused && (
                 <div role="status" className="mt-4 flex items-start gap-3 rounded-[14px] bg-yellow-soft px-4 py-3.5">
                   <Info aria-hidden="true" className="mt-0.5 h-[22px] w-[22px] flex-none text-ink" strokeWidth={2} />
@@ -160,7 +182,9 @@ export default function PublicadaPage() {
               <div className={`order-last mt-6 grid gap-2.5 sm:flex sm:flex-wrap lg:order-none ${joinRefused ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {joinRefused
                   ? <Button variant="main" onClick={() => navigate(`/app/listings/${id}/edit`)} className="w-full sm:w-auto">Revisar mi publicación</Button>
-                  : <Button variant="main" onClick={toMap} className="w-full sm:w-auto">Ver en el mapa</Button>}
+                  : ownerWait
+                    ? <Button variant="main" onClick={() => setDniOpen(true)} className="w-full sm:w-auto">{WAITING_DNI_WORDS.action}</Button>
+                    : <Button variant="main" onClick={toMap} className="w-full sm:w-auto">Ver en el mapa</Button>}
                 <Button variant="outline" onClick={() => setSharing(true)} disabled={!docs} className="w-full sm:w-auto">
                   <Share2 aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2} />Compartir
                 </Button>
@@ -181,6 +205,16 @@ export default function PublicadaPage() {
           </>
         ) : null}
       </main>
+
+      {ownerWait && (
+        <OwnerDniDialog
+          open={dniOpen}
+          listingId={id}
+          houseId={ownerWait.houseId}
+          onClose={() => setDniOpen(false)}
+          onConfirmed={() => setOwnerWait(null)}
+        />
+      )}
 
       {docs && sharing && (shareKitOn ? (
         <Suspense fallback={null}>

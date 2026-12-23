@@ -13,7 +13,8 @@ const h = vi.hoisted(() => ({
   svc: { deleteAccount: vi.fn(), accountGone: vi.fn(), logout: vi.fn(), confirmAppleBeforeDeletion: vi.fn() },
   readTeam: vi.fn(),
 }))
-vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: () => h.sw }))
+// STU-S1: only `titularExit` is on here; the Estudio IA settings (`estudioSettings`) have their own test.
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: (name: string) => (name === 'titularExit' ? h.sw : false) }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => ({ firebaseUser: { uid: 'ada' } }) }))
 vi.mock('@/services/authService', () => ({ authService: h.svc }))
 vi.mock('@/app/features/whatsapp/whatsappService', () => ({ loadStatus: async () => null }))

@@ -17,7 +17,11 @@ const auth = vi.hoisted(() => ({
   base: 'https://mcp.test' as string | null,
 }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => auth.state }))
-vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: () => auth.switchState }))
+// STU-S1: the monthly-limit step is behind `estudioSettings`; off unless a test turns it on.
+const studio = vi.hoisted(() => ({ on: false, setAiLimit: vi.fn() }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitchState: () => auth.switchState, useCapabilitySwitch: () => studio.on }))
+vi.mock('@/app/features/account/accountContext', () => ({ useAccountContext: () => ({ on: true, ctx: { kind: 'person' }, settled: true, ready: true }) }))
+vi.mock('@/app/features/studioSettings/studioSettingsService', async (orig) => ({ ...(await orig<typeof import('@/app/features/studioSettings/studioSettingsService')>()), setAiLimit: studio.setAiLimit }))
 vi.mock('@/app/features/aiConnect/mcpSpike', () => ({ mcpSpikeBaseUrl: () => auth.base }))
 vi.mock('@/app/features/phoneAccount/phoneAccount', () => ({
   usePhoneAccountState: () => true,
@@ -64,6 +68,8 @@ const INFO = { clientName: 'ChatGPT', provider: 'chatgpt', redirectHost: 'chatgp
 
 beforeEach(async () => {
   ;(await import('@/lib/privatePaths')).clearAiConnectRequest()
+  studio.on = false
+  studio.setAiLimit.mockReset().mockResolvedValue({ ok: true, value: 0 })
   auth.switchState = true
   auth.base = 'https://mcp.test'
   auth.state.firebaseUser = null
@@ -395,6 +401,61 @@ describe('Tu IA pide un permiso más', () => {
     await waitFor(() => expect(assign).toHaveBeenCalled())
     expect(String(assign.mock.calls[0]![0])).toContain('error=access_denied')
     expect(posts('consent')[0]!.body).toEqual({ req: REQ, decision: 'deny' })
+  })
+})
+
+describe('STU-S1 — the monthly outside-AI limit, offered right after the grant is accepted', () => {
+  async function toConnect() {
+    await toReview()
+    fireEvent.click(screen.getByRole('button', { name: 'CONTINUAR' }))
+    await screen.findByRole('heading', { name: 'Revisa y acepta' })
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'CONECTAR CHATGPT' }))
+  }
+
+  it('switch off: CONECTAR goes straight to the server, no limit step, nothing saved', async () => {
+    await toConnect()
+    await screen.findByRole('heading', { name: 'ChatGPT ya está conectado' })
+    expect(studio.setAiLimit).not.toHaveBeenCalled()
+  })
+
+  it('switch on: «¿Cuánto puede gastar tu IA cada mes?» starts at 0 and nothing reaches the consent endpoint yet', async () => {
+    studio.on = true
+    await toConnect()
+    expect(await screen.findByRole('heading', { name: '¿Cuánto puede gastar tu IA cada mes?' })).toBeTruthy()
+    expect((screen.getByLabelText('Créditos al mes') as HTMLInputElement).value).toBe('0')
+    expect(posts('consent')).toEqual([])
+  })
+
+  it('GUARDAR LÍMITE Y CONTINUAR saves the limit first, then sends the yes with the same grant and the box', async () => {
+    studio.on = true
+    await toConnect()
+    fireEvent.click(await screen.findByRole('button', { name: '60' }))
+    fireEvent.click(screen.getByRole('button', { name: 'GUARDAR LÍMITE Y CONTINUAR' }))
+    expect(await screen.findByRole('heading', { name: 'ChatGPT ya está conectado' })).toBeTruthy()
+    expect(studio.setAiLimit).toHaveBeenCalledWith('u1', 'u1', 60)
+    expect(posts('consent')[0]!.body).toMatchObject({ decision: 'allow', accepted: true, accountKey: 'u1' })
+  })
+
+  it('a limit that could not be saved stops here: no yes is sent, the reason is shown', async () => {
+    studio.on = true
+    studio.setAiLimit.mockResolvedValueOnce({ ok: false, message: 'No pudimos guardar el límite. Intenta de nuevo.' })
+    await toConnect()
+    fireEvent.click(await screen.findByRole('button', { name: 'GUARDAR LÍMITE Y CONTINUAR' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/No pudimos guardar el límite/)
+    expect(posts('consent')).toEqual([])
+  })
+
+  it('ATRÁS returns to the review (box still ticked); Cancelar tells the AI no and saves nothing', async () => {
+    studio.on = true
+    await toConnect()
+    fireEvent.click(await screen.findByRole('button', { name: 'ATRÁS' }))
+    expect(await screen.findByRole('heading', { name: 'Revisa y acepta' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'CONECTAR CHATGPT' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
+    expect(await screen.findByRole('heading', { name: 'No conectaste a ChatGPT' })).toBeTruthy()
+    expect(posts('consent')[0]!.body).toEqual({ req: REQ, decision: 'deny' })
+    expect(studio.setAiLimit).not.toHaveBeenCalled()
   })
 })
 

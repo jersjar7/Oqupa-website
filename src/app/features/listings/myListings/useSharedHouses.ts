@@ -22,6 +22,8 @@ export type HouseSummary = {
   offers?: Record<string, OfferEntry>
   /** PUB-21b: the offers read, by listing id (not every offer may be here). */
   offerers?: Record<string, OtherOfferer>
+  /** PUB-41: the offer the house names as its confirmed owner's (written only by the server). */
+  ownerListingId?: string | null
 }
 
 const MAX_OFFERS = 6
@@ -77,6 +79,7 @@ async function readHouses(ids: string[], mine: Set<string>): Promise<Map<string,
       const shared = Object.keys(offers).length >= 2
       out.set(id, {
         summary: (data as HouseSummary).summary,
+        ownerListingId: typeof data.ownerListingId === 'string' ? data.ownerListingId : null,
         offers,
         offerers: shared ? await readOfferers(Object.keys(offers), mine) : {},
       })

@@ -25,6 +25,11 @@ import { AI_CONNECTIONS_SWITCH } from '@/app/features/aiHelp/aiHelpWords'
 import { usePhoneAccountState, entrarUrl } from '@/app/features/phoneAccount/phoneAccount'
 import { SUPPORT_EMAIL } from '@/app/features/help/helpModel'
 import { mcpSpikeBaseUrl } from '@/app/features/aiConnect/mcpSpike'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { useAccountContext } from '@/app/features/account/accountContext'
+import AiLimitStep from '@/app/features/studioSettings/AiLimitStep'
+import { setAiLimit, studioAccountKey } from '@/app/features/studioSettings/studioSettingsService'
+import { AI_LIMIT_WORDS, STUDIO_SETTINGS_SWITCH } from '@/app/features/studioSettings/studioSettingsWords'
 import { fetchOptions, fetchRequestInfo, postConsent, type RequestInfo } from './consentApi'
 import {
   MAX_LISTINGS, blockedLine, buildGrant, hasAnyPermission, litModes, propertiesLine, resourceReady, safeDenied, safeFinish,
@@ -67,6 +72,11 @@ export default function ConsentPage() {
   const [reverify, setReverify] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
   const [reconsentOk, setReconsentOk] = useState(false)
+  // STU-S1 (w-ea-conectar-limite): with `estudioSettings` on, the monthly outside-AI limit is offered right after the
+  // grant is accepted (CONECTAR), starting at 0; nothing is sent to the server until it is saved.
+  const limitOn = useCapabilitySwitch(STUDIO_SETTINGS_SWITCH)
+  const { ctx: accountCtx } = useAccountContext()
+  const [limitStep, setLimitStep] = useState<{ error: string | null } | null>(null)
 
   const ready = isInitialized && !isLoading
   const needsPipeline = !!firebaseUser && (!firebaseUser.emailVerified || !user?.name || !user?.isPhoneVerified)
@@ -163,6 +173,16 @@ export default function ConsentPage() {
     }
   }
 
+  async function saveLimitAndAllow(credits: number) {
+    if (!firebaseUser) return
+    setBusy(true)
+    const saved = await setAiLimit(firebaseUser.uid, studioAccountKey(accountCtx, firebaseUser.uid), credits)
+    setBusy(false)
+    if (!saved.ok) { setLimitStep({ error: saved.message || AI_LIMIT_WORDS.saveFailed }); return }
+    setLimitStep(null)
+    await decide('allow')
+  }
+
   const cancel = () => {
     if (firebaseUser && signedIn) void decide('deny')
     // Nobody is signed in: nothing to tell the AI yet; the request simply expires.
@@ -252,6 +272,15 @@ export default function ConsentPage() {
             ? <button type="button" className={PRIMARY} onClick={() => void decide('allow')}>{COPY.allow}</button>
             : <button type="button" className={DISABLED} disabled aria-disabled="true">{busy ? COPY.sending : COPY.allow}</button>}
         </div>
+      </Frame>
+    )
+  }
+
+  if (limitStep && !options.reconsent) {
+    return (
+      <Frame provider={pname} step={5} wide>
+        <AiLimitStep busy={busy} error={limitStep.error} onBack={() => setLimitStep(null)}
+          onCancel={() => { setLimitStep(null); void decide('deny') }} onSave={(n) => void saveLimitAndAllow(n)} />
       </Frame>
     )
   }
@@ -428,7 +457,7 @@ export default function ConsentPage() {
       </div>
       <AcceptBox label={COPY.acceptBox(pname)} checked={accepted} onChange={setAccepted} title={COPY.explicit} />
       {problem && <Problem text={problem} reverify={reverify} />}
-      <Nav onBack={() => setStep(4)} onNext={() => void decide('allow')} nextLabel={COPY.connect(pname)} nextDisabled={!accepted} busy={busy} onCancel={cancel} />
+      <Nav onBack={() => setStep(4)} onNext={() => (limitOn === true ? setLimitStep({ error: null }) : void decide('allow'))} nextLabel={COPY.connect(pname)} nextDisabled={!accepted} busy={busy} onCancel={cancel} />
     </Frame>
   )
 }

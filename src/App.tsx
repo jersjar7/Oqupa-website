@@ -16,6 +16,7 @@ import NombreYFotoPage from '@/app/features/profilePhoto/NombreYFotoPage'
 import BloqueadosPage from '@/app/features/blocking/BloqueadosPage'
 import BlockedOwnersInitializer from '@/app/features/blocking/BlockedOwnersInitializer'
 import AiPrivacyPage from '@/app/features/aiHelp/AiPrivacyPage'
+import AiConnectionsPage from '@/app/features/studioSettings/AiConnectionsPage'
 // MetricsPage is lazy-loaded — it pulls in recharts (~120KB gzipped) and is
 // only used by the team-internal /app/numbers dashboard tab. No reason to
 // ship it in the main bundle for every visitor.
@@ -93,6 +94,7 @@ import GuestGuard from '@/app/components/guards/GuestGuard'
 import VerifiedGuard from '@/app/components/guards/VerifiedGuard'
 import WizardBackButton from '@/app/features/listings/components/WizardBackButton'
 import { NegocioAnalytics, NegocioGroup, NegocioGroups, NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
+import { EstudioComprar, EstudioMovimientos } from '@/app/features/studioCredits/StudioRoutes'
 import NegocioMenuPage from '@/app/features/negocio/pages/NegocioMenuPage'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
 import { EditarGate, OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
@@ -230,6 +232,8 @@ export default function App() {
           <Route path="/tu" element={<Suspense fallback={null}><TuRoute /></Suspense>} />
           {/* IA-26: Ajustes → Conexiones de IA → Privacidad y ayuda, behind aiConnections (off: Página no encontrada). */}
           <Route path="/ajustes/conexiones-ia/privacidad" element={<AiPrivacyPage />} />
+          {/* STU-S1: Ajustes → Conexiones de IA, with the monthly outside-AI limit (aiConnections + estudioSettings; off: Página no encontrada). */}
+          <Route path="/ajustes/conexiones-ia" element={<AiConnectionsPage />} />
           {/* Legacy public /numbers URL — moved into the gated dashboard tab
               at /app/numbers. Redirect old bookmarks through AuthGuard +
               MetricsGuard so only allowlisted teammates can reach it. */}
@@ -323,6 +327,9 @@ export default function App() {
             {/* NEG-37: Grupos and a group's numbers, an admin's, behind listingGroups (off on production). */}
             <Route path="grupos" element={<VerifiedGuard><NegocioGroups /></VerifiedGuard>} />
             <Route path="grupos/:groupId" element={<VerifiedGuard><NegocioGroup /></VerifiedGuard>} />
+            {/* STU-L2: buying Estudio IA credits and their movements, behind estudioIA + estudioCredits (off on production). */}
+            <Route path="estudio/comprar" element={<VerifiedGuard><EstudioComprar /></VerifiedGuard>} />
+            <Route path="estudio/movimientos" element={<VerifiedGuard><EstudioMovimientos /></VerifiedGuard>} />
             {/* Batch 4 (L78): on a phone, her inmobiliaria's business pages as a list (from Mi perfil). */}
             <Route path="negocio" element={<VerifiedGuard><NegocioMenuPage /></VerifiedGuard>} />
             {/* ACC-12: the heir a titular named accepts here (switch titularExit; the server refuses otherwise). */}
