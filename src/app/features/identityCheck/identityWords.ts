@@ -81,13 +81,18 @@ export const NOT_REP_WORDS = {
   later: 'Ahora no',
 } as const
 
-/** F82's «Intentar de nuevo» while the server still holds the declined check open (3-day window): not drawn, said plainly. */
-export const STILL_OPEN = 'Tu verificación sigue abierta. Pide que una persona la revise o espera a que termine.'
-/** The server's refusal sentence that this case produces (identity-checks.js MESSAGES.forbidden). */
-export const SERVER_FORBIDDEN = 'No podemos confirmar esto con tu cuenta.'
-
 export const CLOSE_LABEL = 'Cerrar'
 export const header = (name: string) => `Verificar ${name}`
+
+/** Z52–Z54 (Batch D2): where the titular is offered the check. */
+export const OFFER_WORDS = {
+  created: 'Tu página ya está en Oqupa. Falta un paso para que diga «Verificada»: confirmar que eres tú.',
+  go: 'Verificar la inmobiliaria',
+  later: 'Ahora no',
+  bannerTitle: 'Confirma que eres tú para mostrar «Verificada»',
+  bannerNote: 'Toma 2 minutos. Tu página y tus propiedades siguen visibles mientras tanto.',
+} as const
+export const VERIFY_PATH = '/negocio/verificar'
 
 /** What she sees when a call fails without one of the server's own sentences. */
 export const GENERIC_ERROR = 'No pudimos completar el pedido. Intenta de nuevo.'

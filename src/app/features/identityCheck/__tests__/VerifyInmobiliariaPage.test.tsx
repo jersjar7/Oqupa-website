@@ -231,14 +231,31 @@ describe('the answers', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Listo' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/app'))
   })
-  it('«Intentar de nuevo» refused while the declined check is open says so plainly', async () => {
+  it('«Intentar de nuevo» goes back to the consent step and starts a fresh check', async () => {
+    await reach({ state: 'declined', canRequestReview: true })
+    expect(h.start).toHaveBeenCalledTimes(1)
+    fireEvent.click(await screen.findByRole('button', { name: 'Intentar de nuevo' }))
+    await screen.findByText('Tu rostro es un dato sensible')
+    // The tick starts unticked again: a new check needs a new permission.
+    expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('false')
+    h.start = vi.fn(async () => ({ ok: true, checkId: 'chk2', url: 'https://verify.didit.me/s/new' }))
+    h.read = vi.fn(async () => waitingCheck)
+    fireEvent.change(screen.getByLabelText('DNI'), { target: { value: '12345678' } })
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Aceptar y continuar' }))
+    await screen.findByText('Sigue en tu celular')
+    expect(h.start).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('img', { name: /código qr/i }).getAttribute('data-qr-text')).toBe('https://verify.didit.me/s/new')
+  })
+  it('no more «sigue abierta» workaround: a refusal shows only the server sentence', async () => {
     await reach({ state: 'declined', canRequestReview: true })
     fireEvent.click(await screen.findByRole('button', { name: 'Intentar de nuevo' }))
     await screen.findByText('Tu rostro es un dato sensible')
     h.start = vi.fn(async () => ({ ok: false, message: 'No podemos confirmar esto con tu cuenta.', already: false }))
     await acceptAndGo()
     expect(await screen.findByRole('alert')).toBeTruthy()
-    expect(text()).toContain('Tu verificación sigue abierta. Pide que una persona la revise o espera a que termine.')
+    expect(text()).toContain('No podemos confirmar esto con tu cuenta.')
+    expect(text()).not.toContain('sigue abierta')
   })
   it('says a refused review in place', async () => {
     h.review = vi.fn(async () => ({ ok: false, message: 'Ya no puedes pedir una revisión de esta verificación.', already: false }))

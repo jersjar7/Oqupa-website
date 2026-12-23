@@ -20,7 +20,7 @@ import { readTeam } from '@/app/features/inmobiliaria/services/membershipService
 import QrCode from '@/app/features/companyPages/components/QrCode'
 import NotFoundPage from '@/pages/NotFoundPage'
 import { askForReview, readCheck, screenFor, startInmobiliariaCheck } from './identityCheckService'
-import { CLOSE_LABEL, CONSENT_WORDS, FAIL_WORDS, INTRO_WORDS, OK_WORDS, PHONE_WORDS, REVIEW_WORDS, SERVER_FORBIDDEN, STILL_OPEN, header } from './identityWords'
+import { CLOSE_LABEL, CONSENT_WORDS, FAIL_WORDS, INTRO_WORDS, OK_WORDS, PHONE_WORDS, REVIEW_WORDS, header } from './identityWords'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
 
 export const IDENTITY_CHECK_SWITCH = 'identityCheck'
@@ -77,7 +77,6 @@ function Steps({ inmId, inmName }: { inmId: string; inmName: string }) {
   const [error, setError] = useState<string | null>(null)
   const [link, setLink] = useState<{ checkId: string; url: string } | null>(null)
   const [asking, setAsking] = useState(false)
-  const [afterDecline, setAfterDecline] = useState(false)
   const sendingRef = useRef(false)
 
   const nameOk = fullName.trim().length >= 3
@@ -93,8 +92,7 @@ function Steps({ inmId, inmName }: { inmId: string; inmName: string }) {
     setSending(false)
     if (out.ok) { setLink({ checkId: out.checkId, url: out.url }); setPhase('phone'); return }
     if (out.already) { setPhase('ok'); return }
-    // A check declined a moment ago stays open for her to ask for a review: the server says no to a new one.
-    setError(afterDecline && out.message === SERVER_FORBIDDEN ? STILL_OPEN : out.message)
+    setError(out.message)
   }
 
   // The answer: asked every 3 s while the phone works (slower after a failed read, not at all in a hidden tab);
@@ -125,7 +123,8 @@ function Steps({ inmId, inmName }: { inmId: string; inmName: string }) {
     return () => { live = false; if (timer) clearTimeout(timer) }
   }, [phase, checkId])
 
-  const again = useCallback(() => { setAfterDecline(phase === 'fail'); setLink(null); setAgreed(false); setError(null); setPhase('consent') }, [phase])
+  // «Intentar de nuevo»: back to the permission step. The server closes the earlier declined check when the new one starts.
+  const again = useCallback(() => { setLink(null); setAgreed(false); setError(null); setPhase('consent') }, [])
   const review = async () => {
     if (!link || asking) return
     setAsking(true)
