@@ -15,7 +15,7 @@ import LapsedBanner from './LapsedBanner'
 import { L } from './lapseWords'
 
 const PAGE = 'mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
-const CARD = `flex min-h-[88px] min-w-0 items-center gap-3.5 rounded-[20px] border border-border bg-white px-5 py-4 shadow-light`
+const CARD = 'flex min-h-[88px] min-w-0 items-center gap-3.5 rounded-[20px] border border-border px-5 py-4'
 
 function Card({ to, icon, title, line, locked = false }: { to?: string; icon: ReactNode; title: string; line: string | null; locked?: boolean }) {
   const body = (
@@ -29,7 +29,7 @@ function Card({ to, icon, title, line, locked = false }: { to?: string; icon: Re
     </>
   )
   if (!to) return <div className={`${CARD} bg-surface-muted`} data-locked={locked ? '' : undefined}>{body}</div>
-  return <Link to={to} className={`${CARD} transition-colors hover:bg-surface-muted ${FOCUS_RING}`}>{body}</Link>
+  return <Link to={to} className={`${CARD} bg-white shadow-light transition-colors hover:bg-surface-muted ${FOCUS_RING}`}>{body}</Link>
 }
 
 export default function ResumenLapsedPage({ inmId }: { inmId: string }) {
