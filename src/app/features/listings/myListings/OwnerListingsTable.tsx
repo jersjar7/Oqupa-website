@@ -69,6 +69,12 @@ import { useSharedHouses, type HouseSummary } from './useSharedHouses'
 import { usePendingCheck } from './usePendingCheck'
 import { SharedWhoDialog, StillAvailableCard } from './SharedHouseBits'
 import { answerSharedCheck } from './sharedCheckService'
+import { ConfirmWithDniButton, WaitingDniChip, WaitingDniLines, WholeHouseReservedLines } from '@/app/features/sharedHouseOwner/OwnerRowParts'
+import OwnerDniDialog from '@/app/features/sharedHouseOwner/OwnerDniDialog'
+import StillReservedBlock from '@/app/features/sharedHouseOwner/StillReservedBlock'
+import { callOwnerHouse, type OwnerHouseAnswer } from '@/app/features/sharedHouseOwner/ownerHouseService'
+import { OWNER_HOUSE_KEY, useOwnerHouseStates } from '@/app/features/sharedHouseOwner/useOwnerHouseStates'
+import { askAgainLine, deadlineLine, reservedWholeToast, wholeHouseReservedLine } from '@/app/features/sharedHouseOwner/ownerWords'
 
 const ShareWindow = lazy(() => import('@/app/features/share/ShareWindow'))
 
@@ -140,6 +146,8 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
   const houses = useSharedHouses(items.map((i) => i.listing))
   const emailMenu = useEmailLink(items)
   const ask = useStillAvailable(items, houses)
+  // PUB-41: «Esperando tu DNI» and the confirmed owner's whole-house Reservada (off with `sharedHouseOwner`).
+  const ownerStates = useOwnerHouseStates(items.map((i) => i.listing), houses)
   const openMenu = ask.menu ?? emailMenu
 
   const rows = items.map((item) => (
@@ -153,12 +161,14 @@ export default function OwnerListingsTable({ items, analytics, period, asesorNam
       asesorName={asesorNameOf?.(item.listing)}
       house={item.listing.houseId ? houses.get(item.listing.houseId) : undefined}
       menuOpenKey={openMenu?.listingId === item.listing.id ? openMenu.n : undefined}
+      ownerState={ownerStates.get(item.listing.id)}
     />
   ))
 
   return (
     <div className="mt-6">
       {ask.card}
+      <StillReservedBlock items={items} states={ownerStates} describe={(i) => ({ photo: photoOf(i.property), price: formatPrice(i.listing, i.property) })} />
       {wide ? (
         <div className="w-full rounded-card bg-white shadow-card inset-ring-1 inset-ring-border/70" data-testid="owner-table">
           <table aria-label="Mis propiedades" className="w-full border-collapse font-sans text-[14.5px] text-ink">
@@ -313,10 +323,12 @@ interface RowProps extends Item {
   house?: HouseSummary
   /** PUB-23: set (and changed) to open this row's status menu — from the email's links. */
   menuOpenKey?: number
+  /** PUB-41: her state as the owner of a shared house, when she has one. */
+  ownerState?: OwnerHouseAnswer
 }
 
 /** One listing: its look at either width, its status chip, its ⋯ and the windows they open. */
-function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers, asesorName, house, menuOpenKey }: RowProps) {
+function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers, asesorName, house, menuOpenKey, ownerState }: RowProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const toast = useToast()
@@ -337,13 +349,18 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
   const [oldDelete, setOldDelete] = useState(false)
   const [help, setHelp] = useState<null | 'on' | 'off'>(null)
   const [who, setWho] = useState(false)
+  const [dni, setDni] = useState(false)
   // One request key per change until it is answered: a retry after a lost
   // answer is the same request, never a second change.
   const keys = useRef(new Map<string, string[]>())
 
   const gender = genderOf(property.propertyType)
   const isRental = property.operationType === 'alquiler'
-  const chip = chipStatusOf(listing)
+  // PUB-41: waiting for her DNI (a draft the server holds off the map), or the confirmed owner of the house.
+  const waitingDni = ownerState?.state === 'waiting' && listing.status === 'draft'
+  const ownerConfirmed = ownerState?.state === 'confirmed' && listing.status === 'active' && house?.ownerListingId === listing.id
+  const houseReserved = ownerConfirmed && !!ownerState?.reserved
+  const chip = houseReserved ? 'reserved' : chipStatusOf(listing)
   const boostLive = listing.status === 'active' && isBoostLive(listing)
   const active = listing.status === 'active'
   const hasAcceptedAsesor = !!listing.assignedRealtorId && listing.assignmentStatus === 'accepted'
@@ -399,7 +416,27 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
 
   const current: Base = { status: listing.status, availability: listing.availability, version: listing.version ?? 0 }
 
+  /** The confirmed owner's Reservada covers the whole house; «Disponible» ends it (the server tells the others). */
+  async function wholeHouse(on: boolean) {
+    if (saving) return
+    setSaving(true)
+    const out = await callOwnerHouse(on ? 'reserve' : 'release', listing.id)
+    setSaving(false)
+    void queryClient.invalidateQueries({ queryKey: [OWNER_HOUSE_KEY] })
+    void invalidateListingQueries(queryClient, listing.id)
+    if (!out.ok) { toast.show({ kind: 'error', message: out.message }); return }
+    const word = (PROPERTY_TYPE_LABELS[property.propertyType] ?? 'propiedad').toLowerCase()
+    toast.show({
+      kind: 'done',
+      message: on
+        ? reservedWholeToast(word, gender, others.filter((o) => o.kind !== 'owner').map((o) => o.short))
+        : statusDoneMessage('available', gender),
+    })
+  }
+
   function choose(to: ChipStatus) {
+    if (ownerConfirmed && to === 'reserved') { void wholeHouse(true); return }
+    if (ownerConfirmed && houseReserved && to === 'available') { void wholeHouse(false); return }
     const ask = asksFirst(to, boostLive)
     if (ask) { setConfirmError(null); setConfirm(to); return }
     void change(current, to)
@@ -425,12 +462,12 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
     toast.show(out.ok ? { kind: 'done', message: confirmedLine(new Date(), gender)! } : { kind: 'error', message: out.message })
   }
 
-  const statusChip = chip ? (
+  const statusChip = waitingDni ? <WaitingDniChip /> : chip ? (
     <StatusChip
       key={menuOpenKey === undefined ? 'chip' : `chip-open-${menuOpenKey}`}
       status={chip}
       gender={gender}
-      options={statusOptions(chip, isRental, reservedOn)}
+      options={statusOptions(chip, isRental, reservedOn || ownerConfirmed)}
       saving={saving}
       onChange={choose}
       shared={shared}
@@ -466,6 +503,16 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
       </span>
     </span>
   ) : null
+  const ownerLines = waitingDni
+    ? <WaitingDniLines deadline={deadlineLine(ownerState?.deadline)} />
+    : houseReserved && ownerState?.reserved
+      ? (
+        <WholeHouseReservedLines
+          line={wholeHouseReservedLine((PROPERTY_TYPE_LABELS[property.propertyType] ?? 'propiedad').toLowerCase(), gender)}
+          askAgain={askAgainLine(ownerState.reserved.askAgain)}
+        />
+      )
+      : null
   const whoDialog = byLine ? (
     <SharedWhoDialog
       open={who}
@@ -540,9 +587,11 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
   // Destacar is offered on an available listing that is not boosted now.
   const actions = (
     <div className="flex items-center justify-end gap-1.5">
-      {numbersPath
-        ? <Link to={numbersPath} className={MAIN_BUTTON}>Ver números</Link>
-        : <Link to={editPath} className={MAIN_BUTTON}>Editar</Link>}
+      {waitingDni
+        ? <ConfirmWithDniButton onClick={() => setDni(true)} />
+        : numbersPath
+          ? <Link to={numbersPath} className={MAIN_BUTTON}>Ver números</Link>
+          : <Link to={editPath} className={MAIN_BUTTON}>Editar</Link>}
       {active && !boostLive
         ? <BoostPurchaseFlow listingId={listing.id} placement="my_listings">{(open) => menu(open)}</BoostPurchaseFlow>
         : menu(null)}
@@ -550,6 +599,8 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
   )
 
   const numberCell = (k: 'shown' | 'seen' | 'saved') => {
+    // «Ceros en los números porque no se ve en el mapa» (E24).
+    if (waitingDni) return '0'
     if (loadingNumbers) return <span aria-hidden="true" className="inline-block h-3 w-8 rounded-md bg-surface-strong" />
     const v = numbers ? numbers[k] : null
     return v === null ? <span className="text-ink-tertiary">—</span> : fmt(v)
@@ -592,7 +643,20 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
       shared={shared}
     />
   )
-  const windowsAll = <>{windows}{whoDialog}</>
+  const dniDialog = ownerState ? (
+    <OwnerDniDialog
+      open={dni}
+      listingId={listing.id}
+      houseId={listing.houseId ?? ownerState.houseId}
+      onClose={() => setDni(false)}
+      onConfirmed={() => {
+        void queryClient.invalidateQueries({ queryKey: [OWNER_HOUSE_KEY] })
+        void invalidateListingQueries(queryClient, listing.id)
+        void queryClient.invalidateQueries({ queryKey: ['sharedHouses'] })
+      }}
+    />
+  ) : null
+  const windowsAll = <>{windows}{whoDialog}{dniDialog}</>
 
   if (heldBy) {
     const reason = heldReasonLine(heldBy.reason)
@@ -691,6 +755,7 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
           {/* One chip width down the column, so the chevrons line up. */}
           <span className="flex flex-col items-start gap-1.5 py-3 [&_button[aria-haspopup=menu]]:min-w-[160px] [&_button[aria-haspopup=menu]]:justify-start [&_button[aria-haspopup=menu]>svg:last-child]:ml-auto">
             {statusChip}
+            {ownerLines}
             {sharedLines}
             {badge}
             {withAsesor}
@@ -725,6 +790,7 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
             {withAsesor}
           </div>
         </div>
+        {ownerLines}
         {sharedLines && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">{sharedLines}</div>}
         <dl className="mt-3 grid grid-cols-3 border-t border-border pt-3">
           {NUMBER_COLUMNS.map((c, i) => (
@@ -754,6 +820,7 @@ function OwnerRow({ listing, property, wide, phoneCard, numbers, loadingNumbers,
         {badge}
         {withAsesor}
       </div>
+      {ownerLines}
       {sharedLines && <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">{sharedLines}</div>}
       <dl className="mt-3 grid grid-cols-3 border-t border-border pt-2.5">
         {NUMBER_COLUMNS.map((c, i) => (

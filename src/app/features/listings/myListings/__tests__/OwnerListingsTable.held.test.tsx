@@ -42,6 +42,8 @@ vi.mock('@/app/features/dashboard/components/CloseSurveyModal', () => ({
 }))
 vi.mock('@/app/features/papelera/components/QuitarDialog', () => ({ default: () => <div data-testid="quitar" /> }))
 
+// PUB-41: the owner's states come from the server; none here.
+vi.mock('@/app/features/sharedHouseOwner/useOwnerHouseStates', () => ({ OWNER_HOUSE_KEY: 'ownerHouse', useOwnerHouseStates: () => new Map(), mayHaveOwnerState: () => false }))
 import OwnerListingsTable, { type Item } from '../OwnerListingsTable'
 import type { AnalyticsState } from '@/app/features/analytics/useOwnerAnalytics'
 import type { OwnerAnalytics, OwnerListing } from '@/app/features/analytics/types'

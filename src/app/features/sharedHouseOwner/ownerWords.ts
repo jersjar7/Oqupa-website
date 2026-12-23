@@ -2,10 +2,9 @@
 // batch 3: w-pubdup-owner D12, w-pubdup-owner-dni D13, w-owner-waiting E22,
 // w-status-reserved E20, w-stillreserved E21). No Firebase, no React.
 //
-// The owner check itself (the DNI + selfie check, PUB-34 / Didit V-16) and
-// the house-wide reservation have no server yet, so nothing here calls one:
-// the screens take their data and their actions as props, and stay unreached
-// while the `sharedHouseOwner` switch is off.
+// The screens take their data and their actions as props; the server's `ownerHouse`
+// (spec 02 §2.3, 20 §10b) and the DNI check are called by the pages that use them, and
+// nothing here is reached while the `sharedHouseOwner` switch is off.
 import type { Gender } from '@/app/components/ui/StatusChip'
 
 /** The server switch for the owner of a shared house; off on production. */
@@ -58,6 +57,17 @@ export const CONFIRM_IDENTITY_WORDS = {
   waits: `Tu publicación espera tu DNI y no se ve en el mapa. Sin confirmar en ${OWNER_CONFIRM_DAYS} días, se desactiva.`,
   later: 'Ahora no',
   go: 'Continuar',
+} as const
+
+// --- CONFIRMAR CON MI DNI: what follows the consent (the results reuse NEG-44's words) ---------
+
+export const OWNER_DNI_WORDS = {
+  doneTitle: 'Confirmamos que eres tú',
+  doneBody: 'Tu publicación ya se ve en el mapa y decides el estado de toda la casa. Ya borramos tus fotos.',
+  lateTitle: 'Lo revisa una persona',
+  lateBody: 'Confirmamos tu identidad, pero esta casa necesita que una persona del equipo la revise. Te escribimos.',
+  timeout: 'No pudimos confirmar que eres tú. Inténtalo de nuevo.',
+  done: 'Listo',
 } as const
 
 // --- E22 «Esperando tu DNI» ---------------------------------------------------

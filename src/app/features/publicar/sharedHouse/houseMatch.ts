@@ -42,8 +42,11 @@ export interface HouseMatch {
 /** Her answer on D4, kept with the draft until the listing is published. */
 export interface SharedHouseChoice {
   houseId: string
-  /** ES LA MISMA (house.join) or ES OTRA CASA (house.notSame). */
-  choice: 'join' | 'notSame'
+  /**
+   * ES LA MISMA (house.join), ES OTRA CASA (house.notSame), or «Sí, soy el dueño» (PUB-41: house.join,
+   * then the offer waits for her DNI, `ownerHouse` wait).
+   */
+  choice: 'join' | 'notSame' | 'owner'
 }
 
 const isPlain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -83,7 +86,7 @@ export function parseMatches(raw: unknown): HouseMatch[] {
 }
 
 /** Which screen follows Ubicación (PUB-21 D4; PUB-21b D9, D10/D11). */
-export type MatchScreen = 'photos' | 'place' | 'yours'
+export type MatchScreen = 'photos' | 'place' | 'yours' | 'owner'
 
 /**
  * After Ubicación: the match to show and which screen, or null to go on to
@@ -93,14 +96,15 @@ export type MatchScreen = 'photos' | 'place' | 'yours'
  *   photos  some of her photos are already in it: «Usa tus propias fotos» (D4);
  *   place   only the place and the metres: «Esta casa ya está en Oqupa» (D9),
  *           only where a plain join is allowed (`placeJoin`: an inmobiliaria
- *           member). A Dueño directo gets «¿Eres el dueño?» there (spec 02
- *           §2.3), which waits on the owner check (PUB-34): Paso 4, as today.
+ *           member). A Dueño directo gets «¿Eres el dueño de esta casa?» there
+ *           (PUB-41, D12, spec 02 §2.3) when `ownerAsk` is on (the
+ *           `sharedHouseOwner` switch); with it off, Paso 4, as before.
  * An answer already given for a house is never asked again.
  */
 export function nextAfterUbicacion(
   matches: HouseMatch[],
   choice: SharedHouseChoice | null,
-  { placeJoin = false }: { placeJoin?: boolean } = {},
+  { placeJoin = false, ownerAsk = false }: { placeJoin?: boolean; ownerAsk?: boolean } = {},
 ): { show: HouseMatch | null; kind: MatchScreen | null; choice: SharedHouseChoice | null } {
   if (choice) {
     const m = matches.find((x) => x.houseId === choice.houseId)
@@ -115,7 +119,9 @@ export function nextAfterUbicacion(
   const withPhotos = matches.find((m) => m.reasons.includes('fotos'))
   if (withPhotos) return { show: withPhotos, kind: 'photos', choice: null }
   const place = placeJoin ? matches[0] : undefined
-  return place ? { show: place, kind: 'place', choice: null } : { show: null, kind: null, choice: null }
+  if (place) return { show: place, kind: 'place', choice: null }
+  const owner = ownerAsk ? matches[0] : undefined
+  return owner ? { show: owner, kind: 'owner', choice: null } : { show: null, kind: null, choice: null }
 }
 
 // --- PUB-21b: her own offer on the house (D10, D11) --------------------------
