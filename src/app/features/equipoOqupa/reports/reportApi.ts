@@ -58,6 +58,11 @@ export interface ReportCase {
     restore: { publisher: ServerMessage | null; reporters: null; otherHold: boolean } | null
   }
   history: { round: number | null; outcome: string | null; at: number | null }[]
+  /**
+   * LST-10b: the owner's written authorisation, when the publisher sent it for this round (a takedown only).
+   * Only that it came — the file is opened with getOwnerAuthorisationFile, which logs every opening.
+   */
+  authorisation?: { sentAt: number | null; name: string; contentType: string; size: number } | null
 }
 
 export type DecideOutcome = {

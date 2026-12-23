@@ -10,6 +10,8 @@ describe('isPrivatePath', () => {
     ['/informe/abcdefghijklmnopqrstuv', true],
     ['/informe/abcdefghijklmnopqrstuv/', true],
     ['/informe/x', true],
+    ['/autorizacion/L1abc', true],
+    ['/autorizacion', false],
     ['/informe', false],
     ['/informes', false],
     ['/property/abc', false],
@@ -22,6 +24,7 @@ describe('isPrivatePath', () => {
 describe('redactPrivatePath', () => {
   it('drops the report id', () => {
     expect(redactPrivatePath('/informe/abcdefghijklmnopqrstuv')).toBe('/informe')
+    expect(redactPrivatePath('/autorizacion/L1abc')).toBe('/autorizacion')
   })
   it('leaves every other path alone', () => {
     expect(redactPrivatePath('/property/abc')).toBe('/property/abc')

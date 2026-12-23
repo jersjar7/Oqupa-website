@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { AlertTriangle, EyeOff, ExternalLink, Lock, UserRound } from 'lucide-react'
+import { AlertTriangle, EyeOff, ExternalLink, FileText, Lock, UserRound } from 'lucide-react'
 import { BackLink, Button, ChoiceGroup, Select } from '@/app/components/ui'
 import { ToastProvider, useToast } from '@/app/components/ui/Toast'
 import { useSetPageMeta } from '@/app/components/shell/pageMetaContext'
@@ -13,6 +13,8 @@ import { MessagePreview } from '../ruc/RucDialogs'
 import { whenLabel } from '../ruc/rucWords'
 import { imageUrl } from '@/lib/imageUrl'
 import { reportApi, type ReportCase, type ServerMessage } from '../reports/reportApi'
+import { fetchAuthorisationFile, openBlob } from '../../ownerAuthorisation/ownerAuthorisationFile'
+import { fileSub } from '../../ownerAuthorisation/ownerAuthorisationWords'
 import { outcomeLine, reasonLabel, reportQueueHref, reportsLine, topReason, topReasonTitle } from '../reports/reportWords'
 
 /**
@@ -152,9 +154,13 @@ function CaseBody({ c, busy, first, onTake, onTakeOver, onRelease, onDecide }: {
   const due = dueLabel(c.dueAt, now)
   // RE-01: the publisher corrected a removed listing: it is reviewed again.
   const rereview = open && !!c.rereview
-  const title = rereview ? 'Corregida por quien la publicó' : topReasonTitle(c.kind, c.reports.byReason)
+  // LST-10b: the re-review started by the owner's paper (sent after the removal), not by an edit.
+  const paper = rereview && !!c.authorisation
+  const title = paper ? 'Envió la autorización del dueño' : rereview ? 'Corregida por quien la publicó' : topReasonTitle(c.kind, c.reports.byReason)
   const n = c.reports.total
-  const sub = rereview
+  const sub = paper
+    ? 'La retiramos y quien la publicó envió la autorización del dueño. Léela y decide: no se muestra hasta que la apruebes'
+    : rereview
     ? `La retiramos y quien la publicó la cambió${(c.rereview?.edits ?? 1) > 1 ? ` (${c.rereview?.edits} veces)` : ''}. Revísala de nuevo: no se muestra hasta que la apruebes`
     : c.kind === 'takedown'
       ? 'Un dueño pide retirar esta publicación'
@@ -215,7 +221,10 @@ function CaseBody({ c, busy, first, onTake, onTakeOver, onRelease, onDecide }: {
         {c.decisions.length > 0 && (
           <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1"><DecisionCard c={c} mine={mine} busy={busy} onDecide={onDecide} /></div>
         )}
-        <div className={c.decisions.length > 0 ? 'lg:col-start-1 lg:row-start-2' : ''}><ReportsCard c={c} now={now} /></div>
+        <div className={`flex flex-col gap-5 ${c.decisions.length > 0 ? 'lg:col-start-1 lg:row-start-2' : ''}`}>
+          <ReportsCard c={c} now={now} />
+          {c.kind === 'takedown' && c.authorisation && <AuthorisationCard c={c} a={c.authorisation} now={now} />}
+        </div>
       </div>
     </>
   )
@@ -332,6 +341,47 @@ function ReportsCard({ c, now }: { c: ReportCase; now: number }) {
   )
 }
 
+/**
+ * LST-10b: the owner's written authorisation, sent by the publisher from the email's page. The file is private:
+ * the server checks the Moderar area, logs the opening and hands the bytes back; nothing is linked.
+ */
+function AuthorisationCard({ c, a, now }: { c: ReportCase; a: NonNullable<ReportCase['authorisation']>; now: number }) {
+  const toast = useToast()
+  const [opening, setOpening] = useState(false)
+  const kind = a.contentType === 'application/pdf' ? 'pdf' : 'photo'
+  const when = (ms: number | null) => whenLabel(ms, now).replace(/^Hoy/, 'hoy').replace(/^Ayer/, 'ayer')
+  const open = async () => {
+    if (opening) return
+    setOpening(true)
+    try {
+      const f = await fetchAuthorisationFile(c.caseId)
+      if (!openBlob(f)) toast.show({ kind: 'error', message: 'No pudimos abrir el archivo. Revisa que tu navegador permita ventanas nuevas.' })
+    } catch (err) {
+      toast.show({ kind: 'error', message: err instanceof OpsError ? err.message : 'No pudimos abrir el archivo.' })
+    } finally {
+      setOpening(false)
+    }
+  }
+  return (
+    <Panel aria-labelledby="rep-authorisation" data-testid="rep-authorisation">
+      <h3 id="rep-authorisation" className="font-serif text-[22px] font-normal text-ink">La autorización del dueño</h3>
+      <p className="mt-1 text-[14.5px] text-ink">Quien publicó la envió{typeof a.sentAt === 'number' ? ` ${when(a.sentAt)}` : ''}. Léela antes de decidir.</p>
+      <div className="mt-3 flex items-center gap-3 rounded-[14px] bg-surface-muted px-3.5 py-3">
+        <FileText aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" strokeWidth={1.9} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14.5px] font-medium text-ink">{a.name}</span>
+          <span className="block text-[13px] text-ink-secondary">{fileSub(kind, a.size)}</span>
+        </span>
+        <Button variant="outline" size="sm" isLoading={opening} onClick={() => void open()}>Abrir</Button>
+      </div>
+      <p className="mt-3 flex gap-2 text-[13px] leading-[18px] text-ink-secondary">
+        <Lock aria-hidden="true" className="mt-px h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+        Es privada: solo Moderar la ve, y cada vez que la abres queda anotado.
+      </p>
+    </Panel>
+  )
+}
+
 function historyLine(h: { outcome: string | null }): string {
   if (h.outcome === 'kept') return 'Se decidió que no había problema'
   if (h.outcome === 'hidden') return 'Se retiró'
@@ -401,7 +451,7 @@ function DecisionCard({ c, mine, busy, onDecide }: {
   // RE-01: on a re-review, approving comes first.
   const offered = ((rereview ? ['restore', 'hidden'] : ['hidden', 'kept', 'restore']) as Decision[]).filter((d) => c.decisions.includes(d))
   const [choice, setChoice] = useState<Decision>(offered[0] ?? 'kept')
-  const options = rereview ? REREVIEW_OPTIONS : OPTIONS
+  const options = rereview ? (c.authorisation ? { ...REREVIEW_OPTIONS, restore: { title: 'Aprobar la autorización', description: REREVIEW_OPTIONS.restore.description } } : REREVIEW_OPTIONS) : OPTIONS
   const actions = rereview ? REREVIEW_ACTION : ACTION
   // RE-01: a re-review starts on the reason it was removed for.
   const [reason, setReason] = useState(() => (rereview && c.listing.heldReason && c.reasons.includes(c.listing.heldReason)

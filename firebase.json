@@ -158,7 +158,7 @@
       },
       {
         "//": "LST-07b: the website's own one-word routes go straight to the website, never through a function. Must sit ABOVE the page-address rule below. Every one-word route in src/App.tsx must be here (scripts/__tests__/pagePreviewRewrites.test.ts); one left out still works, through one function hop.",
-        "regex": "^/(?:a|app|ajustes|ayuda|buscar|components|confirmar|crear-cuenta|cuenta-eliminada|eliminar-cuenta|entrar|explorar|guardados|inmobiliaria|inmobiliarias|invitacion|libro-de-reclamaciones|negocio|numbers|informe|planes|privacy|property|publicar|reportar|terms|tokens|tu)/?$",
+        "regex": "^/(?:a|app|ajustes|autorizacion|ayuda|buscar|components|confirmar|crear-cuenta|cuenta-eliminada|eliminar-cuenta|entrar|explorar|guardados|inmobiliaria|inmobiliarias|invitacion|libro-de-reclamaciones|negocio|numbers|informe|planes|privacy|property|publicar|reportar|terms|tokens|tu)/?$",
         "destination": "/index.html"
       },
       {
@@ -239,6 +239,16 @@
       {
         "//": "NEG-05: an owner report (/informe/<reportId>) is reached only by its private link; search engines must never list it.",
         "source": "/informe/**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          }
+        ]
+      },
+      {
+        "//": "LST-10b: the owner's authorisation page (/autorizacion/<listingId>) is reached only from an email; search engines must never list it.",
+        "source": "/autorizacion/**",
         "headers": [
           {
             "key": "X-Robots-Tag",
