@@ -45,6 +45,7 @@ const RucQueuePage = lazy(() => import('@/app/features/equipoOqupa/pages/RucQueu
 const RucCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/RucCasePage'))
 // PUB-32: WhatsApp de asesores · salud (WhatsApp area) and the Registro (Supervisión).
 const WhatsappHealthPage = lazy(() => import('@/app/features/equipoOqupa/pages/WhatsappHealthPage'))
+const ParaContactarPage = lazy(() => import('@/app/features/equipoOqupa/pages/ParaContactarPage'))
 const RegistroPage = lazy(() => import('@/app/features/equipoOqupa/pages/RegistroPage'))
 const DatosQueuePage = lazy(() => import('@/app/features/equipoOqupa/pages/DatosQueuePage'))
 const DatosCasePage = lazy(() => import('@/app/features/equipoOqupa/pages/DatosCasePage'))
@@ -440,6 +441,7 @@ export default function App() {
             <Route path="equipo-oqupa/verificar-ruc/:caseId" element={<Suspense fallback={null}><RucCasePage /></Suspense>} />
             {/* PUB-32: the server checks the area again on every call and logs it. */}
             <Route path="equipo-oqupa/whatsapp" element={<TeamAreaGuard area="whatsapp"><Suspense fallback={null}><WhatsappHealthPage /></Suspense></TeamAreaGuard>} />
+            <Route path="equipo-oqupa/para-contactar" element={<TeamAreaGuard area="sales"><Suspense fallback={null}><ParaContactarPage /></Suspense></TeamAreaGuard>} />
             <Route path="equipo-oqupa/registro" element={<TeamAreaGuard area="supervision"><Suspense fallback={null}><RegistroPage /></Suspense></TeamAreaGuard>} />
             {/* PUB-31: no client gate, as every case page — the server checks Verificar and logs the try */}
             <Route path="equipo-oqupa/registro-asesores/:caseId" element={<Suspense fallback={null}><MvcsCasePage /></Suspense>} />
