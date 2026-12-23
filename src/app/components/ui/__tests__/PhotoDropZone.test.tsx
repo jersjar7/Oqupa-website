@@ -25,18 +25,18 @@ function drop(target: Element | Window, files: File[]) {
 }
 
 describe('photoDropNotice', () => {
-  it('the maximum is 20', () => {
-    expect(PHOTO_MAX).toBe(20)
+  it('the maximum is 50', () => {
+    expect(PHOTO_MAX).toBe(50)
   })
   it('uses live Publicar\'s words for a photo that cannot be used', () => {
-    expect(photoDropNotice({ chosen: 2, unusable: 1, room: 20, max: 20 })).toBe('1 foto no se puede usar y no la agregamos. Elige otra foto.')
+    expect(photoDropNotice({ chosen: 2, unusable: 1, room: 20, max: 50 })).toBe('1 foto no se puede usar y no la agregamos. Elige otra foto.')
   })
   it('over the limit: live Publicar\'s sentence only', () => {
-    expect(photoDropNotice({ chosen: 3, unusable: 0, room: 2, max: 20 })).toBe('Solo cabían 2 fotos más; agregamos las primeras 2.')
-    expect(photoDropNotice({ chosen: 5, unusable: 0, room: 1, max: 20 })).toBe('Solo cabía 1 foto más; agregamos la primera.')
+    expect(photoDropNotice({ chosen: 3, unusable: 0, room: 2, max: 50 })).toBe('Solo cabían 2 fotos más; agregamos las primeras 2.')
+    expect(photoDropNotice({ chosen: 5, unusable: 0, room: 1, max: 50 })).toBe('Solo cabía 1 foto más; agregamos la primera.')
   })
   it('nothing to say when every photo went in', () => {
-    expect(photoDropNotice({ chosen: 2, unusable: 0, room: 20, max: 20 })).toBeNull()
+    expect(photoDropNotice({ chosen: 2, unusable: 0, room: 20, max: 50 })).toBeNull()
   })
 })
 
@@ -93,16 +93,16 @@ describe('PhotoDropZone', () => {
     expect(onFiles2).not.toHaveBeenCalled()
   })
 
-  it('full at 20: a quiet box, no button, says how to add another', () => {
-    render(<PhotoDropZone count={20} onFiles={vi.fn()} />)
+  it('full at 50: a quiet box, no button, says how to add another', () => {
+    render(<PhotoDropZone count={50} onFiles={vi.fn()} />)
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByText('Máximo 20 fotos')).toBeTruthy()
+    expect(screen.getByText('Máximo 50 fotos')).toBeTruthy()
     expect(screen.getByText('Quita una para agregar otra.')).toBeTruthy()
   })
 
   it('full: a file dropped on the page is still caught, so the browser never opens it', () => {
     const onFiles = vi.fn()
-    render(<PhotoDropZone count={20} onFiles={onFiles} />)
+    render(<PhotoDropZone count={50} onFiles={onFiles} />)
     const over = new Event('dragover', { bubbles: true, cancelable: true })
     Object.defineProperty(over, 'dataTransfer', { value: { types: ['Files'] } })
     act(() => { window.dispatchEvent(over) })
@@ -113,7 +113,7 @@ describe('PhotoDropZone', () => {
 
   it('takes only the room left (18 + 3 → 2) and says so in live Publicar\'s words', async () => {
     const onFiles = vi.fn()
-    render(<PhotoDropZone count={18} onFiles={onFiles} />)
+    render(<PhotoDropZone count={48} onFiles={onFiles} />)
     drop(screen.getByTestId('photo-drop-zone'), [jpg, png, file('c.jpg', 'image/jpeg')])
     await waitFor(() => expect(onFiles).toHaveBeenCalledWith([jpg, png]))
     expect(screen.getByRole('status').textContent).toBe('Solo cabían 2 fotos más; agregamos las primeras 2.')
