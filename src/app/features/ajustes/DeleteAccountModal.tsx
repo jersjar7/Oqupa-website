@@ -171,7 +171,10 @@ export default function DeleteAccountModal({
     }
   }
 
-  const Actions = asPage ? PageActions : DialogActions
+  // STU-S1 (L49): on the page the drawn order is CONSERVAR MI CUENTA first, each button the full width; in a window both are the small size so the pair sits side by side.
+  const Actions = asPage ? (studioOn ? KeepFirstActions : PageActions) : DialogActions
+  const studioBtn = studioOn ? (asPage ? 'w-full' : '') : undefined
+  const studioSize = studioOn && !asPage ? ('sm' as const) : undefined
   const content = (
     <>
       {scheduled ? (
@@ -221,7 +224,7 @@ export default function DeleteAccountModal({
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
       <Actions>
         {studioOn ? (
-          <Button type="button" variant="main" onClick={onClose} disabled={busy}>{DELETE_WORDS.keep}</Button>
+          <Button type="button" variant="main" size={studioSize} className={studioBtn} onClick={onClose} disabled={busy}>{DELETE_WORDS.keep}</Button>
         ) : (
           <Button type="button" variant="ghost" onClick={onClose} disabled={busy} className={asPage ? 'normal-case! tracking-normal! font-medium! text-base!' : undefined}>No, volver</Button>
         )}
@@ -232,7 +235,8 @@ export default function DeleteAccountModal({
           // The hand-over label names a person and can be longer than a phone's
           // width: it wraps onto two lines instead of running off the window
           // (DialogActions gives its children min-w-max; this one may shrink.)
-          className={words ? 'h-auto! min-h-[52px] min-w-0! basis-full! whitespace-normal! py-3 text-center leading-5' : undefined}
+          size={studioSize}
+          className={words ? `h-auto! min-h-[52px] min-w-0! basis-full! whitespace-normal! py-3 text-center leading-5 ${studioBtn ?? ''}` : studioBtn}
           isLoading={busy}
           disabled={busy || loading || heirLoading || creditsLoading || needsPick || (heirOn && team === 'failed')}
           reason={(loading || heirLoading || creditsLoading) && !busy ? DELETE_WORDS.checking : needsPick && !busy ? 'Elige quién la recibe' : undefined}
@@ -247,7 +251,7 @@ export default function DeleteAccountModal({
 
   if (asPage) {
     return (
-      <PhoneFrame ariaLabel="Eliminar mi cuenta" title="Eliminar mi cuenta" onBack={() => { if (!busy) onClose() }}>
+      <PhoneFrame ariaLabel="Eliminar mi cuenta" title={studioOn ? 'Tu cuenta' : 'Eliminar mi cuenta'} onBack={() => { if (!busy) onClose() }}>
         <h1 className="font-serif text-[28px] font-normal leading-tight text-ink">{studioOn ? DELETE_WORDS.title : 'Antes de eliminar tu cuenta'}</h1>
         {email && <p className="mt-1 break-all font-sans text-sm text-ink-secondary">{email}</p>}
         <div className="mt-4">{content}</div>
@@ -265,6 +269,11 @@ export default function DeleteAccountModal({
 /** VAR-04 (m-w-delete-ios): on the page the two choices stack, ELIMINAR first and «No, volver» under it, each the full width. */
 function PageActions({ children }: { children: React.ReactNode }) {
   return <div className="mt-6 flex flex-col-reverse gap-3 [&>*]:w-full">{children}</div>
+}
+
+/** STU-S1 (m-w-delete-ios as Batch Y drew it): CONSERVAR MI CUENTA on top, «Eliminar definitivamente» under it, each the full width. */
+function KeepFirstActions({ children }: { children: React.ReactNode }) {
+  return <div className="mt-6 flex flex-col gap-3 [&>*]:w-full">{children}</div>
 }
 
 function Box({ label, items }: { label: string; items: string[] }) {
