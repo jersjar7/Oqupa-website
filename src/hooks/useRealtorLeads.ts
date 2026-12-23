@@ -78,6 +78,8 @@ export function useClaimLead() {
       // Refresh either way: a listing that just filled must stop offering
       // RECLAMAR (audit 2026-11-02).
       queryClient.invalidateQueries({ queryKey: ['leads'] })
+      // A refusal at the limit means our count was behind: read it again (NEG-34).
+      void refreshUser()
       // createRealtorClaim rethrows the CF's Spanish message (full / already
       // claimed / monthly limit / not verified); show it verbatim.
       toast.error(

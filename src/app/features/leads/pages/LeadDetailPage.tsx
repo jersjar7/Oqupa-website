@@ -11,6 +11,9 @@ import { PROPERTY_TYPE_LABELS, CURRENCY_SYMBOLS } from '@/types/enums'
 import { Button, Modal, Spinner } from '@/app/components/ui'
 import GalleryModal from '@/app/components/GalleryModal'
 import ClaimConsequences from '../components/ClaimConsequences'
+import NeedMoreLink from '../components/NeedMoreLink'
+import { useLeadsAllowance } from '../hooks/useLeadsAllowance'
+import { atLimitSentence, counterText, offerLine } from '../lib/leadsAllowance'
 import DestacadoBadge from '@/app/components/ui/DestacadoBadge'
 import DialogActions from '@/app/components/ui/DialogActions'
 import { isBoostLive } from '@/lib/boostState'
@@ -27,6 +30,9 @@ export default function LeadDetailPage() {
   const user = useAuthStore((s) => s.user)
   const claimStatus = useClaimStatus()
   const claimLead = useClaimLead()
+  // NEG-34 (m-w-leaddetail): with the plan limits on, «Ofrecer ayuda» goes straight out and the bar says whose count it is.
+  const plan = useLeadsAllowance()
+  const planned = plan.status === 'on' ? plan.allowance : null
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   const photoRefs = property?.media?.photoKeys ?? property?.media?.propertyPhotoUrls ?? []
@@ -50,7 +56,7 @@ export default function LeadDetailPage() {
   }
 
   const slotsFull = listing ? listing.currentClaimsCount >= listing.maxRealtors : false
-  const canClaim = claimStatus.canClaim && !slotsFull
+  const canClaim = (planned ? !planned.atLimit : claimStatus.canClaim) && !slotsFull
 
   function handleClaimConfirm() {
     if (!listing || !user) return
@@ -119,7 +125,7 @@ export default function LeadDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
+    <div className="min-h-screen bg-background pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
       {/* Back link */}
       <div className="mx-auto max-w-4xl px-4 pt-6 sm:px-6">
         <Link
@@ -382,17 +388,23 @@ export default function LeadDetailPage() {
       </div>
 
       {/* Sticky bottom bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-2px_8px_rgba(0,0,0,0.1)]">
+      <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] left-0 right-0 z-30 border-t border-border bg-white px-4 py-3 md:bottom-0 md:z-40 md:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-2px_8px_rgba(0,0,0,0.1)]">
         <div className="mx-auto flex max-w-2xl items-center gap-4">
           <div className="text-xs text-text-tertiary">
-            {claimStatus.remaining} reclamaciones restantes
+            {planned
+              ? (planned.atLimit
+                ? <>{atLimitSentence(planned)}{planned.needMore && <NeedMoreLink />}</>
+                : <>{planned.who} · {counterText(planned)}<br />{offerLine(planned)}</>)
+              : `${claimStatus.remaining} reclamaciones restantes`}
           </div>
           <Button
             className="flex-1"
-            disabled={!canClaim}
-            onClick={() => setConfirmOpen(true)}
+            variant={planned ? 'main' : undefined}
+            disabled={!canClaim || claimLead.isPending}
+            isLoading={planned ? claimLead.isPending : false}
+            onClick={() => (planned ? handleClaimConfirm() : setConfirmOpen(true))}
           >
-            {slotsFull ? 'Ya no hay cupos' : !claimStatus.canClaim ? 'Límite alcanzado' : 'Reclamar'}
+            {slotsFull ? 'Ya no hay cupos' : planned ? 'Ofrecer ayuda' : !claimStatus.canClaim ? 'Límite alcanzado' : 'Reclamar'}
           </Button>
         </div>
       </div>

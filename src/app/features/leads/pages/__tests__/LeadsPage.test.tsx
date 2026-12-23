@@ -21,7 +21,11 @@ vi.mock('@/hooks/useRealtorLeads', () => ({
   useDeclineAssignment: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
+const plan = vi.hoisted(() => ({ value: { status: 'off' } as unknown }))
+vi.mock('../../hooks/useLeadsAllowance', () => ({ useLeadsAllowance: () => plan.value }))
+
 import LeadsPage from '../LeadsPage'
+import { allowanceOf } from '../../lib/leadsAllowance'
 
 describe('LeadsPage', () => {
   // Same pipeline words as the app (feature audit 2026-11-02; the app pins
@@ -45,5 +49,24 @@ describe('LeadsPage', () => {
     expect(screen.getByText('No pudimos cargar tus invitaciones. Revisa tu internet.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
     expect(screen.queryByText('No tienes invitaciones pendientes')).toBeNull()
+  })
+
+  // NEG-34: the team's counter lives in the page header, only while the plan limits are on.
+  it('with the plan limits on, the header carries the team counter and the old banner is gone', () => {
+    state.assignments = q()
+    plan.value = { status: 'on', allowance: allowanceOf({ scope: 'team', name: 'Sol del Norte', used: 3, limit: 5, month: '2026-12' }) }
+    render(<MemoryRouter><LeadsPage /></MemoryRouter>)
+    expect(screen.getByText('Sol del Norte · diciembre')).toBeTruthy()
+    expect(screen.getByText('3 de hasta 5')).toBeTruthy()
+    expect(screen.queryByText(/reclamaciones usadas este mes/)).toBeNull()
+    plan.value = { status: 'off' }
+  })
+
+  it('with the plan limits off, the page is as it was: the old banner, no counter', () => {
+    state.assignments = q()
+    plan.value = { status: 'off' }
+    render(<MemoryRouter><LeadsPage /></MemoryRouter>)
+    expect(screen.getByText(/reclamaciones usadas este mes/)).toBeTruthy()
+    expect(screen.queryByTestId('allowance')).toBeNull()
   })
 })
