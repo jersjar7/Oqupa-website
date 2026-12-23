@@ -69,7 +69,7 @@ export default function StudioTeamCredits({ inmId, myUid, accountKey }: { inmId:
                   </div>
                   {admin ? (
                     // Always allowed: shown on, not a control.
-                    <span role="img" aria-label={`${m.name}: siempre puede gastarlos`} className="relative inline-block h-8 w-[52px] shrink-0 rounded-full bg-secondary opacity-90">
+                    <span role="img" aria-label={`${m.name}: siempre puede gastarlos`} className="relative inline-block h-8 w-[52px] shrink-0 rounded-full bg-secondary">
                       <span className="absolute left-[3px] top-[3px] size-[26px] translate-x-5 rounded-full bg-white" />
                     </span>
                   ) : (

@@ -171,9 +171,9 @@ export default function DeleteAccountModal({
     }
   }
 
-  // STU-S1 (L49): on the page the drawn order is CONSERVAR MI CUENTA first, each button the full width; in a window both are the small size so the pair sits side by side.
-  const Actions = asPage ? (studioOn ? KeepFirstActions : PageActions) : DialogActions
-  const studioBtn = studioOn ? (asPage ? 'w-full' : '') : undefined
+  // STU-S1 (I9, I12, L49): CONSERVAR MI CUENTA is always the first choice (on top when they stack) and each button fills its place; in a window both are the small size so the pair sits side by side.
+  const Actions = studioOn ? (asPage ? KeepFirstActions : KeepFirstWindowActions) : asPage ? PageActions : DialogActions
+  const studioBtn = studioOn ? 'w-full' : undefined
   const studioSize = studioOn && !asPage ? ('sm' as const) : undefined
   const content = (
     <>
@@ -274,6 +274,11 @@ function PageActions({ children }: { children: React.ReactNode }) {
 /** STU-S1 (m-w-delete-ios as Batch Y drew it): CONSERVAR MI CUENTA on top, «Eliminar definitivamente» under it, each the full width. */
 function KeepFirstActions({ children }: { children: React.ReactNode }) {
   return <div className="mt-6 flex flex-col gap-3 [&>*]:w-full">{children}</div>
+}
+
+/** The window's pair when they fit on one line; otherwise stacked with CONSERVAR first, each the full width. */
+function KeepFirstWindowActions({ children }: { children: React.ReactNode }) {
+  return <div data-dialog-actions="" className="mt-6 flex flex-wrap gap-3 *:min-h-12 *:min-w-max *:flex-1 *:whitespace-nowrap">{children}</div>
 }
 
 function Box({ label, items }: { label: string; items: string[] }) {

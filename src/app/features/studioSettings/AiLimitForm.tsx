@@ -27,7 +27,7 @@ export default function AiLimitForm({ value, onChange, disabled = false, showFin
   const id = useId()
   return (
     <div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <button type="button" aria-label={W.less} className={ROUND} disabled={disabled || value <= 0} onClick={() => onChange(clampLimit(value - AI_LIMIT_STEP))}>
           <Minus aria-hidden="true" className="h-5 w-5" />
         </button>
@@ -39,12 +39,12 @@ export default function AiLimitForm({ value, onChange, disabled = false, showFin
           disabled={disabled}
           value={String(value)}
           onChange={(e) => onChange(clampLimit(e.target.value))}
-          className={`h-14 w-[104px] min-w-0 rounded-xl border border-separator bg-white text-center font-serif text-[28px] font-normal text-secondary ${FOCUS_RING}`}
+          className={`h-14 w-[88px] min-w-0 sm:w-[104px] rounded-xl border border-separator bg-white text-center font-serif text-[28px] font-normal text-secondary ${FOCUS_RING}`}
         />
         <button type="button" aria-label={W.more} className={ROUND} disabled={disabled || value >= AI_LIMIT_MAX} onClick={() => onChange(clampLimit(value + AI_LIMIT_STEP))}>
           <Plus aria-hidden="true" className="h-5 w-5" />
         </button>
-        <label htmlFor={id} className="font-sans text-base font-medium text-ink">{W.unit}</label>
+        <label htmlFor={id} className="whitespace-nowrap font-sans text-base font-medium text-ink">{W.unit}</label>
       </div>
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Montos">
         {[0, ...AI_LIMIT_PRESETS].map((n) => (
