@@ -32,6 +32,7 @@ import {
   sendDescriptionFirst,
 } from './editListingSave'
 import { updateListingDescription } from './services/listingUpdateService'
+import { editCompanyListing } from './services/companyEditService'
 
 /** What makes two description requests "the same request" (one gateway key). */
 function descriptionRequest(listingId: string, send: string, expected: { version: number; description: string }): string {
@@ -68,7 +69,10 @@ export async function saveListingEdit({
   let descriptionSaved = false
   try {
     const expected = useListingFormStore.getState().editExpected
-    const gatewayOn = isSwitchOn(await readCapabilitySwitches(), COMMAND_GATEWAY_SWITCH)
+    // A company listing takes no direct write at all: the whole edit is ONE
+    // gateway request, sent after the photos are up (FIX-COMPANY-EDIT).
+    const companyInmId = expected?.inmId
+    const gatewayOn = !companyInmId && isSwitchOn(await readCapabilitySwitches(), COMMAND_GATEWAY_SWITCH)
     const send = descriptionToSend(data.description, expected, gatewayOn)
     let idempotencyKey: string | undefined
     if (send !== null && expected) {
@@ -162,7 +166,7 @@ export async function saveListingEdit({
 
     onProgress('Actualizando propiedad...')
     const publicLocation = publicLocationOnEdit(data)
-    await firestoreService.updateProperty(propertyId, {
+    const propertyFields = {
       propertyType: data.propertyType as Property['propertyType'],
       operationType: data.operationType as Property['operationType'],
       ...(data.operationType === 'alquiler' && data.rentalDurationType
@@ -187,8 +191,55 @@ export async function saveListingEdit({
       currentPrice: { amount: price.amount, currency: price.currency },
       // The address text went stale after an address change: an edit never rewrote it.
       normalizedAddress: normalizedAddressOnEdit(publicLocation.calle, data),
-      media: editedMedia,
-    })
+    }
+
+    if (companyInmId && expected) {
+      const gatewayMedia = {
+        photoKeys: allPhotoKeys,
+        photoBlurHashes: allBlurHashes,
+        ...(coverMicroThumb ? { primaryPhotoMicroThumb: coverMicroThumb } : {}),
+      }
+      const listingFields = {
+        description: data.description,
+        price: { amount: price.amount, currency: price.currency },
+        showExactLocation: data.showExactLocation,
+        media: gatewayMedia,
+      }
+      // JSON drops the `undefined` parts (an empty bedroom count), as the direct write did.
+      const property = JSON.parse(JSON.stringify({ ...propertyFields, media: gatewayMedia })) as Record<string, unknown>
+      // One request, one key: a lost answer sent again is the same request.
+      const request = JSON.stringify([listingId, expected.version, listingFields, property])
+      if (descriptionKey.current?.request !== request) descriptionKey.current = { key: newIdempotencyKey(), request }
+      onProgress('Guardando cambios...')
+      const answer = await editCompanyListing({
+        listingId,
+        inmId: companyInmId,
+        listing: listingFields,
+        property,
+        expectedVersion: expected.version,
+        idempotencyKey: descriptionKey.current.key,
+      })
+      if (!answer.ok) {
+        // A lost answer keeps its key; any other answer is final.
+        if (answer.code !== 'error') descriptionKey.current = null
+        await invalidateListingQueries(queryClient, listingId)
+        if (answer.code === 'stale') return { kind: 'stale', message: answer.message }
+        return { kind: 'failed', message: answer.message || EDIT_SAVE_FAILED }
+      }
+      descriptionKey.current = null
+      useListingFormStore.getState().setEditExpected({ ...expected, version: answer.version, description: data.description.trim() })
+      if (removedKeys.length > 0) {
+        try {
+          await storageService.deleteR2Photos(removedKeys)
+        } catch (cleanupErr) {
+          console.warn('R2 cleanup failed for removed photos:', cleanupErr)
+        }
+      }
+      await invalidateListingQueries(queryClient, listingId)
+      return { kind: 'saved' }
+    }
+
+    await firestoreService.updateProperty(propertyId, { ...propertyFields, media: editedMedia })
 
     await firestoreService.updateListing(listingId, directListingFields({
       // operationType is denormalized from Property → Listing so Firestore
