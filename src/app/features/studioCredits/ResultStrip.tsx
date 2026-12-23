@@ -41,7 +41,7 @@ export function usePurchaseView(accountKey: string): { view: PurchaseView; dismi
 }
 
 const BASE = 'flex min-h-14 items-center gap-3 rounded-2xl px-4 py-3 font-sans text-[15px] leading-5'
-const ACTION = 'ml-auto shrink-0 cursor-pointer rounded font-sans text-sm font-bold uppercase tracking-[1px] text-secondary hover:underline'
+const ACTION = 'ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded font-sans text-sm font-bold uppercase tracking-[1px] text-secondary hover:underline'
 
 export default function ResultStrip({ view, onRetry }: { view: PurchaseView; onRetry: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -65,10 +65,10 @@ export default function ResultStrip({ view, onRetry }: { view: PurchaseView; onR
     )
   }
   return (
-    <div ref={ref} role="alert" className={`${BASE} bg-red-soft text-error-strong`}>
+    <div ref={ref} role="alert" className={`${BASE} bg-red-soft text-ink`}>
       <CreditCard aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={2} />
       <span>{RESULT.failed}</span>
-      <button type="button" onClick={onRetry} className={`${ACTION} text-error-strong`}>{RESULT.failedAction}</button>
+      <button type="button" onClick={onRetry} className={`${ACTION}`}>{RESULT.failedAction}</button>
     </div>
   )
 }

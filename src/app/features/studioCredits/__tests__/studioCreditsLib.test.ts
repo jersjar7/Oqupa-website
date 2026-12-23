@@ -78,10 +78,10 @@ describe('Movimientos rules', () => {
   })
   it('writes dates in Lima time as «23 dic · 09:40»', () => {
     const ms = Date.UTC(2026, 11, 23, 14, 40) // 09:40 in Lima
-    expect(whenLine(ms)).toBe('23\u00a0dic · 09:40')
-    expect(detailLine(row({ detail: 'Local en Centro · imagen', atMs: ms }))).toBe('Local en Centro · imagen · 23\u00a0dic · 09:40')
-    expect(detailLine(row({ detail: null, atMs: ms }))).toBe('23\u00a0dic · 09:40')
-    expect(whenLine(Date.UTC(2027, 0, 1, 2, 0))).toBe('31\u00a0dic · 21:00')
+    expect(whenLine(ms)).toBe('23\u00a0dic\u00a0·\u00a009:40')
+    expect(detailLine(row({ detail: 'Local en Centro · imagen', atMs: ms }))).toBe('Local en Centro · imagen · 23\u00a0dic\u00a0·\u00a009:40')
+    expect(detailLine(row({ detail: null, atMs: ms }))).toBe('23\u00a0dic\u00a0·\u00a009:40')
+    expect(whenLine(Date.UTC(2027, 0, 1, 2, 0))).toBe('31\u00a0dic\u00a0·\u00a021:00')
   })
   it('names the renewal day in words', () => { expect(renewDate(Date.UTC(2027, 0, 14, 5, 0))).toBe('14 de enero') })
   it('counts and filters by the server\'s filter (reserved rows are Usados)', () => {

@@ -100,7 +100,7 @@ export default function MovimientosPage({ accountKey }: { accountKey: string }) 
   return (
     <div className={PAGE}>
       {top}
-      <div role="tablist" aria-label={MOVES.title} className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      <div role="tablist" aria-label={MOVES.title} className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1.5 sm:mx-0 sm:flex-wrap sm:px-0">
         {CHIPS.map((c) => {
           const on = c.key === chip
           return (
@@ -110,14 +110,14 @@ export default function MovimientosPage({ accountKey }: { accountKey: string }) 
               role="tab"
               aria-selected={on}
               onClick={() => setChip(c.key)}
-              className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 font-sans text-xs font-medium ${FOCUS_RING} ${on ? 'bg-secondary text-white' : 'bg-white text-ink shadow-light hover:bg-green-soft'}`}
+              className={`inline-flex h-11 shrink-0 sm:h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 font-sans text-xs font-medium ${FOCUS_RING} ${on ? 'bg-secondary text-white' : 'bg-white text-ink shadow-light hover:bg-green-soft'}`}
             >
               {c.label}<span className={on ? 'text-white/85' : 'text-ink-secondary'}>{counts[c.key]}</span>
             </button>
           )
         })}
       </div>
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_310px]">
         <ul aria-label={MOVES.title} className={`${CARD} divide-y divide-border py-1`}>
           {shown.map((m) => <Row key={m.id} m={m} />)}
         </ul>

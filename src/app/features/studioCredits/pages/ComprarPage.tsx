@@ -84,7 +84,7 @@ export default function ComprarPage({ accountKey }: { accountKey: string }) {
             >
               <input type="radio" name="package" value={p.id} checked={on} onChange={() => { setChosen(p.id); setRefusal(null) }} className="peer sr-only" />
               <span aria-hidden="true" className="flex items-center gap-3 sm:contents">
-                <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] sm:absolute sm:right-5 sm:top-5 ${on ? 'border-secondary' : 'border-separator'}`}>
+                <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] sm:absolute sm:right-5 sm:top-5 ${on ? 'border-secondary' : 'border-ink-tertiary'}`}>
                   {on && <span className="h-2 w-2 rounded-full bg-secondary" />}
                 </span>
               </span>
