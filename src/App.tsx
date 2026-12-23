@@ -16,6 +16,7 @@ import NombreYFotoPage from '@/app/features/profilePhoto/NombreYFotoPage'
 import BloqueadosPage from '@/app/features/blocking/BloqueadosPage'
 import BlockedOwnersInitializer from '@/app/features/blocking/BlockedOwnersInitializer'
 import AiPrivacyPage from '@/app/features/aiHelp/AiPrivacyPage'
+import AiConnectionsPage from '@/app/features/studioSettings/AiConnectionsPage'
 // MetricsPage is lazy-loaded — it pulls in recharts (~120KB gzipped) and is
 // only used by the team-internal /app/numbers dashboard tab. No reason to
 // ship it in the main bundle for every visitor.
@@ -230,6 +231,8 @@ export default function App() {
           <Route path="/tu" element={<Suspense fallback={null}><TuRoute /></Suspense>} />
           {/* IA-26: Ajustes → Conexiones de IA → Privacidad y ayuda, behind aiConnections (off: Página no encontrada). */}
           <Route path="/ajustes/conexiones-ia/privacidad" element={<AiPrivacyPage />} />
+          {/* STU-S1: Ajustes → Conexiones de IA, with the monthly outside-AI limit (aiConnections + estudioSettings; off: Página no encontrada). */}
+          <Route path="/ajustes/conexiones-ia" element={<AiConnectionsPage />} />
           {/* Legacy public /numbers URL — moved into the gated dashboard tab
               at /app/numbers. Redirect old bookmarks through AuthGuard +
               MetricsGuard so only allowlisted teammates can reach it. */}

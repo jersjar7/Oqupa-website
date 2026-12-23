@@ -7,6 +7,11 @@ import { aiConnectRequest, clearAiConnectRequest, rememberAiConnectRequest } fro
 import { mcpSpikeBaseUrl } from './mcpSpike'
 import { authService } from '@/services/authService'
 import { switchAccount } from '@/app/features/auth/lib/switchAccount'
+import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
+import { useAccountContext } from '@/app/features/account/accountContext'
+import AiLimitStep from '@/app/features/studioSettings/AiLimitStep'
+import { setAiLimit, studioAccountKey } from '@/app/features/studioSettings/studioSettingsService'
+import { AI_LIMIT_WORDS, STUDIO_SETTINGS_SWITCH } from '@/app/features/studioSettings/studioSettingsWords'
 
 /**
  * /app/conectar-ia — AI-00 spike. Claude or ChatGPT sends the browser here
@@ -63,6 +68,10 @@ export default function ConectarIaPage() {
   const validReq = REQ_RE.test(req)
   const base = mcpSpikeBaseUrl()
   const [view, setView] = useState<View>({ kind: 'loading' })
+  // STU-S1 (w-ea-conectar-limite): with `estudioSettings` on, PERMITIR first offers the monthly outside-AI limit, starting at 0.
+  const limitOn = useCapabilitySwitch(STUDIO_SETTINGS_SWITCH)
+  const { ctx } = useAccountContext()
+  const [limitStep, setLimitStep] = useState<{ error: string | null; busy: boolean } | null>(null)
 
   const ready = isInitialized && !isLoading
   const needsPipeline = !!firebaseUser && (!firebaseUser.emailVerified || !user?.name || !user?.isPhoneVerified)
@@ -148,7 +157,34 @@ export default function ConectarIaPage() {
     }
   }
 
+  async function saveLimitAndAllow(credits: number, info: RequestInfo) {
+    if (!firebaseUser) return
+    setLimitStep({ error: null, busy: true })
+    const saved = await setAiLimit(firebaseUser.uid, studioAccountKey(ctx, firebaseUser.uid), credits)
+    if (!saved.ok) {
+      setLimitStep({ error: saved.message || AI_LIMIT_WORDS.saveFailed, busy: false })
+      return
+    }
+    setLimitStep(null)
+    await decide('allow', info)
+  }
+
   let content: React.ReactNode
+  const stepInfo = view.kind === 'loading' ? undefined : view.info
+  if (limitStep && stepInfo) {
+    const info = stepInfo
+    return (
+      <div className="flex flex-1 items-start justify-center px-4 py-10">
+        <AiLimitStep
+          busy={limitStep.busy || view.kind === 'sending'}
+          error={limitStep.error}
+          onBack={() => setLimitStep(null)}
+          onCancel={() => { setLimitStep(null); void decide('deny', info) }}
+          onSave={(n) => void saveLimitAndAllow(n, info)}
+        />
+      </div>
+    )
+  }
   if (!base) {
     content = <p className="text-base text-ink">La conexión con asistentes de IA aún no está disponible.</p>
   } else if (!validReq) {
@@ -187,7 +223,7 @@ export default function ConectarIaPage() {
           </Button>
         )}
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button variant="main" isLoading={view.kind === 'sending'} disabled={view.kind === 'sending'} onClick={() => decide('allow', info)}>
+          <Button variant="main" isLoading={view.kind === 'sending'} disabled={view.kind === 'sending'} onClick={() => (limitOn === true ? setLimitStep({ error: null, busy: false }) : decide('allow', info))}>
             PERMITIR
           </Button>
           <Button variant="outline" disabled={view.kind === 'sending'} onClick={() => decide('deny', info)}>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { CircleAlert, Wallet } from 'lucide-react'
 import Modal from '@/app/components/ui/Modal'
 import Button from '@/app/components/ui/Button'
 import DialogActions from '@/app/components/ui/DialogActions'
@@ -15,6 +15,8 @@ import { readTeam, type TeamMember } from '@/app/features/inmobiliaria/services/
 import HeirStep from './HeirStep'
 import PhoneFrame from '@/app/features/phoneAccount/PhoneFrame'
 import { closeWords, heirChoices, heirWords, scheduledWords } from './heirWords'
+import { readStudioSettings } from '@/app/features/studioSettings/studioSettingsService'
+import { DELETE_WORDS, STUDIO_SETTINGS_SWITCH } from '@/app/features/studioSettings/studioSettingsWords'
 
 /**
  * DISC-11 (W-I9) — "Antes de eliminar tu cuenta": the phone's two lists
@@ -36,6 +38,9 @@ import { closeWords, heirChoices, heirWords, scheduledWords } from './heirWords'
  * hand-over that waits (an heir who is not an administrador) deletes nothing
  * yet: the window
           // (DialogActions gives its children min-w-max; this one may shrink.)says until when, and she stays signed in.
+ * STU-S1 (switch `estudioSettings`; concept I9, I12, L49 as Batch Y changed them): «¿Eliminar tu cuenta?», her personal Estudio IA
+ * credits (what she would lose; a company's credits stay with it), «Esta acción es irreversible.», CONSERVAR MI CUENTA and
+ * «Eliminar definitivamente». Off, every word is as before. The number is read when the window opens; the deletion waits for it.
  */
 export default function DeleteAccountModal({
   open, onClose, ctx, isTitular, loading = false, onDeleted, asPage = false, email,
@@ -70,6 +75,22 @@ export default function DeleteAccountModal({
 
   const lines = deleteAccountLines(ctx, isTitular)
 
+  // STU-S1: the personal Estudio IA credits she would lose. A failed read shows no card (nothing is claimed) and never blocks the deletion.
+  const studioOn = useCapabilitySwitchState(STUDIO_SETTINGS_SWITCH) === true
+  const uidNow = useAuthStore().firebaseUser?.uid ?? ''
+  const [credits, setCredits] = useState<number | 'loading' | null>('loading')
+  useEffect(() => {
+    if (!open || !studioOn || !uidNow) return
+    let live = true
+    setCredits('loading')
+    void readStudioSettings(uidNow, uidNow)
+      .then((r) => { if (live) setCredits(r.ok ? r.value.credits : null) })
+      .catch(() => { if (live) setCredits(null) })
+    return () => { live = false }
+  }, [open, studioOn, uidNow])
+  const creditsLoading = studioOn && credits === 'loading'
+  const creditsLeft = studioOn && typeof credits === 'number' && credits > 0 ? credits : 0
+
   // ACC-12: the heir step, only for the titular, only with the switch on.
   const exitOn = useCapabilitySwitchState('titularExit')
   const myUid = useAuthStore().firebaseUser?.uid ?? ''
@@ -98,6 +119,7 @@ export default function DeleteAccountModal({
   const words = solo ? closeWords(inmName) : heir ? heirWords({ inmName, members, myUid, heir, nowMs: Date.now() }) : null
   const heirLoading = (heirOn && team === 'loading') || exitOn === 'loading'
   const needsPick = heirOn && !solo && !heir
+  const confirmLabel = (button: string) => (studioOn ? button.replace(/eliminar mi cuenta$/, DELETE_WORDS.confirm.toLowerCase()) : button)
 
   async function confirm(skipApple = false) {
     if (busy) return
@@ -149,7 +171,12 @@ export default function DeleteAccountModal({
     }
   }
 
-  const Actions = asPage ? PageActions : DialogActions
+  // STU-S1 (I9, I12, L49): CONSERVAR MI CUENTA is always the first choice (on top when they stack) and each button fills its place; in a window both are the small size so the pair sits side by side.
+  const Actions = studioOn ? (asPage ? KeepFirstActions : KeepFirstWindowActions) : asPage ? PageActions : DialogActions
+  const studioBtn = studioOn ? 'w-full' : undefined
+  // The drawn «Eliminar definitivamente» is sentence case (I9, I12, L49), unlike CONSERVAR MI CUENTA.
+  const studioDestructive = studioOn ? 'w-full normal-case! tracking-normal!' : undefined
+  const studioSize = studioOn && !asPage ? ('sm' as const) : undefined
   const content = (
     <>
       {scheduled ? (
@@ -173,7 +200,19 @@ export default function DeleteAccountModal({
         <HeirStep inmName={inmName} choices={choices} heirUid={heirUid} onPick={setHeirUid} disabled={busy} />
       )}
       {words && <p className="mt-3 font-sans text-sm leading-5 text-ink">{words.explain}</p>}
-      <p className="mt-4 font-sans text-base font-medium text-ink">No se puede deshacer.</p>
+      {creditsLeft > 0 && (
+        <div data-testid="studio-credits-card" className="mt-4 flex items-start gap-3 rounded-[14px] bg-yellow-soft px-3.5 py-3">
+          <Wallet aria-hidden="true" className="mt-px h-5 w-5 flex-none text-ink" strokeWidth={2} />
+          <div className="min-w-0">
+            <p className="font-sans text-[15px] font-medium leading-5 text-ink">{DELETE_WORDS.creditsCard(creditsLeft)}</p>
+            {ctx && ctx !== 'unknown' && ctx.kind === 'member' && (
+              <p className="mt-1 font-sans text-sm leading-5 text-ink">{DELETE_WORDS.companyStays(ctx.inmName)}</p>
+            )}
+            <p className="mt-1 font-sans text-sm leading-5 text-ink">{DELETE_WORDS.loss(creditsLeft)}</p>
+          </div>
+        </div>
+      )}
+      <p className="mt-4 font-sans text-base font-medium text-ink">{studioOn ? DELETE_WORDS.irreversible : 'No se puede deshacer.'}</p>
       {/* ALN-05 (w-delete-apple): Apple stopped it — the reason in a yellow card, the bypass a quiet link inside it. */}
       {notice && (
         <div data-testid="apple-notice" className="mt-3 flex items-start gap-3 rounded-[14px] bg-yellow-soft px-3.5 py-3">
@@ -186,7 +225,11 @@ export default function DeleteAccountModal({
       )}
       {error && <p role="alert" className="mt-3 text-sm text-error-strong">{error}</p>}
       <Actions>
-        <Button type="button" variant="ghost" onClick={onClose} disabled={busy} className={asPage ? 'normal-case! tracking-normal! font-medium! text-base!' : undefined}>No, volver</Button>
+        {studioOn ? (
+          <Button type="button" variant="main" size={studioSize} className={studioBtn} onClick={onClose} disabled={busy}>{DELETE_WORDS.keep}</Button>
+        ) : (
+          <Button type="button" variant="ghost" onClick={onClose} disabled={busy} className={asPage ? 'normal-case! tracking-normal! font-medium! text-base!' : undefined}>No, volver</Button>
+        )}
         <Button
           type="button"
           variant="destructive"
@@ -194,12 +237,13 @@ export default function DeleteAccountModal({
           // The hand-over label names a person and can be longer than a phone's
           // width: it wraps onto two lines instead of running off the window
           // (DialogActions gives its children min-w-max; this one may shrink.)
-          className={words ? 'h-auto! min-h-[52px] min-w-0! basis-full! whitespace-normal! py-3 text-center leading-5' : undefined}
+          size={studioSize}
+          className={words ? `h-auto! min-h-[52px] min-w-0! basis-full! whitespace-normal! py-3 text-center leading-5 ${studioDestructive ?? ''}` : studioDestructive}
           isLoading={busy}
-          disabled={busy || loading || heirLoading || needsPick || (heirOn && team === 'failed')}
-          reason={(loading || heirLoading) && !busy ? 'Revisando tu cuenta…' : needsPick && !busy ? 'Elige quién la recibe' : undefined}
+          disabled={busy || loading || heirLoading || creditsLoading || needsPick || (heirOn && team === 'failed')}
+          reason={(loading || heirLoading || creditsLoading) && !busy ? DELETE_WORDS.checking : needsPick && !busy ? 'Elige quién la recibe' : undefined}
         >
-          {words ? words.button : notice ? 'Confirmar con Apple' : 'Eliminar mi cuenta'}
+          {words ? confirmLabel(words.button) : studioOn ? DELETE_WORDS.confirm : notice ? 'Confirmar con Apple' : 'Eliminar mi cuenta'}
         </Button>
       </Actions>
       </>
@@ -209,8 +253,8 @@ export default function DeleteAccountModal({
 
   if (asPage) {
     return (
-      <PhoneFrame ariaLabel="Eliminar mi cuenta" title="Eliminar mi cuenta" onBack={() => { if (!busy) onClose() }}>
-        <h1 className="font-serif text-[28px] font-normal leading-tight text-ink">Antes de eliminar tu cuenta</h1>
+      <PhoneFrame ariaLabel="Eliminar mi cuenta" title={studioOn ? 'Tu cuenta' : 'Eliminar mi cuenta'} onBack={() => { if (!busy) onClose() }}>
+        <h1 className="font-serif text-[28px] font-normal leading-tight text-ink">{studioOn ? DELETE_WORDS.title : 'Antes de eliminar tu cuenta'}</h1>
         {email && <p className="mt-1 break-all font-sans text-sm text-ink-secondary">{email}</p>}
         <div className="mt-4">{content}</div>
       </PhoneFrame>
@@ -218,7 +262,7 @@ export default function DeleteAccountModal({
   }
 
   return (
-    <Modal isOpen={open} onClose={() => { if (!busy) onClose() }} title="Antes de eliminar tu cuenta" placement="sheet" size="lg">
+    <Modal isOpen={open} onClose={() => { if (!busy) onClose() }} title={studioOn ? DELETE_WORDS.title : 'Antes de eliminar tu cuenta'} placement="sheet" size="lg">
       {content}
     </Modal>
   )
@@ -227,6 +271,16 @@ export default function DeleteAccountModal({
 /** VAR-04 (m-w-delete-ios): on the page the two choices stack, ELIMINAR first and «No, volver» under it, each the full width. */
 function PageActions({ children }: { children: React.ReactNode }) {
   return <div className="mt-6 flex flex-col-reverse gap-3 [&>*]:w-full">{children}</div>
+}
+
+/** STU-S1 (m-w-delete-ios as Batch Y drew it): CONSERVAR MI CUENTA on top, «Eliminar definitivamente» under it, each the full width. */
+function KeepFirstActions({ children }: { children: React.ReactNode }) {
+  return <div className="mt-6 flex flex-col gap-3 [&>*]:w-full">{children}</div>
+}
+
+/** The window's pair when they fit on one line; otherwise stacked with CONSERVAR first, each the full width. */
+function KeepFirstWindowActions({ children }: { children: React.ReactNode }) {
+  return <div data-dialog-actions="" className="mt-6 flex flex-wrap gap-3 *:min-h-12 *:min-w-max *:flex-1 *:whitespace-nowrap">{children}</div>
 }
 
 function Box({ label, items }: { label: string; items: string[] }) {
