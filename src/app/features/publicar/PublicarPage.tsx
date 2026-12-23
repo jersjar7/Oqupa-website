@@ -56,10 +56,13 @@ import {
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { AUTHORISATION_WORDS, LISTING_AUTHORISATION_SWITCH } from '@/app/features/listings/authorisation/listingAuthorisation'
 import { uploadAuthorisation } from '@/app/features/listings/authorisation/authorisationService'
-import { SHARED_HOUSES_SWITCH, matchingPhotos, nextAfterUbicacion, sideShown, type HouseMatch, type HouseView, type MatchScreen } from './sharedHouse/houseMatch'
+import { SHARED_HOUSES_SWITCH, matchingPhotos, nextAfterUbicacion, reasonsLine, sideShown, type HouseMatch, type HouseView, type MatchScreen } from './sharedHouse/houseMatch'
 import { draftPhotoHashes, findHouseMatches, readHouseView, readYourOffer, rememberJoin, sendHouseChoice, sendHouseChoiceOutcome, type YourOffer } from './sharedHouse/houseService'
 import { AsiSeVera, CasaYaEnOqupa, CasaYaEnOqupaFooter } from './sharedHouse/CasaYaEnOqupa'
 import { EstaCasaYaEsta, EstaCasaYaEstaFooter, YaLaOfreces, YaLaOfrecesFooter } from './sharedHouse/OtherMatches'
+import { ConfirmIdentitySheet, OwnerQuestion, OwnerQuestionFooter } from '@/app/features/sharedHouseOwner/OwnerQuestion'
+import { OWNER_QUESTION_WORDS, SHARED_HOUSE_OWNER_SWITCH } from '@/app/features/sharedHouseOwner/ownerWords'
+import { rememberOwnerDniIntent } from '@/app/features/sharedHouseOwner/ownerIntent'
 import type { PublishedState } from './PublicadaPage'
 
 /** The draft line saves 1 s after the last change (board b-w-progress). */
@@ -174,6 +177,10 @@ export default function PublicarPage() {
 
   // PUB-21 (D4): «La casa ya está en Oqupa» after Ubicación.
   const sharedOn = useCapabilitySwitch(SHARED_HOUSES_SWITCH)
+  // PUB-41 (D12, D13): a Dueño directo whose house others already offer is asked «¿Eres el dueño de esta casa?».
+  const ownerOn = useCapabilitySwitch(SHARED_HOUSE_OWNER_SWITCH)
+  const [ownerSheet, setOwnerSheet] = useState(false)
+  const ownerCheckNow = useRef(false)
   // PUB-21b: which screen — D4 (photos), D9 (place), D10/D11 (yours).
   const [dup, setDup] = useState<{ kind: MatchScreen; match: HouseMatch; view: HouseView | null; matching: number[]; yours?: YourOffer } | null>(null)
   const [checking, setChecking] = useState(false)
@@ -286,7 +293,7 @@ export default function PublicarPage() {
     lastCheck.current = { sig, matches }
     // PUB-21b: a plain join without shared photos (D9) only for an inmobiliaria
     // member; a Dueño directo's screen there is «¿Eres el dueño?» (PUB-34).
-    const { show, kind, choice } = nextAfterUbicacion(matches, d.sharedHouse, { placeJoin: pa.kind === 'company' })
+    const { show, kind, choice } = nextAfterUbicacion(matches, d.sharedHouse, { placeJoin: pa.kind === 'company', ownerAsk: ownerOn && pa.kind !== 'company' })
     useListingFormStore.getState().updateData({ sharedHouse: choice })
     if (!show || !kind) {
       setChecking(false)
@@ -326,6 +333,15 @@ export default function PublicarPage() {
   function joinWithoutPhotos() {
     if (!dup) return
     useListingFormStore.getState().updateData({ sharedHouse: { houseId: dup.match.houseId, choice: 'join' } })
+    setStep(4)
+  }
+  // D12 / D13: «Sí, soy el dueño». The offer is published after Paso 4 and waits for her DNI; CONTINUAR
+  // takes her to the check as soon as it is published, AHORA NO leaves it waiting (7 days).
+  function ownerAnswer(checkNow: boolean) {
+    if (!dup) return
+    useListingFormStore.getState().updateData({ sharedHouse: { houseId: dup.match.houseId, choice: 'owner' } })
+    ownerCheckNow.current = checkNow
+    setOwnerSheet(false)
     setStep(4)
   }
   // D10 / D11: VER LA PUBLICACIÓN. The draft stays saved.
@@ -405,8 +421,9 @@ export default function PublicarPage() {
     const sendChoice = (listingId: string) => {
       if (!houseChoice) return
       const args = { accountKey: accountKeyOf(pa, user.id), listingId, choice: houseChoice }
+      if (houseChoice.choice === 'owner') rememberOwnerDniIntent(listingId, ownerCheckNow.current)
       // PUB-21b (D15): Publicada shows a refused join, with the server's reason.
-      if (houseChoice.choice === 'join') rememberJoin(listingId, () => sendHouseChoiceOutcome(args))
+      if (houseChoice.choice !== 'notSame') rememberJoin(listingId, () => sendHouseChoiceOutcome(args))
       else void sendHouseChoice(args)
     }
     let publishId = claimPublishIdentity(user.id)
@@ -587,6 +604,16 @@ export default function PublicarPage() {
           {step === 3 && dup?.kind === 'place' && (
             <EstaCasaYaEsta match={dup.match} view={dup.view} typeWord={data.propertyType ? TYPE_WORD[data.propertyType] : ''} deal={dealOf(data)} />
           )}
+          {step === 3 && dup?.kind === 'owner' && (
+            <OwnerQuestion
+              match={dup.match}
+              view={dup.view}
+              typeWord={data.propertyType ? TYPE_WORD[data.propertyType] : ''}
+              deal={dealOf(data)}
+              why={`${reasonsLine(dup.match.reasons, 0)}.`}
+              asesoresCount={dupSide?.count ?? 0}
+            />
+          )}
           {step === 3 && dup?.kind === 'yours' && dup.yours && (
             <YaLaOfreces offer={dup.yours} companyName={publishAs?.kind === 'company' ? publishAs.inmName : null} />
           )}
@@ -638,7 +665,7 @@ export default function PublicarPage() {
               <AsiSeVera
                 count={dupSide.count}
                 rows={dup.view.rows}
-                you={{ byLine: publishAs ? publisherLine(publishAs) : 'Dueño directo', price: priceText(data) }}
+                you={{ byLine: dup.kind === 'owner' ? OWNER_QUESTION_WORDS.youSub : publishAs ? publisherLine(publishAs) : 'Dueño directo', price: priceText(data) }}
               />
             )
           ) : preview}
@@ -650,6 +677,7 @@ export default function PublicarPage() {
         {dup ? (
           <div className="mx-auto flex min-h-[76px] max-w-[640px] items-center px-4 sm:px-6 lg:h-[84px] lg:max-w-none lg:px-16">
             {dup.kind === 'photos' && <CasaYaEnOqupaFooter onOther={otherHouse} onBack={backToUbicacion} onSame={sameHouse} />}
+            {dup.kind === 'owner' && <OwnerQuestionFooter onOther={otherHouse} onBack={backToUbicacion} onYes={() => setOwnerSheet(true)} />}
             {dup.kind === 'place' && <EstaCasaYaEstaFooter onOther={otherHouse} onBack={backToUbicacion} onJoin={joinWithoutPhotos} />}
             {dup.kind === 'yours' && <YaLaOfrecesFooter onOther={otherHouse} onBack={backToUbicacion} onOpen={dup.yours?.open ? openYours : null} />}
           </div>
@@ -709,6 +737,7 @@ export default function PublicarPage() {
         </>
         )}
       </footer>
+      <ConfirmIdentitySheet open={ownerSheet} onClose={() => ownerAnswer(false)} onContinue={() => ownerAnswer(true)} />
 
       <ConfirmDialog
         open={leaving}

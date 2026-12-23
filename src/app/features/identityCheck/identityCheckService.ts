@@ -65,14 +65,13 @@ export async function startInmobiliariaCheck(input: { inmId: string; fullName: s
   }
 }
 
-/** DISC-27: the owner who pressed «Es mi propiedad» is checked for the listing she claimed (purpose owner_takedown). */
-export async function startOwnerTakedownCheck(input: { listingId: string; fullName: string; dni: string; agreed: boolean }): Promise<StartResult> {
+async function startCheckFor(purpose: 'owner_takedown' | 'owner_house', subjectId: string, input: { fullName: string; dni: string; agreed: boolean }): Promise<StartResult> {
   if (input.agreed !== true) return failure({ message: 'Revisa tu nombre y tu DNI, y acepta la autorización.' })
   try {
     const call = httpsCallable<unknown, { checkId?: unknown; url?: unknown }>(getFunctions(undefined, REGION), 'startIdentityCheck')
     const { data } = await call({
-      purpose: 'owner_takedown',
-      subjectId: input.listingId,
+      purpose,
+      subjectId,
       fullName: input.fullName,
       dni: input.dni,
       consent: true,
@@ -83,6 +82,16 @@ export async function startOwnerTakedownCheck(input: { listingId: string; fullNa
   } catch (e) {
     return failure(e)
   }
+}
+
+/** DISC-27: the owner who pressed «Es mi propiedad» is checked for the listing she claimed (purpose owner_takedown). */
+export function startOwnerTakedownCheck(input: { listingId: string; fullName: string; dni: string; agreed: boolean }): Promise<StartResult> {
+  return startCheckFor('owner_takedown', input.listingId, input)
+}
+
+/** PUB-41: the owner who published on a shared house is checked for the house (purpose owner_house). */
+export function startOwnerHouseCheck(input: { houseId: string; fullName: string; dni: string; agreed: boolean }): Promise<StartResult> {
+  return startCheckFor('owner_house', input.houseId, input)
 }
 
 export interface CheckState {

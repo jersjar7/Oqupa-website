@@ -15,6 +15,7 @@ import { TYPE_WORD } from '../wizardModel'
 import { listingStatusTone, listingStatusWord } from '@/lib/listingStatusWord'
 import type { PhotoOverlayTone } from '@/app/components/ui/PhotoOverlayBadge'
 import type { PropertyType } from '@/types/enums'
+import { callOwnerHouse, type OwnerHouseResult } from '@/app/features/sharedHouseOwner/ownerHouseService'
 
 type Send = typeof call
 
@@ -85,7 +86,8 @@ export async function sendHouseChoiceOutcome({ accountKey, listingId, choice, se
   send?: Send
 }): Promise<HouseChoiceOutcome> {
   const envelope = {
-    command: choice.choice === 'join' ? 'house.join' : 'house.notSame',
+    // «Sí, soy el dueño» joins the house like ES LA MISMA; the wait for her DNI follows (below).
+    command: choice.choice === 'notSame' ? 'house.notSame' : 'house.join',
     accountKey,
     target: { kind: 'listing', id: listingId },
     args: { houseId: choice.houseId },
@@ -101,7 +103,19 @@ export async function sendHouseChoiceOutcome({ accountKey, listingId, choice, se
   let result = await once()
   if (result.kind === 'lost') result = await once()
   if (result.kind !== 'applied') console.warn('PUB-21: the shared-house choice was not applied for listing', listingId, result.kind)
+  // PUB-41: once she is in the house, her offer waits for her DNI (the server turns it to draft for 7 days).
+  if (choice.choice === 'owner' && result.kind === 'applied') {
+    ownerWaits.set(listingId, within(callOwnerHouse('wait', listingId), CHOICE_TIMEOUT_MS, { ok: false, message: '' } as OwnerHouseResult))
+  }
   return result
+}
+
+// PUB-41: the answer to «Sí, soy el dueño» for a listing, kept in memory for this tab (Publicada reads it).
+const ownerWaits = new Map<string, Promise<OwnerHouseResult>>()
+
+/** The server's answer to her wait for this listing, or null when none was sent from this tab. */
+export function ownerWaitFor(listingId: string): Promise<OwnerHouseResult> | null {
+  return ownerWaits.get(listingId) ?? null
 }
 
 /** True when the server applied her choice. */

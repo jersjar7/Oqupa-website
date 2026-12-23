@@ -2,7 +2,7 @@
 // PUB-21 — publishing a house that is already on Oqupa, from the website
 // (concept D4 w-pubdup / m-w-pubdup; LST-02, ADR-094). With the
 // `sharedHouses` switch off, publishing is exactly as today.
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -428,5 +428,87 @@ describe('PUB-21b: the other answers after Ubicación (D9, D10, D11)', () => {
     h.yours.mockResolvedValue(null)
     await toUbicacionAnswer()
     await onStep(4)
+  })
+})
+
+// PUB-41 (D12 w-pubdup-owner, D13 w-pubdup-owner-dni): a Dueño directo whose house others already offer.
+import { ownerDniIntentFor } from '@/app/features/sharedHouseOwner/ownerIntent'
+
+describe('PUB-41: «¿Eres el dueño de esta casa?» (D12) and «Confirma que eres tú» (D13)', () => {
+  const PLACE = { ...MATCH, reasons: ['lugar', 'metros'] }
+  beforeAll(() => {
+    // jsdom has no <dialog> methods.
+    HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open') }
+  })
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    useListingFormStore.getState().reset()
+    h.switches = { publishWizard: true, sharedHouses: true, sharedHouseOwner: true }
+    h.publishAs = { kind: 'person' }
+    for (const f of [h.find, h.choose, h.view, h.hashes, h.publishListing, h.chooseOutcome, h.remember, h.yours]) f.mockReset()
+    h.chooseOutcome.mockResolvedValue({ kind: 'applied' })
+    h.hashes.mockResolvedValue(['p', 'q', 'r', 's'])
+    h.view.mockResolvedValue({ ...VIEW, leadPhotoHashes: [] })
+    h.find.mockResolvedValue([PLACE])
+  })
+  async function toD12() {
+    draftAtUbicacion()
+    open()
+    await screen.findByRole('button', { name: 'Siguiente' })
+    siguiente()
+    await screen.findByRole('heading', { name: '¿Eres el dueño de esta casa?' })
+  }
+
+  it('shows D12 for a private owner on a place-only match, and nothing is sent yet', async () => {
+    await toD12()
+    expect(screen.getByText('Cuando confirmemos con tu DNI que eres el dueño, decides el estado de tu casa.')).toBeTruthy()
+    expect(screen.getByText('No se publica hasta que confirmes tu DNI.')).toBeTruthy()
+    expect(h.choose).not.toHaveBeenCalled()
+  })
+
+  it('SÍ, SOY EL DUEÑO opens D13; CONTINUAR goes to Paso 4 with «owner»; published, it is sent and the check opens after publishing', async () => {
+    await toD12()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sí, soy el dueño' })[0]!)
+    expect(await screen.findByText('Así decides el estado de tu casa. Toma 2 minutos.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await onStep(4)
+    expect(useListingFormStore.getState().data.sharedHouse).toEqual({ houseId: 'h1', choice: 'owner' })
+    publishSucceeds()
+    useListingFormStore.getState().updateData({ amount: 185000, currency: 'USD' })
+    fireEvent.click(await screen.findByRole('button', { name: /^Publicar$/ }))
+    await waitFor(() => expect(h.remember).toHaveBeenCalled())
+    expect(ownerDniIntentFor('listing_p')).toBe(true)
+  })
+
+  it('AHORA NO: the offer waits for her DNI and the check is not opened after publishing', async () => {
+    await toD12()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Sí, soy el dueño' })[0]!)
+    fireEvent.click(await screen.findByRole('button', { name: 'Ahora no' }))
+    await onStep(4)
+    expect(useListingFormStore.getState().data.sharedHouse).toEqual({ houseId: 'h1', choice: 'owner' })
+    publishSucceeds()
+    useListingFormStore.getState().updateData({ amount: 185000, currency: 'USD' })
+    fireEvent.click(await screen.findByRole('button', { name: /^Publicar$/ }))
+    await waitFor(() => expect(h.remember).toHaveBeenCalled())
+    expect(ownerDniIntentFor('listing_p')).toBe(false)
+  })
+
+  it('«No, es otra casa · lo revisamos»: Paso 4 with «notSame», nothing waits', async () => {
+    await toD12()
+    fireEvent.click(screen.getAllByRole('button', { name: /No, es otra casa/ })[0]!)
+    await onStep(4)
+    expect(useListingFormStore.getState().data.sharedHouse).toEqual({ houseId: 'h1', choice: 'notSame' })
+  })
+
+  it('switch off, or a member of an inmobiliaria: never asked «¿Eres el dueño?»', async () => {
+    h.switches = { publishWizard: true, sharedHouses: true }
+    draftAtUbicacion()
+    open()
+    await screen.findByRole('button', { name: 'Siguiente' })
+    siguiente()
+    await onStep(4)
+    expect(screen.queryByRole('heading', { name: '¿Eres el dueño de esta casa?' })).toBeNull()
   })
 })
