@@ -19,6 +19,11 @@ vi.mock('@/stores/authStore', () => ({ useAuthStore: () => auth.state }))
 const returnUrl = vi.hoisted(() => ({ set: vi.fn() }))
 vi.mock('@/lib/utils', async (orig) => ({ ...(await orig<typeof import('@/lib/utils')>()), setReturnUrl: returnUrl.set }))
 vi.mock('../mcpSpike', () => ({ mcpSpikeBaseUrl: () => 'https://mcp.test' }))
+// STU-S1: the monthly-limit step is behind `estudioSettings`; off unless a test turns it on.
+const studio = vi.hoisted(() => ({ on: false, setAiLimit: vi.fn() }))
+vi.mock('@/lib/capabilitySwitches', () => ({ useCapabilitySwitch: () => studio.on }))
+vi.mock('@/app/features/account/accountContext', () => ({ useAccountContext: () => ({ on: true, ctx: { kind: 'person' }, settled: true, ready: true }) }))
+vi.mock('@/app/features/studioSettings/studioSettingsService', async (orig) => ({ ...(await orig<typeof import('@/app/features/studioSettings/studioSettingsService')>()), setAiLimit: studio.setAiLimit }))
 const authSvc = vi.hoisted(() => ({ logout: vi.fn(async () => {}) }))
 vi.mock('@/services/authService', () => ({ authService: authSvc }))
 
@@ -60,6 +65,8 @@ beforeEach(async () => {
   auth.state.firebaseUser = null
   auth.state.user = null
   returnUrl.set.mockReset()
+  studio.on = false
+  studio.setAiLimit.mockReset().mockResolvedValue({ ok: true, value: 0 })
   getIdToken.mockClear()
   assign.mockReset()
   fetchMock = vi.fn()
@@ -234,5 +241,74 @@ describe('mcpSpikeBaseUrl', () => {
     expect(mcpSpikeBaseUrl({ VITE_FIREBASE_PROJECT_ID: 'oqupa-production', DEV: false })).toBeNull()
     expect(mcpSpikeBaseUrl({ VITE_FIREBASE_PROJECT_ID: 'oqupa-production', DEV: false, VITE_MCP_SPIKE_URL: 'https://evil.example' })).toBeNull()
     expect(mcpSpikeBaseUrl({ VITE_FIREBASE_PROJECT_ID: 'oqupa-staging', DEV: true, VITE_MCP_SPIKE_URL: 'http://localhost:8787' })).toBe('http://localhost:8787')
+  })
+})
+
+
+describe('STU-S1 — the monthly outside-AI limit, offered right after PERMITIR', () => {
+  const asking = () => fetchMock.mockReturnValueOnce(answer(200, { clientName: 'ChatGPT', provider: 'chatgpt', redirectHost: 'chatgpt.com', scopes: ['explorar'] }))
+
+  it('switch off: PERMITIR goes straight to the server, no limit step, nothing saved', async () => {
+    signedInVerified()
+    asking().mockReturnValueOnce(answer(200, { redirectTo: 'https://chatgpt.com/cb?code=c' }))
+    renderAt(`/app/conectar-ia?req=${REQ}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'PERMITIR' }))
+    await waitFor(() => expect(assign).toHaveBeenCalled())
+    expect(studio.setAiLimit).not.toHaveBeenCalled()
+    expect(screen.queryByText('¿Cuánto puede gastar tu IA cada mes?')).toBeNull()
+  })
+
+  it('switch on: PERMITIR shows «¿Cuánto puede gastar tu IA cada mes?» starting at 0; nothing is sent to the server yet', async () => {
+    studio.on = true
+    signedInVerified()
+    asking()
+    renderAt(`/app/conectar-ia?req=${REQ}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'PERMITIR' }))
+    expect(await screen.findByRole('heading', { name: '¿Cuánto puede gastar tu IA cada mes?' })).toBeTruthy()
+    expect((screen.getByLabelText('Créditos al mes') as HTMLInputElement).value).toBe('0')
+    expect(screen.getByText(/Con 0, tu IA puede ver tus propiedades/)).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(1) // only the request lookup
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('GUARDAR LÍMITE Y CONTINUAR saves the chosen limit first, then gives the consent and goes on', async () => {
+    studio.on = true
+    signedInVerified()
+    asking().mockReturnValueOnce(answer(200, { redirectTo: 'https://chatgpt.com/cb?code=c' }))
+    renderAt(`/app/conectar-ia?req=${REQ}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'PERMITIR' }))
+    fireEvent.click(await screen.findByRole('button', { name: '60' }))
+    fireEvent.click(screen.getByRole('button', { name: 'GUARDAR LÍMITE Y CONTINUAR' }))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://chatgpt.com/cb?code=c'))
+    expect(studio.setAiLimit).toHaveBeenCalledWith('u1', 'u1', 60)
+    expect(JSON.parse(fetchMock.mock.calls[1]![1].body)).toEqual({ req: REQ, decision: 'allow' })
+  })
+
+  it('a limit that could not be saved stops here: no consent is given, the reason is shown, she can try again', async () => {
+    studio.on = true
+    signedInVerified()
+    asking()
+    studio.setAiLimit.mockResolvedValueOnce({ ok: false, message: 'No pudimos guardar el límite. Intenta de nuevo.' })
+    renderAt(`/app/conectar-ia?req=${REQ}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'PERMITIR' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'GUARDAR LÍMITE Y CONTINUAR' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/No pudimos guardar el límite/)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('ATRÁS returns to the permission; Cancelar cancels the connection (the refusal goes back to the app)', async () => {
+    studio.on = true
+    signedInVerified()
+    asking().mockReturnValueOnce(answer(200, { redirectTo: 'https://chatgpt.com/cb?error=access_denied' }))
+    renderAt(`/app/conectar-ia?req=${REQ}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'PERMITIR' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'ATRÁS' }))
+    expect(await screen.findByRole('button', { name: 'PERMITIR' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'PERMITIR' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(assign).toHaveBeenCalled())
+    expect(JSON.parse(fetchMock.mock.calls[1]![1].body)).toEqual({ req: REQ, decision: 'deny' })
+    expect(studio.setAiLimit).not.toHaveBeenCalled()
   })
 })

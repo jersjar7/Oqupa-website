@@ -3,6 +3,8 @@ import { NavLink } from 'react-router-dom'
 import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { ACCOUNT_BLOCKS_SWITCH } from '@/app/features/blocking/blockedOwnersStore'
 import { accountMenu } from './accountMenu'
+import { AI_CONNECTIONS_SWITCH } from '@/app/features/aiHelp/aiHelpWords'
+import { STUDIO_SETTINGS_SWITCH } from '@/app/features/studioSettings/studioSettingsWords'
 import { PhoneProHeader, usePhonePro } from '@/app/components/shell/phonePro'
 import { useAuthStore } from '@/stores/authStore'
 import { useOwnPhotoRef } from '@/app/features/profilePhoto/profilePhotoSwitch'
@@ -24,7 +26,11 @@ export default function AjustesShell({ children, activeTo }: { children: ReactNo
     return () => document.documentElement.removeAttribute('data-phone-pro-own')
   }, [pro])
   // BLK-01: «Usuarios bloqueados» while blocks follow the account.
-  const menu = accountMenu(useCapabilitySwitch(ACCOUNT_BLOCKS_SWITCH))
+  // STU-S1: and «Conexiones de IA» while its page exists (both switches on).
+  const aiSwitch = useCapabilitySwitch(AI_CONNECTIONS_SWITCH)
+  const studioSwitch = useCapabilitySwitch(STUDIO_SETTINGS_SWITCH)
+  const aiOn = aiSwitch && studioSwitch
+  const menu = accountMenu(useCapabilitySwitch(ACCOUNT_BLOCKS_SWITCH), aiOn)
   if (pro) {
     return (
       <>
