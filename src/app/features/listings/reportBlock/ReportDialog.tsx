@@ -10,6 +10,7 @@ import { FOCUS_RING } from '@/app/components/ui/states'
 import { OffererAvatar } from '@/app/features/listings/detail/OfferersPanel'
 import { DRAWN_REASONS, REPORT_WHOM_WORDS as W, type WhomOption } from './reportWhomWords'
 import type { ReportReason } from '@/lib/reportReasons'
+import { usePhoneSharedHouses } from '@/app/features/sharedHouses/phoneSharedHouses'
 
 export default function ReportDialog({
   open, options, sending, onClose, onSend, onOwner,
@@ -25,6 +26,8 @@ export default function ReportDialog({
 }) {
   const [whom, setWhom] = useState<string | null>(null)
   const [reason, setReason] = useState<number | null>(null)
+  // VAR-13 (m-w-reportar): on a phone the hint sits centred under the button and the link has no arrow.
+  const drawn = usePhoneSharedHouses()
   useEffect(() => { if (open) { setWhom(null); setReason(null) } }, [open])
 
   const several = options.length > 1
@@ -78,7 +81,7 @@ export default function ReportDialog({
         })}
       </div>
       <div className="mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <p className="font-sans text-sm text-ink-secondary sm:grow">{ready ? ' ' : (several ? W.hint : W.hintOne)}</p>
+        <p className={`font-sans text-sm text-ink-secondary sm:grow ${drawn ? 'order-last text-center sm:order-none sm:text-left' : ''}`}>{ready ? ' ' : (several ? W.hint : W.hintOne)}</p>
         <Button
           variant="main"
           className="sm:min-w-[200px]"
@@ -94,7 +97,7 @@ export default function ReportDialog({
           <House aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" />
           <span className="min-w-0 grow font-sans text-sm text-ink">{W.owner}</span>
           <button type="button" onClick={onOwner} className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap rounded font-sans text-[15px] font-medium text-secondary hover:text-green-d ${FOCUS_RING}`}>
-            {W.ownerLink} →
+            {W.ownerLink}{!drawn && ' →'}
           </button>
         </div>
       )}

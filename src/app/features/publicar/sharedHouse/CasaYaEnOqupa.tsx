@@ -14,6 +14,7 @@ import { card as cardUrl, thumbnail } from '@/lib/imageUrl'
 import type { Deal } from '../wizardModel'
 import { priceLine, reasonsLine, sideShown, type HouseMatch, type HouseView, type OfferRow } from './houseMatch'
 import { SHARED_HELP_PATH } from '@/app/features/sharedHouses/sharedHelp'
+import { usePhoneSharedHouses } from '@/app/features/sharedHouses/phoneSharedHouses'
 
 const LABEL = 'font-sans text-sm font-medium uppercase tracking-[0.6px] text-ink-secondary'
 
@@ -47,17 +48,19 @@ export function HouseMatchCard({ match, view, typeWord, deal, why }: {
   why: string
 }) {
   const side = sideShown(match, deal)
+  // VAR-13 (switch phoneSharedHouses): the phone card is the drawn one — photo on top, badge and metres on it.
+  const drawn = usePhoneSharedHouses()
   const price = side ? priceLine(side) : null
-  // A number never wraps away from its unit. The phone leaves the metres out (m-w-pubdup).
+  // A number never wraps away from its unit.
   const facts = [typeWord, match.distrito, view?.bedrooms ? `${view.bedrooms}\u00a0hab.` : null].filter(Boolean).join(' · ')
   const area = view?.areaM2 ? `${view.areaM2.toLocaleString('en-US')}\u00a0m²` : null
   return (
-    <article className="mt-3.5 flex max-w-[560px] overflow-hidden rounded-card bg-white shadow-card lg:mt-5">
-      <div className="relative h-[118px] w-[118px] flex-none bg-surface-muted lg:h-[170px] lg:w-[220px]">
+    <article className={`mt-3.5 flex max-w-[560px] overflow-hidden rounded-card bg-white shadow-card lg:mt-5 lg:flex-row ${drawn ? 'flex-col' : ''}`}>
+      {/* Phone (m-w-pubdup): the photo on top, full width, with «Lo ofrecen N» on it. */}
+      <div className={`relative flex-none bg-surface-muted lg:h-[170px] lg:w-[220px] ${drawn ? 'h-[150px] w-full' : 'h-[118px] w-[118px]'}`}>
         {match.leadPhoto && <img src={cardUrl(match.leadPhoto)} alt="" className="h-full w-full object-cover" />}
         {side && side.count > 1 && (
-          // The phone's smaller photo leaves it out (m-w-pubdup).
-          <span className="absolute bottom-2.5 left-2.5 hidden lg:block">
+          <span className={`absolute bottom-2.5 left-2.5 ${drawn ? '' : 'hidden lg:block'}`}>
             <PhotoOverlayBadge>
               <Users aria-hidden="true" className="h-[13px] w-[13px]" strokeWidth={2} />
               Lo ofrecen {side.count}
@@ -70,10 +73,10 @@ export function HouseMatchCard({ match, view, typeWord, deal, why }: {
         {(facts || area) && (
           <p className="text-sm leading-5 text-ink">
             {facts}
-            {area && <span className="hidden lg:inline">{facts ? ' · ' : ''}{area}</span>}
+            {area && <span className={drawn ? '' : 'hidden lg:inline'}>{facts ? ' · ' : ''}{area}</span>}
           </p>
         )}
-        {side && <p className={`${LABEL} mt-1.5 hidden text-xs lg:block`}>{side.deal === 'venta' ? 'Venta' : 'Alquiler'}</p>}
+        {side && <p className={`${LABEL} mt-1.5 text-xs ${drawn ? '' : 'hidden lg:block'}`}>{side.deal === 'venta' ? 'Venta' : 'Alquiler'}</p>}
         <p className="mt-2 flex items-start gap-1.5 text-sm leading-5 text-ink lg:mt-3">
           <Images aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none text-secondary" strokeWidth={2} />
           <span>{why}</span>

@@ -879,6 +879,7 @@ export default function PropertyPage() {
                     offers={sharedRows && sharedRows.length > 0 ? sharedRows : [{ listing, offerer }]}
                     point={mapPoint}
                     place={[title, street].filter(Boolean).join(' · ') || null}
+                    photoUrl={photoRefs[0] ? thumbnail(photoRefs[0]) : null}
                   />
                 )}
               </div>
