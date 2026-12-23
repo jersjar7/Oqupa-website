@@ -77,8 +77,8 @@ export default function PasoFotos({ error }: { error?: string }) {
     <div>
       <h1 className="font-serif text-[28px] font-normal leading-[34px] text-ink lg:text-[34px] lg:leading-10">Agrega fotos</h1>
       <p className="mt-1.5 text-base text-ink-secondary">
-        <span className="hidden lg:inline">Arrastra fotos aquí o elígelas. Hasta {MAX_PHOTOS}. Haz clic en una para elegir la portada.</span>
-        <span className="lg:hidden">Toca una foto para elegirla como portada.</span>
+        <span className="hidden lg:inline">Arrastra fotos aquí o elígelas. Hasta {MAX_PHOTOS}. Haz clic en una para elegir la portada. Arrastra las fotos para cambiar el orden.</span>
+        <span className="lg:hidden">Toca una foto para elegirla como portada. Mantén presionada una foto y arrástrala para cambiar el orden.</span>
       </p>
 
       <div className="mt-5">
