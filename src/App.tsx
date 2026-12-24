@@ -155,6 +155,8 @@ import PapeleraPage from '@/app/features/papelera/pages/PapeleraPage'
 import CreateInmobiliariaPage from '@/app/features/inmobiliaria/pages/CreateInmobiliariaPage'
 import InvitacionPage from '@/app/features/inmobiliaria/pages/InvitacionPage'
 import EquipoInmobiliariaPage from '@/app/features/inmobiliaria/pages/EquipoInmobiliariaPage'
+import AiActivityPage from '@/app/features/aiActivity/AiActivityPage'
+import AiActivityDetailPage from '@/app/features/aiActivity/AiActivityDetailPage'
 import ApprovalsPage from '@/app/features/aiApprovals/ApprovalsPage'
 import ApprovalDetailPage from '@/app/features/aiApprovals/ApprovalDetailPage'
 import AiTeamPage from '@/app/features/aiTeam/AiTeamPage'
@@ -245,6 +247,8 @@ export default function App() {
           <Route path="/ajustes/conexiones-ia" element={<AiConnectionsPage />} />
           <Route path="/ajustes/conexiones-ia/aprobaciones" element={<ApprovalsPage />} />
           <Route path="/ajustes/conexiones-ia/aprobaciones/:id" element={<ApprovalDetailPage />} />
+          <Route path="/ajustes/conexiones-ia/actividad" element={<AiActivityPage />} />
+          <Route path="/ajustes/conexiones-ia/actividad/:id" element={<AiActivityDetailPage />} />
           <Route path="/ajustes/conexiones-ia/:id" element={<ConnectionDetailPage />} />
           <Route path="/ajustes/conexiones-ia/:id/permisos" element={<EditPermissionsPage />} />
           <Route path="/ajustes/conexiones-ia/:id/propiedades" element={<EditPropertiesPage />} />

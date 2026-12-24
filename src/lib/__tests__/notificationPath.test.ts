@@ -42,7 +42,9 @@ describe('the catalogue copy', () => {
 describe('notificationPath', () => {
   const ids = { listingId: 'l-1', propertyId: 'p-1', listingIds: 'l-1', kind: 'single' }
 
-  it.each(catalogue.types.map((t) => [t.type, t.web]))('%s opens its catalogue target (%s)', (type, web) => {
+  // IA-32: these open the AI screen they are about (tested at the end of this file), not the catalogue's general page.
+  const OWN_SCREEN = new Set(['approvalWaiting', 'aiPermissionRequested', 'aiAccessDenied', 'aiConnectionExpiring', 'aiConnectionByAdmin', 'aiConnectionRoleChanged', 'aiChangesDone'])
+  it.each(catalogue.types.filter((t) => !OWN_SCREEN.has(t.type)).map((t) => [t.type, t.web]))('%s opens its catalogue target (%s)', (type, web) => {
     const path = notificationPath(type, ids)
     const expected: Record<string, string> = {
       propertyDetail: '/property/l-1',
@@ -105,5 +107,22 @@ describe('notificationPath', () => {
     it('no ids opens the map', () => {
       expect(notificationPath('newListingsDigest', { kind: 'group', listingIds: '' })).toBe('/explorar')
     })
+  })
+})
+
+describe('IA-32: what your AI sends opens the screen it is about', () => {
+  it('a waiting approval opens that approval; without its id, the list', () => {
+    expect(notificationPath('approvalWaiting', { approvalId: 'ap_1' })).toBe('/ajustes/conexiones-ia/aprobaciones/ap_1')
+    expect(notificationPath('approvalWaiting', {})).toBe('/ajustes/conexiones-ia/aprobaciones')
+  })
+  it('a permission asked, denied access, an ending or admin-changed connection open that connection', () => {
+    for (const t of ['aiPermissionRequested', 'aiAccessDenied', 'aiConnectionExpiring', 'aiConnectionByAdmin', 'aiConnectionRoleChanged']) {
+      expect(notificationPath(t, { connectionId: 'c1' })).toBe('/ajustes/conexiones-ia/c1')
+    }
+  })
+  it('changes done open Actividad de tu IA', () => expect(notificationPath('aiChangesDone', { connectionId: 'c1' })).toBe('/ajustes/conexiones-ia/actividad'))
+  it('an id that is not a plain id never becomes part of an address', () => {
+    expect(notificationPath('approvalWaiting', { approvalId: '../../x' })).toBe('/ajustes/conexiones-ia/aprobaciones')
+    expect(notificationPath('aiAccessDenied', { connectionId: 'a/b' })).toBe('/ajustes/conexiones-ia')
   })
 })
