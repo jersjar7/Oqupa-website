@@ -85,7 +85,7 @@ describe('Todas las notificaciones', () => {
   })
   it('a row whose screen is this list (not built yet) is only marked read; the page stays', () => {
     renderPage()
-    act(() => feed.push([rec({ type: 'approvalWaiting', data: {} })]))
+    act(() => feed.push([rec({ type: 'whatsappIdle', data: {} })]))
     fireEvent.click(screen.getByRole('button', { name: /Tu propiedad está publicada/ }))
     expect(feed.markNotificationRead).toHaveBeenCalled()
     expect(screen.getByTestId('where').textContent).toBe('/app/notificaciones')
