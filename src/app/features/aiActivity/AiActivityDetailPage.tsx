@@ -119,7 +119,7 @@ function Detail() {
           <section className={`${CARD} px-4 py-2 sm:px-5`} aria-label="Detalles">
             {refused ? (
               <Facts rows={[
-                [W.asked, titleOf(item).replace(`${item.ai} pidió `, '')],
+                [W.asked, askedWords(e.command)],
                 [W.answer, item.outcome === 'unavailable' ? 'Esto no está disponible para esta cuenta.' : e.refusal?.message || '—'],
                 [W.who, W.whoValue(item.ai)],
                 [W.result, <Chip key="r" tone="grey">{item.outcome === 'unavailable' ? W.unavailable : W.refused}</Chip>],
@@ -164,6 +164,8 @@ function Detail() {
     </AjustesShell>
   )
 }
+
+const askedWords = (c: string) => (({ 'listing.update': 'Cambiar una publicación', 'listing.setStatus': 'Cambiar el estado de una publicación', 'listing.delete': 'Quitar una publicación', 'listing.setAvailability': 'Cambiar la disponibilidad' }) as Record<string, string>)[c] ?? 'Una acción en tus publicaciones'
 
 function Chip({ tone, children }: { tone: 'green' | 'grey'; children: React.ReactNode }) {
   return <span className={`inline-flex rounded-full px-2.5 py-1 font-sans text-[11px] font-medium uppercase tracking-[0.6px] ${tone === 'green' ? 'bg-green-soft text-green-d' : 'bg-surface-muted text-ink-secondary'}`}>{children}</span>

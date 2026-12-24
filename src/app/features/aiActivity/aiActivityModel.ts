@@ -3,7 +3,7 @@
 // filters and whether DESHACER may be offered; the server still refuses anything it cannot undo, in its own Spanish.
 import type { ActivityEvent } from '@/app/features/activity/lib/activityDisplay'
 import { changesOf, type FieldChange } from '@/app/features/activity/lib/activityDisplay'
-import { clock, type Approval } from '@/app/features/aiApprovals/approvalsModel'
+import { clock, plain, type Approval } from '@/app/features/aiApprovals/approvalsModel'
 
 const AI_NAMES: Record<string, string> = { claude: 'Claude', chatgpt: 'ChatGPT' }
 export const aiNameOf = (client: string | null): string => (client && AI_NAMES[client.toLowerCase()]) || 'Tu IA'
@@ -72,7 +72,7 @@ export function buildFeed(events: ActivityEvent[], approvals: Approval[], nameOf
       outcome: e.result === 'refused' ? (unavailable ? 'unavailable' : 'refused') : e.result === 'pending_approval' ? 'waiting' : e.undo?.undoneByEventId ? 'undone' : 'done',
       viaApproval,
       waitingApproval: e.result === 'pending_approval' ? byRequest.get(e.id) ?? null : null,
-      listingId: e.target?.kind === 'listing' ? e.target.id : null,
+      listingId: e.target?.kind === 'listing' ? plain(e.target.id) : null,
     })
   }
   return items.sort((a, b) => (b.at?.getTime() ?? Infinity) - (a.at?.getTime() ?? Infinity))
@@ -110,21 +110,23 @@ export function titleOf(i: FeedItem): string {
   }
 }
 
+const cap = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : t)
+
 /** The row's second line: the property, and how it came about («ChatGPT lo preparó · aprobaste 9:27»). */
 export function subLine(i: FeedItem, label: string): string {
   const parts: string[] = []
   if (label) parts.push(label)
   if (i.outcome === 'refused' || i.outcome === 'unavailable') {
     parts.push(i.outcome === 'unavailable' ? 'esto no está disponible para esta cuenta · no se hizo nada' : i.event.refusal?.message || 'No se hizo nada.')
-    return parts.join(' · ')
+    return cap(parts.join(' · '))
   }
-  if (i.outcome === 'waiting') { parts.push('espera tu respuesta'); return parts.join(' · ') }
+  if (i.outcome === 'waiting') { parts.push('espera tu respuesta'); return cap(parts.join(' · ')) }
   if (i.viaApproval) {
     const ap = i.viaApproval.decidedAtMs ?? i.at?.getTime() ?? null
     parts.push(`${i.ai === 'Tu IA' ? 'Tu IA' : i.ai} lo preparó`, `aprobaste${ap ? ` ${clock(ap)}` : ''}`)
   } else if (i.event.actor.kind === 'ai') parts.push(`${i.ai} lo hizo con tu sí`)
   if (i.kind === 'delete') parts.push('está en Papelera')
-  return parts.join(' · ')
+  return cap(parts.join(' · '))
 }
 
 export type Icon = 'upload' | 'file' | 'tag' | 'trash' | 'shield' | 'ban' | 'repeat' | 'clock'
