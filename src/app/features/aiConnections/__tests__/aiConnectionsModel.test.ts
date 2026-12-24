@@ -66,15 +66,6 @@ describe('the board of states: one action each', () => {
     expect(detailActions({ status: 'paused', pausedBy: 'admin' })).toEqual({ main: null, disconnect: true })
     expect(detailActions({ status: 'paused', pausedBy: 'person' })).toEqual({ main: 'resume', disconnect: true })
   })
-  it('keeps a request id only when it is a plain id, never anything else', () => {
-    const ok = 'reqAAAAAAAAAAAAAAAAAAAAAAAA1'
-    const rows = parseConnections({ connections: [
-      { connectionId: null, provider: 'claude', status: 'requested', requestId: ok },
-      { connectionId: null, provider: 'claude', status: 'requested', requestId: '../x?y=1' },
-      { connectionId: null, provider: 'claude', status: 'requested' },
-    ] })
-    expect(rows.map((r) => r.requestId)).toEqual([ok, null, null])
-  })
   it('the page of a connection: Pausar or Reanudar or Autorizar otra vez, and Desconectar while it lives', () => {
     expect(detailActions({ status: 'active', pausedBy: null })).toEqual({ main: 'pause', disconnect: true })
     expect(detailActions({ status: 'reauth_needed', pausedBy: null })).toEqual({ main: 'reauth', disconnect: true })

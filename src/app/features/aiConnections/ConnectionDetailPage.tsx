@@ -16,7 +16,7 @@ import type { GrantMode } from '@/app/features/aiConsent/consentModel'
 import AddConnectionSheet from './AddConnectionSheet'
 import { DETAIL as W, DISCONNECT, EDIT_PERMISSIONS, EDIT_PROPERTIES, PAUSE } from './aiConnectionsWords'
 import {
-  canEditGrant, consentLinkOf, detailActions, factsOf, longDay, modesInfo, propertiesText, roleLine, rowAccountLine, shortDay, splitGroups, toneOf, whenWords,
+  canEditGrant, detailActions, factsOf, longDay, modesInfo, propertiesText, roleLine, rowAccountLine, shortDay, splitGroups, toneOf, whenWords,
   type ConnectionRow, type GrantRead,
 } from './aiConnectionsModel'
 import { changeConnection, readGrant } from './aiConnectionsService'
@@ -145,7 +145,7 @@ function Detail() {
         <div className="ml-auto flex flex-none flex-wrap gap-2">
           {actions.main === 'pause' && <button type="button" className={BTN_OUTLINE} onClick={() => { setError(null); setAsking('pause') }}>{W.pause}</button>}
           {actions.main === 'resume' && <button type="button" className={BTN_MAIN} disabled={busy} onClick={() => void change('resume')}>{W.resume}</button>}
-          {actions.main === 'reauth' && <button type="button" className={BTN_MAIN} onClick={() => { const to = consentLinkOf(row); if (to) navigate(to); else setReauth(true) }}>{W.reauth}</button>}
+          {actions.main === 'reauth' && <button type="button" className={BTN_MAIN} onClick={() => setReauth(true)}>{W.reauth}</button>}
           {actions.disconnect && <button type="button" className={BTN_DANGER} onClick={() => { setError(null); setAsking('disconnect') }}>{W.disconnect}</button>}
         </div>
       </div>

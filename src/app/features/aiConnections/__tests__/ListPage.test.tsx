@@ -2,7 +2,7 @@
 // IA-22 — Ajustes → Conexiones de IA, the list (w-ia-empty, w-ia-list, w-ia-add*, b-ia-states).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({
   list: vi.fn(),
@@ -27,10 +27,8 @@ import AiConnectionsPage from '../AiConnectionsPage'
 const row = (over: Record<string, unknown> = {}) => ({
   connectionId: 'c1', provider: 'claude', providerName: 'Claude', status: 'active', label: 'Activa', line: 'Funciona dentro de lo que se concedió.',
   statusReason: null, statusUrl: null, account: 'personal', inmId: null, pausedBy: null,
-  createdAtMs: Date.UTC(2026, 11, 2), lastUsedAtMs: null, expiresAtMs: null, statusAtMs: null, finishByMs: null, requestId: null, ...over,
+  createdAtMs: Date.UTC(2026, 11, 2), lastUsedAtMs: null, expiresAtMs: null, statusAtMs: null, finishByMs: null, ...over,
 })
-
-const ConsentStub = () => <div>CONSENTIMIENTO {useLocation().search}</div>
 
 const page = () => render(
   <MemoryRouter initialEntries={['/ajustes/conexiones-ia']}>
@@ -38,7 +36,6 @@ const page = () => render(
       <Route path="/ajustes/conexiones-ia" element={<AiConnectionsPage />} />
       <Route path="/ajustes/conexiones-ia/:id" element={<div>DETALLE</div>} />
       <Route path="/app/login" element={<div>ENTRAR</div>} />
-      <Route path="/app/conectar-ia" element={<ConsentStub />} />
     </Routes>
   </MemoryRouter>,
 )
@@ -52,23 +49,6 @@ beforeEach(() => {
   h.ctx = { kind: 'person' }
 })
 afterEach(cleanup)
-
-describe('Solicitada → CONTINUAR (FIX-IA22)', () => {
-  const requested = (over: Record<string, unknown> = {}) => row({ connectionId: null, status: 'requested', label: 'Solicitada', line: 'La IA pidió conectarse y no terminaste.', finishByMs: Date.UTC(2026, 11, 4, 15, 30), ...over })
-  it('opens the consent page on her own request', async () => {
-    const req = 'reqAAAAAAAAAAAAAAAAAAAAAAAA1'
-    h.list.mockResolvedValue({ ok: true, value: [requested({ requestId: req })] })
-    page()
-    fireEvent.click(await screen.findByRole('button', { name: 'CONTINUAR' }))
-    expect(await screen.findByText(`CONSENTIMIENTO ?req=${req}`)).toBeTruthy()
-  })
-  it('with no request from the server it shows the steps instead of a dead page', async () => {
-    h.list.mockResolvedValue({ ok: true, value: [requested()] })
-    page()
-    fireEvent.click(await screen.findByRole('button', { name: 'CONTINUAR' }))
-    expect(await screen.findByText('Se agrega desde tu IA, no desde Oqupa.')).toBeTruthy()
-  })
-})
 
 describe('switch and sign-in', () => {
   it('off: Página no encontrada and nothing is asked of the server', () => {

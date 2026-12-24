@@ -6,7 +6,7 @@
 import {
   AI_CONNECTION_STATES, isAiConnectionState, providerName, type AiConnectionState, type AiProvider,
 } from '@/app/features/aiHelp/aiConnectionWords'
-import { AI_CONSENT_PATH, GROUP_ROWS } from '@/app/features/aiConsent/consentWords'
+import { GROUP_ROWS } from '@/app/features/aiConsent/consentWords'
 import {
   MODE_ORDER, type Grant, type GrantMode, type Mode, type ModesInfo, type Resource,
 } from '@/app/features/aiConsent/consentModel'
@@ -35,15 +35,6 @@ export interface ConnectionRow {
   expiresAtMs: number | null
   statusAtMs: number | null
   finishByMs: number | null
-  /** FIX-IA22: her own unfinished consent request, which Continuar / Autorizar otra vez reopens; null when there is none. */
-  requestId: string | null
-}
-
-const REQUEST_ID = /^[A-Za-z0-9_-]{20,100}$/
-
-/** Where Continuar / Autorizar otra vez goes: the consent page of her own request, or null (then the steps open). */
-export function consentLinkOf(row: Pick<ConnectionRow, 'requestId'>): string | null {
-  return row.requestId ? `${AI_CONSENT_PATH}?req=${row.requestId}` : null
 }
 
 function providerOf(v: unknown): AiProvider {
@@ -78,7 +69,6 @@ export function parseConnections(data: unknown): ConnectionRow[] {
       expiresAtMs: ms(r.expiresAtMs),
       statusAtMs: ms(r.statusAtMs),
       finishByMs: ms(r.finishByMs),
-      requestId: typeof r.requestId === 'string' && REQUEST_ID.test(r.requestId) ? r.requestId : null,
     })
   }
   return rows
@@ -112,8 +102,8 @@ export function toneOf(status: AiConnectionState): Tone {
 export type RowAction = 'view' | 'resume' | 'reauth' | 'howToAdd' | 'status' | 'support' | 'none'
 
 /**
- * The one action a row offers (b-ia-states). Solicitada and Vencida / Volver a autorizar reopen her own consent
- * page when the server handed her its request (`consentLinkOf`); with none, the «Agregar una conexión» steps open. Revocada's drawn «Quitar de la lista»
+ * The one action a row offers (b-ia-states). Solicitada and Vencida / Volver a autorizar are restarted by the AI app
+ * itself (the redirect, PKCE and state are the client's), so their drawn button opens the «Agregar una conexión» steps. Revocada's drawn «Quitar de la lista»
  * has no server command, so it offers nothing.
  */
 export function rowAction(row: Pick<ConnectionRow, 'status' | 'pausedBy' | 'statusUrl'>): RowAction {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { ChevronRight, FileText, History, Moon, Inbox, Share2, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { Button, Spinner } from '@/app/components/ui'
 import NotFoundPage from '@/pages/NotFoundPage'
@@ -14,7 +14,7 @@ import { studioAccountKey } from '@/app/features/studioSettings/studioSettingsSe
 import { STUDIO_SETTINGS_SWITCH } from '@/app/features/studioSettings/studioSettingsWords'
 import AddConnectionSheet from './AddConnectionSheet'
 import { AI_CONNECTIONS_PAGE as W, EMPTY, ROW } from './aiConnectionsWords'
-import { consentLinkOf, factsOf, rowAccountLine, rowAction, rowLine, toneOf, type ConnectionRow } from './aiConnectionsModel'
+import { factsOf, rowAccountLine, rowAction, rowLine, toneOf, type ConnectionRow } from './aiConnectionsModel'
 import { BTN_MAIN, BTN_OUTLINE, CARD, ProviderTitle, StateChip, TextLink } from './ConnectionsParts'
 import { useConnections } from './useConnections'
 import type { AiProvider } from '@/app/features/aiHelp/aiConnectionWords'
@@ -137,8 +137,6 @@ export default function AiConnectionsPage() {
 function ConnectionListRow({ row, facts, now, onHow }: { row: ConnectionRow; facts: ReturnType<typeof factsOf>; now: number; onHow: (p: AiProvider) => void }) {
   const tone = toneOf(row.status)
   const action = rowAction(row)
-  const navigate = useNavigate()
-  const consent = consentLinkOf(row)
   const body = (
     <>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -167,7 +165,7 @@ function ConnectionListRow({ row, facts, now, onHow }: { row: ConnectionRow; fac
     <li className={`${base} flex-col !items-stretch`}>
       {body}
       {action !== 'none' && (
-        <button type="button" className={`${BTN_OUTLINE} w-full sm:w-auto sm:self-start`} onClick={() => (action === 'reauth' && consent ? navigate(consent) : onHow(row.provider))}>
+        <button type="button" className={`${BTN_OUTLINE} w-full sm:w-auto sm:self-start`} onClick={() => onHow(row.provider)}>
           {action === 'howToAdd' ? ROW.howToAdd : row.status === 'requested' ? ROW.continue : ROW.reauth}
         </button>
       )}
