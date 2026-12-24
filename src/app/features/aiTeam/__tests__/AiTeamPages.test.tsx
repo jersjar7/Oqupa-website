@@ -191,7 +191,7 @@ describe('Política (w-ia-policy)', () => {
     expect(screen.getByRole('img', { name: 'Publicaciones: PREPARAR: permitido' })).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Publicaciones: EJECUTAR: no permitido' })).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Explorar y guardar: VER: no permitido' })).toBeTruthy()
-    expect(screen.getByText('Si bajas un máximo, los permisos que ya no caben se quitan al instante.')).toBeTruthy()
+    expect(screen.getByText('Si bajas un máximo, los permisos que ya no caben dejan de valer al instante. Si subes un máximo, las conexiones recuperan lo que ya habían dado.')).toBeTruthy()
     expect(screen.getByText('Al cambiar de rol o salir, se quita el acceso de su IA')).toBeTruthy()
   })
   it('lowering the ceiling and keeping fewer groups saves exactly that; the unchanged page sends the same thing', async () => {
@@ -202,6 +202,15 @@ describe('Política (w-ia-policy)', () => {
     expect(screen.getByRole('img', { name: 'Publicaciones: PREPARAR: no permitido' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'GUARDAR POLÍTICA' }))
     await waitFor(() => expect(h.save).toHaveBeenCalledWith('inm1', { maxMode: 'ver', groups: ['explorar', 'publicaciones', 'analitica', 'negocio'] }))
+  })
+  it('if someone else changed the policy while she edited, nothing is saved and she is told', async () => {
+    h.read.mockResolvedValueOnce(server([], { maxMode: 'preparar', groups: null }))
+    at('/app/inmobiliaria/equipo/ia/politica')
+    await screen.findByText('Política de la inmobiliaria')
+    h.read.mockResolvedValue(server([], { maxMode: 'ver', groups: null }))
+    fireEvent.click(screen.getByRole('button', { name: 'GUARDAR POLÍTICA' }))
+    expect(await screen.findByText('La política cambió mientras la editabas. Revisa cómo quedó y vuelve a guardar.')).toBeTruthy()
+    expect(h.save).not.toHaveBeenCalled()
   })
   it('a refusal shows its line and stays on the page', async () => {
     h.read.mockResolvedValue(server([]))

@@ -13,7 +13,7 @@ import { GROUP_ROWS } from '@/app/features/aiConsent/consentWords'
 import { BTN_MAIN, CARD, TextLink } from '@/app/features/aiConnections/ConnectionsParts'
 import { AI_TEAM_PATH } from './aiTeamPaths'
 import { policyCells, policyFromRead, tapPolicyMode, type CellState, type PolicyMax } from './aiTeamModel'
-import { saveAiPolicy } from './aiTeamService'
+import { readTeamConnections, saveAiPolicy } from './aiTeamService'
 import { POLICY as W } from './aiTeamWords'
 import { useAdminInmobiliaria, useTeamConnections } from './useAiTeam'
 import { PAGE } from './AiTeamPage'
@@ -32,10 +32,12 @@ function Policy() {
   const inmId = admin.kind === 'admin' ? admin.inmId : null
   const { state } = useTeamConnections(inmId)
   const [draft, setDraft] = useState<{ maxMode: PolicyMax; groups: string[] } | null>(null)
+  /** What she started from: if the server's policy is different when she saves, someone else changed it meanwhile. */
+  const [base, setBase] = useState<{ maxMode: PolicyMax; groups: string[] } | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useSetPageMeta({ title: 'Equipo' })
-  useEffect(() => { if (state.kind === 'ready' && draft === null) setDraft(policyFromRead(state.read.policy)) }, [state, draft])
+  useEffect(() => { if (state.kind === 'ready' && draft === null) { setDraft(policyFromRead(state.read.policy)); setBase(policyFromRead(state.read.policy)) } }, [state, draft])
 
   if (admin.kind === 'off') return <NotFoundPage />
   if (admin.kind === 'loading') return <div className={PAGE}><PageSkeleton rows={3} /></div>
@@ -51,6 +53,12 @@ function Policy() {
   async function save() {
     if (!inmId || !draft || saving) return
     setSaving(true); setError(null)
+    const now = await readTeamConnections(inmId)
+    if (now.ok && base && !samePolicy(policyFromRead(now.value.policy), base)) {
+      const fresh = policyFromRead(now.value.policy)
+      setBase(fresh); setDraft(fresh); setSaving(false); setError(W.changed)
+      return
+    }
     const r = await saveAiPolicy(inmId, draft)
     setSaving(false)
     if (!r.ok) { setError(r.message || W.failed); return }
@@ -65,12 +73,12 @@ function Policy() {
       <p className="mt-1 max-w-3xl font-sans text-[15px] leading-[22px] text-ink-secondary">{W.sub(inm)}</p>
 
       <section className={`${CARD} mt-4 overflow-hidden`} aria-label={W.title}>
-        <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,64px)] items-center gap-x-2 border-b border-border px-4 py-3 font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary sm:grid-cols-[minmax(0,1fr)_repeat(3,104px)] sm:px-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,58px)] items-center gap-x-1 border-b border-border px-3 py-3 font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary sm:grid-cols-[minmax(0,1fr)_repeat(3,104px)] sm:px-5">
           <span>{W.colGroup}</span>
           {MODES.map((m) => (
             <button key={m} type="button" aria-pressed={draft.maxMode === m} aria-label={W.modeHelp(W.modes[m])}
               onClick={() => setDraft({ ...draft, maxMode: tapPolicyMode(draft.maxMode, m) })}
-              className={`min-h-11 rounded-full px-1 text-center font-sans text-xs font-medium uppercase tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${draft.maxMode === m ? 'bg-green-soft text-secondary' : 'text-ink-secondary hover:text-secondary'}`}>
+              className={`min-h-11 rounded-full px-0.5 text-center font-sans text-[10px] font-medium uppercase tracking-normal sm:px-1 sm:text-xs sm:tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${draft.maxMode === m ? 'bg-green-soft text-secondary' : 'text-ink-secondary hover:text-secondary'}`}>
               {W.modes[m]}
             </button>
           ))}
@@ -80,12 +88,12 @@ function Policy() {
             const c = cells[r.group as keyof typeof cells]
             const kept = draft.groups.includes(r.group)
             return (
-              <li key={r.group} className="grid min-h-16 grid-cols-[minmax(0,1fr)_repeat(3,64px)] items-center gap-x-2 border-b border-border px-4 py-2 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_repeat(3,104px)] sm:px-5">
+              <li key={r.group} className="grid min-h-16 grid-cols-[minmax(0,1fr)_repeat(3,58px)] items-center gap-x-1 border-b border-border px-3 py-2 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_repeat(3,104px)] sm:px-5">
                 <button type="button" role="checkbox" aria-checked={kept} aria-label={W.groupOn(r.label)}
                   onClick={() => setDraft({ ...draft, groups: kept ? draft.groups.filter((g) => g !== r.group) : [...draft.groups, r.group] })}
-                  className="flex min-h-11 items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+                  className="flex min-h-11 items-center gap-2 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
                   <Box on={kept} />
-                  <span className="font-sans text-[15px] font-medium text-ink">{r.label}</span>
+                  <span className="min-w-0 font-sans text-[14px] font-medium leading-[18px] text-ink sm:text-[15px]">{r.label}</span>
                 </button>
                 {MODES.map((m) => <span key={m} className="flex justify-center"><Cell state={c[m]} label={`${r.label}: ${W.modes[m]}`} /></span>)}
               </li>
@@ -93,7 +101,7 @@ function Policy() {
           })}
         </ul>
       </section>
-      <p className="mt-3 font-sans text-[15px] text-ink">{W.lowering}</p>
+      <p className="mt-3 font-sans text-[15px] text-ink">{W.lowering} {W.raising}</p>
 
       <div className={`${CARD} mt-4 flex items-center gap-3 px-4 py-4 sm:px-5`}>
         <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-green-soft text-secondary"><UserMinus className="h-5 w-5" aria-hidden="true" /></span>
@@ -112,6 +120,9 @@ function Policy() {
     </div>
   )
 }
+
+const samePolicy = (a: { maxMode: string; groups: string[] }, b: { maxMode: string; groups: string[] }) =>
+  a.maxMode === b.maxMode && [...a.groups].sort().join() === [...b.groups].sort().join()
 
 function Box({ on }: { on: boolean }) {
   return <span aria-hidden="true" className={`inline-flex size-6 flex-none items-center justify-center rounded-[7px] ${on ? 'bg-secondary text-white' : 'bg-white inset-ring-2 inset-ring-separator'}`}>{on && <Check className="h-4 w-4" strokeWidth={3} />}</span>

@@ -1,7 +1,7 @@
 // IA-24 — Equipo → Conexiones de IA (concept w-ia-agency, w-ia-agency-disconnect). The administradora sees the connections
 // that act on the inmobiliaria's properties, never anyone's personal ones, and pauses, resumes or disconnects any of them.
 // The state and every refusal are the server's; the page re-reads after each change and shows nothing it did not confirm.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { ChevronRight, SlidersHorizontal, UserMinus } from 'lucide-react'
 import { ConfirmDialog, Spinner, ToastProvider, useToast } from '@/app/components/ui'
@@ -38,6 +38,7 @@ function TeamList() {
   const [asking, setAsking] = useState<TeamRow | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const inFlight = useRef(false)
   useSetPageMeta({ title: 'Equipo' })
 
   if (admin.kind === 'off') return <NotFoundPage />
@@ -46,9 +47,11 @@ function TeamList() {
   if (admin.kind === 'notAdmin') return <Navigate to="/app/profile" replace />
 
   async function change(row: TeamRow, kind: TeamChange) {
-    if (!inmId || busy) return
+    if (!inmId || busy || inFlight.current) return
+    inFlight.current = true
     setBusy(row.connectionId); setError(null)
     const r = await changeTeamConnection(inmId, row.connectionId, kind)
+    inFlight.current = false
     setBusy(null)
     if (!r.ok) { setError(r.message); if (kind !== 'teamRevoke') toast.show({ kind: 'error', message: r.message }); return }
     setAsking(null)
@@ -84,7 +87,7 @@ function TeamList() {
       {read && read.rows.length > 0 && (
         <>
           <div className={`${CARD} mt-4 overflow-hidden`}>
-            <div className="hidden grid-cols-[1.1fr_1.3fr_1.7fr_0.9fr_1.5fr_24px] gap-x-4 border-b border-border px-5 py-3 font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary md:grid" aria-hidden="true">
+            <div className="hidden grid-cols-[1.1fr_1.3fr_1.7fr_0.9fr_1.5fr_24px] gap-x-4 border-b border-border px-5 py-3 font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary lg:grid" aria-hidden="true">
               <span>{TEAM_PAGE.colConnection}</span><span>{TEAM_PAGE.colStarted}</span><span>{TEAM_PAGE.colProps}</span><span>{TEAM_PAGE.colState}</span><span>{TEAM_PAGE.colActions}</span><span />
             </div>
             <ul>
@@ -113,7 +116,7 @@ function TeamRowView({ row, roles, busy, onPause, onResume, onDisconnect }: {
   const second = row.status === 'paused' ? (row.pausedBy === 'admin' ? TEAM_PAGE.pausedByAdmin : TEAM_PAGE.pausedByPerson) : publicationsLine(row)
   const link = 'inline-flex min-h-11 items-center font-sans text-[15px] font-medium text-secondary hover:text-green-d focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-md disabled:opacity-50'
   return (
-    <li className={`grid items-center gap-x-4 gap-y-2 border-b border-border px-5 py-3 last:border-b-0 md:grid-cols-[1.1fr_1.3fr_1.7fr_0.9fr_1.5fr_24px] ${row.status === 'paused' ? 'bg-surface-muted/40' : ''}`}>
+    <li className={`grid items-center gap-x-4 gap-y-2 border-b border-border px-5 py-3 last:border-b-0 lg:grid-cols-[1.1fr_1.3fr_1.7fr_0.9fr_1.5fr_24px] ${row.status === 'paused' ? 'bg-surface-muted/40' : ''}`}>
       <span className="flex items-center gap-2 font-serif text-[19px] font-normal text-ink">
         {row.status === 'revoked' ? row.providerName : <Link to={aiTeamConnectionPath(row.connectionId)} className="rounded-md hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">{row.providerName}</Link>}
       </span>
@@ -130,8 +133,8 @@ function TeamRowView({ row, roles, busy, onPause, onResume, onDisconnect }: {
         {a.disconnect && <button type="button" className={link} disabled={busy} onClick={onDisconnect}>{TEAM_PAGE.disconnect}</button>}
         {!a.pause && !a.resume && !a.disconnect && <span aria-label="Sin acciones" className="text-ink-secondary">—</span>}
       </span>
-      {row.status === 'revoked' ? <span className="hidden md:block" /> : (
-        <Link to={aiTeamConnectionPath(row.connectionId)} aria-label={`Ver la conexión de ${who.name}`} className="hidden justify-self-end text-ink-tertiary md:block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-md">
+      {row.status === 'revoked' ? <span className="hidden lg:block" /> : (
+        <Link to={aiTeamConnectionPath(row.connectionId)} aria-label={`Ver la conexión de ${who.name}`} className="hidden justify-self-end text-ink-tertiary lg:block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-md">
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </Link>
       )}

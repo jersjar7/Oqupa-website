@@ -1,6 +1,6 @@
 // IA-24 — one company connection, read-only (concept w-ia-agency-detail): what it may do in the inmobiliaria, its last use,
 // and Pausar / Reanudar / Desconectar. Never the person's other connections: the server answers only this inmobiliaria's.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { EyeOff, Pause } from 'lucide-react'
 import { BackLink, ConfirmDialog, Spinner, ToastProvider, useToast } from '@/app/components/ui'
@@ -36,6 +36,7 @@ function Detail() {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const inFlight = useRef(false)
   useSetPageMeta({ title: 'Equipo' })
 
   if (admin.kind === 'off') return <NotFoundPage />
@@ -58,9 +59,11 @@ function Detail() {
   const held = rowsFor(true).filter((r) => (modes[r.group] ?? 'none') !== 'none')
 
   async function change(kind: TeamChange) {
-    if (!inmId || busy) return
+    if (!inmId || busy || inFlight.current) return
+    inFlight.current = true
     setBusy(true); setError(null)
     const r = await changeTeamConnection(inmId, id, kind)
+    inFlight.current = false
     setBusy(false)
     if (!r.ok) { setError(r.message); return }
     setAsking(false)
