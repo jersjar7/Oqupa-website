@@ -22,7 +22,7 @@ export default function ConsentDialog({ open, busy, error, onAuthorize, onNotNow
         <Link to="/privacy" target="_blank" className={`mt-3 inline-block rounded font-sans text-[15px] font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>{CONSENT.link}</Link>
         {error && <ErrorLine className="mt-3">{error}</ErrorLine>}
         <Button variant="main" className="mt-5 h-12 w-full" isLoading={busy} onClick={onAuthorize}>{CONSENT.authorize}</Button>
-        <Button variant="ghost" className="mt-1 h-11 w-full" disabled={busy} onClick={onNotNow}>{CONSENT.notNow}</Button>
+        <button type="button" disabled={busy} onClick={onNotNow} className={`mt-2 flex h-11 w-full cursor-pointer items-center justify-center rounded font-sans text-base font-medium text-secondary hover:underline ${FOCUS_RING}`}>{CONSENT.notNow}</button>
       </div>
     </Modal>
   )

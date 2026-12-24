@@ -196,7 +196,8 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     <div className={PAGE}>
       <BackLink to="/app/estudio">{BACK_CREAR}</BackLink>
       <h1 className="mt-3 font-serif text-[28px] font-normal leading-9 text-ink">{W.title}</h1>
-      <p className="mt-1 font-sans text-sm leading-5 text-ink-secondary">{W.subtitle}</p>
+      <p className="mt-1 hidden font-sans text-sm leading-5 text-ink-secondary sm:block">{W.subtitle}</p>
+      <p className="mt-1 font-sans text-sm leading-5 text-ink-secondary sm:hidden">{listing?.title ?? ''} · {W.formatPhone}</p>
 
       <div className="mt-4 flex flex-col gap-3">
         {cancelled && <p role="status" className={STRIP}><Ban aria-hidden="true" className="h-5 w-5 shrink-0" />{W.cancelled}</p>}
@@ -206,7 +207,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <section className={CARD} aria-label={W.title}>
-          <div className="flex flex-col gap-4 sm:flex-row">
+          <div className="hidden gap-4 sm:flex sm:flex-row">
             <div className="relative mx-auto aspect-[9/16] w-[102px] shrink-0 overflow-hidden rounded-2xl bg-surface-muted sm:mx-0 sm:h-[180px] sm:w-[101px]">
               {photoRefs[0] && <img src={fullSize(photoRefs[0])} alt="" className="size-full object-cover" />}
               <span className="absolute bottom-1.5 left-1.5 rounded-md bg-ink/70 px-1.5 py-0.5 font-sans text-[11px] font-medium text-white">9:16</span>
@@ -219,7 +220,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
             </dl>
           </div>
 
-          <p className="mt-4 flex items-start gap-3 rounded-2xl bg-surface-muted px-4 py-3 font-sans text-[15px] leading-5 text-ink">
+          <p className="mt-4 hidden items-start sm:flex gap-3 rounded-2xl bg-surface-muted px-4 py-3 font-sans text-[15px] leading-5 text-ink">
             <Sparkles aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
             <span>{W.aiNotice} <Link to="/terms" target="_blank" className={`rounded font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>{W.terms}</Link></span>
           </p>
@@ -241,12 +242,18 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
             placeholder={W.linePlaceholder}
             aria-invalid={!!lineBad}
             aria-describedby="estudio-linea-nota"
-            className={`mt-2 h-12 w-full rounded-xl bg-white px-4 font-sans text-base text-ink outline-none inset-ring-[1.5px] placeholder:text-ink-tertiary focus:inset-ring-2 focus:inset-ring-secondary ${lineBad ? 'inset-ring-error' : 'inset-ring-separator'}`}
+            className={`mt-2 h-12 w-full rounded-xl bg-white px-3 font-sans text-[15px] sm:px-4 sm:text-base text-ink outline-none inset-ring-[1.5px] placeholder:text-ink-tertiary focus:inset-ring-2 focus:inset-ring-secondary ${lineBad ? 'inset-ring-error' : 'inset-ring-separator'}`}
           />
           <div id="estudio-linea-nota" className="mt-1 flex items-start justify-between gap-3">
             <span>{lineBad && <ErrorLine>{W.lineBad}</ErrorLine>}</span>
             <span className={`shrink-0 font-sans text-xs ${picks.line.length > LINE_MAX ? 'text-error-strong' : 'text-ink-secondary'}`}>{picks.line.length} / {LINE_MAX}</span>
           </div>
+          <p className="mt-4 flex items-start sm:hidden gap-3 rounded-2xl bg-surface-muted px-4 py-3 font-sans text-[15px] leading-5 text-ink">
+            <Sparkles aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
+            <span>{W.aiNotice} <Link to="/terms" target="_blank" className={`rounded font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>{W.terms}</Link></span>
+          </p>
+
+
         </section>
 
         <aside className={CARD} aria-label={W.notifyTitle}>
@@ -282,7 +289,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
             </>
           )}
 
-          <div className="mt-4 max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:bg-white/95 max-lg:px-4 max-lg:pb-2 max-lg:pt-2">
+          <div className="mt-4 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:-mx-4 max-lg:-mb-4 max-lg:rounded-b-[20px] max-lg:bg-white max-lg:px-4 max-lg:pb-3 max-lg:pt-3 max-lg:shadow-[0_-6px_16px_rgba(0,0,0,0.06)]">
             {error && <ErrorLine className="mb-2">{error}</ErrorLine>}
             {money.kind === 'short' ? (
               <>

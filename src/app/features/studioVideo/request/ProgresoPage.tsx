@@ -154,7 +154,7 @@ export default function ProgresoPage({ access }: { access: Extract<VideoAccess, 
           <p className="mt-4 flex items-center gap-2.5 rounded-2xl bg-white/60 px-4 py-3 font-sans text-sm leading-5 text-ink-secondary"><Bell aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />{W.leave}</p>
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <Link to="/app/estudio/proyectos" className={`inline-flex h-12 items-center rounded-full bg-white px-6 font-sans font-bold uppercase tracking-[1px] text-secondary inset-ring-[1.5px] inset-ring-secondary hover:bg-green-soft ${FOCUS_RING}`}>{W.stay}</Link>
-            <button type="button" disabled={refused || !video?.canCancel} onClick={() => setConfirm(true)} className={`min-h-11 cursor-pointer rounded px-2 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary hover:underline disabled:cursor-not-allowed disabled:text-ink-tertiary/60 disabled:no-underline ${FOCUS_RING}`}>{W.cancel}</button>
+            <button type="button" disabled={refused || !video?.canCancel} onClick={() => setConfirm(true)} className={`min-h-11 cursor-pointer rounded px-2 font-sans text-sm font-bold uppercase tracking-[1px] text-secondary hover:underline disabled:cursor-not-allowed disabled:text-ink-tertiary disabled:no-underline ${FOCUS_RING}`}>{W.cancel}</button>
           </div>
         </>
       )}

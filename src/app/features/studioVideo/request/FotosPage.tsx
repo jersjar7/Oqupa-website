@@ -101,7 +101,7 @@ function AllGood({ request, subtitle }: { request: VideoRequest; subtitle: strin
   return (
     <div className={PAGE}>
       <Header subtitle={subtitle} />
-      <section className={`${CARD} mt-5 lg:max-w-[660px]`}>
+      <section className={`${CARD} mt-5 lg:max-w-[780px]`}>
         <p className="flex items-center gap-2.5 rounded-xl bg-green-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink"><CircleCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" />{FOTOS.allGood(good.length || request.photoCount)}</p>
         <div className="mt-4"><Grid cells={good} warn={false} label={FOTOS.theseWork} /></div>
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -119,7 +119,7 @@ function TooFew({ request, subtitle, listingId }: { request: VideoRequest; subti
   return (
     <div className={PAGE}>
       <Header subtitle={subtitle} />
-      <section className={`${CARD} mt-5 lg:max-w-[660px]`}>
+      <section className={`${CARD} mt-5 lg:max-w-[780px]`}>
         <p className="flex items-start gap-2.5 rounded-xl bg-yellow-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink" role="status">
           <Images aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
           <span><strong className="font-bold">{FOTOS.fewTitle}</strong>{FOTOS.fewBody(n)}</span>

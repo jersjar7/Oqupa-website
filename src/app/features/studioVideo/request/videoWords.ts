@@ -91,6 +91,7 @@ export const OPCIONES = {
   photos: 'Fotos',
   format: 'Formato',
   formatValue: 'Vertical 9:16 · de 20 a 40 segundos',
+  formatPhone: 'vertical 9:16 · de 20 a 40 s',
   aiNotice: 'Si la IA cambia una foto (muebles virtuales, de día a noche, el cielo, la obra terminada), esa escena lleva una etiqueta en pantalla. Nunca cambia la estructura, el tamaño, la vista ni el barrio.',
   terms: 'Términos',
   include: 'Qué incluir',
