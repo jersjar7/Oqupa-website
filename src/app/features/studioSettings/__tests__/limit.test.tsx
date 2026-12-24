@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   ctx: { kind: 'person' } as unknown,
 }))
 vi.mock('@/app/features/aiConnections/aiConnectionsService', () => ({ listConnections: async () => ({ ok: true, value: [] }) }))
+vi.mock('@/app/features/aiConnections/AiTabs', () => ({ default: () => null })) // IA-24's tabs read Firebase; this page test only needs the limit card
 vi.mock('../studioSettingsService', async (orig) => ({
   ...(await orig<typeof import('../studioSettingsService')>()),
   readStudioSettings: h.read,
