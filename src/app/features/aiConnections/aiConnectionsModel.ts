@@ -102,8 +102,8 @@ export function toneOf(status: AiConnectionState): Tone {
 export type RowAction = 'view' | 'resume' | 'reauth' | 'howToAdd' | 'status' | 'support' | 'none'
 
 /**
- * The one action a row offers (b-ia-states). Solicitada and Vencida / Volver a autorizar are started by the AI,
- * not by Oqupa, so their drawn button opens the «Agregar una conexión» steps. Revocada's drawn «Quitar de la lista»
+ * The one action a row offers (b-ia-states). Solicitada and Vencida / Volver a autorizar are restarted by the AI app
+ * itself (the redirect, PKCE and state are the client's), so their drawn button opens the «Agregar una conexión» steps. Revocada's drawn «Quitar de la lista»
  * has no server command, so it offers nothing.
  */
 export function rowAction(row: Pick<ConnectionRow, 'status' | 'pausedBy' | 'statusUrl'>): RowAction {
@@ -128,9 +128,9 @@ export function detailActions(row: Pick<ConnectionRow, 'status' | 'pausedBy'>): 
     case 'active': return { main: 'pause', disconnect: true }
     case 'paused': return { main: row.pausedBy === 'admin' ? null : 'resume', disconnect: true }
     case 'expired': case 'reauth_needed': return { main: 'reauth', disconnect: true }
-    // Cambió tu rol already ended its consent and tokens; the server's disconnect only moves live or suspended ones.
     case 'suspended': return { main: null, disconnect: true }
-    case 'role_changed': return { main: null, disconnect: false }
+    // Cambió tu rol already ended; the drawn Desconectar takes it off her list (the server accepts it, FIX-IA22).
+    case 'role_changed': return { main: null, disconnect: true }
     default: return { main: null, disconnect: false }
   }
 }

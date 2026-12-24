@@ -197,8 +197,20 @@ describe('the states that need her (w-ia-reauth, w-ia-role)', () => {
     expect(screen.getByText('Perdió el acceso al instante.')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Cambiar permisos' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'PAUSAR' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'DESCONECTAR' })).toBeNull()
+    // FIX-IA22: the drawn Desconectar is there; the server now accepts it from this state.
+    expect(screen.getByRole('button', { name: 'DESCONECTAR' })).toBeTruthy()
     expect(screen.getByText('Asesor independiente')).toBeTruthy()
+  })
+
+  it('Cambió tu rol: DESCONECTAR asks, revokes this connection and goes back to the list', async () => {
+    h.ctx = { kind: 'independent' }
+    load(row({ status: 'role_changed', label: 'Cambió tu rol', statusReason: 'Saliste de Sol del Norte.' }))
+    page()
+    fireEvent.click(await screen.findByRole('button', { name: 'DESCONECTAR' }))
+    const dlg = (await screen.findAllByRole('button', { name: 'DESCONECTAR' })).pop()!.closest('[role="dialog"], [role="alertdialog"]') as HTMLElement
+    fireEvent.click(within(dlg).getByRole('button', { name: 'DESCONECTAR' }))
+    await waitFor(() => expect(h.change).toHaveBeenCalledWith('me', 'c1', 'revoke'))
+    expect(await screen.findByText('LISTA')).toBeTruthy()
   })
 
   it('what the table lights is what the server lets through: the inmobiliaria\'s cap lowers it, her stored choice does not', async () => {

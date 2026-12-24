@@ -70,8 +70,8 @@ describe('the board of states: one action each', () => {
     expect(detailActions({ status: 'active', pausedBy: null })).toEqual({ main: 'pause', disconnect: true })
     expect(detailActions({ status: 'reauth_needed', pausedBy: null })).toEqual({ main: 'reauth', disconnect: true })
     expect(detailActions({ status: 'expired', pausedBy: null })).toEqual({ main: 'reauth', disconnect: true })
-    // Cambió tu rol already ended its consent and tokens: the server's disconnect refuses it, so no button.
-    expect(detailActions({ status: 'role_changed', pausedBy: null })).toEqual({ main: null, disconnect: false })
+    // FIX-IA22: the drawn Desconectar on Cambió tu rol; the server accepts it (it only takes the row off her list).
+    expect(detailActions({ status: 'role_changed', pausedBy: null })).toEqual({ main: null, disconnect: true })
     expect(detailActions({ status: 'suspended', pausedBy: null })).toEqual({ main: null, disconnect: true })
     // a pause by the administradora stays hers while the provider is flagged down
     expect(detailActions({ status: 'provider_unavailable', pausedBy: 'admin' })).toEqual({ main: null, disconnect: true })
