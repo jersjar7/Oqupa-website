@@ -51,6 +51,9 @@ const property = (id: string) => `/property/${encodeURIComponent(id)}`
 export function notificationPath(type: string, data: Record<string, unknown>): string {
   const target = TARGETS.get(type)
   if (!target) return NOTIFICATIONS_PAGE_PATH
+  // IA-32: what your AI sends opens the screen it is about (b-ia-act-notif). An id that is not a plain id opens nothing special.
+  const ai = aiNotificationPath(type, data)
+  if (ai) return ai
   // NEG-15c: her reminders about her asesor open that question (E10).
   if (type === 'ownerAsk' && typeof data.listingId === 'string' && data.listingId) {
     return `${FIXED.userProperties}?tuAsesor=${encodeURIComponent(data.listingId)}`
@@ -73,4 +76,20 @@ export function notificationPath(type: string, data: Record<string, unknown>): s
   // Same fallback as the app for a lost boost; any other listing notice
   // without its id is still readable in the list.
   return type === 'boostLost' ? FIXED.userProperties : NOTIFICATIONS_PAGE_PATH
+}
+
+const PLAIN_ID = /^[A-Za-z0-9_-]{1,128}$/
+const AI_BASE = '/ajustes/conexiones-ia'
+
+/** «Tu IA espera tu aprobación» → that approval; a permission asked, denied access or an ending connection → that connection; a bulk change done → Actividad de tu IA. */
+function aiNotificationPath(type: string, data: Record<string, unknown>): string | null {
+  const id = (k: string) => (typeof data[k] === 'string' && PLAIN_ID.test(data[k] as string) ? (data[k] as string) : null)
+  switch (type) {
+    case 'approvalWaiting': { const a = id('approvalId'); return a ? `${AI_BASE}/aprobaciones/${a}` : `${AI_BASE}/aprobaciones` }
+    case 'aiPermissionRequested': case 'aiAccessDenied': case 'aiConnectionExpiring': case 'aiConnectionByAdmin': case 'aiConnectionRoleChanged': {
+      const c = id('connectionId'); return c ? `${AI_BASE}/${c}` : AI_BASE
+    }
+    case 'aiChangesDone': return `${AI_BASE}/actividad`
+    default: return null
+  }
 }

@@ -12,9 +12,6 @@ export const AI_CONNECTIONS_PAGE = {
   privacy: 'Privacidad y ayuda',
   loadFailed: 'No pudimos cargar tus conexiones.',
   retry: 'Reintentar',
-  doorsLabel: 'LO QUE HACE TU IA',
-  activityDoor: 'Actividad de tu IA',
-  activityDoorHint: 'Todo lo que hizo, con Deshacer',
 }
 
 /** Estado vacío (w-ia-empty): one promise, one button, four hooks. */

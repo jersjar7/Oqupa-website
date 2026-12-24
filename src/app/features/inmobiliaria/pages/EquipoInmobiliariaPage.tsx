@@ -44,6 +44,7 @@ import { useCapabilitySwitch } from '@/lib/capabilitySwitches'
 import { useNegocioFreeSwitch } from '@/app/features/negocioFree/negocioFreeSwitch'
 import { ClosesLine, GratisPlanCard, GratisRequestCard } from '@/app/features/negocioFree/components/GratisEquipo'
 import { gratisTeamSubtitle } from '@/app/features/negocioFree/gratisWords'
+import EquipoPills from '@/app/features/aiTeam/EquipoPills'
 import { useMembershipJoinState } from '../inmobiliariaSwitches'
 import {
   cancelInvite, cedePlaceTo, changeRole, dayMonth, decide, invite, newIdempotencyKey, placesLine, readMine, readTeam,
@@ -271,6 +272,7 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
 
   return (
     <div className={PAGE}>
+      <div className="mb-4 empty:hidden"><EquipoPills active="members" /></div>
       {pro ? (
         <>
           {!solo && (

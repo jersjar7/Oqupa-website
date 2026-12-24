@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Ban, Building2, Pause, TriangleAlert } from 'lucide-react'
+import { Ban, Building2, Clock, Pause, TriangleAlert } from 'lucide-react'
 import { BackLink, ConfirmDialog, Spinner, ToastProvider, useToast } from '@/app/components/ui'
 import NotFoundPage from '@/pages/NotFoundPage'
 import { useAuthStore } from '@/stores/authStore'
@@ -10,6 +10,8 @@ import AjustesShell from '@/app/features/ajustes/AjustesShell'
 import { AI_CONNECTIONS_PATH, AI_CONNECTIONS_SWITCH } from '@/app/features/aiHelp/aiHelpWords'
 import { ACTIVITY_SWITCH } from '@/app/features/activity/activitySwitch'
 import { useMyActivity } from '@/app/features/activity/hooks/useMyActivity'
+import { rateLimitedNow } from '@/app/features/aiActivity/aiActivityModel'
+import { RATE } from '@/app/features/aiActivity/aiActivityWords'
 import { titleFor } from '@/app/features/activity/lib/activityDisplay'
 import { OnlyYouBox, PermissionTable } from '@/app/features/aiConsent/ConsentParts'
 import type { GrantMode } from '@/app/features/aiConsent/consentModel'
@@ -127,6 +129,8 @@ function Detail() {
 
   // Actividad rows name the provider, not the connection: with two of the same AI they could be either's, so none is shown.
   const sameProvider = state.kind === 'ready' ? state.rows.filter((r) => r.connectionId && r.provider === row.provider).length : 0
+  // IA-32 (w-ia-ratelimit): her AI's newest refusal is «Demasiados pedidos seguidos», a moment ago: it waits a few minutes and comes back alone.
+  const limited = row.status === 'active' && sameProvider === 1 && !!activity.data && rateLimitedNow(activity.data, row.provider, Date.now())
   const ai = sameProvider === 1 ? activity.data?.filter((e) => e.actor.kind === 'ai' && (e.actor.client ?? '').toLowerCase() === row.provider).slice(0, 2) ?? [] : []
 
   return (
@@ -136,7 +140,7 @@ function Detail() {
         <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="m-0"><ProviderTitle name={row.providerName} size="page" /></h2>
-            <StateChip tone={toneOf(row.status)} dot={row.status === 'active'}>{row.label}</StateChip>
+            <StateChip tone={limited ? 'warn' : toneOf(row.status)} dot={row.status === 'active' && !limited}>{limited ? RATE.chip : row.label}</StateChip>
           </div>
           <p className="mt-1 font-sans text-[13px] text-ink-secondary">
             {rowAccountLine(row, facts)} · {W.connectedOn(longDay(row.createdAtMs))}
@@ -151,6 +155,12 @@ function Detail() {
       </div>
 
       {error && asking === null && <p role="alert" className="mt-3 font-sans text-[15px] text-error-strong">{error}</p>}
+      {limited && (
+        <div role="status" className="mt-4 flex items-start gap-3 rounded-2xl bg-yellow-soft px-4 py-3">
+          <Clock className="mt-0.5 h-5 w-5 flex-none text-ink" aria-hidden="true" />
+          <div className="min-w-0 font-sans text-[14px] leading-[20px] text-ink"><p className="font-medium">{RATE.title}</p><p>{RATE.line}</p></div>
+        </div>
+      )}
       <StateBanner row={row} />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { ChevronRight, FileText, History, Moon, Inbox, Share2, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { ChevronRight, FileText, Moon, Inbox, Share2, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { Button, Spinner } from '@/app/components/ui'
 import NotFoundPage from '@/pages/NotFoundPage'
 import { useAuthStore } from '@/stores/authStore'
@@ -8,10 +8,10 @@ import { useCapabilitySwitch, useCapabilitySwitchState } from '@/lib/capabilityS
 import { useAccountContext } from '@/app/features/account/accountContext'
 import AjustesShell from '@/app/features/ajustes/AjustesShell'
 import { AI_CONNECTIONS_PATH, AI_CONNECTIONS_SWITCH, AI_PRIVACY_PATH } from '@/app/features/aiHelp/aiHelpWords'
-import { ACTIVITY_SWITCH } from '@/app/features/activity/activitySwitch'
 import AiLimitCard from '@/app/features/studioSettings/AiLimitCard'
 import { studioAccountKey } from '@/app/features/studioSettings/studioSettingsService'
 import { STUDIO_SETTINGS_SWITCH } from '@/app/features/studioSettings/studioSettingsWords'
+import AiTabs from './AiTabs'
 import AddConnectionSheet from './AddConnectionSheet'
 import { AI_CONNECTIONS_PAGE as W, EMPTY, ROW } from './aiConnectionsWords'
 import { factsOf, rowAccountLine, rowAction, rowLine, toneOf, type ConnectionRow } from './aiConnectionsModel'
@@ -31,7 +31,6 @@ export const connectionPath = (id: string) => `${AI_CONNECTIONS_PATH}/${id}`
 export default function AiConnectionsPage() {
   const aiOn = useCapabilitySwitchState(AI_CONNECTIONS_SWITCH)
   const studioOn = useCapabilitySwitch(STUDIO_SETTINGS_SWITCH)
-  const activityOn = useCapabilitySwitch(ACTIVITY_SWITCH)
   const firebaseUser = useAuthStore((s) => s.firebaseUser)
   const isInitialized = useAuthStore((s) => s.isInitialized)
   const { ctx, ready } = useAccountContext()
@@ -55,11 +54,9 @@ export default function AiConnectionsPage() {
 
   return (
     <AjustesShell activeTo={AI_CONNECTIONS_PATH}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-serif text-[22px] font-normal leading-[28px] text-ink">{W.title}</h2>
-          <p className="mt-0.5 font-sans text-[13px] text-ink-secondary">{W.sub}</p>
-        </div>
+      <AiTabs active="connections" title={W.title} />
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+        <p className="min-w-0 font-sans text-[13px] text-ink-secondary">{W.sub}</p>
         {state.kind === 'ready' && rows.length > 0 && (
           <button type="button" onClick={() => setAdding({ provider: 'claude' })} className={BTN_MAIN}>{W.add}</button>
         )}
@@ -108,20 +105,6 @@ export default function AiConnectionsPage() {
         <div className="mt-6 max-w-2xl">
           <AiLimitCard uid={firebaseUser.uid} accountKey={studioAccountKey(ctx, firebaseUser.uid)} />
         </div>
-      )}
-
-      {activityOn && state.kind === 'ready' && rows.length > 0 && (
-        <section className="mt-6" aria-labelledby="ai-does">
-          <h3 id="ai-does" className="font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary">{W.doorsLabel}</h3>
-          <Link to="/app/actividad" className={`${CARD} mt-2 flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-cream-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary`}>
-            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-green-soft text-secondary"><History className="h-5 w-5" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-sans text-[15px] font-medium text-ink">{W.activityDoor}</span>
-              <span className="block font-sans text-[13px] text-ink-secondary">{W.activityDoorHint}</span>
-            </span>
-            <ChevronRight className="h-5 w-5 flex-none text-ink-tertiary" aria-hidden="true" />
-          </Link>
-        </section>
       )}
 
       <p className="mt-5 flex items-center gap-1">

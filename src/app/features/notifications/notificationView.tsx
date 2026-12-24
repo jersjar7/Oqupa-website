@@ -4,7 +4,7 @@
 // where a click opens (notificationPath, NOT-01).
 import {
   Bell, CircleAlert, CircleCheck, CirclePause, CircleX, Clock, CreditCard, Eye, Heart, Pencil, BadgeCheck, Star,
-  ThumbsUp, TriangleAlert, UserPlus,
+  ThumbsUp, TriangleAlert, UserPlus, ClipboardCheck, KeyRound, ShieldAlert, Tag, Plug,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { notificationPath } from '@/lib/notificationPath'
@@ -15,7 +15,7 @@ import { notificationTime } from './notificationWords'
 
 export type IconKey =
   | 'userPlus' | 'check' | 'clock' | 'pause' | 'pencil' | 'seal' | 'eye' | 'heart' | 'star' | 'x' | 'alert'
-  | 'card' | 'warning' | 'thumbsUp' | 'bell'
+  | 'card' | 'warning' | 'thumbsUp' | 'bell' | 'approval' | 'key' | 'shield' | 'tag' | 'plug'
 
 const ICON_BY_TYPE: Record<string, IconKey> = {
   realtorClaim: 'userPlus',
@@ -43,6 +43,14 @@ const ICON_BY_TYPE: Record<string, IconKey> = {
   realtorAssignmentAccepted: 'thumbsUp',
   realtorAssignmentDeclined: 'thumbsUp',
   realtorAssignmentLost: 'thumbsUp',
+  // IA-32 (b-ia-act-notif): what your AI sends, each with its own weight.
+  approvalWaiting: 'approval',
+  aiPermissionRequested: 'key',
+  aiAccessDenied: 'shield',
+  aiChangesDone: 'tag',
+  aiConnectionExpiring: 'clock',
+  aiConnectionByAdmin: 'plug',
+  aiConnectionRoleChanged: 'plug',
 }
 
 export const iconKeyFor = (type: string): IconKey => ICON_BY_TYPE[type] ?? 'bell'
@@ -51,6 +59,7 @@ const ICONS: Record<IconKey, ReactNode> = {
   userPlus: <UserPlus />, check: <CircleCheck />, clock: <Clock />, pause: <CirclePause />, pencil: <Pencil />,
   seal: <BadgeCheck />, eye: <Eye />, heart: <Heart />, star: <Star />, x: <CircleX />, alert: <CircleAlert />,
   card: <CreditCard />, warning: <TriangleAlert />, thumbsUp: <ThumbsUp />, bell: <Bell />,
+  approval: <ClipboardCheck />, key: <KeyRound />, shield: <ShieldAlert />, tag: <Tag />, plug: <Plug />,
 }
 
 export interface NotificationRowItem extends NotificationItem {

@@ -17,6 +17,7 @@ vi.mock('@/lib/capabilitySwitches', () => ({
 }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel?: (s: unknown) => unknown) => (sel ? sel(h.auth) : h.auth) }))
 vi.mock('@/app/features/account/accountContext', () => ({ useAccountContext: () => ({ on: true, ctx: h.ctx, settled: true, ready: true }) }))
+vi.mock('../AiTabs', () => ({ default: () => <div data-testid="ai-tabs" /> }))
 vi.mock('@/app/features/ajustes/AjustesShell', () => ({ default: ({ children }: { children: React.ReactNode }) => <div data-testid="shell">{children}</div> }))
 vi.mock('@/app/features/studioSettings/AiLimitCard', () => ({ default: () => <div data-testid="ai-limit-card" /> }))
 vi.mock('@/pages/NotFoundPage', () => ({ default: () => <div>PÁGINA NO ENCONTRADA</div> }))
@@ -153,17 +154,15 @@ describe('la lista y los estados (b-ia-states)', () => {
 })
 
 describe('what else is on the page', () => {
-  it('the monthly limit card only while estudioSettings is on; the Actividad door only while activity is on', async () => {
+  it('the monthly limit card only while estudioSettings is on (the Actividad door is now the drawn tab: IA-32, AiActivityPages.test)', async () => {
     h.list.mockResolvedValue({ ok: true, value: [row()] })
     page()
     await screen.findByText('Activa')
     expect(screen.queryByTestId('ai-limit-card')).toBeNull()
-    expect(screen.queryByText('Actividad de tu IA')).toBeNull()
     cleanup()
     h.sw = { aiConnections: true, estudioSettings: true, activityList: true }
     page()
     await screen.findByText('Activa')
     expect(screen.getByTestId('ai-limit-card')).toBeTruthy()
-    expect(screen.getByText('Actividad de tu IA').closest('a')!.getAttribute('href')).toBe('/app/actividad')
   })
 })

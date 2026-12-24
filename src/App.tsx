@@ -155,6 +155,13 @@ import PapeleraPage from '@/app/features/papelera/pages/PapeleraPage'
 import CreateInmobiliariaPage from '@/app/features/inmobiliaria/pages/CreateInmobiliariaPage'
 import InvitacionPage from '@/app/features/inmobiliaria/pages/InvitacionPage'
 import EquipoInmobiliariaPage from '@/app/features/inmobiliaria/pages/EquipoInmobiliariaPage'
+import AiActivityPage from '@/app/features/aiActivity/AiActivityPage'
+import AiActivityDetailPage from '@/app/features/aiActivity/AiActivityDetailPage'
+import ApprovalsPage from '@/app/features/aiApprovals/ApprovalsPage'
+import ApprovalDetailPage from '@/app/features/aiApprovals/ApprovalDetailPage'
+import AiTeamPage from '@/app/features/aiTeam/AiTeamPage'
+import AiTeamDetailPage from '@/app/features/aiTeam/AiTeamDetailPage'
+import AiPolicyPage from '@/app/features/aiTeam/AiPolicyPage'
 import SumarAsesorPage from '@/app/features/inmobiliaria/pages/SumarAsesorPage'
 import InstagramPreviewPage from '@/app/features/channelPreviews/pages/InstagramPreviewPage'
 import AccountsPreviewPage from '@/app/features/channelPreviews/pages/AccountsPreviewPage'
@@ -238,6 +245,10 @@ export default function App() {
           {/* IA-22: Ajustes → Conexiones de IA: the list, one connection, Cambiar permisos, Cambiar las propiedades (aiConnections; off: Página no encontrada).
               STU-S1's monthly limit card sits on the list while estudioSettings is on. */}
           <Route path="/ajustes/conexiones-ia" element={<AiConnectionsPage />} />
+          <Route path="/ajustes/conexiones-ia/aprobaciones" element={<ApprovalsPage />} />
+          <Route path="/ajustes/conexiones-ia/aprobaciones/:id" element={<ApprovalDetailPage />} />
+          <Route path="/ajustes/conexiones-ia/actividad" element={<AiActivityPage />} />
+          <Route path="/ajustes/conexiones-ia/actividad/:id" element={<AiActivityDetailPage />} />
           <Route path="/ajustes/conexiones-ia/:id" element={<ConnectionDetailPage />} />
           <Route path="/ajustes/conexiones-ia/:id/permisos" element={<EditPermissionsPage />} />
           <Route path="/ajustes/conexiones-ia/:id/propiedades" element={<EditPropertiesPage />} />
@@ -406,6 +417,10 @@ export default function App() {
             <Route path="inmobiliaria/crear" element={<VerifiedGuard><CreateInmobiliariaPage /></VerifiedGuard>} />
             {/* ACC-05: Equipo — places, invitations, requests, roles (membershipJoin; the server checks admin). */}
             <Route path="inmobiliaria/equipo" element={<VerifiedGuard><EquipoInmobiliariaPage /></VerifiedGuard>} />
+            {/* IA-24: the administradora's Conexiones de IA and Política (behind aiConnections; the pages check it). */}
+            <Route path="inmobiliaria/equipo/ia" element={<VerifiedGuard><AiTeamPage /></VerifiedGuard>} />
+            <Route path="inmobiliaria/equipo/ia/politica" element={<VerifiedGuard><AiPolicyPage /></VerifiedGuard>} />
+            <Route path="inmobiliaria/equipo/ia/:id" element={<VerifiedGuard><AiTeamDetailPage /></VerifiedGuard>} />
             {/* PLN-01: Plan — the total, places, card and cancelling, behind negocioBilling (the page checks it and the admin). */}
             <Route path="plan" element={<VerifiedGuard><Suspense fallback={null}><PlanPage /></Suspense></VerifiedGuard>} />
             {/* NEG-22: Tu página y QR, Editar página (NEG-23's Imprimir QR opens from it, behind qrPrint). */}
