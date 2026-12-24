@@ -159,6 +159,7 @@ import AiActivityPage from '@/app/features/aiActivity/AiActivityPage'
 import AiActivityDetailPage from '@/app/features/aiActivity/AiActivityDetailPage'
 import ApprovalsPage from '@/app/features/aiApprovals/ApprovalsPage'
 import ApprovalDetailPage from '@/app/features/aiApprovals/ApprovalDetailPage'
+import ApprovalBulkPage from '@/app/features/aiApprovals/ApprovalBulkPage'
 import AiTeamPage from '@/app/features/aiTeam/AiTeamPage'
 import AiTeamDetailPage from '@/app/features/aiTeam/AiTeamDetailPage'
 import AiPolicyPage from '@/app/features/aiTeam/AiPolicyPage'
@@ -246,6 +247,7 @@ export default function App() {
               STU-S1's monthly limit card sits on the list while estudioSettings is on. */}
           <Route path="/ajustes/conexiones-ia" element={<AiConnectionsPage />} />
           <Route path="/ajustes/conexiones-ia/aprobaciones" element={<ApprovalsPage />} />
+          <Route path="/ajustes/conexiones-ia/aprobaciones/juntos" element={<ApprovalBulkPage />} />
           <Route path="/ajustes/conexiones-ia/aprobaciones/:id" element={<ApprovalDetailPage />} />
           <Route path="/ajustes/conexiones-ia/actividad" element={<AiActivityPage />} />
           <Route path="/ajustes/conexiones-ia/actividad/:id" element={<AiActivityDetailPage />} />
