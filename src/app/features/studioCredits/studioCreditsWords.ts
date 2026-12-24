@@ -16,6 +16,9 @@ export const STUDIO_MESSAGES: Record<string, string> = {
 
 export const BUY = {
   back: 'Tu saldo',
+  backToVideo: 'Revisa tu video',
+  missingLine: (n: number) => `Te faltan ${n} ${n === 1 ? 'crédito' : 'créditos'} para tu video. Los créditos que compras se suman a tu saldo.`,
+  thenVideo: 'Después vuelves a tu video.',
   title: 'Comprar créditos',
   line: 'Elige un paquete. Los créditos que compras se suman a tu saldo.',
   linePhone: 'Elige un paquete. Los créditos que compras se suman a tu saldo.',

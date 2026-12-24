@@ -60,6 +60,9 @@ export function useShellCapabilities(): Capabilities {
   const tuPerfil = useAsesorProfileAccess()
   // PRO-15: a Gratis inmobiliaria's administradora (switch webNegocioFree).
   const gratis = useGratisInm()
+  // STU-WEB-REQ: Estudio IA (the automatic video) follows its two server switches.
+  const estudioIaOn = useCapabilitySwitch('estudioIA')
+  const estudioVideoOn = useCapabilitySwitch('estudioAutoVideo')
   const base = effectiveCapabilities(rawCaps, viewAs)
   // ASI-18 (J42): an admin who is not an asesor — Asistente, locked until her team has it.
   const asistenteAdmin = useAsistenteAdminNav(viewAs === 'self' && !base.isRealtor && billingPlan === 'negocio' ? adminInmId : null, asistenteOn)
@@ -75,6 +78,7 @@ export function useShellCapabilities(): Capabilities {
     showEquipoOqupa: opsOn && base.hasTeamArea === true,
     showTuPagina: tuPagina.status === 'on' && viewAs === 'self',
     showPlan: showsPlan(billingOn, viewAs === 'self', billingPlan, gratis.status === 'on'),
+    showEstudio: estudioIaOn && estudioVideoOn && viewAs === 'self' && (account?.kind === 'member' || base.isRealtor),
     gratisNegocio: gratis.status === 'on',
     showTuPerfil: tuPerfil === 'on' && base.isRealtor,
     indepNegocio: indep === 'on' && base.isRealtor ? { join: joinOn && createOn } : null,

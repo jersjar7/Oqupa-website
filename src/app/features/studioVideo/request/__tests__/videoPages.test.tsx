@@ -1,0 +1,320 @@
+// @vitest-environment jsdom
+// STU-WEB-REQ — the request screens, against a stand-in of the API client (no network, no server).
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+
+const h = vi.hoisted(() => ({ verified: false }))
+const api = vi.hoisted(() => ({
+  readConsent: vi.fn(), setConsent: vi.fn(), requestVideo: vi.fn(), readRequest: vi.fn(), chooseForRequest: vi.fn(),
+  quoteVideo: vi.fn(), generateVideo: vi.fn(), videoStatus: vi.fn(), cancelJob: vi.fn(), readProject: vi.fn(),
+}))
+vi.mock('../../studioVideoApi', () => api)
+vi.mock('../videoListings', () => ({
+  loadVideoListings: async () => [{ id: 'L1', title: 'Casa en Los Ejidos', photos: 7, photoRef: null }],
+  loadVideoListing: async (id: string) => ({ id, title: 'Casa en Los Ejidos', photos: 7, photoRef: null }),
+}))
+vi.mock('@/app/features/studioCredits/studioCreditsService', () => ({ readCatalog: async () => ({ ok: true, packages: [], balance: { total: 45, included: 45, purchased: 0, renewsAtMs: null } }), readPurchase: vi.fn() }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ user: { name: 'Carla Ruiz', isPhoneVerified: h.verified }, firebaseUser: { uid: 'u1', email: 'carla@x.pe' } }) }))
+vi.mock('@/app/features/profilePhoto/profilePhotoSwitch', () => ({ useOwnPhotoRef: () => undefined }))
+
+import CrearPage from '../CrearPage'
+import FotosPage from '../FotosPage'
+import OpcionesPage from '../OpcionesPage'
+import ProgresoPage from '../ProgresoPage'
+import type { VideoAccess } from '../videoAccess'
+
+const access = (over: Partial<Extract<VideoAccess, { status: 'on' }>> = {}): Extract<VideoAccess, { status: 'on' }> => ({ status: 'on', uid: 'u1', accountKey: 'u1', company: null, canBuy: true, email: 'carla@x.pe', ...over })
+const Where = () => { const l = useLocation(); return <p data-testid="where">{l.pathname}{l.search}</p> }
+const at = (path: string, element: React.ReactNode, route: string) => render(
+  <MemoryRouter initialEntries={[path]}><Routes><Route path={route} element={element} /><Route path="*" element={<Where />} /></Routes></MemoryRouter>,
+)
+const OPTS = { profilePhoto: false, agencyLogo: false, aiLabelWholeVideo: false, voiceOver: false, showPhone: false }
+const req = (over: Record<string, unknown> = {}) => ({
+  requestId: 'vr_1', projectId: 'p1', listingId: 'L1', state: 'ready', options: OPTS, userLine: '', notifyBy: ['app', 'email'], photoCount: 5,
+  photoKeys: ['k0', 'k1', 'k2', 'k3', 'k4'], aiPhotos: null, choice: null, quoteId: null, refusal: null, revisionsLeft: 2,
+  analysis: { outcome: 'proceed', usable: 5, correctable: 0, photos: [0, 1, 2, 3, 4].map((i) => ({ photoIndex: i, verdict: 'support', problems: [] })), weakPhotos: [], choices: [] },
+  ...over,
+})
+const weak = () => req({
+  aiPhotos: { count: 2, credits: 4 },
+  analysis: {
+    outcome: 'weak', usable: 3, correctable: 2, weakPhotos: [], choices: ['upload', 'improve_ai', 'continue'],
+    photos: [
+      { photoIndex: 0, verdict: 'anchor', problems: [] }, { photoIndex: 1, verdict: 'support', problems: [] }, { photoIndex: 2, verdict: 'support', problems: [] },
+      { photoIndex: 3, verdict: 'correct', problems: ['too_dark'] }, { photoIndex: 4, verdict: 'omit', problems: ['wrong_kind'] },
+    ],
+  },
+})
+
+const lastQuote = () => api.quoteVideo.mock.calls[api.quoteVideo.mock.calls.length - 1]!
+beforeEach(() => {
+  Object.values(api).forEach((f) => f.mockReset())
+  sessionStorage.clear()
+  h.verified = false
+  // jsdom has no <dialog>.showModal
+  HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', '') }
+  HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open') }
+})
+afterEach(cleanup)
+
+describe('Crear and the AI permission', () => {
+  const pick = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir propiedad' }))
+    fireEvent.click(await screen.findByText('Casa en Los Ejidos'))
+  }
+  it('the first time: the permission comes first; AUTORIZAR records it, then the request is made and the photo check page opens', async () => {
+    api.readConsent.mockResolvedValue({ ok: true, granted: false })
+    api.setConsent.mockResolvedValue({ ok: true, granted: true })
+    api.requestVideo.mockResolvedValue({ ok: true, requestId: 'vr_9', projectId: 'p9' })
+    at('/app/estudio', <CrearPage access={access()} />, '/app/estudio')
+    await pick()
+    fireEvent.click(screen.getByRole('button', { name: /crear/i }))
+    expect(await screen.findByText('Crea con inteligencia artificial')).toBeTruthy()
+    expect(api.requestVideo).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Autorizar y continuar' }))
+    await waitFor(() => expect(api.requestVideo).toHaveBeenCalledTimes(1))
+    expect(api.setConsent).toHaveBeenCalledWith({ accountKey: 'u1', uid: 'u1' }, true)
+    expect(api.requestVideo.mock.calls[0]![1]).toEqual({ listingId: 'L1' })
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/video/vr_9')
+  })
+  it('«Ahora no» sends nothing anywhere', async () => {
+    api.readConsent.mockResolvedValue({ ok: true, granted: false })
+    at('/app/estudio', <CrearPage access={access()} />, '/app/estudio')
+    await pick()
+    fireEvent.click(screen.getByRole('button', { name: /crear/i }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ahora no' }))
+    expect(api.setConsent).not.toHaveBeenCalled()
+    expect(api.requestVideo).not.toHaveBeenCalled()
+  })
+  it('already authorised: no permission screen; a refusal is shown in our words; no property says so', async () => {
+    api.readConsent.mockResolvedValue({ ok: true, granted: true })
+    api.requestVideo.mockResolvedValue({ ok: false, code: 'too_few_photos', message: 'x' })
+    at('/app/estudio', <CrearPage access={access()} />, '/app/estudio')
+    fireEvent.click(screen.getByRole('button', { name: /crear/i }))
+    expect(await screen.findByText('Elige primero la propiedad.')).toBeTruthy()
+    await pick()
+    fireEvent.click(screen.getByRole('button', { name: /crear/i }))
+    expect(await screen.findByText('La propiedad necesita al menos 3 fotos que se puedan usar.')).toBeTruthy()
+    expect(screen.queryByText('Crea con inteligencia artificial')).toBeNull()
+  })
+  it('a property attached from «Crear con IA» (?propiedad=) is already chosen', async () => {
+    at('/app/estudio?propiedad=L1', <CrearPage access={access()} />, '/app/estudio')
+    expect(await screen.findByTestId('chosen')).toBeTruthy()
+  })
+})
+
+describe('Revisamos tus fotos', () => {
+  const open = (r: unknown) => { api.readRequest.mockResolvedValue({ ok: true, request: r }); return at('/app/estudio/video/vr_1', <FotosPage access={access()} />, '/app/estudio/video/:requestId') }
+  it('all good', async () => {
+    open(req())
+    expect(await screen.findByText('Tus 5 fotos sirven para el video.')).toBeTruthy()
+    expect(screen.getByText('Tus fotos originales no cambian.')).toBeTruthy()
+  })
+  it('weak: which photos and why, the three choices; AI off by default means «continue»; AI on sends improve_ai and opens the options', async () => {
+    api.chooseForRequest.mockResolvedValue({ ok: true })
+    open(weak())
+    expect(await screen.findByText('2 fotos pueden salir mal en el video.')).toBeTruthy()
+    expect(screen.getByText('Oscura')).toBeTruthy()
+    expect(screen.getByText('No muestra la propiedad')).toBeTruthy()
+    expect(screen.getByText('La foto que no muestra la propiedad no se usa en el video.')).toBeTruthy()
+    expect(screen.getByText('4 créditos')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }))
+    await waitFor(() => expect(api.chooseForRequest).toHaveBeenCalledWith({ accountKey: 'u1', uid: 'u1' }, 'vr_1', 'continue', expect.any(String)))
+    cleanup()
+    api.chooseForRequest.mockClear()
+    open(weak())
+    await screen.findByText('2 fotos pueden salir mal en el video.')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mejorar con IA' }))
+    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }))
+    await waitFor(() => expect(api.chooseForRequest.mock.calls[0]![2]).toBe('improve_ai'))
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/video/vr_1/opciones')
+  })
+  it('«Subir mejores fotos» closes the request and opens the listing photos', async () => {
+    api.chooseForRequest.mockResolvedValue({ ok: true })
+    open(weak())
+    await screen.findByText('2 fotos pueden salir mal en el video.')
+    fireEvent.click(screen.getByRole('radio', { name: /Subir mejores fotos/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }))
+    await waitFor(() => expect(api.chooseForRequest.mock.calls[0]![2]).toBe('upload'))
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/listings/L1/edit')
+  })
+  it('fewer than 3 usable: refused, nothing charged, no way to continue', async () => {
+    open(req({ state: 'refused', analysis: { outcome: 'too_few', usable: 2, correctable: 0, weakPhotos: [], choices: [], photos: [{ photoIndex: 0, verdict: 'anchor', problems: [] }, { photoIndex: 1, verdict: 'support', problems: [] }, { photoIndex: 2, verdict: 'omit', problems: ['blurry'] }] } }))
+    expect(await screen.findByText('Aún no podemos hacer el video.')).toBeTruthy()
+    expect(screen.getByText('No se cobra nada.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /continuar/i })).toBeNull()
+  })
+  it('while the check runs it says so, then shows the result', async () => {
+    api.readRequest.mockResolvedValueOnce({ ok: true, request: req({ state: 'analyzing', analysis: null }) }).mockResolvedValue({ ok: true, request: req() })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    at('/app/estudio/video/vr_1', <FotosPage access={access()} />, '/app/estudio/video/:requestId')
+    expect(await screen.findByTestId('checking')).toBeTruthy()
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(await screen.findByText('Tus 5 fotos sirven para el video.')).toBeTruthy()
+    vi.useRealTimers()
+  })
+})
+
+describe('Revisa tu video', () => {
+  const quote = { quoteId: 'q1', credits: 34, balanceAtQuote: { available: 45 }, balanceAfter: 11, expiresAt: 1 }
+  const open = (r = req({ choice: 'continue' }), a = access()) => { api.readRequest.mockResolvedValue({ ok: true, request: r }); return at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={a} />, '/app/estudio/video/:requestId/opciones') }
+
+  it('shows the cost once with the balance, the waiting line, and the four options with their info', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open()
+    expect(await screen.findByText('34 créditos')).toBeTruthy()
+    expect(screen.getByText('45 créditos')).toBeTruthy()
+    expect(screen.getByText('11 créditos')).toBeTruthy()
+    expect(screen.getByText('Te avisamos cuando esté listo')).toBeTruthy()
+    expect(screen.getByText('Tarda unos minutos: revisamos cada video antes de entregártelo.')).toBeTruthy()
+    expect(screen.queryByText(/Te avisamos cuando esté listo\.$/)).toBeNull()
+    expect(screen.getAllByText(/34 créditos/)).toHaveLength(1)
+    expect(screen.queryByRole('checkbox', { name: 'Incluir el logo de mi inmobiliaria' })).toBeNull() // members only
+  })
+  it('the info popover opens above the icon with the drawn words; Escape and a tap outside close it', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open()
+    await screen.findByText('34 créditos')
+    const btn = screen.getByRole('button', { name: 'Qué significa: Agregar voz en off' })
+    fireEvent.click(btn)
+    expect(screen.getByRole('note').textContent).toContain('Una voz en español narra el video. La música baja cuando habla.')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('note')).toBeNull()
+    fireEvent.click(btn)
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('note')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Qué significa: Incluir mi foto de perfil' }))
+    expect(screen.getByRole('note').textContent).toBe('Tu foto aparece en el cierre del video, para que sepan con quién hablar.')
+  })
+  it('«Incluir mi teléfono verificado»: only with a verified phone, off by default, sent only when ticked', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open()
+    await screen.findByText('34 créditos')
+    expect(screen.queryByRole('checkbox', { name: 'Incluir mi teléfono verificado' })).toBeNull()
+    cleanup()
+    h.verified = true
+    sessionStorage.clear()
+    open()
+    await screen.findByText('34 créditos')
+    const box = screen.getByRole('checkbox', { name: 'Incluir mi teléfono verificado' })
+    expect(box.getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Qué significa: Incluir mi teléfono verificado' }))
+    expect(screen.getByRole('note').textContent).toBe('Tu número verificado aparece en el cierre del video para que te llamen o escriban.')
+    fireEvent.click(box)
+    api.generateVideo.mockResolvedValue({ ok: true, started: { jobId: 'j', projectId: 'p', credits: 34 } })
+    fireEvent.click(screen.getByRole('button', { name: 'Generar video' }))
+    await waitFor(() => expect(api.generateVideo).toHaveBeenCalled())
+    expect(lastQuote()[2]).toMatchObject({ options: { showPhone: true } })
+  })
+  it('a phone or a link in her line is stopped before anything is sent', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open()
+    await screen.findByText('34 créditos')
+    fireEvent.change(screen.getByLabelText(/Una línea tuya/), { target: { value: 'llama al 987 654 321' } })
+    expect(screen.getByText('Escribe solo palabras: sin teléfonos, enlaces ni correos.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Generar video' }).getAttribute('aria-disabled')).toBe('true')
+  })
+  it('GENERAR quotes again with her picks, then starts; one job; goes to «Creando tu video»', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    api.generateVideo.mockResolvedValue({ ok: true, started: { jobId: 'job_q1', projectId: 'p1', credits: 34 } })
+    open()
+    await screen.findByText('34 créditos')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Agregar voz en off' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generar video' }))
+    await waitFor(() => expect(api.generateVideo).toHaveBeenCalledWith({ accountKey: 'u1', uid: 'u1' }, 'q1', 34, 'generate-q1'))
+    const lq = lastQuote()
+    expect(lq[2]).toMatchObject({ options: { voiceOver: true }, notifyBy: ['app', 'email'], userLine: '' })
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/creando/p1/job_q1?pedido=vr_1')
+  })
+  it('a changed price is shown, never charged blind', async () => {
+    api.quoteVideo.mockResolvedValueOnce({ ok: true, quote }).mockResolvedValueOnce({ ok: true, quote: { ...quote, quoteId: 'q2', credits: 40 } })
+    open()
+    await screen.findByText('34 créditos')
+    fireEvent.click(screen.getByRole('button', { name: 'Generar video' }))
+    expect(await screen.findByText('El precio cambió. Revisa el costo y vuelve a tocar Generar video.')).toBeTruthy()
+    expect(api.generateVideo).not.toHaveBeenCalled()
+    expect(screen.getByText('40 créditos')).toBeTruthy()
+  })
+  it('not enough credits: the shortfall, COMPRAR CRÉDITOS (to the existing page, options kept), GENERAR off', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: false, code: 'insufficient_credits', message: 'x', credits: 34, shortfall: 4 })
+    open(req({ choice: 'improve_ai', aiPhotos: { count: 2, credits: 4 } }))
+    expect(await screen.findByText('No te alcanzan los créditos para esto.')).toBeTruthy()
+    expect(screen.getByText('Te faltan')).toBeTruthy()
+    expect(screen.getByText('30 del video y 4 por mejorar 2 fotos con IA.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Generar video' }).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: /Comprar créditos/ }))
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/comprar?pedido=vr_1&faltan=4')
+    expect(sessionStorage.getItem('oqupa.estudio.pedido')).toBe('vr_1')
+    expect(lastQuote()[2]).toMatchObject({ notifyBy: ['app', 'email'] })
+  })
+  it('a member who may not spend the company\'s credits sees PEDIR APROBACIÓN and the 72 hours line; the answer is a waiting strip', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote: { ...quote, balanceAtQuote: null, balanceAfter: null } })
+    api.generateVideo.mockResolvedValue({ ok: true, started: { spendRequest: true, expiresAt: 5 } })
+    open(req({ choice: 'continue' }), access({ company: { inmId: 'X', inmName: 'Sol del Norte', logoKey: null, role: 'asesor' }, canBuy: false }))
+    expect(await screen.findByText('Tu inmobiliaria pide aprobación para gastar créditos.')).toBeTruthy()
+    expect(screen.getByText('Tu pedido espera hasta 72 horas.')).toBeTruthy()
+    expect(screen.queryByText('Saldo después')).toBeNull()
+    expect(screen.getByRole('checkbox', { name: 'Incluir el logo de mi inmobiliaria' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir aprobación' }))
+    expect(await screen.findByText('Pedimos la aprobación. Tu pedido espera hasta 72 horas.')).toBeTruthy()
+  })
+  it('after a cancel: the strip, and everything is as she left it', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    api.readRequest.mockResolvedValue({ ok: true, request: req({ choice: 'continue', userLine: 'la piscina', options: { ...OPTS, voiceOver: true } }) })
+    at('/app/estudio/video/vr_1/opciones?cancelado=1', <OpcionesPage access={access()} />, '/app/estudio/video/:requestId/opciones')
+    expect(await screen.findByText('Cancelaste este proyecto antes de empezar. Tus créditos se liberaron.')).toBeTruthy()
+    expect((screen.getByLabelText(/Una línea tuya/) as HTMLInputElement).value).toBe('la piscina')
+    expect(screen.getByRole('checkbox', { name: 'Agregar voz en off' }).getAttribute('aria-checked')).toBe('true')
+  })
+  it('a request still without its photo choice goes back to the photo check', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open(weak())
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/video/vr_1')
+  })
+})
+
+describe('Creando tu video', () => {
+  const open = (status: Record<string, unknown>) => {
+    api.videoStatus.mockResolvedValue({ ok: true, video: status })
+    api.readProject.mockResolvedValue({ ok: false, code: 'x', message: 'x' })
+    return at('/app/estudio/creando/p1/job_q1?pedido=vr_1', <ProgresoPage access={access()} />, '/app/estudio/creando/:projectId/:jobId')
+  }
+  it('working before any paid step: the reservation, the five stages, leaving is fine, cancel is offered', async () => {
+    open({ state: 'working', versionId: 'v1', canCancel: true, stage: 'preparing', credits: 34 })
+    expect(await screen.findByText('Reservamos 34 créditos para tu video. Se usan cuando esté listo.')).toBeTruthy()
+    expect(screen.getByText('Puedes salir de esta página y seguir usando Oqupa. Te avisamos cuando tu proyecto esté listo.')).toBeTruthy()
+    expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(5)
+    expect((screen.getByRole('button', { name: 'Cancelar proyecto' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+  it('cancel: the safe choice VOLVER, then CANCELAR PROYECTO returns to the options with the strip', async () => {
+    api.cancelJob.mockResolvedValue({ ok: true })
+    open({ state: 'working', versionId: 'v1', canCancel: true, stage: 'preparing', credits: 34 })
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar proyecto' }))
+    const dialog = await screen.findByTestId('cancel-dialog')
+    expect(within(dialog).getByText('¿Cancelar este proyecto?')).toBeTruthy()
+    expect(dialog.textContent).toContain('Todavía no gastamos nada en crearlo. Tus 34 créditos se liberan y lo que elegiste queda guardado.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar proyecto' }))
+    await waitFor(() => expect(api.cancelJob).toHaveBeenCalledWith({ accountKey: 'u1', uid: 'u1' }, 'job_q1', 'cancel-job_q1'))
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/video/vr_1/opciones?cancelado=1')
+  })
+  it('after the first paid step: «Ya empezamos a crearlo.» and the button is off', async () => {
+    open({ state: 'working', versionId: 'v1', canCancel: false, stage: 'editing', credits: 34 })
+    expect(await screen.findByText('Ya empezamos a crearlo.')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Cancelar proyecto' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+  it('a cancel the server refuses (already started) closes the window and says so', async () => {
+    api.cancelJob.mockResolvedValue({ ok: false, code: 'already_started', message: 'x' })
+    open({ state: 'working', versionId: 'v1', canCancel: true, stage: 'generating', credits: 34 })
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar proyecto' }))
+    const dialog = await screen.findByTestId('cancel-dialog')
+    api.videoStatus.mockResolvedValue({ ok: true, video: { state: 'working', versionId: 'v1', canCancel: false, stage: 'editing', credits: 34 } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar proyecto' }))
+    expect(await screen.findByText('Ya empezamos a crearlo.')).toBeTruthy()
+  })
+  it('ready: the video is in Mis proyectos', async () => {
+    open({ state: 'ready', versionId: 'v1', credits: 34 })
+    expect(await screen.findByText('Tu video está listo.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver video' }).getAttribute('href')).toBe('/app/estudio/proyectos/p1')
+  })
+})

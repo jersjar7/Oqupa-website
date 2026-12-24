@@ -79,6 +79,8 @@ const ITEMS = {
   // PRO-16: an independent asesor's profile page and QR (concept w-editagent, after Oportunidades).
   tuPerfil:           { id: 'tuPerfil',           label: 'Tu perfil y QR', to: '/app/perfil',                  icon: IdCard } as NavItem,
   tuPagina:           { id: 'tuPagina',           label: 'Tu página y QR', to: '/app/pagina',                  icon: QrCode } as NavItem,
+  // STU-WEB-REQ: Estudio IA (concept w-ea-crear: after Analítica, before Equipo), while its switches are on.
+  estudio:            { id: 'estudio',            label: 'Estudio IA',    to: '/app/estudio',                  icon: Sparkles, section: '/app/estudio' } as NavItem,
   // PLN-01: an admin's Plan (the Negocio subscription), last in the side menu (concept F66).
   plan:               { id: 'plan',               label: 'Plan',          to: '/app/plan',                     icon: CreditCard } as NavItem,
 }
@@ -183,6 +185,18 @@ export function getNavGroups(caps: Capabilities): NavGroup[] {
   if (caps.isMember && caps.negocioPages?.lapsed) {
     groups = groups.map((g) => ({ ...g, items: g.items.map((it) => (LAPSED_LOCKS.has(it.id) ? { ...it, locked: true } : it)) }))
   }
+  // STU-WEB-REQ: Estudio IA after Analítica (concept w-ea-crear), else before Equipo or Oportunidades, else after her pages.
+  if (caps.showEstudio) {
+    let placed = false
+    groups = groups.map((g) => {
+      if (placed) return g
+      const at = g.items.findIndex((it) => it.id === 'analitica')
+      if (at !== -1) { placed = true; return { ...g, items: [...g.items.slice(0, at + 1), ITEMS.estudio, ...g.items.slice(at + 1)] } }
+      const before = ['equipoInm', 'oportunidades'].map((id) => g.items.findIndex((it) => it.id === id)).find((i) => i !== undefined && i !== -1)
+      if (before !== undefined) { placed = true; return { ...g, items: [...g.items.slice(0, before), ITEMS.estudio, ...g.items.slice(before)] } }
+      return g
+    })
+  }
   return groups
 }
 
@@ -230,7 +244,7 @@ function indepOrder(items: NavItem[]): NavItem[] {
 }
 
 /** The business pages of the side menu, in the order the phone list of L78 (m-w-negocio) draws them. */
-const NEGOCIO_ORDER = ['resumen', 'propiedades', 'grupos', 'analitica', 'equipoInm', 'oportunidades', 'tuPagina']
+const NEGOCIO_ORDER = ['resumen', 'propiedades', 'grupos', 'analitica', 'estudio', 'equipoInm', 'oportunidades', 'tuPagina']
 
 /**
  * Batch 4 (L78 m-w-negocio): on a phone there is no side menu, so the
