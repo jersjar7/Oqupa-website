@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   teamEnabled: [] as boolean[],
   people: { data: undefined as unknown },
   adminName: { data: 'Carla' as string | null },
+  me: null as null | { name: string },
 }))
 vi.mock('../useCompanyActivity', () => ({
   useOwnCompanyActivity: () => h.own,
@@ -17,6 +18,7 @@ vi.mock('../useCompanyActivity', () => ({
   useTeamPeople: () => h.people,
   useAdminName: () => h.adminName,
 }))
+vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ user: h.me }) }))
 vi.mock('../../hooks/useMyActivity', () => ({
   useListingNames: () => ({ L1: { label: 'Casa en Los Ejidos', found: true } }),
 }))
@@ -114,6 +116,14 @@ describe('Z51 — the administradora', () => {
     view()
     expect(list().getByText('Un asesor')).toBeTruthy()
     expect(document.body.textContent).not.toContain('gone-uid')
+  })
+  it("an admin's own edit shows her name, even when the team list lacks her (QA 2026-12-23)", () => {
+    h.me = { name: 'Carla Quispe' }
+    h.team.data = [ev('t8', { actorUid: 'carla' })]
+    view()
+    expect(list().getByText('Carla Quispe')).toBeTruthy()
+    expect(list().queryByText('Un asesor')).toBeNull()
+    h.me = null
   })
   it('period filter keeps the time of day in Lima', () => {
     view()

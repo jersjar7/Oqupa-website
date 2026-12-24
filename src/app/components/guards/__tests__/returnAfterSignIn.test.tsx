@@ -43,6 +43,7 @@ function renderApp(entry: string | { pathname: string; state: unknown }) {
       <Routes>
         <Route path="/app/login" element={<GuestGuard><p>login</p></GuestGuard>} />
         <Route path="/app/listings/new" element={<AuthGuard><VerifiedGuard><Where /></VerifiedGuard></AuthGuard>} />
+        <Route path="/autorizacion/:id" element={<AuthGuard><Where /></AuthGuard>} />
         <Route path="*" element={<Where />} />
       </Routes>
     </MemoryRouter>,
@@ -75,6 +76,22 @@ describe('signed out in the wizard, back in the wizard after signing in', () => 
     expect(where()).toBe('/app/listings/new')
     expect(useListingFormStore.getState().data.description).toBe('Casa de Ana en Castilla')
     expect(useListingFormStore.getState().step).toBe(5)
+  })
+
+  it('a protected page outside /app (the owner authorisation) also comes back (QA 2026-12-23)', async () => {
+    renderApp('/autorizacion/abc?t=1')
+    expect(where()).toBe('/autorizacion/abc')
+    await act(async () => sessionEnds())
+    expect(where()).toBe('login')
+    await act(async () => signIn('ana'))
+    expect(where()).toBe('/autorizacion/abc')
+  })
+
+  it('a way back to another site is still ignored', async () => {
+    sessionEnds()
+    renderApp({ pathname: '/app/login', state: { from: { pathname: '/\\evil.example', search: '', hash: '' } } })
+    await act(async () => signIn('ana'))
+    expect(where()).toBe('/app')
   })
 
   // Changed (second hostile review #3): this used to expect the other

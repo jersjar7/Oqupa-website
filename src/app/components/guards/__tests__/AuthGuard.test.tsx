@@ -19,6 +19,12 @@ vi.mock('@/app/components/ui', () => ({
   ),
 }))
 
+// The switch has been read and is off (the guard waits for it before deciding).
+vi.mock('@/lib/capabilitySwitches', () => ({
+  useCapabilitySwitch: () => false,
+  useCapabilitySwitchState: () => false,
+}))
+
 import AuthGuard from '../AuthGuard'
 
 function renderWithRouter() {
