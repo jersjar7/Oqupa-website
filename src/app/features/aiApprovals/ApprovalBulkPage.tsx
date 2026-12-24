@@ -82,6 +82,9 @@ function Bulk() {
   const first = items[0]!
   const label = (a: Approval) => (a.listingId ? names[a.listingId]?.label ?? '' : '') || 'Publicación'
   const n = items.length
+  const changedItem = items.find((_, i) => states[i] === 'changed')
+  const changedLabel = changedItem ? label(changedItem) : ''
+  const changedName = changedLabel && changedLabel !== 'Publicación' && changedLabel !== 'Cargando…' ? changedLabel : null
 
   async function approve() {
     if (!uid || inFlight.current) return
@@ -126,7 +129,7 @@ function Bulk() {
       {changed && (
         <div role="status" className="mt-4 flex items-start gap-3 rounded-2xl bg-yellow-soft px-4 py-3">
           <TriangleAlert className="mt-0.5 h-5 w-5 flex-none text-ink" aria-hidden="true" />
-          <div className="min-w-0 font-sans text-[14px] leading-[20px] text-ink"><p className="font-medium">{BULK.staleTitle}</p><p>{BULK.staleLine}</p></div>
+          <div className="min-w-0 font-sans text-[14px] leading-[20px] text-ink"><p className="font-medium">{changedName ? BULK.staleNamed(changedName) : BULK.staleTitle}</p><p>{BULK.staleLine}</p></div>
         </div>
       )}
 
@@ -137,27 +140,24 @@ function Bulk() {
             <p className="font-sans text-[15px] text-ink">{BULK.allOrNone}</p>
           </div>
           <section className={`${CARD} px-4 py-2 sm:px-5`} aria-label={W.changeLabel}>
-            <table className="w-full table-fixed border-collapse text-left font-sans text-[15px]">
-              <thead>
-                <tr className="text-xs font-medium uppercase tracking-wide text-ink-secondary">
-                  <th className="w-[34%] py-3 pr-2 font-medium">{BULK.property}</th><th className="w-[33%] py-3 pr-2 font-medium">{BULK.today}</th><th className="w-[33%] py-3 font-medium">{BULK.after}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((a, i) => {
-                  const c = a.changes[0]
-                  // A price stays on one line; words wrap.
-                  const nowrap = a.kind === 'price' ? 'whitespace-nowrap' : 'break-words'
-                  return (
-                    <tr key={a.id} className={`border-t border-border align-top ${states[i] === 'changed' ? 'bg-yellow-soft' : ''}`}>
-                      <td className="py-3 pr-2 font-medium text-ink">{label(a)}</td>
-                      <td className={`${nowrap} py-3 pr-2 text-ink`}>{c && !c.hidden ? short(c.before) : '—'}</td>
-                      <td className={`${nowrap} py-3 font-medium text-green-d`}>{c && !c.hidden ? short(c.after) : '—'}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            {/* On a phone each change is a name with Hoy and Después under it; from 640 px a table. */}
+            <div className="hidden grid-cols-[34%_33%_33%] gap-x-2 py-3 font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary sm:grid" aria-hidden="true">
+              <span>{BULK.property}</span><span>{BULK.today}</span><span>{BULK.after}</span>
+            </div>
+            <ul>
+              {items.map((a, i) => {
+                const c = a.changes[0]
+                // A price stays on one line; words wrap.
+                const wrap = a.kind === 'price' ? 'whitespace-nowrap' : 'break-words'
+                return (
+                  <li key={a.id} className={`grid grid-cols-2 gap-x-2 gap-y-1 border-t border-border py-3 font-sans text-[15px] first:border-t-0 sm:grid-cols-[34%_33%_33%] sm:first:border-t ${states[i] === 'changed' ? 'bg-yellow-soft' : ''}`}>
+                    <p className="col-span-2 break-words font-medium text-ink sm:col-span-1">{label(a)}</p>
+                    <div className="min-w-0"><span className="text-xs font-medium uppercase tracking-wide text-ink-secondary sm:hidden">{BULK.today}</span><p className={`${wrap} text-ink`}>{c && !c.hidden ? short(c.before) : '—'}</p></div>
+                    <div className="min-w-0"><span className="text-xs font-medium uppercase tracking-wide text-ink-secondary sm:hidden">{BULK.after}</span><p className={`${wrap} font-medium text-green-d`}>{c && !c.hidden ? short(c.after) : '—'}</p></div>
+                  </li>
+                )
+              })}
+            </ul>
           </section>
         </div>
 

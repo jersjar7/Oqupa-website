@@ -110,6 +110,7 @@ export const BULK = {
   after: 'Después',
   missing: 'No encontramos estos cambios.',
   staleTitle: 'Una de las publicaciones cambió desde que tu IA lo pidió',
+  staleNamed: (what: string) => `${what} cambió desde que tu IA lo pidió`,
   staleLine: 'No se aplicó ningún cambio.',
   approveFailed: 'No pudimos aprobarlos. No se aplicó ningún cambio.',
   rejectFailed: 'No pudimos rechazarlos todos. Revisa Aprobaciones.',
