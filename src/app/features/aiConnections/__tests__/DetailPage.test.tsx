@@ -2,7 +2,7 @@
 // IA-22 — one connection (w-ia-detail, w-ia-pause, w-ia-paused, w-ia-disconnect, w-ia-reauth, w-ia-role).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({
   list: vi.fn(), grant: vi.fn(), change: vi.fn(),
@@ -27,7 +27,7 @@ import ConnectionDetailPage from '../ConnectionDetailPage'
 const row = (over: Record<string, unknown> = {}) => ({
   connectionId: 'c1', provider: 'claude', providerName: 'Claude', status: 'active', label: 'Activa', line: 'Funciona dentro de lo que se concedió.',
   statusReason: null, statusUrl: null, account: 'company', inmId: 'i1', pausedBy: null,
-  createdAtMs: Date.UTC(2026, 11, 2, 15), lastUsedAtMs: null, expiresAtMs: Date.UTC(2027, 2, 2, 15), statusAtMs: Date.UTC(2026, 11, 3, 15), finishByMs: null, ...over,
+  createdAtMs: Date.UTC(2026, 11, 2, 15), lastUsedAtMs: null, expiresAtMs: Date.UTC(2027, 2, 2, 15), statusAtMs: Date.UTC(2026, 11, 3, 15), finishByMs: null, requestId: null, ...over,
 })
 const grant = (groups: Record<string, string>, scope = 'all') => ({
   grant: { groups, resources: { scope, listingIds: scope === 'listings' ? ['a', 'b'] : [], groupIds: [] } },
@@ -35,12 +35,15 @@ const grant = (groups: Record<string, string>, scope = 'all') => ({
 })
 const GROUPS = { explorar: 'ver', publicaciones: 'preparar', analitica: 'ver', contactos: 'none', negocio: 'none' }
 
+const ConsentStub = () => <div>CONSENTIMIENTO {useLocation().search}</div>
+
 const page = () => render(
   <MemoryRouter initialEntries={['/ajustes/conexiones-ia/c1']}>
     <Routes>
       <Route path="/ajustes/conexiones-ia" element={<div>LISTA</div>} />
       <Route path="/ajustes/conexiones-ia/:id" element={<ConnectionDetailPage />} />
       <Route path="/app/login" element={<div>ENTRAR</div>} />
+      <Route path="/app/conectar-ia" element={<ConsentStub />} />
     </Routes>
   </MemoryRouter>,
 )
@@ -197,8 +200,33 @@ describe('the states that need her (w-ia-reauth, w-ia-role)', () => {
     expect(screen.getByText('Perdió el acceso al instante.')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Cambiar permisos' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'PAUSAR' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'DESCONECTAR' })).toBeNull()
+    // FIX-IA22: the drawn Desconectar is there; the server now accepts it from this state.
+    expect(screen.getByRole('button', { name: 'DESCONECTAR' })).toBeTruthy()
     expect(screen.getByText('Asesor independiente')).toBeTruthy()
+  })
+
+  it('Cambió tu rol: DESCONECTAR asks, revokes this connection and goes back to the list', async () => {
+    h.ctx = { kind: 'independent' }
+    load(row({ status: 'role_changed', label: 'Cambió tu rol', statusReason: 'Saliste de Sol del Norte.' }))
+    page()
+    fireEvent.click(await screen.findByRole('button', { name: 'DESCONECTAR' }))
+    const dlg = (await screen.findAllByRole('button', { name: 'DESCONECTAR' })).pop()!.closest('[role="dialog"], [role="alertdialog"]') as HTMLElement
+    fireEvent.click(within(dlg).getByRole('button', { name: 'DESCONECTAR' }))
+    await waitFor(() => expect(h.change).toHaveBeenCalledWith('me', 'c1', 'revoke'))
+    expect(await screen.findByText('LISTA')).toBeTruthy()
+  })
+
+  it('AUTORIZAR OTRA VEZ opens her own consent page when the server gave a request, else the steps', async () => {
+    const req = 'reqAAAAAAAAAAAAAAAAAAAAAAAA1'
+    load(row({ status: 'reauth_needed', label: 'Volver a autorizar', account: 'personal', inmId: null, requestId: req }))
+    page()
+    fireEvent.click(await screen.findByRole('button', { name: 'AUTORIZAR OTRA VEZ' }))
+    expect(await screen.findByText(`CONSENTIMIENTO ?req=${req}`)).toBeTruthy()
+    cleanup()
+    load(row({ status: 'expired', label: 'Vencida', account: 'personal', inmId: null, requestId: null }))
+    page()
+    fireEvent.click(await screen.findByRole('button', { name: 'AUTORIZAR OTRA VEZ' }))
+    expect(await screen.findByText('Se agrega desde tu IA, no desde Oqupa.')).toBeTruthy()
   })
 
   it('what the table lights is what the server lets through: the inmobiliaria\'s cap lowers it, her stored choice does not', async () => {
