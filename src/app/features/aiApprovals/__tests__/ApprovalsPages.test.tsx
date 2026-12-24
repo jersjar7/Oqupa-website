@@ -6,12 +6,13 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const h = vi.hoisted(() => ({
-  list: vi.fn(), one: vi.fn(), decide: vi.fn(), undo: vi.fn(), conns: vi.fn(),
+  list: vi.fn(), one: vi.fn(), decide: vi.fn(), many: vi.fn(), undo: vi.fn(), conns: vi.fn(),
   sw: { aiConnections: true as boolean | 'loading', activityList: true, papelera: true },
   listingStatus: 'active',
+  ctx: { kind: 'independent' } as Record<string, unknown>,
   auth: { firebaseUser: { uid: 'me' } as unknown, isInitialized: true },
 }))
-vi.mock('../approvalsService', () => ({ fetchApprovals: h.list, fetchApproval: h.one, decideApproval: h.decide, newIdempotencyKey: () => 'key-1234567890123456' }))
+vi.mock('../approvalsService', () => ({ fetchApprovals: h.list, fetchApproval: h.one, decideApproval: h.decide, approveMany: h.many, newIdempotencyKey: () => 'key-1234567890123456' }))
 vi.mock('@/app/features/activity/services/undoService', () => ({ undoActivityEvent: h.undo, newIdempotencyKey: () => 'key-1234567890123456' }))
 vi.mock('@/app/features/aiConnections/aiConnectionsService', () => ({ listConnections: h.conns }))
 vi.mock('@/lib/capabilitySwitches', () => ({
@@ -19,7 +20,7 @@ vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitch: (n: string) => h.sw[n as 'aiConnections'] === true,
 }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel?: (s: unknown) => unknown) => (sel ? sel(h.auth) : h.auth) }))
-vi.mock('@/app/features/account/accountContext', () => ({ useAccountContext: () => ({ on: true, ctx: { kind: 'independent' }, settled: true, ready: true }) }))
+vi.mock('@/app/features/account/accountContext', () => ({ useAccountContext: () => ({ on: true, ctx: h.ctx, settled: true, ready: true }) }))
 vi.mock('@/app/features/ajustes/AjustesShell', () => ({ default: ({ children }: { children: React.ReactNode }) => <div data-testid="shell">{children}</div> }))
 vi.mock('@/pages/NotFoundPage', () => ({ default: () => <div>PÁGINA NO ENCONTRADA</div> }))
 vi.mock('@/app/features/activity/hooks/useMyActivity', () => ({ useListingNames: () => ({ l1: { label: 'Casa en Castilla', found: true }, l2: { label: 'Departamento en Piura', found: true } }) }))
@@ -32,6 +33,7 @@ vi.mock('../listingFacts', () => ({
 
 import ApprovalsPage from '../ApprovalsPage'
 import ApprovalDetailPage from '../ApprovalDetailPage'
+import ApprovalBulkPage from '../ApprovalBulkPage'
 import { parseApproval } from '../approvalsModel'
 
 const NOW = Date.now()
@@ -52,6 +54,7 @@ const at = (path: string) => render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/ajustes/conexiones-ia/aprobaciones" element={<ApprovalsPage />} />
+        <Route path="/ajustes/conexiones-ia/aprobaciones/juntos" element={<ApprovalBulkPage />} />
         <Route path="/ajustes/conexiones-ia/aprobaciones/:id" element={<ApprovalDetailPage />} />
         <Route path="/app/login" element={<div>ENTRAR</div>} />
       </Routes>
@@ -62,13 +65,15 @@ const at = (path: string) => render(
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
   HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false }
-  for (const f of [h.list, h.one, h.decide, h.undo, h.conns]) f.mockReset()
+  for (const f of [h.list, h.one, h.decide, h.many, h.undo, h.conns]) f.mockReset()
+  h.many.mockResolvedValue({ ok: true })
   h.conns.mockResolvedValue({ ok: true, value: [conn()] })
   h.list.mockResolvedValue([])
   h.decide.mockResolvedValue({ ok: true })
   h.undo.mockResolvedValue({ ok: true })
   h.sw = { aiConnections: true, activityList: true, papelera: true }
   h.listingStatus = 'active'
+  h.ctx = { kind: 'independent' }
   h.auth = { firebaseUser: { uid: 'me' }, isInitialized: true }
 })
 afterEach(cleanup)
@@ -246,5 +251,120 @@ describe('the other drawn states', () => {
     expect(h.undo).not.toHaveBeenCalled()
     fireEvent.click(within(dlg).getByRole('button', { name: 'DESHACER' }))
     await waitFor(() => expect(h.undo).toHaveBeenCalledWith({ eventId: 'ev9', uid: 'me', idempotencyKey: 'key-1234567890123456' }))
+  })
+})
+
+
+describe('an asesor of an inmobiliaria (IA-30b)', () => {
+  it('her list asks for the approvals on the company listings she handles too, and one of them is decided on the company account', async () => {
+    h.ctx = { kind: 'member', inmId: 'inm1', inmName: 'Sol del Norte', logoKey: null, role: 'asesor' }
+    h.list.mockResolvedValue([mk('c1', { accountKey: 'inm_inm1', inmId: 'inm1', uid: 'me' })])
+    h.one.mockResolvedValue(mk('c1', { accountKey: 'inm_inm1', inmId: 'inm1', uid: 'me' }))
+    at('/ajustes/conexiones-ia/aprobaciones')
+    expect(await screen.findAllByText('Publicar casa en Castilla')).toBeTruthy()
+    expect(h.list).toHaveBeenCalledWith('me', 'inm1')
+    cleanup()
+    at('/ajustes/conexiones-ia/aprobaciones/c1')
+    fireEvent.click(await screen.findByRole('button', { name: 'RECHAZAR' }))
+    await waitFor(() => expect(h.decide).toHaveBeenCalledWith('me', 'c1', 'reject', 'key-1234567890123456', 'inm_inm1'))
+  })
+  it('a person with no inmobiliaria asks only for her own', async () => {
+    h.list.mockResolvedValue([])
+    at('/ajustes/conexiones-ia/aprobaciones')
+    await screen.findByText('No hay nada esperando tu aprobación.')
+    expect(h.list).toHaveBeenCalledWith('me')
+  })
+})
+
+describe('several changes asked together (IA-30b, w-ia-ap-bulk)', () => {
+  const price = (id: string, listing: string, from: number, to: number, over: Record<string, unknown> = {}) => mk(id, {
+    listingId: listing,
+    command: { command: 'listing.update', args: { price: { amount: to, currency: 'PEN' } }, target: { kind: 'listing', id: listing }, expectedVersion: 3 },
+    preview: { before: { price: { amount: from, currency: 'PEN' } }, after: { price: { amount: to, currency: 'PEN' } } },
+    createdAt: ts(NOW - 3_600_000 + Number(id.slice(1)) * 10_000), ...over,
+  })
+  const four = () => [price('p1', 'l1', 350000, 339500), price('p2', 'l2', 300000, 291000), price('p3', 'l3', 280000, 271600), price('p4', 'l4', 250000, 242500)]
+  const ADDR = '/ajustes/conexiones-ia/aprobaciones/juntos?ids=p1,p2,p3,p4'
+
+  it('the list shows one row for the four, with one REVISAR to the page that holds them together', async () => {
+    h.list.mockResolvedValue(four())
+    at('/ajustes/conexiones-ia/aprobaciones')
+    expect(await screen.findByText('Cambiar 4 precios')).toBeTruthy()
+    expect(screen.getByText('Se aplican todos juntos o ninguno')).toBeTruthy()
+    const links = screen.getAllByRole('link', { name: 'REVISAR' })
+    expect(links).toHaveLength(1)
+    expect(links[0]!.getAttribute('href')).toBe(ADDR)
+    expect(screen.queryByText(/Cambiar el precio de/)).toBeNull()
+  })
+  it('the page lists each change as Hoy → Después and APROBAR LOS 4 CAMBIOS sends ONE command with the four ids and one key', async () => {
+    h.list.mockResolvedValue(four())
+    at(ADDR)
+    expect(await screen.findByText('ChatGPT quiere cambiar 4 precios')).toBeTruthy()
+    expect(screen.getByText('Se aplican todos juntos o ninguno.')).toBeTruthy()
+    expect(screen.getByText('S/. 350,000')).toBeTruthy()
+    expect(screen.getByText('S/. 242,500')).toBeTruthy()
+    expect(screen.getByText('Cada cambio quedará en Actividad, con Deshacer.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'APROBAR LOS 4 CAMBIOS' }))
+    fireEvent.click(screen.queryByRole('button', { name: 'APROBANDO…' }) ?? document.body)
+    await waitFor(() => expect(h.many).toHaveBeenCalledTimes(1))
+    expect(h.many.mock.calls[0]![1]).toEqual(['p1', 'p2', 'p3', 'p4'])
+    expect(h.decide).not.toHaveBeenCalled()
+  })
+  it('a refusal from the server is shown in its words and nothing is claimed as done', async () => {
+    h.list.mockResolvedValue(four())
+    h.many.mockResolvedValue({ ok: false, code: 'stale', message: 'Esto cambió desde que se pidió. Ya no se puede aprobar.' })
+    at(ADDR)
+    fireEvent.click(await screen.findByRole('button', { name: 'APROBAR LOS 4 CAMBIOS' }))
+    expect(await screen.findByText('Esto cambió desde que se pidió. Ya no se puede aprobar.')).toBeTruthy()
+    expect(screen.queryByText('4 cambios aprobados.')).toBeNull()
+  })
+  it('if one of the four changed, APROBAR is off for all, the row is marked and nothing is sent (w-ia-ap-stale)', async () => {
+    h.list.mockResolvedValue([...four().slice(0, 2), price('p3', 'l3', 280000, 271600, { status: 'stale', staleReason: 'changed' }), four()[3]!])
+    at(ADDR)
+    expect(await screen.findByText('Una de las publicaciones cambió desde que tu IA lo pidió')).toBeTruthy()
+    cleanup()
+    // When the listing that changed has a name, the notice says which one.
+    h.list.mockResolvedValue([price('p1', 'l1', 350000, 339500, { status: 'stale', staleReason: 'changed' }), ...four().slice(1)])
+    at(ADDR)
+    expect(await screen.findByText('Casa en Castilla cambió desde que tu IA lo pidió')).toBeTruthy()
+    cleanup()
+    h.list.mockResolvedValue([...four().slice(0, 2), price('p3', 'l3', 280000, 271600, { status: 'stale', staleReason: 'changed' }), four()[3]!])
+    at(ADDR)
+    await screen.findByText('Una de las publicaciones cambió desde que tu IA lo pidió')
+    expect(screen.getByText('No se aplicó ningún cambio.')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'APROBAR LOS 4 CAMBIOS' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('No se puede aprobar. Tu IA puede volver a pedirlo.')).toBeTruthy()
+    expect(h.many).not.toHaveBeenCalled()
+  })
+  it('RECHAZAR TODOS rejects each one', async () => {
+    h.list.mockResolvedValue(four())
+    at(ADDR)
+    fireEvent.click(await screen.findByRole('button', { name: 'RECHAZAR TODOS' }))
+    await waitFor(() => expect(h.decide).toHaveBeenCalledTimes(4))
+    expect(h.decide.mock.calls.map((c) => c[1])).toEqual(['p1', 'p2', 'p3', 'p4'])
+    expect(h.decide.mock.calls.every((c) => c[2] === 'reject')).toBe(true)
+  })
+  it('a publication asked at the same time never joins the group: it keeps its own page', async () => {
+    h.list.mockResolvedValue([...four(), mk('pub', { createdAt: ts(NOW - 3_600_000 + 5_000) })])
+    at('/ajustes/conexiones-ia/aprobaciones')
+    expect(await screen.findByText('Cambiar 4 precios')).toBeTruthy()
+    expect(screen.getByText('Publicar casa en Castilla')).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: 'REVISAR' })).toHaveLength(2)
+  })
+  it('an address that names a request with a second change inside is refused: it is never approved blind', async () => {
+    const two = price('p2', 'l2', 300000, 291000, { preview: { before: { price: { amount: 300000, currency: 'PEN' }, description: 'a' }, after: { price: { amount: 291000, currency: 'PEN' }, description: 'b' } } })
+    h.list.mockResolvedValue([price('p1', 'l1', 350000, 339500), two])
+    at('/ajustes/conexiones-ia/aprobaciones/juntos?ids=p1,p2')
+    expect(await screen.findByText('No encontramos estos cambios.')).toBeTruthy()
+    expect(h.many).not.toHaveBeenCalled()
+  })
+  it('a bad address, a missing change or one id alone is «No encontramos estos cambios», and nothing is sent', async () => {
+    h.list.mockResolvedValue(four())
+    for (const ids of ['p1', 'p1,p1', 'p1,../x', 'p1,zz']) {
+      at(`/ajustes/conexiones-ia/aprobaciones/juntos?ids=${ids}`)
+      expect(await screen.findByText('No encontramos estos cambios.')).toBeTruthy()
+      cleanup()
+    }
+    expect(h.many).not.toHaveBeenCalled()
   })
 })

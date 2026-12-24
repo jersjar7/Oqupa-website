@@ -86,7 +86,8 @@ function Detail() {
     inFlight.current = true
     setBusy(kind); setError(null)
     const key = (keys.current[kind] ??= newIdempotencyKey())
-    const r = await decideApproval(uid, id, kind, key)
+    // A change on a company listing acts on the company's account, not the person's own.
+    const r = a!.accountKey && a!.accountKey !== uid ? await decideApproval(uid, id, kind, key, a!.accountKey) : await decideApproval(uid, id, kind, key)
     inFlight.current = false
     setBusy(null)
     // An answer from the server (even a refusal) ends this request; the next try is a new one.

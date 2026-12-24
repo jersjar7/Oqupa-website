@@ -17,6 +17,8 @@ export type StoredStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'st
 
 export interface Approval {
   id: string
+  /** The account it acts on: the person's own uid, or `inm_<id>` for a company listing. */
+  accountKey: string | null
   status: StoredStatus
   kind: ApprovalKind
   command: string
@@ -74,8 +76,10 @@ export function parseApproval(id: string, data: unknown): Approval | null {
   // The preview hides a person's phone or link; an AI's own words are what she approves, so they replace it.
   if (proposedText) changes = changes.map((c) => (c.field === 'description' ? { ...c, hidden: false, after: proposedText } : c))
   const connectionId = str(by.connectionId)
+  const accountKey = str(data.accountKey)
   return {
     id,
+    accountKey: accountKey && ID.test(accountKey) ? accountKey : null,
     status: data.status as StoredStatus,
     kind: kindOf(cmd.command, args),
     command: cmd.command,
@@ -140,6 +144,75 @@ export const STATE_CHIP: Record<ApprovalState, { label: string; tone: Tone }> = 
 /** How many wait for her: only those she can still decide. */
 export function pendingCount(items: Approval[], connections: ConnectionFacts, nowMs: number): number {
   return items.filter((a) => canDecide(stateOf(a, connections, nowMs))).length
+}
+
+// ---- IA-30b: several waiting changes, approved together (all or none) ----
+
+/** The server's own ceiling for one «Aprobar los N cambios». */
+export const MANY_MAX = 10
+/** Changes asked within this long of the first one belong together. */
+const TOGETHER_MS = 10 * 60 * 1000
+/**
+ * Only edits of a price or a description are offered together (the drawn «Aprobar los 4 cambios»). The server accepts any change
+ * Deshacer can reverse, but a publication, a status or a removal is always decided on its own page, where she sees what it will be.
+ */
+const TOGETHER_KINDS: readonly string[] = ['price', 'description']
+
+/**
+ * A change that can be approved in a group: a price or a description, and exactly ONE change she can read in full. A request that
+ * also touches something else, or whose words are hidden from her, is decided on its own page (it is never approved blind).
+ */
+export const bulkable = (a: Approval): boolean => TOGETHER_KINDS.includes(a.kind) && a.changes.length === 1 && !a.changes[0]!.hidden
+
+export interface ApprovalGroup { key: string; connectionId: string; items: Approval[] }
+
+/**
+ * Decidable changes that the same connection asked for together become ONE group of at least two (and at most MANY_MAX); the rest
+ * stay one by one. Never two requests on the same listing, never a removal or anything the server will not approve together.
+ */
+export function groupApprovals(live: Approval[], connections: ConnectionFacts, nowMs: number): { groups: ApprovalGroup[]; single: Approval[] } {
+  const ok = (a: Approval) => a.byAi && a.connectionId !== null && a.listingId !== null && bulkable(a) && canDecide(stateOf(a, connections, nowMs))
+  const byConn = new Map<string, Approval[]>()
+  const single: Approval[] = []
+  for (const a of live) {
+    if (!ok(a)) { single.push(a); continue }
+    const list = byConn.get(a.connectionId!) ?? []
+    list.push(a)
+    byConn.set(a.connectionId!, list)
+  }
+  const groups: ApprovalGroup[] = []
+  for (const [connectionId, list] of byConn) {
+    list.sort((x, y) => (x.createdAtMs ?? 0) - (y.createdAtMs ?? 0) || x.id.localeCompare(y.id))
+    let open: Approval[] = []
+    const close = () => {
+      if (open.length >= 2) groups.push({ key: open.map((a) => a.id).join(','), connectionId, items: open })
+      else single.push(...open)
+      open = []
+    }
+    for (const a of list) {
+      const start = open[0]?.createdAtMs ?? null
+      const sameListing = open.some((o) => o.listingId === a.listingId)
+      const tooFar = start !== null && (a.createdAtMs ?? 0) - start > TOGETHER_MS
+      if (open.length >= MANY_MAX || tooFar || sameListing) {
+        if (sameListing && open.length < MANY_MAX && !tooFar) { single.push(a); continue }
+        close()
+      }
+      open.push(a)
+    }
+    close()
+  }
+  return { groups, single }
+}
+
+/** «ChatGPT quiere cambiar 4 precios» when they are all alike, else «quiere hacer N cambios». */
+export function manyHeading(items: Approval[], ai: string): string {
+  const n = items.length
+  const kind = items[0]?.kind
+  if (kind && items.every((a) => a.kind === kind)) {
+    if (kind === 'price') return `${ai} quiere cambiar ${n} precios`
+    if (kind === 'description') return `${ai} quiere cambiar ${n} descripciones`
+  }
+  return `${ai} quiere hacer ${n} cambios`
 }
 
 // ---- words ----

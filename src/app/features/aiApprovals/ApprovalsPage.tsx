@@ -12,12 +12,13 @@ import { AI_CONNECTIONS_PATH, AI_CONNECTIONS_SWITCH } from '@/app/features/aiHel
 import AiTabs, { APPROVALS_PATH } from '@/app/features/aiConnections/AiTabs'
 import { BTN_MAIN, CARD } from '@/app/features/aiConnections/ConnectionsParts'
 import { useListingNames } from '@/app/features/activity/hooks/useMyActivity'
-import { LIST } from './aiApprovalsWords'
+import { BULK, LIST } from './aiApprovalsWords'
 import {
-  canDecide, dayTime, providerOfApproval, stateLine, stateOf, titleOf, whyWaits, type Approval, type ApprovalKind, type ApprovalState, type ConnectionFacts,
+  canDecide, dayTime, groupApprovals, providerOfApproval, stateLine, stateOf, titleOf, whyWaits, type Approval, type ApprovalKind, type ApprovalState, type ApprovalGroup, type ConnectionFacts,
 } from './approvalsModel'
 import { ApprovalChip } from './ApprovalParts'
-import { useApprovals, useConnectionFacts } from './useApprovals'
+import { bulkPath } from './ApprovalBulkPage'
+import { useApprovals, useCompanyInmId, useConnectionFacts } from './useApprovals'
 
 export const approvalPath = (id: string) => `${APPROVALS_PATH}/${id}`
 
@@ -31,7 +32,8 @@ export default function ApprovalsPage() {
   const { ready } = useAccountContext()
   const location = useLocation()
   const uid = aiOn === true && firebaseUser ? firebaseUser.uid : null
-  const approvals = useApprovals(uid, aiOn === true)
+  const inmId = useCompanyInmId()
+  const approvals = useApprovals(uid, aiOn === true, inmId)
   const { facts, ready: factsReady } = useConnectionFacts(uid)
   const names = useListingNames((approvals.data ?? []).map((a) => ({ target: a.listingId ? { kind: 'listing', id: a.listingId } : null })))
 
@@ -47,6 +49,9 @@ export default function ApprovalsPage() {
   const live = waiting.filter((a) => canDecide(stateOf(a, facts, now)))
   const past = [...waiting.filter((a) => !canDecide(stateOf(a, facts, now))), ...decided].sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0))
   const code = (approvals.error as { code?: string } | null)?.code
+  const { groups, single } = groupApprovals(live, facts, now)
+  // Waiting rows newest first: a group stands where its newest change would.
+  const rows = [...single.map((a) => ({ at: a.createdAtMs ?? 0, a, g: null as ApprovalGroup | null })), ...groups.map((g) => ({ at: Math.max(...g.items.map((x) => x.createdAtMs ?? 0)), a: null as Approval | null, g }))].sort((x, y) => y.at - x.at)
   const label = (a: Approval) => (a.listingId ? names[a.listingId]?.label ?? '' : '')
 
   return (
@@ -71,7 +76,7 @@ export default function ApprovalsPage() {
               </div>
             ) : (
               <ul className="mt-2 flex flex-col gap-3">
-                {live.map((a) => <WaitingRow key={a.id} a={a} facts={facts} now={now} label={label(a)} />)}
+                {rows.map((r) => (r.g ? <GroupRow key={r.g.key} g={r.g} facts={facts} now={now} /> : <WaitingRow key={r.a!.id} a={r.a!} facts={facts} now={now} label={label(r.a!)} />))}
               </ul>
             )}
             {past.length > 0 && (
@@ -101,6 +106,28 @@ function WaitingRow({ a, facts, now, label }: { a: Approval; facts: ConnectionFa
       <div className="flex w-full flex-none flex-row items-center justify-between gap-3 sm:w-auto sm:flex-col sm:items-end">
         <p className="font-sans text-[14px] text-ink">{LIST.expires(dayTime(a.expiresAtMs, now))}</p>
         <Link to={approvalPath(a.id)} className={BTN_MAIN}>{LIST.review}</Link>
+      </div>
+    </li>
+  )
+}
+
+/** Several changes asked together: ONE row, one yes for all (w-ia-ap-bulk). */
+function GroupRow({ g, facts, now }: { g: ApprovalGroup; facts: ConnectionFacts; now: number }) {
+  const n = g.items.length
+  const kind = g.items.every((a) => a.kind === 'price') ? 'price' : g.items.every((a) => a.kind === 'description') ? 'description' : 'mixed'
+  const first = g.items[0]!
+  const soonest = Math.min(...g.items.map((a) => a.expiresAtMs ?? Infinity))
+  return (
+    <li className={`${CARD} flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5`}>
+      <span className="flex h-14 w-14 flex-none items-center justify-center rounded-2xl bg-green-soft text-secondary" aria-hidden="true"><Tag className="h-6 w-6" /></span>
+      <div className="min-w-0 flex-1 basis-60">
+        <p className="font-sans text-[17px] font-medium leading-[24px] text-ink">{BULK.rowTitle(n, kind)}</p>
+        <p className="mt-0.5 flex items-start gap-1.5 font-sans text-[14px] leading-[20px] text-ink"><Hand className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" /><span><strong className="font-medium">{LIST.waitsForYou}</strong> {BULK.rowWhy}</span></p>
+        <p className="mt-1 font-sans text-[14px] text-ink-secondary">{providerOfApproval(first, facts)} · pedido {dayTime(first.createdAtMs, now).replace(/^hoy /, '')}</p>
+      </div>
+      <div className="flex w-full flex-none flex-row items-center justify-between gap-3 sm:w-auto sm:flex-col sm:items-end">
+        <p className="font-sans text-[14px] text-ink">{LIST.expires(dayTime(soonest, now))}</p>
+        <Link to={bulkPath(g.items.map((a) => a.id))} className={BTN_MAIN}>{LIST.review}</Link>
       </div>
     </li>
   )

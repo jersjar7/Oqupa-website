@@ -9,7 +9,7 @@ import { PAPELERA_SWITCH } from '@/app/features/papelera/papeleraSwitch'
 import { AI_CONNECTIONS_PATH, AI_CONNECTIONS_SWITCH } from '@/app/features/aiHelp/aiHelpWords'
 import { TABS } from '@/app/features/aiApprovals/aiApprovalsWords'
 import { pendingCount } from '@/app/features/aiApprovals/approvalsModel'
-import { useApprovals, useConnectionFacts } from '@/app/features/aiApprovals/useApprovals'
+import { useApprovals, useCompanyInmId, useConnectionFacts } from '@/app/features/aiApprovals/useApprovals'
 
 export const APPROVALS_PATH = `${AI_CONNECTIONS_PATH}/aprobaciones`
 export const AI_ACTIVITY_PATH = `${AI_CONNECTIONS_PATH}/actividad`
@@ -21,7 +21,7 @@ export default function AiTabs({ active, title = 'Conexiones de IA' }: { active:
   const activityOn = useCapabilitySwitch(ACTIVITY_SWITCH)
   const trashOn = useCapabilitySwitch(PAPELERA_SWITCH)
   const uid = useAuthStore((s: { firebaseUser: { uid: string } | null }) => s.firebaseUser?.uid ?? null)
-  const approvals = useApprovals(uid, aiOn)
+  const approvals = useApprovals(uid, aiOn, useCompanyInmId())
   const { facts, ready } = useConnectionFacts(aiOn ? uid : null)
   const n = approvals.data && ready ? pendingCount(approvals.data, facts, Date.now()) : 0
   // On a phone the four tabs scroll sideways: the one she is on comes into view.

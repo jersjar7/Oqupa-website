@@ -93,3 +93,27 @@ export const DETAIL = {
   undoneLine: 'La publicación volvió al estado que tenía antes. Quedó anotado en Actividad.',
   notHere: 'Esto todavía no se puede revisar desde la web. Puedes rechazarlo.',
 }
+
+// IA-30b — several changes asked together (concept w-ia-ap-bulk, w-ia-ap-stale): one yes for all, all or none.
+export const BULK = {
+  rowTitle: (n: number, kind: 'price' | 'description' | 'mixed') => (kind === 'price' ? `Cambiar ${n} precios` : kind === 'description' ? `Cambiar ${n} descripciones` : `Hacer ${n} cambios`),
+  rowWhy: 'Se aplican todos juntos o ninguno',
+  allOrNone: 'Se aplican todos juntos o ninguno.',
+  approve: (n: number) => `APROBAR LOS ${n} CAMBIOS`,
+  doing: 'APROBANDO…',
+  reject: 'RECHAZAR TODOS',
+  rejecting: 'RECHAZANDO…',
+  note: 'Cada cambio quedará en Actividad, con Deshacer.',
+  cannot: 'No se puede aprobar. Tu IA puede volver a pedirlo.',
+  property: 'Propiedad',
+  today: 'Hoy',
+  after: 'Después',
+  missing: 'No encontramos estos cambios.',
+  staleTitle: 'Una de las publicaciones cambió desde que tu IA lo pidió',
+  staleNamed: (what: string) => `${what} cambió desde que tu IA lo pidió`,
+  staleLine: 'No se aplicó ningún cambio.',
+  approveFailed: 'No pudimos aprobarlos. No se aplicó ningún cambio.',
+  rejectFailed: 'No pudimos rechazarlos todos. Revisa Aprobaciones.',
+  done: (n: number) => `${n} cambios aprobados.`,
+  rejected: 'Rechazados.',
+}

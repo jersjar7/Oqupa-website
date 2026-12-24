@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  parseApproval, stateOf, canDecide, pendingCount, titleOf, headingOf, dayTime, stateLine, kindOf, whyWaits, stateBanner,
+  groupApprovals, MANY_MAX, manyHeading, parseApproval, stateOf, canDecide, pendingCount, titleOf, headingOf, dayTime, stateLine, kindOf, whyWaits, stateBanner,
   type ApprovalState, type ConnectionFacts,
 } from '../approvalsModel'
 
@@ -96,5 +96,63 @@ describe('words', () => {
     expect(stateBanner('changed')).toMatchObject({ title: 'La publicación cambió desde que tu IA lo pidió', line: 'No se aplicó ningún cambio.' })
     expect(stateBanner('expired')!.line).toBe('Pasó el tiempo para aprobarla, así que no se hizo nada.')
     expect(stateBanner('pending')).toBeNull()
+  })
+})
+
+describe('groupApprovals (IA-30b: «Aprobar los N cambios»)', () => {
+  const upd = (id: string, over: Record<string, unknown> = {}) => parseApproval(id, doc({
+    command: { command: 'listing.update', args: { price: { amount: 100, currency: 'PEN' } }, target: { kind: 'listing', id: `l-${id}` }, expectedVersion: 3 },
+    listingId: `l-${id}`, preview: { before: { price: { amount: 120, currency: 'PEN' } }, after: { price: { amount: 100, currency: 'PEN' } } }, ...over,
+  }))!
+  const at = (n: number) => ts(NOW - 3_600_000 + n * 20_000)
+
+  it('waiting changes from the same connection asked together become one group, in the order they were asked', () => {
+    const items = ['a', 'b', 'c', 'd'].map((id, i) => upd(id, { createdAt: at(i) }))
+    const { groups, single } = groupApprovals([items[2]!, items[0]!, items[3]!, items[1]!], conns, NOW)
+    expect(groups).toHaveLength(1)
+    expect(groups[0]!.items.map((a) => a.id)).toEqual(['a', 'b', 'c', 'd'])
+    expect(single).toHaveLength(0)
+  })
+  it('one alone is not a group', () => {
+    const { groups, single } = groupApprovals([upd('a')], conns, NOW)
+    expect(groups).toHaveLength(0)
+    expect(single.map((a) => a.id)).toEqual(['a'])
+  })
+  it('another connection, a far-apart request, a removal or a publication, and one that cannot be decided never join', () => {
+    const items = [
+      upd('a', { createdAt: at(0) }), upd('b', { createdAt: at(1) }),
+      upd('c', { createdAt: at(2), requestedBy: { kind: 'ai', uid: 'me', connectionId: 'c2' } }),
+      upd('d', { createdAt: ts(NOW - 3 * 3_600_000) }),
+      upd('e', { createdAt: at(3), command: { command: 'listing.delete', args: {}, target: { kind: 'listing', id: 'l-e' } } }),
+      upd('f', { createdAt: at(4), expiresAt: ts(NOW - 1000) }),
+    ]
+    const withC2: ConnectionFacts = new Map([...conns, ['c2', { status: 'active', provider: 'claude' }]])
+    const { groups, single } = groupApprovals(items, withC2, NOW)
+    expect(groups).toHaveLength(1)
+    expect(groups[0]!.items.map((a) => a.id)).toEqual(['a', 'b'])
+    expect(single.map((a) => a.id).sort()).toEqual(['c', 'd', 'e', 'f'])
+  })
+  it('never more than MANY_MAX in one group', () => {
+    const items = Array.from({ length: MANY_MAX + 3 }, (_, i) => upd(`x${i}`, { createdAt: at(i) }))
+    const { groups, single } = groupApprovals(items, conns, NOW)
+    expect(groups[0]!.items).toHaveLength(MANY_MAX)
+    expect(groups.reduce((n, g) => n + g.items.length, 0) + single.length).toBe(MANY_MAX + 3)
+    expect(groups.every((g) => g.items.length >= 2 && g.items.length <= MANY_MAX)).toBe(true)
+  })
+  it('two requests on the same listing never go in one group (it would be two versions of one change)', () => {
+    const { groups } = groupApprovals([upd('a', { listingId: 'same', createdAt: at(0) }), upd('b', { listingId: 'same', createdAt: at(1) })], conns, NOW)
+    expect(groups).toHaveLength(0)
+  })
+  it('a request with more than one change, or with words hidden from her, is never grouped', () => {
+    const two = upd('t', { preview: { before: { price: { amount: 120, currency: 'PEN' }, description: 'a' }, after: { price: { amount: 100, currency: 'PEN' }, description: 'b' } }, createdAt: at(1) })
+    expect(two.changes.length).toBeGreaterThan(1)
+    const { groups } = groupApprovals([upd('a', { createdAt: at(0) }), two], conns, NOW)
+    expect(groups).toHaveLength(0)
+  })
+  it('the heading says what the group is', () => {
+    const items = ['a', 'b', 'c', 'd'].map((id, i) => upd(id, { createdAt: at(i) }))
+    expect(manyHeading(items, 'ChatGPT')).toBe('ChatGPT quiere cambiar 4 precios')
+    const mixed = [items[0]!, parseApproval('z', doc({ command: { command: 'listing.update', args: { description: 'x'.repeat(30) }, target: { kind: 'listing', id: 'l1' } } }))!]
+    expect(manyHeading(mixed, 'Claude')).toBe('Claude quiere hacer 2 cambios')
   })
 })
