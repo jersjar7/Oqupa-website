@@ -224,7 +224,7 @@ export function PermissionTable({ rows, modes, modesInfo, onTap, readOnly = fals
                 const label = `${row.label}: ${COPY.modes[mode]}${allowed ? '' : ` (${COPY.blockedAll.toLowerCase()})`}`
                 const look = `flex ${readOnly ? 'min-h-9 text-[12px]' : 'min-h-11 text-[13px]'} items-center justify-center gap-1 rounded-full px-2 font-sans font-medium transition-colors ${
                   !allowed ? 'cursor-not-allowed bg-surface-muted text-ink-tertiary'
-                    : isOn ? (muted ? 'bg-[#587F6C] text-white' : 'bg-secondary text-white') : 'bg-white text-ink inset-ring-[1.5px] inset-ring-[#CFCFCF]'}`
+                    : isOn ? (muted ? 'bg-[#46705D] text-white' : 'bg-secondary text-white') : 'bg-white text-ink inset-ring-[1.5px] inset-ring-[#CFCFCF]'}`
                 const inner = (<>{isOn && <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />}{COPY.modes[mode]}</>)
                 if (readOnly) return <span key={mode} role="img" aria-label={`${label}${isOn ? ': sí' : ': no'}`} className={look}>{inner}</span>
                 return (

@@ -156,7 +156,7 @@ function Detail() {
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="flex min-w-0 flex-col gap-3">
           <section className={`${CARD} px-4 py-4 sm:px-5`} aria-labelledby="ai-can-do">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <h3 id="ai-can-do" className="font-serif text-[18px] font-normal leading-[24px] text-ink">{TITLE_BY_STATE[row.status] ?? W.canDoTitle}</h3>
               {canEditGrant(row.status) && grantOk && <TextLink to={editPermissionsPath(row.connectionId!)}>{W.changePermissions}</TextLink>}
             </div>
@@ -169,7 +169,7 @@ function Detail() {
 
         <aside className="flex min-w-0 flex-col gap-3">
           <section className={`${CARD} px-4 py-4`} aria-labelledby="ai-props">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <h3 id="ai-props" className="font-serif text-[18px] font-normal leading-[24px] text-ink">{W.propsTitle}</h3>
               {canEditGrant(row.status) && grantOk && <TextLink to={editPropertiesPath(row.connectionId!)}>{W.change}</TextLink>}
             </div>

@@ -162,10 +162,10 @@ function ConnectionListRow({ row, facts, now, onHow }: { row: ConnectionRow; fac
   }
   // A consent that never became a connection: nothing to open, one way on.
   return (
-    <li className={`${base} flex-col items-stretch !items-start sm:flex-row sm:items-center`}>
+    <li className={`${base} flex-col !items-stretch`}>
       {body}
       {action !== 'none' && (
-        <button type="button" className={`${BTN_OUTLINE} self-start sm:flex-none`} onClick={() => onHow(row.provider)}>
+        <button type="button" className={`${BTN_OUTLINE} w-full sm:w-auto sm:self-start`} onClick={() => onHow(row.provider)}>
           {action === 'howToAdd' ? ROW.howToAdd : row.status === 'requested' ? ROW.continue : ROW.reauth}
         </button>
       )}
