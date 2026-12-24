@@ -409,3 +409,19 @@ describe('ASI-18 — Asistente for an admin who is not an asesor', () => {
     expect(itemIds(flatItems({ ...admin }))).not.toContain('asistente')
   })
 })
+
+describe('STU-WEB-REQ: Estudio IA in the side menu', () => {
+  const member: Capabilities = { ...noCaps, isRealtor: true, isMember: true, negocioPages: { resumen: true, groups: true } }
+  it('is absent until its switches are on', () => {
+    expect(itemIds(flatItems(member))).not.toContain('estudio')
+  })
+  it('sits right after Analítica (concept w-ea-crear) and points at /app/estudio', () => {
+    const ids = itemIds(flatItems({ ...member, showEstudio: true }))
+    expect(ids[ids.indexOf('analitica') + 1]).toBe('estudio')
+    expect(flatItems({ ...member, showEstudio: true }).find((i) => i.id === 'estudio')?.to).toBe('/app/estudio')
+  })
+  it('an independent asesor gets it too, and the phone list of business pages follows the same place', () => {
+    expect(itemIds(flatItems({ ...realtorOnly, showEstudio: true }))).toContain('estudio')
+    expect(itemIds(negocioMenuItems({ ...member, showEstudio: true }))).toContain('estudio')
+  })
+})

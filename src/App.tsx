@@ -99,6 +99,7 @@ import WizardBackButton from '@/app/features/listings/components/WizardBackButto
 import { NegocioAnalytics, NegocioGroup, NegocioGroups, NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
 import { EstudioComprar, EstudioMovimientos } from '@/app/features/studioCredits/StudioRoutes'
 import { EstudioProyectos, EstudioProyecto } from '@/app/features/studioVideo/projects/ProjectsRoutes'
+import { EstudioCrear, EstudioFotos, EstudioOpciones, EstudioProgreso } from '@/app/features/studioVideo/StudioVideoRoutes'
 import NegocioMenuPage from '@/app/features/negocio/pages/NegocioMenuPage'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
 import { EditarGate, OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
@@ -349,6 +350,11 @@ export default function App() {
             <Route path="grupos" element={<VerifiedGuard><NegocioGroups /></VerifiedGuard>} />
             <Route path="grupos/:groupId" element={<VerifiedGuard><NegocioGroup /></VerifiedGuard>} />
             {/* STU-L2: buying Estudio IA credits and their movements, behind estudioIA + estudioCredits (off on production). */}
+            {/* STU-WEB-REQ: asking for the automatic video (Crear, Revisamos tus fotos, Revisa tu video, Creando tu video), behind estudioIA + estudioAutoVideo. */}
+            <Route path="estudio" element={<VerifiedGuard><EstudioCrear /></VerifiedGuard>} />
+            <Route path="estudio/video/:requestId" element={<VerifiedGuard><EstudioFotos /></VerifiedGuard>} />
+            <Route path="estudio/video/:requestId/opciones" element={<VerifiedGuard><EstudioOpciones /></VerifiedGuard>} />
+            <Route path="estudio/creando/:projectId/:jobId" element={<VerifiedGuard><EstudioProgreso /></VerifiedGuard>} />
             <Route path="estudio/comprar" element={<VerifiedGuard><EstudioComprar /></VerifiedGuard>} />
             <Route path="estudio/movimientos" element={<VerifiedGuard><EstudioMovimientos /></VerifiedGuard>} />
             {/* STU-WEB-PROJ: Mis proyectos and the video page (a notification and the ready email open it), behind estudioIA + estudioAutoVideo. */}

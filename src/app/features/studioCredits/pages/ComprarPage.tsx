@@ -2,7 +2,7 @@
 // Three packages as cards (radio; the chosen one with a green border), «Tu compra» with «Continuar al pago» and the
 // secure-payment line. Sizes and prices come only from the server; no price yet reads «US$ —» / «aprox. S/ —».
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { BookOpen, Lock } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
 import Button from '@/app/components/ui/Button'
@@ -14,6 +14,7 @@ import ResultStrip, { usePurchaseView } from '../ResultStrip'
 import { approxLine, createRequestIds, usdLine } from '../studioCreditsLib'
 import { openStudioCreditsPage, readCatalog, startStudioCreditsCheckout, type CreditPackage } from '../studioCreditsService'
 import { BUY, SALDO_PATH } from '../studioCreditsWords'
+import { REQUEST_ID, forgetRequest, optionsPath, packageFor, rememberRequest, rememberedRequest } from '../../studioVideo/request/videoReturn'
 
 const PAGE = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
 
@@ -25,14 +26,23 @@ export default function ComprarPage({ accountKey }: { accountKey: string }) {
   const ids = useRef(createRequestIds())
   const rate = useFxRate()?.usdToPen
   const { view, dismiss } = usePurchaseView(accountKey)
+  // STU-WEB-REQ: opened from «Revisa tu video» (?pedido=<request>&faltan=<n>): back link, the shortfall line, the smallest
+  // package that covers it, and the way back from Stripe straight to the video with everything kept.
+  const [params] = useSearchParams()
+  const pedidoParam = params.get('pedido')
+  const pedido = pedidoParam && REQUEST_ID.test(pedidoParam) ? pedidoParam : null
+  const missingParam = Number(params.get('faltan'))
+  const missing = pedido && Number.isInteger(missingParam) && missingParam > 0 ? missingParam : null
+  const [returning] = useState(() => (!pedido && (params.get('compra') === 'ok' || params.get('compra') === 'cancelado') ? rememberedRequest() : null))
+  useEffect(() => { if (returning) forgetRequest() }, [returning])
 
   const load = useCallback(async () => {
     const out = await readCatalog(accountKey)
     if (!out.ok) { setCatalog('error'); return }
     setCatalog({ packages: out.packages })
     // The middle package starts chosen, as drawn; whatever sizes the server sends.
-    setChosen((c) => c ?? out.packages[Math.floor(out.packages.length / 2)]?.id ?? null)
-  }, [accountKey])
+    setChosen((c) => c ?? packageFor(out.packages, missing)?.id ?? out.packages[Math.floor(out.packages.length / 2)]?.id ?? null)
+  }, [accountKey, missing])
   useEffect(() => { void load() }, [load])
 
   const pkg = useMemo(() => (catalog && catalog !== 'error' ? catalog.packages.find((p) => p.id === chosen) ?? null : null), [catalog, chosen])
@@ -42,20 +52,21 @@ export default function ComprarPage({ accountKey }: { accountKey: string }) {
     setOpening(true)
     setRefusal(null)
     const out = await startStudioCreditsCheckout({ packageId: pkg.id, accountKey, requestId: ids.current.get(pkg.id) })
-    if (out.ok) { openStudioCreditsPage(out.url); return } // the page stays busy while Stripe's opens
+    if (out.ok) { if (pedido) rememberRequest(pedido); openStudioCreditsPage(out.url); return } // the page stays busy while Stripe's opens
     ids.current.reset()
     setOpening(false)
     setRefusal(out.message)
   }
 
-  const back = <BackLink to={SALDO_PATH}>{BUY.back}</BackLink>
+  const back = pedido ? <BackLink to={optionsPath(pedido)}>{BUY.backToVideo}</BackLink> : <BackLink to={SALDO_PATH}>{BUY.back}</BackLink>
   const heading = (
     <>
       <h1 className="mt-3 font-serif text-[28px] font-normal leading-9 text-ink">{BUY.title}</h1>
-      <p className="mt-1 font-sans text-sm leading-5 text-ink-secondary">{BUY.line}</p>
+      <p className="mt-1 font-sans text-sm leading-5 text-ink-secondary">{missing ? BUY.missingLine(missing) : BUY.line}</p>
     </>
   )
 
+  if (returning) return <Navigate to={`${optionsPath(returning)}${window.location.search}`} replace />
   if (catalog === null) return <div className={PAGE}>{back}{heading}<div className="mt-6"><PageSkeleton rows={3} /></div></div>
   if (catalog === 'error') {
     return (
@@ -108,7 +119,7 @@ export default function ComprarPage({ accountKey }: { accountKey: string }) {
           <div className="hidden sm:block">
             <p className="font-sans text-[11px] font-medium uppercase tracking-[1px] text-ink-secondary">{BUY.yourPurchase}</p>
             {pkg && <p className="mt-1.5 font-sans text-[15px] font-medium leading-5 text-ink">{pkg.credits} {BUY.credits} · {BUY.onePayment}</p>}
-            {pkg && <p className="mt-0.5 font-sans text-xs text-ink-secondary">{usdLine(pkg.priceUsdCents)} · {BUY.payWithCard}</p>}
+            {pkg && <p className="mt-0.5 font-sans text-xs text-ink-secondary">{usdLine(pkg.priceUsdCents)} · {BUY.payWithCard}{pedido ? ` ${BUY.thenVideo}` : ''}</p>}
           </div>
           <div className="flex flex-col items-stretch gap-2 sm:items-end">
             <Button variant="main" className="w-full sm:w-auto" disabled={!pkg} isLoading={opening} onClick={() => void pay()}>

@@ -95,6 +95,11 @@ export type Capabilities = {
    */
   showPlan?: boolean
   /**
+   * STU-WEB-REQ: Estudio IA is shown in the side menu while the server switches `estudioIA` and `estudioAutoVideo` are on
+   * (read in useShellCapabilities), for a member or an asesor. Not a permission: the pages and the server check again.
+   */
+  showEstudio?: boolean
+  /**
    * PRO-14 (F45): an independent asesor's Negocio is shown — his Resumen, the
    * menu with Grupos and Analítica locked. A verified asesor who is not a
    * member, while `webNegocioFree` is on (read in useShellCapabilities).

@@ -55,6 +55,7 @@ function defaultMetaForPath(pathname: string): { title: string; subtitle?: strin
   if (pathname === '/app/asistente/uso')                return { title: 'Asistente' }
   if (pathname.startsWith('/app/asistente/conversaciones')) return { title: 'Asistente' }
   if (pathname === '/app/asistente/configurar')         return { title: 'Tu asistente' }
+  if (pathname.startsWith('/app/estudio'))              return { title: 'Estudio IA' }
   if (pathname === '/app/notificaciones')               return { title: 'Notificaciones' }
   if (pathname === '/app/notificaciones/ajustes')       return { title: 'Qué avisos y cuándo' }
   return { title: 'Oqupa' }
