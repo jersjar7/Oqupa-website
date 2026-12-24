@@ -351,6 +351,13 @@ describe('several changes asked together (IA-30b, w-ia-ap-bulk)', () => {
     expect(screen.getByText('Publicar casa en Castilla')).toBeTruthy()
     expect(screen.getAllByRole('link', { name: 'REVISAR' })).toHaveLength(2)
   })
+  it('an address that names a request with a second change inside is refused: it is never approved blind', async () => {
+    const two = price('p2', 'l2', 300000, 291000, { preview: { before: { price: { amount: 300000, currency: 'PEN' }, description: 'a' }, after: { price: { amount: 291000, currency: 'PEN' }, description: 'b' } } })
+    h.list.mockResolvedValue([price('p1', 'l1', 350000, 339500), two])
+    at('/ajustes/conexiones-ia/aprobaciones/juntos?ids=p1,p2')
+    expect(await screen.findByText('No encontramos estos cambios.')).toBeTruthy()
+    expect(h.many).not.toHaveBeenCalled()
+  })
   it('a bad address, a missing change or one id alone is «No encontramos estos cambios», and nothing is sent', async () => {
     h.list.mockResolvedValue(four())
     for (const ids of ['p1', 'p1,p1', 'p1,../x', 'p1,zz']) {

@@ -143,6 +143,12 @@ describe('groupApprovals (IA-30b: «Aprobar los N cambios»)', () => {
     const { groups } = groupApprovals([upd('a', { listingId: 'same', createdAt: at(0) }), upd('b', { listingId: 'same', createdAt: at(1) })], conns, NOW)
     expect(groups).toHaveLength(0)
   })
+  it('a request with more than one change, or with words hidden from her, is never grouped', () => {
+    const two = upd('t', { preview: { before: { price: { amount: 120, currency: 'PEN' }, description: 'a' }, after: { price: { amount: 100, currency: 'PEN' }, description: 'b' } }, createdAt: at(1) })
+    expect(two.changes.length).toBeGreaterThan(1)
+    const { groups } = groupApprovals([upd('a', { createdAt: at(0) }), two], conns, NOW)
+    expect(groups).toHaveLength(0)
+  })
   it('the heading says what the group is', () => {
     const items = ['a', 'b', 'c', 'd'].map((id, i) => upd(id, { createdAt: at(i) }))
     expect(manyHeading(items, 'ChatGPT')).toBe('ChatGPT quiere cambiar 4 precios')

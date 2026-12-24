@@ -15,7 +15,7 @@ import AiTabs, { APPROVALS_PATH } from '@/app/features/aiConnections/AiTabs'
 import { BTN_MAIN, BTN_OFF, BTN_OUTLINE, CARD } from '@/app/features/aiConnections/ConnectionsParts'
 import { useListingNames } from '@/app/features/activity/hooks/useMyActivity'
 import { BULK, DETAIL as W } from './aiApprovalsWords'
-import { atTime, canDecide, dayTime, manyHeading, MANY_MAX, permissionLine, plain, providerOfApproval, stateOf, type Approval } from './approvalsModel'
+import { atTime, bulkable, canDecide, dayTime, manyHeading, MANY_MAX, permissionLine, plain, providerOfApproval, stateOf, type Approval } from './approvalsModel'
 import { AskedByCard } from './ApprovalParts'
 import { approveMany, decideApproval } from './approvalsService'
 import { useApprovals, useCompanyInmId, useConnectionFacts } from './useApprovals'
@@ -69,7 +69,7 @@ function Bulk() {
   if (list.isLoading || (!factsReady && !list.error)) return shell(<div className="mt-8 flex justify-center"><Spinner size="lg" /></div>)
   const items = ids ? ids.map((id) => found.find((a) => a.id === id)).filter((a): a is Approval => !!a) : []
   const accountKeys = new Set(items.map((a) => a.accountKey))
-  if (list.error || !ids || items.length !== ids.length || accountKeys.size !== 1 || !items[0]!.accountKey) {
+  if (list.error || !ids || items.length !== ids.length || accountKeys.size !== 1 || !items[0]!.accountKey || !items.every(bulkable)) {
     return shell(<><div className="mt-4">{back}</div><p role="alert" className="mt-4 font-sans text-[15px] text-ink">{list.error ? W.loadFailed : BULK.missing}</p></>)
   }
 

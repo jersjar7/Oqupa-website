@@ -158,6 +158,12 @@ const TOGETHER_MS = 10 * 60 * 1000
  */
 const TOGETHER_KINDS: readonly string[] = ['price', 'description']
 
+/**
+ * A change that can be approved in a group: a price or a description, and exactly ONE change she can read in full. A request that
+ * also touches something else, or whose words are hidden from her, is decided on its own page (it is never approved blind).
+ */
+export const bulkable = (a: Approval): boolean => TOGETHER_KINDS.includes(a.kind) && a.changes.length === 1 && !a.changes[0]!.hidden
+
 export interface ApprovalGroup { key: string; connectionId: string; items: Approval[] }
 
 /**
@@ -165,7 +171,7 @@ export interface ApprovalGroup { key: string; connectionId: string; items: Appro
  * stay one by one. Never two requests on the same listing, never a removal or anything the server will not approve together.
  */
 export function groupApprovals(live: Approval[], connections: ConnectionFacts, nowMs: number): { groups: ApprovalGroup[]; single: Approval[] } {
-  const ok = (a: Approval) => a.byAi && a.connectionId !== null && a.listingId !== null && TOGETHER_KINDS.includes(a.kind) && canDecide(stateOf(a, connections, nowMs))
+  const ok = (a: Approval) => a.byAi && a.connectionId !== null && a.listingId !== null && bulkable(a) && canDecide(stateOf(a, connections, nowMs))
   const byConn = new Map<string, Approval[]>()
   const single: Approval[] = []
   for (const a of live) {
