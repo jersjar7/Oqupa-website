@@ -2,7 +2,7 @@
 // (b-ia-states), the switches' limits (b-ia-switch), and the words for «Propiedades» and the dates.
 import { describe, it, expect } from 'vitest'
 import {
-  detailActions, litOf, modesInfo, modesWiden, parseConnections, parseGrantRead, propertiesText, rowAccountLine, rowAction, rowsFor,
+  roleLine, rowLine, detailActions, litOf, modesInfo, modesWiden, parseConnections, parseGrantRead, propertiesText, rowAccountLine, rowAction, rowsFor,
   safeStatusUrl, splitGroups, toneOf, whenWords, accountName,
 } from '../aiConnectionsModel'
 import { AI_CONNECTION_STATES } from '@/app/features/aiHelp/aiConnectionWords'
@@ -70,7 +70,12 @@ describe('the board of states: one action each', () => {
     expect(detailActions({ status: 'active', pausedBy: null })).toEqual({ main: 'pause', disconnect: true })
     expect(detailActions({ status: 'reauth_needed', pausedBy: null })).toEqual({ main: 'reauth', disconnect: true })
     expect(detailActions({ status: 'expired', pausedBy: null })).toEqual({ main: 'reauth', disconnect: true })
-    expect(detailActions({ status: 'role_changed', pausedBy: null })).toEqual({ main: null, disconnect: true })
+    // Cambió tu rol already ended its consent and tokens: the server's disconnect refuses it, so no button.
+    expect(detailActions({ status: 'role_changed', pausedBy: null })).toEqual({ main: null, disconnect: false })
+    expect(detailActions({ status: 'suspended', pausedBy: null })).toEqual({ main: null, disconnect: true })
+    // a pause by the administradora stays hers while the provider is flagged down
+    expect(detailActions({ status: 'provider_unavailable', pausedBy: 'admin' })).toEqual({ main: null, disconnect: true })
+    expect(detailActions({ status: 'provider_unavailable', pausedBy: null })).toEqual({ main: 'pause', disconnect: true })
     expect(detailActions({ status: 'revoked', pausedBy: null })).toEqual({ main: null, disconnect: false })
   })
   it('colours: yellow = you fix it, grey = nothing happens, red = Oqupa decided', () => {
@@ -166,6 +171,20 @@ describe('who and what it covers', () => {
     expect(propertiesText(company, g('groups', ['g']), admin)).toBe('1 grupo de la inmobiliaria')
     expect(propertiesText(company, g('all', [], { explorar: 'ver' }), admin)).toBe('Tus guardados y a quién sigues')
     expect(propertiesText({ ...company, status: 'role_changed' }, g('all'), none)).toBe('Ninguna de la inmobiliaria')
+  })
+})
+
+describe('who she is, never the wrong thing', () => {
+  const co = { account: 'company' as const, inmId: 'i1', status: 'active' as const }
+  it('a company connection never reads «Cuenta personal»: her role, «Asesor independiente», or nothing', () => {
+    expect(roleLine(co, { member: { inmId: 'i1', inmName: 'x', role: 'asesor' } })).toBe('Asesor')
+    expect(roleLine({ ...co, status: 'role_changed' }, { member: null, independent: true })).toBe('Asesor independiente')
+    expect(roleLine(co, { member: null })).toBe('')
+    expect(roleLine({ account: 'personal', inmId: null, status: 'active' }, { member: null })).toBe('Cuenta personal')
+  })
+  it('Solicitada names the AI and the time', () => {
+    const r = parseConnections({ connections: [{ connectionId: null, provider: 'claude', status: 'requested', finishByMs: Date.UTC(2026, 11, 4, 15, 30) }] })[0]!
+    expect(rowLine(r, 0)).toBe('Claude pidió conectarse. Termina antes de las 10:30.')
   })
 })
 

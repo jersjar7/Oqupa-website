@@ -62,7 +62,7 @@ export default function ReportProblemSheet({ open, onClose, rows, facts, initial
           {choosable.length > 0 && (
             <div className="mt-4">
               <label htmlFor="rep-conn" className="font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary">{W.connection}</label>
-              <select id="rep-conn" value={connection} onChange={(e) => setConnection(e.target.value)}
+              <select id="rep-conn" value={connection} onChange={(e) => { setConnection(e.target.value); setRequestId(newReportId()) }}
                 className="mt-1 min-h-12 w-full rounded-xl border border-border bg-white px-3 font-sans text-[15px] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
                 {choosable.map((r) => <option key={r.connectionId!} value={r.connectionId!}>{label(r)}</option>)}
               </select>
@@ -73,13 +73,13 @@ export default function ReportProblemSheet({ open, onClose, rows, facts, initial
             <div className="mt-1 flex flex-col">
               {W.reasons.map((x) => (
                 <label key={x.id} className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border font-sans text-[15px] text-ink last:border-b-0">
-                  <input type="radio" name="rep-reason" value={x.id} checked={reason === x.id} onChange={() => setReason(x.id)} className="h-5 w-5 flex-none accent-[#3A6A55]" />
+                  <input type="radio" name="rep-reason" value={x.id} checked={reason === x.id} onChange={() => { setReason(x.id); setRequestId(newReportId()) }} className="h-5 w-5 flex-none accent-[#3A6A55]" />
                   {x.label}
                 </label>
               ))}
             </div>
           </fieldset>
-          <textarea aria-label={W.placeholder} placeholder={W.placeholder} value={text} maxLength={W.max} onChange={(e) => setText(e.target.value)} rows={3}
+          <textarea aria-label={W.placeholder} placeholder={W.placeholder} value={text} maxLength={W.max} onChange={(e) => { setText(e.target.value); setRequestId(newReportId()) }} rows={3}
             className="mt-3 w-full resize-none rounded-xl border border-border bg-white px-3 py-3 font-sans text-[15px] text-ink placeholder:text-ink-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary" />
           {error && <p role="alert" className="mt-2 font-sans text-[14px] text-error-strong">{error}</p>}
           <div className="mt-4 grid grid-cols-2 items-center gap-3">

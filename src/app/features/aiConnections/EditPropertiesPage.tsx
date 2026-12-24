@@ -39,7 +39,7 @@ export default function EditPropertiesPage() {
   }
   if (!firebaseUser) return <Navigate to="/app/login" state={{ from: location }} replace />
   if (loaded.kind === 'missing' || !canEditGrant(loaded.row.status)) return <Navigate to={loaded.kind === 'ready' ? connectionDetailPath(id) : AI_CONNECTIONS_PATH} replace />
-  return <Editor uid={firebaseUser.uid} ctx={ctx} row={loaded.row} read={loaded.grant} />
+  return <Editor key={`${id}-${loaded.grant.grantVersion}`} uid={firebaseUser.uid} ctx={ctx} row={loaded.row} read={loaded.grant} />
 }
 
 function Editor({ uid, ctx, row, read }: { uid: string; ctx: AccountContext | null; row: ConnectionRow; read: GrantRead }) {
@@ -52,7 +52,7 @@ function Editor({ uid, ctx, row, read }: { uid: string; ctx: AccountContext | nu
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const back = connectionDetailPath(row.connectionId!)
-  useEffect(() => { document.title = `${W.title} - Oqupa` }, [])
+  useEffect(() => { document.title = 'Conexiones de IA - Oqupa' }, [])
   useEffect(() => {
     let alive = true
     void loadChoices({ uid, company: company && member ? { inmId: member.inmId, role: member.role } : null }).then((c) => { if (alive) setChoices(c) })
@@ -67,8 +67,12 @@ function Editor({ uid, ctx, row, read }: { uid: string; ctx: AccountContext | nu
 
   async function save() {
     if (busy || !resourceReady(resource)) return
+    // Only what the page shows can be sent: an id that is no longer in her list (sold, removed, no longer hers) is dropped.
+    const known = new Set((resource.kind === 'groups' ? list?.groups.map((g) => g.id) : list?.listings.map((l) => l.id)) ?? [])
+    const safe: Resource = resource.kind === 'all' ? resource : { ...resource, ids: resource.ids.filter((x) => known.has(x)) }
+    if (!resourceReady(safe)) { setError(P.invalid); return }
     setBusy(true); setError(null)
-    const next = buildGrant(read.grant.groups, resource)
+    const next = buildGrant(read.grant.groups, safe)
     const r = await updateGrant(uid, row.connectionId!, next, read.grantVersion)
     setBusy(false)
     if (!r.ok) { setError(r.code === 'stale' ? P.stale : r.code === 'invalid' || r.code === 'not_found' ? P.invalid : r.message || P.failed); return }
@@ -122,9 +126,7 @@ function Editor({ uid, ctx, row, read }: { uid: string; ctx: AccountContext | nu
             </Choice>
           )}
           <Choice chosen={resource.kind === 'all'} onChoose={() => setResource({ kind: 'all' })} title={allLabel}
-            hint={list.listings.length ? COPY.count(list.listings.length) : W.none}>
-            {admin && <span className="mt-1 inline-block rounded-full bg-surface-muted px-2.5 py-1 font-sans text-[11px] font-medium uppercase tracking-[0.6px] text-ink-secondary">{W.onlyAdmins}</span>}
-          </Choice>
+            hint={list.listings.length ? COPY.count(list.listings.length) : W.none} badge={admin ? W.onlyAdmins : undefined} />
         </div>
       )}
 

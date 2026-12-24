@@ -138,18 +138,19 @@ export function StatusPage({ tone, title, body, action, secondary }: {
   )
 }
 
-export function Choice({ chosen, onChoose, title, hint, disabled = false, children }: {
-  chosen: boolean; onChoose: () => void; title: string; hint?: string; disabled?: boolean; children?: React.ReactNode
+export function Choice({ chosen, onChoose, title, hint, badge, disabled = false, children }: {
+  chosen: boolean; onChoose: () => void; title: string; hint?: string; badge?: string; disabled?: boolean; children?: React.ReactNode
 }) {
   return (
     <div className={`rounded-2xl bg-white px-4 py-3 shadow-light ${chosen ? 'inset-ring-[1.5px] inset-ring-secondary' : 'border border-border'} ${disabled ? 'opacity-60' : ''}`}>
       <button type="button" role="radio" aria-checked={chosen} disabled={disabled} onClick={onChoose}
         className="flex min-h-11 w-full items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-xl">
         <Dot on={chosen} />
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1">
           <span className="block font-sans text-[15px] font-medium text-ink">{title}</span>
           {hint && <span className="block font-sans text-[13px] text-ink-secondary">{hint}</span>}
         </span>
+        {badge && <span className="flex-none rounded-full bg-surface-muted px-2.5 py-1 font-sans text-[11px] font-medium uppercase tracking-[0.6px] text-ink-secondary">{badge}</span>}
       </button>
       {children}
     </div>
@@ -201,7 +202,8 @@ export function PermissionTable({ rows, modes, modesInfo, onTap, readOnly = fals
         const m = modesInfo(row.group)
         if (!m) return null
         const chosen = modes[row.group] ?? 'none'
-        const lit = litModes(m.offered, chosen)
+        // A mode the inmobiliaria's policy removed is never drawn as on, even if it was once chosen.
+        const lit = litModes(m.offered, chosen).filter((x) => readOnly || m.allowed.includes(x))
         const note = readOnly ? null : blockedLine(m)
         const none = !readOnly && m.allowed.length === 0
         return (
@@ -211,7 +213,7 @@ export function PermissionTable({ rows, modes, modesInfo, onTap, readOnly = fals
               <div className="min-w-0">
                 <p className={`font-sans text-[15px] font-medium ${none ? 'text-ink-secondary' : 'text-ink'}`}>{row.label}</p>
                 <p className="font-sans text-[13px] leading-[18px] text-ink-secondary">{note ?? row.hint}</p>
-                {groupNote?.(row.group, chosen) && <p className="mt-0.5 font-sans text-[13px] leading-[18px] text-ink">{groupNote(row.group, chosen)}</p>}
+                {groupNote?.(row.group, lit[lit.length - 1] ?? 'none') && <p className="mt-0.5 font-sans text-[13px] leading-[18px] text-ink">{groupNote(row.group, lit[lit.length - 1] ?? 'none')}</p>}
               </div>
             </div>
             <div className={`grid grid-cols-3 gap-1.5 sm:flex-none ${readOnly ? 'sm:w-[200px]' : 'sm:w-[228px]'}`} role="group" aria-label={row.label}>
@@ -222,7 +224,7 @@ export function PermissionTable({ rows, modes, modesInfo, onTap, readOnly = fals
                 const label = `${row.label}: ${COPY.modes[mode]}${allowed ? '' : ` (${COPY.blockedAll.toLowerCase()})`}`
                 const look = `flex ${readOnly ? 'min-h-9 text-[12px]' : 'min-h-11 text-[13px]'} items-center justify-center gap-1 rounded-full px-2 font-sans font-medium transition-colors ${
                   !allowed ? 'cursor-not-allowed bg-surface-muted text-ink-tertiary'
-                    : isOn ? (muted ? 'bg-[#8FAA9E] text-white' : 'bg-secondary text-white') : 'bg-white text-ink inset-ring-[1.5px] inset-ring-[#CFCFCF]'}`
+                    : isOn ? (muted ? 'bg-[#587F6C] text-white' : 'bg-secondary text-white') : 'bg-white text-ink inset-ring-[1.5px] inset-ring-[#CFCFCF]'}`
                 const inner = (<>{isOn && <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />}{COPY.modes[mode]}</>)
                 if (readOnly) return <span key={mode} role="img" aria-label={`${label}${isOn ? ': sí' : ': no'}`} className={look}>{inner}</span>
                 return (

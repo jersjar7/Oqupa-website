@@ -40,7 +40,7 @@ export default function EditPermissionsPage() {
   }
   if (!firebaseUser) return <Navigate to="/app/login" state={{ from: location }} replace />
   if (loaded.kind === 'missing' || !canEditGrant(loaded.row.status)) return <Navigate to={loaded.kind === 'ready' ? connectionDetailPath(id) : AI_CONNECTIONS_PATH} replace />
-  return <Editor uid={firebaseUser.uid} row={loaded.row} read={loaded.grant} />
+  return <Editor key={`${id}-${loaded.grant.grantVersion}`} uid={firebaseUser.uid} row={loaded.row} read={loaded.grant} />
 }
 
 function Editor({ uid, row, read }: { uid: string; row: ConnectionRow; read: GrantRead }) {
@@ -50,7 +50,7 @@ function Editor({ uid, row, read }: { uid: string; row: ConnectionRow; read: Gra
   const [modes, setModes] = useState<Record<string, GrantMode>>(read.grant.groups)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => { document.title = `${W.title(row.providerName)} - Oqupa` }, [row.providerName])
+  useEffect(() => { document.title = 'Conexiones de IA - Oqupa' }, [])
   const back = connectionDetailPath(row.connectionId!)
 
   async function save() {

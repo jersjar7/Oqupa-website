@@ -123,10 +123,14 @@ export interface DetailActions { main: 'pause' | 'resume' | 'reauth' | null; dis
 
 export function detailActions(row: Pick<ConnectionRow, 'status' | 'pausedBy'>): DetailActions {
   switch (row.status) {
-    case 'active': case 'provider_unavailable': return { main: 'pause', disconnect: true }
+    // A pause by the administradora stays hers even while the provider is flagged down (the row then reads «no disponible»).
+    case 'provider_unavailable': return { main: row.pausedBy === 'admin' ? null : 'pause', disconnect: true }
+    case 'active': return { main: 'pause', disconnect: true }
     case 'paused': return { main: row.pausedBy === 'admin' ? null : 'resume', disconnect: true }
     case 'expired': case 'reauth_needed': return { main: 'reauth', disconnect: true }
-    case 'role_changed': case 'suspended': return { main: null, disconnect: true }
+    // Cambió tu rol already ended its consent and tokens; the server's disconnect only moves live or suspended ones.
+    case 'suspended': return { main: null, disconnect: true }
+    case 'role_changed': return { main: null, disconnect: false }
     default: return { main: null, disconnect: false }
   }
 }
@@ -233,6 +237,8 @@ export function resourceOfGrant(r: Grant['resources']): Resource {
 export interface AccountFacts {
   /** Her inmobiliaria now, when she has one. */
   member: { inmId: string; inmName: string; role: 'admin' | 'asesor' } | null
+  /** She works on her own (no inmobiliaria): «Asesor independiente». */
+  independent?: boolean
 }
 
 /** «Sol del Norte · Administrador» for a company connection, «Cuenta personal» for her own. */
@@ -245,8 +251,9 @@ export function accountName(row: Pick<ConnectionRow, 'account' | 'inmId' | 'stat
 
 export function roleLine(row: Pick<ConnectionRow, 'account' | 'inmId' | 'status'>, facts: AccountFacts): string {
   if (row.account !== 'company') return ROLE_LINE.personal
-  if (row.status === 'role_changed' || !facts.member || facts.member.inmId !== row.inmId) return ROLE_LINE.personal
-  return facts.member.role === 'admin' ? ROLE_LINE.admin : ROLE_LINE.asesor
+  if (facts.member && facts.member.inmId === row.inmId && row.status !== 'role_changed') return facts.member.role === 'admin' ? ROLE_LINE.admin : ROLE_LINE.asesor
+  // She is not in that inmobiliaria now: say what she is, or nothing (never «Cuenta personal» for a company connection).
+  return facts.independent ? ROLE_LINE.independent : ''
 }
 
 /** The subtitle under a row's name: «Sol del Norte · Administrador», «Cuenta personal». */
@@ -307,7 +314,7 @@ export function rowLine(row: ConnectionRow, nowMs: number): string {
     case 'paused':
       return row.statusAtMs === null ? row.line : `${row.pausedBy === 'admin' ? 'Pausada por la administradora' : 'Pausada por ti'} el ${longDay(row.statusAtMs)}`
     case 'reauth_needed': return 'Necesita tu permiso otra vez'
-    case 'requested': return row.finishByMs ? `${row.line} Termina antes de las ${clockTime(row.finishByMs)}.` : row.line
+    case 'requested': return row.finishByMs ? `${row.providerName} pidió conectarse. Termina antes de las ${clockTime(row.finishByMs)}.` : row.line
     case 'active': return row.lastUsedAtMs === null ? 'Todavía no hizo nada.' : `Última vez: ${whenWords(row.lastUsedAtMs, nowMs)}`
     case 'expired': return row.expiresAtMs === null ? row.line : `La conexión terminó el ${longDay(row.expiresAtMs)}`
     default: return row.statusReason ?? row.line
@@ -319,7 +326,7 @@ export function factsOf(ctx: { kind: string; inmId?: string; inmName?: string; r
   if (ctx && ctx !== 'unknown' && ctx.kind === 'member' && ctx.inmId && ctx.inmName && ctx.role) {
     return { member: { inmId: ctx.inmId, inmName: ctx.inmName, role: ctx.role } }
   }
-  return { member: null }
+  return { member: null, independent: !!ctx && ctx !== 'unknown' && ctx.kind === 'independent' }
 }
 
 /** ADR-111: the one line shown once «Mensajes y visitas» can prepare drafts. */

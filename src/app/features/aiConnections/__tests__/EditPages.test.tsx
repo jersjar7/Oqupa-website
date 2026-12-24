@@ -104,6 +104,14 @@ describe('Cambiar permisos', () => {
     expect(screen.getAllByText('Tu inmobiliaria no lo permite').length).toBeGreaterThan(0)
   })
 
+  it('a mode the policy removed is not drawn as on even if she once chose it, and its ADR-111 line goes with it', async () => {
+    h.grant.mockResolvedValue({ ok: true, value: read({ contactos: 'preparar' }, { policy: { maxMode: 'ver', groups: null } }) })
+    at('/ajustes/conexiones-ia/c1/permisos')
+    await screen.findByRole('heading', { name: 'Permisos de Claude' })
+    expect(screen.getByRole('button', { name: /Mensajes y visitas: Preparar \(tu inmobiliaria no lo permite\)/ }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByText(/Puede leer la última línea/)).toBeNull()
+  })
+
   it('a personal connection has no «Perfil y negocio»', async () => {
     h.list.mockResolvedValue({ ok: true, value: [row({ account: 'personal', inmId: null })] })
     at('/ajustes/conexiones-ia/c1/permisos')
@@ -188,6 +196,15 @@ describe('Cambiar las propiedades', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Departamento · Piura/ }))
     fireEvent.click(screen.getByRole('button', { name: 'GUARDAR' }))
     expect((await screen.findByTestId('where')).textContent).toContain('properties-ask')
+  })
+
+  it('an id she can no longer see (sold, removed) is never sent', async () => {
+    h.grant.mockResolvedValue({ ok: true, value: read({ publicaciones: 'ver' }, { grant: { groups: { ...NONE, publicaciones: 'ver' }, resources: { scope: 'listings', listingIds: ['a', 'gone'], groupIds: [] } } }) })
+    at('/ajustes/conexiones-ia/c1/propiedades')
+    await props()
+    fireEvent.click(screen.getByRole('button', { name: 'GUARDAR' }))
+    await waitFor(() => expect(h.update).toHaveBeenCalledTimes(1))
+    expect(h.update.mock.calls[0]![2].resources).toEqual({ scope: 'listings', listingIds: ['a'], groupIds: [] })
   })
 
   it('a failed read of her properties says so and saves nothing', async () => {

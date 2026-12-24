@@ -76,11 +76,7 @@ export default function AiConnectionsPage() {
       {empty && (
         <>
           <section className={`${CARD} mt-4 px-5 py-8 text-center sm:px-8`} aria-labelledby="ai-empty-title">
-            <p className="flex flex-wrap items-center justify-center gap-2 font-sans text-sm font-medium text-ink-secondary" aria-label="Claude, ChatGPT y otras IA">
-              <span className="rounded-full bg-surface-muted px-3 py-1">Claude</span>
-              <span className="rounded-full bg-surface-muted px-3 py-1">ChatGPT</span>
-            </p>
-            <h3 id="ai-empty-title" className="mt-4 font-serif text-[22px] font-normal leading-[28px] text-ink">{EMPTY.title}</h3>
+            <h3 id="ai-empty-title" className="font-serif text-[22px] font-normal leading-[28px] text-ink">{EMPTY.title}</h3>
             <p className="mx-auto mt-2 max-w-md font-sans text-[15px] leading-[22px] text-ink-secondary">{EMPTY.body}</p>
             <button type="button" onClick={() => setAdding({ provider: 'claude' })} className={`${BTN_MAIN} mt-5`}>{W.add}</button>
             <p className="mt-3 font-sans text-[13px] text-ink-secondary">{EMPTY.free}</p>
@@ -166,11 +162,11 @@ function ConnectionListRow({ row, facts, now, onHow }: { row: ConnectionRow; fac
   }
   // A consent that never became a connection: nothing to open, one way on.
   return (
-    <li className={`${base} flex-wrap`}>
+    <li className={`${base} flex-col items-stretch !items-start sm:flex-row sm:items-center`}>
       {body}
       {action !== 'none' && (
-        <button type="button" className={BTN_OUTLINE} onClick={() => onHow(row.provider)}>
-          {action === 'howToAdd' ? ROW.howToAdd : ROW.reauth}
+        <button type="button" className={`${BTN_OUTLINE} self-start sm:flex-none`} onClick={() => onHow(row.provider)}>
+          {action === 'howToAdd' ? ROW.howToAdd : row.status === 'requested' ? ROW.continue : ROW.reauth}
         </button>
       )}
     </li>

@@ -30,6 +30,11 @@ const NOTICES: Record<string, string> = {
   'properties-ask': `${EDIT_PROPERTIES.saved} ${EDIT_PERMISSIONS.savedAsk('tu IA')}`,
 }
 
+/** Only a working (or paused, as drawn) connection «puede hacer»; an ended one only had it. */
+const TITLE_BY_STATE: Partial<Record<ConnectionRow['status'], string>> = {
+  role_changed: W.hadTitle, revoked: W.hadTitle, expired: W.grantedTitle, suspended: W.grantedTitle,
+}
+
 export const editPermissionsPath = (id: string) => `${AI_CONNECTIONS_PATH}/${id}/permisos`
 export const editPropertiesPath = (id: string) => `${AI_CONNECTIONS_PATH}/${id}/propiedades`
 
@@ -79,7 +84,7 @@ function Detail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notice])
 
-  useEffect(() => { if (row) document.title = `${row.providerName} - ${W.back} - Oqupa` }, [row])
+  useEffect(() => { document.title = `${W.back} - Oqupa` }, [])
 
   if (aiOn === false) return <NotFoundPage />
   if (aiOn === 'loading' || !isInitialized || !ready) return <div className="flex min-h-[50vh] items-center justify-center"><Spinner size="lg" /></div>
@@ -120,13 +125,15 @@ function Detail() {
     await reload(); await loadGrant()
   }
 
-  const ai = activity.data?.filter((e) => e.actor.kind === 'ai' && (e.actor.client ?? '').toLowerCase() === row.provider).slice(0, 2) ?? []
+  // Actividad rows name the provider, not the connection: with two of the same AI they could be either's, so none is shown.
+  const sameProvider = state.kind === 'ready' ? state.rows.filter((r) => r.connectionId && r.provider === row.provider).length : 0
+  const ai = sameProvider === 1 ? activity.data?.filter((e) => e.actor.kind === 'ai' && (e.actor.client ?? '').toLowerCase() === row.provider).slice(0, 2) ?? [] : []
 
   return (
     <AjustesShell activeTo={AI_CONNECTIONS_PATH}>
       {back}
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
+      <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="m-0"><ProviderTitle name={row.providerName} size="page" /></h2>
             <StateChip tone={toneOf(row.status)} dot={row.status === 'active'}>{row.label}</StateChip>
@@ -135,7 +142,7 @@ function Detail() {
             {rowAccountLine(row, facts)} · {W.connectedOn(longDay(row.createdAtMs))}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="ml-auto flex flex-none flex-wrap gap-2">
           {actions.main === 'pause' && <button type="button" className={BTN_OUTLINE} onClick={() => { setError(null); setAsking('pause') }}>{W.pause}</button>}
           {actions.main === 'resume' && <button type="button" className={BTN_MAIN} disabled={busy} onClick={() => void change('resume')}>{W.resume}</button>}
           {actions.main === 'reauth' && <button type="button" className={BTN_MAIN} onClick={() => setReauth(true)}>{W.reauth}</button>}
@@ -150,7 +157,7 @@ function Detail() {
         <div className="flex min-w-0 flex-col gap-3">
           <section className={`${CARD} px-4 py-4 sm:px-5`} aria-labelledby="ai-can-do">
             <div className="flex items-center justify-between gap-3">
-              <h3 id="ai-can-do" className="font-serif text-[18px] font-normal leading-[24px] text-ink">{row.status === 'role_changed' ? W.hadTitle : W.canDoTitle}</h3>
+              <h3 id="ai-can-do" className="font-serif text-[18px] font-normal leading-[24px] text-ink">{TITLE_BY_STATE[row.status] ?? W.canDoTitle}</h3>
               {canEditGrant(row.status) && grantOk && <TextLink to={editPermissionsPath(row.connectionId!)}>{W.changePermissions}</TextLink>}
             </div>
             {grant === null && <div className="py-6"><Spinner size="md" /></div>}
@@ -176,12 +183,14 @@ function Detail() {
           </section>
           <section className={`${CARD} px-4 py-4`} aria-labelledby="ai-limits">
             <h3 id="ai-limits" className="font-serif text-[18px] font-normal leading-[24px] text-ink">{W.limitsTitle}</h3>
-            <dl className="mt-2 font-sans text-[14px]">
-              <div className="flex items-center justify-between gap-3 border-b border-border py-2">
-                <dt className="text-ink-secondary">{W.role}</dt>
-                <dd className="font-medium text-ink">{roleLine(row, facts)}</dd>
-              </div>
-            </dl>
+            {roleLine(row, facts) && (
+              <dl className="mt-2 font-sans text-[14px]">
+                <div className="flex items-center justify-between gap-3 border-b border-border py-2">
+                  <dt className="text-ink-secondary">{W.role}</dt>
+                  <dd className="font-medium text-ink">{roleLine(row, facts)}</dd>
+                </div>
+              </dl>
+            )}
             <p className="mt-2 font-sans text-[13px] text-ink-secondary">{W.never}</p>
           </section>
           <section className={`${CARD} px-4 py-4`} aria-labelledby="ai-last">
@@ -225,11 +234,12 @@ function rowAccountLineName(row: ConnectionRow, facts: ReturnType<typeof factsOf
 /** «Lo que puede hacer»: the groups she gave, then what it has no permission for. */
 function CanDo({ grant, company, muted }: { grant: GrantRead; company: boolean; muted: boolean }) {
   const { held, notHeld } = splitGroups(company, grant.grant.groups)
-  const modes: Record<string, GrantMode> = grant.grant.groups
+  // What it can do now is what the server lets through (her grant, capped by her inmobiliaria's policy), not only what she once chose.
+  const modes: Record<string, GrantMode> = grant.effective
   return (
     <div className="mt-1">
       {held.length > 0
-        ? <div className="-mx-3 sm:-mx-4"><PermissionTable rows={held} modes={modes} modesInfo={(g) => modesInfo(g, null)} readOnly muted={muted} flat /></div>
+        ? <div className="-mx-3 sm:-mx-4"><PermissionTable rows={held} modes={modes} modesInfo={(g) => modesInfo(g, grant.policy)} readOnly muted={muted} flat /></div>
         : <p className="mt-2 font-sans text-[15px] text-ink-secondary">{W.nothingYet}</p>}
       {notHeld.length > 0 && (
         <p className="mt-2 flex items-start gap-2 border-t border-border pt-3 font-sans text-[13px] leading-[19px] text-ink-secondary">

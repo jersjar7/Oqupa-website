@@ -12,14 +12,16 @@ export type Loaded =
 
 export function useConnectionGrant(uid: string | null, id: string): Loaded {
   const { state } = useConnections(uid)
-  const [grant, setGrant] = useState<GrantRead | 'failed' | null>(null)
+  // The grant belongs to the id it was read for: going from one connection to another never shows the first one's.
+  const [read, setRead] = useState<{ id: string; grant: GrantRead | 'failed' } | null>(null)
   useEffect(() => {
     if (!uid || !id) return
     let alive = true
-    setGrant(null)
-    void readGrant(uid, id).then((r) => { if (alive) setGrant(r.ok ? r.value : 'failed') })
+    setRead(null)
+    void readGrant(uid, id).then((r) => { if (alive) setRead({ id, grant: r.ok ? r.value : 'failed' }) })
     return () => { alive = false }
   }, [uid, id])
+  const grant = read && read.id === id ? read.grant : null
 
   if (state.kind === 'failed') return { kind: 'missing', message: state.message }
   if (state.kind === 'loading' || grant === null) return { kind: 'loading' }

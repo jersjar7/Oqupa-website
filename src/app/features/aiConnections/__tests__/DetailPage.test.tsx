@@ -186,7 +186,7 @@ describe('the states that need her (w-ia-reauth, w-ia-role)', () => {
     expect(await screen.findByText('Se agrega desde tu IA, no desde Oqupa.')).toBeTruthy()
   })
 
-  it('Cambió tu rol: names what she left, the old rows as «Lo que tenía», nothing to change, only Desconectar', async () => {
+  it('Cambió tu rol: names what she left, the old rows as «Lo que tenía», nothing to change and nothing to press (it already ended)', async () => {
     h.ctx = { kind: 'independent' }
     load(row({ status: 'role_changed', label: 'Cambió tu rol', statusReason: 'Saliste de Sol del Norte.' }))
     page()
@@ -197,7 +197,31 @@ describe('the states that need her (w-ia-reauth, w-ia-role)', () => {
     expect(screen.getByText('Perdió el acceso al instante.')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Cambiar permisos' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'PAUSAR' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'DESCONECTAR' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'DESCONECTAR' })).toBeNull()
+    expect(screen.getByText('Asesor independiente')).toBeTruthy()
+  })
+
+  it('what the table lights is what the server lets through: the inmobiliaria\'s cap lowers it, her stored choice does not', async () => {
+    h.grant.mockResolvedValue({ ok: true, value: { grant: { groups: { ...GROUPS, publicaciones: 'ejecutar' }, resources: { scope: 'all', listingIds: [], groupIds: [] } }, effective: { ...GROUPS, publicaciones: 'preparar' }, policy: { maxMode: 'preparar', groups: null }, needsReconsent: false, grantVersion: 2 } })
+    page()
+    const can = await screen.findByRole('region', { name: 'Lo que puede hacer' })
+    const g = await within(can).findByRole('group', { name: 'Publicaciones' })
+    expect(within(g).getByRole('img', { name: /Preparar: sí/ })).toBeTruthy()
+    expect(within(g).getByRole('img', { name: /Ejecutar: no/ })).toBeTruthy()
+  })
+
+  it('an ended connection says «Lo que tiene concedido» / «Lo que tenía», never «Lo que puede hacer»', async () => {
+    load(row({ status: 'expired', label: 'Vencida' }))
+    page()
+    expect(await screen.findByRole('heading', { name: 'Lo que tiene concedido' })).toBeTruthy()
+  })
+
+  it('with two Claude connections no activity is claimed for either', async () => {
+    h.sw.activityList = true
+    h.list.mockResolvedValue({ ok: true, value: [row(), row({ connectionId: 'c9' })] })
+    page()
+    await screen.findByRole('heading', { name: 'Claude' })
+    expect(screen.getByText('Todavía no hizo nada.')).toBeTruthy()
   })
 
   it('Vencida: says when it ended; Revocada: nothing to press', async () => {

@@ -101,6 +101,7 @@ export const ROW = {
   view: 'VER CONEXIÓN',
   resume: 'REANUDAR',
   reauth: 'AUTORIZAR OTRA VEZ',
+  continue: 'CONTINUAR',
   howToAdd: 'CÓMO AGREGAR UNA CONEXIÓN',
   seeStatus: 'VER ESTADO',
   support: 'HABLAR CON SOPORTE',
@@ -116,6 +117,7 @@ export const DETAIL = {
   disconnect: 'DESCONECTAR',
   canDoTitle: 'Lo que puede hacer',
   hadTitle: 'Lo que tenía',
+  grantedTitle: 'Lo que tiene concedido',
   changePermissions: 'Cambiar permisos',
   noPermission: 'No tiene permiso para:',
   nothingYet: 'Todavía no tiene ningún permiso.',
@@ -156,6 +158,7 @@ export const ROLE_LINE = {
   personal: 'Cuenta personal',
   admin: 'Administrador',
   asesor: 'Asesor',
+  independent: 'Asesor independiente',
 }
 
 export const PAUSE = {
