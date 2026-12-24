@@ -16,7 +16,10 @@ import NombreYFotoPage from '@/app/features/profilePhoto/NombreYFotoPage'
 import BloqueadosPage from '@/app/features/blocking/BloqueadosPage'
 import BlockedOwnersInitializer from '@/app/features/blocking/BlockedOwnersInitializer'
 import AiPrivacyPage from '@/app/features/aiHelp/AiPrivacyPage'
-import AiConnectionsPage from '@/app/features/studioSettings/AiConnectionsPage'
+import AiConnectionsPage from '@/app/features/aiConnections/AiConnectionsPage'
+import ConnectionDetailPage from '@/app/features/aiConnections/ConnectionDetailPage'
+import EditPermissionsPage from '@/app/features/aiConnections/EditPermissionsPage'
+import EditPropertiesPage from '@/app/features/aiConnections/EditPropertiesPage'
 // MetricsPage is lazy-loaded — it pulls in recharts (~120KB gzipped) and is
 // only used by the team-internal /app/numbers dashboard tab. No reason to
 // ship it in the main bundle for every visitor.
@@ -232,8 +235,12 @@ export default function App() {
           <Route path="/tu" element={<Suspense fallback={null}><TuRoute /></Suspense>} />
           {/* IA-26: Ajustes → Conexiones de IA → Privacidad y ayuda, behind aiConnections (off: Página no encontrada). */}
           <Route path="/ajustes/conexiones-ia/privacidad" element={<AiPrivacyPage />} />
-          {/* STU-S1: Ajustes → Conexiones de IA, with the monthly outside-AI limit (aiConnections + estudioSettings; off: Página no encontrada). */}
+          {/* IA-22: Ajustes → Conexiones de IA: the list, one connection, Cambiar permisos, Cambiar las propiedades (aiConnections; off: Página no encontrada).
+              STU-S1's monthly limit card sits on the list while estudioSettings is on. */}
           <Route path="/ajustes/conexiones-ia" element={<AiConnectionsPage />} />
+          <Route path="/ajustes/conexiones-ia/:id" element={<ConnectionDetailPage />} />
+          <Route path="/ajustes/conexiones-ia/:id/permisos" element={<EditPermissionsPage />} />
+          <Route path="/ajustes/conexiones-ia/:id/propiedades" element={<EditPropertiesPage />} />
           {/* Legacy public /numbers URL — moved into the gated dashboard tab
               at /app/numbers. Redirect old bookmarks through AuthGuard +
               MetricsGuard so only allowlisted teammates can reach it. */}
