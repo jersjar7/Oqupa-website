@@ -25,8 +25,8 @@ describe('the catalogue copy', () => {
     const raw = readFileSync(resolve(__dirname, '../notification-catalogue.json'))
     expect(createHash('sha256').update(raw).digest('hex')).toBe(
       // Changed by design (WA-04 + LEAD-06 / ACC-13 + LST-12 + PRO-00): whatsappIdle, hand-over notices, Reservada check,
-      // a join request closed after 7 days, joinPaid (FIX-Q-a-asj), planEnding (FIX-Q-a-plan), all off.
-      'ef56fdbccca5042547b9a9e7cbcc85e88f8a162f56a51057cca1a42c9e21ed4e',
+      // a join request closed after 7 days, joinPaid (FIX-Q-a-asj), planEnding (FIX-Q-a-plan), studioProjectReady and studioProjectFailed (STU-01a), all off.
+      '01a5584dc343e2c911055e4bda0b7bbc25f0c88931e4ea40529045e799ce4ce6',
     )
   })
 
