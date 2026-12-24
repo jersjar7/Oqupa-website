@@ -98,6 +98,7 @@ import VerifiedGuard from '@/app/components/guards/VerifiedGuard'
 import WizardBackButton from '@/app/features/listings/components/WizardBackButton'
 import { NegocioAnalytics, NegocioGroup, NegocioGroups, NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
 import { EstudioComprar, EstudioMovimientos } from '@/app/features/studioCredits/StudioRoutes'
+import { EstudioProyectos, EstudioProyecto } from '@/app/features/studioVideo/projects/ProjectsRoutes'
 import NegocioMenuPage from '@/app/features/negocio/pages/NegocioMenuPage'
 import CreateListingPage from '@/app/features/listings/pages/CreateListingPage'
 import { EditarGate, OldWizardGate, PublicarGate } from '@/app/features/publicar/PublicarGate'
@@ -350,6 +351,9 @@ export default function App() {
             {/* STU-L2: buying Estudio IA credits and their movements, behind estudioIA + estudioCredits (off on production). */}
             <Route path="estudio/comprar" element={<VerifiedGuard><EstudioComprar /></VerifiedGuard>} />
             <Route path="estudio/movimientos" element={<VerifiedGuard><EstudioMovimientos /></VerifiedGuard>} />
+            {/* STU-WEB-PROJ: Mis proyectos and the video page (a notification and the ready email open it), behind estudioIA + estudioAutoVideo. */}
+            <Route path="estudio/proyectos" element={<VerifiedGuard><EstudioProyectos /></VerifiedGuard>} />
+            <Route path="estudio/proyectos/:projectId" element={<VerifiedGuard><EstudioProyecto /></VerifiedGuard>} />
             {/* Batch 4 (L78): on a phone, her inmobiliaria's business pages as a list (from Mi perfil). */}
             <Route path="negocio" element={<VerifiedGuard><NegocioMenuPage /></VerifiedGuard>} />
             {/* ACC-12: the heir a titular named accepts here (switch titularExit; the server refuses otherwise). */}

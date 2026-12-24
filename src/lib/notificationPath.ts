@@ -54,6 +54,11 @@ export function notificationPath(type: string, data: Record<string, unknown>): s
   // IA-32: what your AI sends opens the screen it is about (b-ia-act-notif). An id that is not a plain id opens nothing special.
   const ai = aiNotificationPath(type, data)
   if (ai) return ai
+  // STU-WEB-PROJ: «Tu video está listo» and «No pudimos hacer tu video» open that project's page.
+  if (type === 'studioProjectReady' || type === 'studioProjectFailed') {
+    const id = typeof data.projectId === 'string' && PLAIN_ID.test(data.projectId) ? data.projectId : null
+    if (id) return `/app/estudio/proyectos/${id}`
+  }
   // NEG-15c: her reminders about her asesor open that question (E10).
   if (type === 'ownerAsk' && typeof data.listingId === 'string' && data.listingId) {
     return `${FIXED.userProperties}?tuAsesor=${encodeURIComponent(data.listingId)}`

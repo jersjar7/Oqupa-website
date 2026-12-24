@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+// STU-WEB-PROJ — Mis proyectos (w-ea-proyectos): cards with their state, chips with counts, search, the empty and failed states.
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+
+const h = vi.hoisted(() => ({ list: vi.fn() }))
+vi.mock('../projectsApi', async (orig) => ({ ...(await orig<typeof import('../projectsApi')>()), listProjects: (...a: unknown[]) => h.list(...a) }))
+vi.mock('../useListingCover', () => ({ useListingCover: () => null }))
+
+import ProyectosPage from '../pages/ProyectosPage'
+
+const NOW = Date.now()
+const row = (o: Record<string, unknown>) => ({ projectId: 'p', title: 'Casa', kind: 'video', status: 'ready', via: 'oqupa_ia', listingId: 'L', favorite: false, currentVersionId: 'v1', createdAtMs: NOW, updatedAtMs: NOW - 2 * 3_600_000, ...o })
+const ROWS = [
+  row({ projectId: 'p1', title: 'Casa en Los Ejidos', via: 'chatgpt', updatedAtMs: NOW - 2 * 86_400_000 }),
+  row({ projectId: 'p2', title: 'Casa en El Chipe', status: 'running', currentVersionId: null }),
+  row({ projectId: 'p3', title: 'Departamento en Club Grau', status: 'failed', currentVersionId: null, via: 'claude', updatedAtMs: NOW - 30 * 3_600_000 }),
+  row({ projectId: 'p4', title: 'Local en Centro', kind: 'images', favorite: true }),
+  row({ projectId: 'p5', title: 'Borrador de casa', status: 'draft', currentVersionId: null, updatedAtMs: NOW - 6 * 86_400_000 }),
+]
+const show = () => render(<MemoryRouter><ProyectosPage uid="u1" accountKey="u1" /></MemoryRouter>)
+
+describe('Mis proyectos', () => {
+  beforeEach(() => { cleanup(); h.list.mockReset(); h.list.mockResolvedValue({ ok: true, projects: ROWS }) })
+
+  it('reads the account\'s projects and draws a card per project that opens its page', async () => {
+    show()
+    const link = await screen.findByRole('link', { name: 'Abrir Casa en Los Ejidos' })
+    expect(h.list).toHaveBeenCalledWith({ uid: 'u1', accountKey: 'u1' })
+    expect(link.getAttribute('href')).toBe('/app/estudio/proyectos/p1')
+    expect(screen.getAllByRole('link')).toHaveLength(5)
+  })
+
+  it('says the state of each, as drawn: Lista · hace 2 días, Generando tu video, No se completó · ayer, Borrador · hace 6 días', async () => {
+    show()
+    await screen.findByText('Casa en Los Ejidos')
+    const text = (name: string) => screen.getByRole('link', { name }).textContent ?? ''
+    expect(text('Abrir Casa en Los Ejidos')).toContain('Lista · hace 2 días')
+    expect(text('Abrir Casa en Los Ejidos')).toContain('ChatGPT')
+    expect(text('Abrir Casa en El Chipe')).toContain('Generando tu video')
+    expect(text('Abrir Departamento en Club Grau')).toContain('No se completó · ayer')
+    expect(text('Abrir Departamento en Club Grau')).toContain('Claude')
+    expect(text('Abrir Borrador de casa')).toContain('Borrador · hace 6 días')
+  })
+
+  it('a failed re-edit leaves the project «Lista» (its video is still there); a re-edit in progress says Rehaciendo', async () => {
+    h.list.mockResolvedValue({ ok: true, projects: [row({ projectId: 'a', title: 'A', status: 'failed' }), row({ projectId: 'b', title: 'B', status: 'running' })] })
+    show()
+    expect((await screen.findByRole('link', { name: 'Abrir A' })).textContent).toContain('Lista')
+    expect(screen.getByRole('link', { name: 'Abrir B' }).textContent).toContain('Rehaciendo tu video')
+  })
+
+  it('counts each chip and a chip filters', async () => {
+    show()
+    await screen.findByText('Casa en Los Ejidos')
+    const count = (n: string) => screen.getByRole('tab', { name: new RegExp(`^${n}`) }).textContent
+    expect(count('Todos')).toBe('Todos5')
+    expect(count('Videos')).toBe('Videos4')
+    expect(count('Imágenes')).toBe('Imágenes1')
+    expect(count('Favoritos')).toBe('Favoritos1')
+    expect(count('En proceso')).toBe('En proceso1')
+    expect(count('Borradores')).toBe('Borradores1')
+    fireEvent.click(screen.getByRole('tab', { name: /^Favoritos/ }))
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual(['Abrir Local en Centro'])
+  })
+
+  it('searches by name, ignoring accents and capitals; nothing found says so', async () => {
+    show()
+    await screen.findByText('Casa en Los Ejidos')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'CLUB grau' } })
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })
+    expect(screen.getByText('No encontramos proyectos con ese nombre.')).toBeTruthy()
+  })
+
+  it('no projects: one line and one action to create a video', async () => {
+    h.list.mockResolvedValue({ ok: true, projects: [] })
+    show()
+    expect(await screen.findByText('Todavía no tienes proyectos.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Crear un video' })).toBeTruthy()
+  })
+
+  it('a failed read says so and the retry reads again', async () => {
+    h.list.mockResolvedValueOnce({ ok: false, code: 'error', message: 'x' })
+    show()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Casa en Los Ejidos')).toBeTruthy()
+    expect(h.list).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the project title as text, never as markup', async () => {
+    h.list.mockResolvedValue({ ok: true, projects: [row({ title: '<img src=x onerror=alert(1)>' })] })
+    show()
+    const link = await screen.findByRole('link')
+    expect(within(link).getByText('<img src=x onerror=alert(1)>')).toBeTruthy()
+    expect(link.querySelector('img[src="x"]')).toBeNull()
+  })
+})
