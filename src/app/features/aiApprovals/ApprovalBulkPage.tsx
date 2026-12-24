@@ -140,17 +140,19 @@ function Bulk() {
             <table className="w-full table-fixed border-collapse text-left font-sans text-[15px]">
               <thead>
                 <tr className="text-xs font-medium uppercase tracking-wide text-ink-secondary">
-                  <th className="w-[40%] py-3 pr-2 font-medium">{BULK.property}</th><th className="w-[30%] py-3 pr-2 font-medium">{BULK.today}</th><th className="w-[30%] py-3 font-medium">{BULK.after}</th>
+                  <th className="w-[34%] py-3 pr-2 font-medium">{BULK.property}</th><th className="w-[33%] py-3 pr-2 font-medium">{BULK.today}</th><th className="w-[33%] py-3 font-medium">{BULK.after}</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((a, i) => {
                   const c = a.changes[0]
+                  // A price stays on one line; words wrap.
+                  const nowrap = a.kind === 'price' ? 'whitespace-nowrap' : 'break-words'
                   return (
                     <tr key={a.id} className={`border-t border-border align-top ${states[i] === 'changed' ? 'bg-yellow-soft' : ''}`}>
                       <td className="py-3 pr-2 font-medium text-ink">{label(a)}</td>
-                      <td className="break-words py-3 pr-2 text-ink">{c && !c.hidden ? short(c.before) : '—'}</td>
-                      <td className="break-words py-3 font-medium text-green-d">{c && !c.hidden ? short(c.after) : '—'}</td>
+                      <td className={`${nowrap} py-3 pr-2 text-ink`}>{c && !c.hidden ? short(c.before) : '—'}</td>
+                      <td className={`${nowrap} py-3 font-medium text-green-d`}>{c && !c.hidden ? short(c.after) : '—'}</td>
                     </tr>
                   )
                 })}
