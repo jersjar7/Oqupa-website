@@ -1,0 +1,64 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const callable = vi.fn()
+vi.mock('firebase/functions', () => ({ getFunctions: () => ({}), httpsCallable: () => callable }))
+
+import * as api from '../studioVideoApi'
+
+const C = { accountKey: 'u1', uid: 'u1' }
+beforeEach(() => callable.mockReset())
+
+describe('studioVideoApi', () => {
+  it('sends every command as her own uid on the web, with the idempotency key she gave', async () => {
+    callable.mockResolvedValue({ data: { status: 'accepted', requestId: 'vr_1', projectId: 'p1' } })
+    const out = await api.requestVideo(C, { listingId: 'L1' }, 'key-1')
+    expect(out).toEqual({ ok: true, requestId: 'vr_1', projectId: 'p1' })
+    expect(callable).toHaveBeenCalledWith({
+      command: 'studio.video.request', accountKey: 'u1', target: { kind: 'user', id: 'u1' }, args: { listingId: 'L1' }, idempotencyKey: 'key-1', client: { app: 'web' },
+    })
+  })
+
+  it('a refusal is a value with the server sentence; a thrown error is the generic one', async () => {
+    callable.mockResolvedValueOnce({ data: { status: 'refused', refusal: { code: 'too_few_photos', message: 'La propiedad necesita al menos 3 fotos que se puedan usar.' } } })
+    expect(await api.requestVideo(C, { listingId: 'L1' }, 'k')).toEqual({ ok: false, code: 'too_few_photos', message: 'La propiedad necesita al menos 3 fotos que se puedan usar.' })
+    callable.mockRejectedValueOnce(new Error('net'))
+    expect(await api.requestVideo(C, { listingId: 'L1' }, 'k')).toMatchObject({ ok: false, code: 'error', message: api.GENERIC_VIDEO_ERROR })
+  })
+
+  it('a short balance keeps the price and the shortfall', async () => {
+    callable.mockResolvedValue({ data: { status: 'refused', refusal: { code: 'insufficient_credits', message: 'x' }, credits: 34, shortfall: 4 } })
+    expect(await api.quoteVideo(C, 'vr_1')).toMatchObject({ ok: false, code: 'insufficient_credits', credits: 34, shortfall: 4 })
+  })
+
+  it('reads a request into a safe shape (unknown option keys dropped, missing lists empty)', async () => {
+    callable.mockResolvedValue({ data: { status: 'ok', request: { requestId: 'vr_1', projectId: 'p1', listingId: 'L1', state: 'ready', options: { voiceOver: true, x: 1 }, photoCount: 5, analysis: { outcome: 'proceed', usable: 5 } } } })
+    const out = await api.readRequest(C, 'vr_1')
+    expect(out.ok && out.request.options).toEqual({ profilePhoto: false, agencyLogo: false, aiLabelWholeVideo: false, voiceOver: true, showPhone: false })
+    expect(out.ok && out.request.photoKeys).toEqual([])
+    expect(out.ok && out.request.notifyBy).toEqual(['app', 'email'])
+  })
+
+  it('a quote without a price is an error, never a number made up', async () => {
+    callable.mockResolvedValue({ data: { status: 'created' } })
+    expect(await api.quoteVideo(C, 'vr_1')).toMatchObject({ ok: false, code: 'error' })
+  })
+
+  it('generate answers a started job, or a spend request for a member who must ask', async () => {
+    callable.mockResolvedValueOnce({ data: { status: 'accepted', jobId: 'j1', projectId: 'p1', credits: 34 } })
+    expect(await api.generateVideo(C, 'q1', 34, 'k')).toEqual({ ok: true, started: { jobId: 'j1', projectId: 'p1', credits: 34 } })
+    callable.mockResolvedValueOnce({ data: { status: 'spend_request', expiresAt: 5 } })
+    expect(await api.generateVideo(C, 'q1', 34, 'k')).toEqual({ ok: true, started: { spendRequest: true, expiresAt: 5 } })
+  })
+
+  it('reads the job status with the cancel flag and the stage', async () => {
+    callable.mockResolvedValue({ data: { status: 'ok', state: 'working', versionId: 'v1', canCancel: true, stage: 'preparing', credits: 34 } })
+    expect(await api.videoStatus(C, 'p1', 'j1')).toEqual({ ok: true, video: { state: 'working', versionId: 'v1', canCancel: true, stage: 'preparing', credits: 34 } })
+  })
+
+  it('consent: read and set', async () => {
+    callable.mockResolvedValueOnce({ data: { status: 'ok', granted: false } })
+    expect(await api.readConsent(C)).toEqual({ ok: true, granted: false })
+    callable.mockResolvedValueOnce({ data: { status: 'applied', granted: true } })
+    expect(await api.setConsent(C, true)).toEqual({ ok: true, granted: true })
+  })
+})
