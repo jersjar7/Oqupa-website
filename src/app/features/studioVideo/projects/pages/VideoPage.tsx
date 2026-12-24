@@ -81,7 +81,7 @@ function Versions({ project, ctx, onChanged, now }: { project: ProjectDetail; ct
           const when = agoWords(v.finishedAtMs ?? v.createdAtMs, now)
           return (
             <li key={v.versionId} className="flex items-center gap-3 py-3">
-              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${current ? 'border-secondary bg-secondary' : 'border-separator'}`}>{current && <span className="h-2 w-2 rounded-full bg-white" />}</span>
+              <span aria-hidden="true" className={`hidden h-6 w-6 shrink-0 items-center justify-center lg:flex rounded-full border-2 ${current ? 'border-secondary bg-secondary' : 'border-separator'}`}>{current && <span className="h-2 w-2 rounded-full bg-white" />}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-sans text-lg font-medium leading-6 text-ink">{VERSIONS.version(v.number)}</span>
                 <span className="block font-sans text-base leading-5 text-ink-secondary">{v.number === 1 ? VERSIONS.first : ''}<span className="hidden lg:inline">{v.number === 1 && when ? ' · ' : ''}{when}</span></span>
@@ -124,7 +124,7 @@ function Delivered({ project, ctx, company, companyName, reload }: { project: Pr
 
   return (
     <div className={WRAP}>
-      <div className="grid grid-cols-2 items-start gap-x-4 gap-y-5 lg:grid-cols-[300px_minmax(0,1fr)_380px] lg:gap-x-8">
+      <div className="grid grid-cols-[2fr_3fr] items-start gap-x-4 gap-y-5 lg:grid-cols-[300px_minmax(0,1fr)_380px] lg:gap-x-8">
         <header className="col-span-2 col-start-1 row-start-1 lg:col-span-2">
           <BackLink to={PROJECTS_PATH}>{PAGE.back}</BackLink>
           <Title>{project.title}</Title>
