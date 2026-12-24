@@ -155,6 +155,8 @@ import PapeleraPage from '@/app/features/papelera/pages/PapeleraPage'
 import CreateInmobiliariaPage from '@/app/features/inmobiliaria/pages/CreateInmobiliariaPage'
 import InvitacionPage from '@/app/features/inmobiliaria/pages/InvitacionPage'
 import EquipoInmobiliariaPage from '@/app/features/inmobiliaria/pages/EquipoInmobiliariaPage'
+import ApprovalsPage from '@/app/features/aiApprovals/ApprovalsPage'
+import ApprovalDetailPage from '@/app/features/aiApprovals/ApprovalDetailPage'
 import AiTeamPage from '@/app/features/aiTeam/AiTeamPage'
 import AiTeamDetailPage from '@/app/features/aiTeam/AiTeamDetailPage'
 import AiPolicyPage from '@/app/features/aiTeam/AiPolicyPage'
@@ -241,6 +243,8 @@ export default function App() {
           {/* IA-22: Ajustes → Conexiones de IA: the list, one connection, Cambiar permisos, Cambiar las propiedades (aiConnections; off: Página no encontrada).
               STU-S1's monthly limit card sits on the list while estudioSettings is on. */}
           <Route path="/ajustes/conexiones-ia" element={<AiConnectionsPage />} />
+          <Route path="/ajustes/conexiones-ia/aprobaciones" element={<ApprovalsPage />} />
+          <Route path="/ajustes/conexiones-ia/aprobaciones/:id" element={<ApprovalDetailPage />} />
           <Route path="/ajustes/conexiones-ia/:id" element={<ConnectionDetailPage />} />
           <Route path="/ajustes/conexiones-ia/:id/permisos" element={<EditPermissionsPage />} />
           <Route path="/ajustes/conexiones-ia/:id/propiedades" element={<EditPropertiesPage />} />
