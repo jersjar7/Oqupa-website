@@ -22,7 +22,7 @@ const ver = (n: number, status = 'ready', extra: Record<string, unknown> = {}) =
   versionId: `v${n}`, number: n, parentVersionId: n > 1 ? `v${n - 1}` : null, status, createdAtMs: Date.now() - (4 - n) * 3_600_000, finishedAtMs: Date.now() - (4 - n) * 3_600_000,
   deliverables: [{ kind: 'video', status: status === 'ready' ? 'ready' : 'failed', credits: 12, url: status === 'ready' ? `https://acct.r2.cloudflarestorage.com/v${n}.mp4?sig=1` : null, posterUrl: status === 'ready' ? `https://acct.r2.cloudflarestorage.com/p${n}.jpg?sig=1` : null }], ...extra,
 })
-const video = (o: Record<string, unknown> = {}) => ({ requestId: 'vr_1', options: OPTS, userLine: 'Destaca la piscina', revisionsLeft: 2, revising: false, versionLines: {}, ...o })
+const video = (o: Record<string, unknown> = {}) => ({ requestId: 'vr_1', mine: true, options: OPTS, userLine: 'Destaca la piscina', revisionsLeft: 2, revising: false, versionLines: {}, ...o })
 const project = (o: Record<string, unknown> = {}) => ({
   projectId: 'pj1', title: 'Casa en Los Ejidos', kind: 'video', status: 'ready', via: 'oqupa_ia', listingId: 'L1', favorite: false, currentVersionId: 'v1',
   createdAtMs: 1, updatedAtMs: Date.now() - 86_400_000, versions: [ver(1)], video: video(), ...o,

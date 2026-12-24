@@ -3,7 +3,7 @@
 // The Propiedad / IA usada / Fecha menus of the drawing are left for the item that adds the other project kinds.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertTriangle, LoaderCircle, Play, Search } from 'lucide-react'
+import { AlertTriangle, Heart, LoaderCircle, Play, Search } from 'lucide-react'
 import EmptyState, { PageSkeleton } from '@/app/components/ui/EmptyState'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { listProjects, type ProjectRow } from '../projectsApi'
@@ -29,6 +29,7 @@ function Card({ p, now }: { p: ProjectRow; now: number }) {
         <span className="relative block aspect-[16/9] overflow-hidden rounded-[14px] bg-green-soft">
           {cover && <img src={cover} alt="" loading="lazy" className={`h-full w-full object-cover ${faded ? 'opacity-40' : ''}`} />}
           {state === 'failed' && <span aria-hidden="true" className="absolute inset-0 bg-red-soft/70" />}
+          {p.favorite && <span role="img" aria-label="Favorito" className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-secondary"><Heart className="h-[18px] w-[18px] fill-current" /></span>}
           <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
             {state === 'ready' && p.kind !== 'images' && <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-secondary shadow-light"><Play className="h-5 w-5 fill-current" /></span>}
             {state === 'running' && <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-secondary"><LoaderCircle className="h-6 w-6 animate-spin motion-reduce:animate-none" /></span>}

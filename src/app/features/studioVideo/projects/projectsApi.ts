@@ -33,7 +33,7 @@ export interface Version {
   deliverables: Deliverable[]
 }
 export interface Options { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; voiceOver: boolean; showPhone: boolean }
-export interface VideoInfo { requestId: string; options: Options; userLine: string; revisionsLeft: number; revising: boolean; versionLines: Record<string, string> }
+export interface VideoInfo { requestId: string; mine: boolean; options: Options; userLine: string; revisionsLeft: number; revising: boolean; versionLines: Record<string, string> }
 export interface ProjectDetail extends ProjectRow { versions: Version[]; video: VideoInfo | null }
 
 export type Failure = { ok: false; code: string; message: string }
@@ -104,6 +104,7 @@ function asVideo(x: unknown): VideoInfo | null {
   for (const [k, t] of Object.entries(rec(v.versionLines))) if (typeof t === 'string') lines[k] = t
   return {
     requestId,
+    mine: v.mine !== false,
     options: { profilePhoto: o.profilePhoto === true, agencyLogo: o.agencyLogo === true, aiLabelWholeVideo: o.aiLabelWholeVideo === true, voiceOver: o.voiceOver === true, showPhone: o.showPhone === true },
     userLine: typeof v.userLine === 'string' ? v.userLine : '',
     revisionsLeft: Math.max(0, Math.min(2, Math.trunc(num(v.revisionsLeft) ?? 0))),

@@ -8,7 +8,7 @@ const ver = (n: number, status = 'ready', o: Partial<Version> = {}): Version => 
   deliverables: [{ kind: 'video', status: status === 'ready' ? 'ready' : 'failed', credits: 12, url: status === 'ready' ? `https://r2.example/v${n}.mp4` : null, posterUrl: null }], ...o,
 })
 const detail = (o: Partial<ProjectDetail> = {}): ProjectDetail => ({
-  ...row(), versions: [ver(1)], video: { requestId: 'vr', options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, voiceOver: false, showPhone: false }, userLine: '', revisionsLeft: 2, revising: false, versionLines: {} }, ...o,
+  ...row(), versions: [ver(1)], video: { requestId: 'vr', mine: true, options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, voiceOver: false, showPhone: false }, userLine: '', revisionsLeft: 2, revising: false, versionLines: {} }, ...o,
 })
 
 describe('states', () => {
@@ -69,5 +69,6 @@ describe('the Rehacer panel', () => {
     expect(redoPanel(detail({ versions: [ver(1), ver(2, 'failed')] }))).toEqual({ kind: 'failed', left: 2 })
     expect(redoPanel(detail({ versions: [ver(1), ver(2, 'failed')], video: { ...detail().video!, revisionsLeft: 0 } }))).toEqual({ kind: 'used' })
   })
+  it('a video she only reads (an admin on a colleague\'s) has no panel', () => { expect(redoPanel(detail({ video: { ...detail().video!, mine: false } }))).toBeNull() })
   it('a project that is not an automatic video has no panel', () => { expect(redoPanel(detail({ video: null }))).toBeNull() })
 })

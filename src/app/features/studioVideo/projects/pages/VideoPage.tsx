@@ -26,7 +26,6 @@ function Chip({ tone, children }: { tone: 'ready' | 'failed' | 'working'; childr
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-sans text-xs font-medium uppercase tracking-[1px] ${c}`}>
       {tone !== 'failed' && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-secondary" />}
-      {tone === 'failed' && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-error" />}
       {children}
     </span>
   )
@@ -88,7 +87,7 @@ function Versions({ project, ctx, onChanged, now }: { project: ProjectDetail; ct
               </span>
               {current
                 ? <span className="rounded-full bg-green-soft px-3 py-1 font-sans text-[11px] font-medium uppercase tracking-[1px] text-green-d">{VERSIONS.current}</span>
-                : <button type="button" disabled={busy !== null} aria-label={VERSIONS.restoreLabel(v.number)} onClick={() => { void restore(v.versionId) }} className={`cursor-pointer rounded font-sans text-base font-medium text-secondary hover:underline disabled:opacity-60 ${FOCUS_RING}`}>{busy === v.versionId ? VERSIONS.restoring : VERSIONS.restore}</button>}
+                : <button type="button" disabled={busy !== null} aria-label={VERSIONS.restoreLabel(v.number)} onClick={() => { void restore(v.versionId) }} className={`-mr-3 min-h-[44px] cursor-pointer rounded px-3 font-sans text-base font-medium text-secondary hover:underline disabled:opacity-60 ${FOCUS_RING}`}>{busy === v.versionId ? VERSIONS.restoring : VERSIONS.restore}</button>}
             </li>
           )
         })}
@@ -124,14 +123,14 @@ function Delivered({ project, ctx, company, companyName, reload }: { project: Pr
 
   return (
     <div className={WRAP}>
-      <div className="grid grid-cols-[2fr_3fr] items-start gap-x-4 gap-y-5 lg:grid-cols-[300px_minmax(0,1fr)_380px] lg:gap-x-8">
+      <div className="grid grid-cols-[2fr_3fr] items-start gap-x-4 gap-y-5 lg:grid-cols-[300px_minmax(0,1fr)_380px] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8">
         <header className="col-span-2 col-start-1 row-start-1 lg:col-span-2">
           <BackLink to={PROJECTS_PATH}>{PAGE.back}</BackLink>
           <Title>{project.title}</Title>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-base text-ink-secondary"><Chip tone="ready">{PAGE.ready}</Chip><span>{meta}</span></p>
         </header>
 
-        <div className="col-start-1 row-span-2 row-start-2 lg:row-span-3">
+        <div className="col-start-1 row-span-2 row-start-2 lg:row-span-2">
           <video key={cur.url} src={cur.url} poster={cur.posterUrl ?? undefined} controls playsInline preload="metadata" aria-label={PAGE.videoLabel(project.title)}
             onLoadedMetadata={(e) => setSeconds(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : null)}
             onError={() => { if (!retried.current) { retried.current = true; void reload() } else setError(PAGE.videoExpired) }}
@@ -139,7 +138,7 @@ function Delivered({ project, ctx, company, companyName, reload }: { project: Pr
           {seconds !== null && <p className="sr-only">{mmss(seconds)}</p>}
         </div>
 
-        <div className="col-start-2 row-start-2 flex flex-col gap-3 lg:col-start-3 lg:row-start-1 lg:flex-row lg:justify-end lg:self-start">
+        <div className="col-start-2 row-start-2 flex flex-col gap-3 lg:col-start-3 lg:row-start-1 lg:mt-9 lg:flex-row lg:justify-end lg:self-start">
           <button type="button" disabled={busy} onClick={() => { void onDownload() }} className={SOLID}><Download aria-hidden="true" className="h-[18px] w-[18px]" />{busy ? PAGE.downloading : PAGE.download}</button>
           <button type="button" onClick={() => setShare(true)} className={OUTLINE}><Share2 aria-hidden="true" className="hidden h-[18px] w-[18px] lg:block" />{PAGE.share}</button>
         </div>
@@ -165,20 +164,24 @@ function Delivered({ project, ctx, company, companyName, reload }: { project: Pr
 function Failed({ project, now }: { project: ProjectDetail; now: number }) {
   const navigate = useNavigate()
   const ago = agoWords(project.updatedAtMs, now)
+  // Phone (m-w-ea-fallo): the message in its card, the note under it in plain grey, the two buttons below. Computer (w-ea-fallo): one card
+  // holding the message, the buttons and the italic note.
   return (
     <div className={WRAP}>
       <BackLink to={PROJECTS_PATH}>{PAGE.back}</BackLink>
       <Title>{project.title}</Title>
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-base text-ink-secondary"><Chip tone="failed">{FAILURE.chip}</Chip><span>{[PAGE.video, ago, LIST.via[project.via]].filter(Boolean).join(' · ')}</span></p>
-      <section className={`${CARD} mt-6 px-6 py-10 text-center sm:py-16`}>
-        <span aria-hidden="true" className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-green-soft text-green-d"><AlertTriangle className="h-10 w-10" strokeWidth={1.6} /></span>
-        <h2 className="mx-auto mt-6 max-w-md font-serif text-[28px] font-normal leading-9 text-ink">{FAILURE.title}</h2>
-        <p className="mx-auto mt-3 max-w-md font-sans text-lg leading-7 text-ink-secondary">{FAILURE.line}</p>
-        <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row">
+      <section className="mt-6 flex flex-col text-center lg:rounded-[20px] lg:bg-white lg:px-6 lg:py-16 lg:shadow-light">
+        <div className={`${CARD} px-6 py-10 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none`}>
+          <span aria-hidden="true" className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-green-soft text-green-d"><AlertTriangle className="h-10 w-10" strokeWidth={1.6} /></span>
+          <h2 className="mx-auto mt-6 max-w-md font-serif text-[28px] font-normal leading-9 text-ink">{FAILURE.title}</h2>
+          <p className="mx-auto mt-3 max-w-md font-sans text-lg leading-7 text-ink-secondary">{FAILURE.line}</p>
+        </div>
+        <div className="order-3 mt-6 flex flex-col items-stretch justify-center gap-3 lg:order-2 lg:mt-8 lg:flex-row">
           <button type="button" onClick={() => navigate(CREATE_PATH, { state: { listingId: project.listingId } })} className={SOLID}><RefreshCw aria-hidden="true" className="h-[18px] w-[18px]" />{FAILURE.retry}</button>
           <Link to={PROJECTS_PATH} className={OUTLINE}>{FAILURE.back}</Link>
         </div>
-        <p className="mx-auto mt-5 max-w-lg font-serif text-base font-light italic leading-6 text-ink-secondary">{FAILURE.note}</p>
+        <p className="order-2 mx-auto mt-5 max-w-lg font-sans text-base leading-6 text-ink-secondary lg:order-3 lg:font-serif lg:font-light lg:italic">{FAILURE.note}</p>
       </section>
       <p className="mt-5 hidden text-center lg:block"><Link to={MOVEMENTS_PATH} className={`rounded font-sans text-base font-medium text-secondary hover:underline ${FOCUS_RING}`}>{FAILURE.movements}</Link></p>
     </div>

@@ -81,7 +81,7 @@ export type RedoPanel =
 export function redoPanel(p: ProjectDetail): RedoPanel | null {
   const v = p.video
   const cur = currentVideo(p)
-  if (!v || !cur) return null
+  if (!v || !cur || !v.mine) return null // an admin reading a colleague's video cannot re-edit it
   const running = v.revising || p.versions.some((x) => x.status === 'running' && x.number > cur.version.number)
   if (running) return { kind: 'running', left: v.revisionsLeft }
   if (v.revisionsLeft <= 0) return { kind: 'used' }

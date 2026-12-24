@@ -62,7 +62,7 @@ describe('reading a project', () => {
     expect(out.ok && out.project.versions[0]!.deliverables[0]).toMatchObject({ url: 'https://acct.r2.cloudflarestorage.com/a.mp4?sig=1', posterUrl: null })
     expect(out.ok && out.project.versions[1]!.deliverables[0]!.url).toBeNull()
     expect(out.ok && out.project.video).toEqual({
-      requestId: 'vr_1', options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, voiceOver: false, showPhone: false }, userLine: 'destaca la piscina', revisionsLeft: 2, revising: false, versionLines: { v1: 'destaca la piscina' },
+      requestId: 'vr_1', mine: true, options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, voiceOver: false, showPhone: false }, userLine: 'destaca la piscina', revisionsLeft: 2, revising: false, versionLines: { v1: 'destaca la piscina' },
     })
     expect(sent()[0]).toMatchObject({ command: 'studio.project.read', args: { projectId: 'p1' } })
   })
