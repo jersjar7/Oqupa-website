@@ -126,3 +126,14 @@ describe('IA-32: what your AI sends opens the screen it is about', () => {
     expect(notificationPath('aiAccessDenied', { connectionId: 'a/b' })).toBe('/ajustes/conexiones-ia')
   })
 })
+
+describe('STU-WEB-PROJ: the video notices open the video page', () => {
+  it('«Tu video está listo» and «No pudimos hacer tu video» open that project', () => {
+    expect(notificationPath('studioProjectReady', { projectId: 'pj_1' })).toBe('/app/estudio/proyectos/pj_1')
+    expect(notificationPath('studioProjectFailed', { projectId: 'pj_1' })).toBe('/app/estudio/proyectos/pj_1')
+  })
+  it('without a plain project id they open the notifications list, never a made-up path', () => {
+    expect(notificationPath('studioProjectReady', {})).toBe('/app/notificaciones')
+    expect(notificationPath('studioProjectReady', { projectId: '../../admin' })).toBe('/app/notificaciones')
+  })
+})
