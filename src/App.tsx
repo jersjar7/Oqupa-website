@@ -155,6 +155,9 @@ import PapeleraPage from '@/app/features/papelera/pages/PapeleraPage'
 import CreateInmobiliariaPage from '@/app/features/inmobiliaria/pages/CreateInmobiliariaPage'
 import InvitacionPage from '@/app/features/inmobiliaria/pages/InvitacionPage'
 import EquipoInmobiliariaPage from '@/app/features/inmobiliaria/pages/EquipoInmobiliariaPage'
+import AiTeamPage from '@/app/features/aiTeam/AiTeamPage'
+import AiTeamDetailPage from '@/app/features/aiTeam/AiTeamDetailPage'
+import AiPolicyPage from '@/app/features/aiTeam/AiPolicyPage'
 import SumarAsesorPage from '@/app/features/inmobiliaria/pages/SumarAsesorPage'
 import InstagramPreviewPage from '@/app/features/channelPreviews/pages/InstagramPreviewPage'
 import AccountsPreviewPage from '@/app/features/channelPreviews/pages/AccountsPreviewPage'
@@ -406,6 +409,10 @@ export default function App() {
             <Route path="inmobiliaria/crear" element={<VerifiedGuard><CreateInmobiliariaPage /></VerifiedGuard>} />
             {/* ACC-05: Equipo — places, invitations, requests, roles (membershipJoin; the server checks admin). */}
             <Route path="inmobiliaria/equipo" element={<VerifiedGuard><EquipoInmobiliariaPage /></VerifiedGuard>} />
+            {/* IA-24: the administradora's Conexiones de IA and Política (behind aiConnections; the pages check it). */}
+            <Route path="inmobiliaria/equipo/ia" element={<VerifiedGuard><AiTeamPage /></VerifiedGuard>} />
+            <Route path="inmobiliaria/equipo/ia/politica" element={<VerifiedGuard><AiPolicyPage /></VerifiedGuard>} />
+            <Route path="inmobiliaria/equipo/ia/:id" element={<VerifiedGuard><AiTeamDetailPage /></VerifiedGuard>} />
             {/* PLN-01: Plan — the total, places, card and cancelling, behind negocioBilling (the page checks it and the admin). */}
             <Route path="plan" element={<VerifiedGuard><Suspense fallback={null}><PlanPage /></Suspense></VerifiedGuard>} />
             {/* NEG-22: Tu página y QR, Editar página (NEG-23's Imprimir QR opens from it, behind qrPrint). */}
