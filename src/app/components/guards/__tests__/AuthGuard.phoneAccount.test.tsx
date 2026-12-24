@@ -6,13 +6,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
-const h = vi.hoisted(() => ({ on: true, phone: true }))
+const h = vi.hoisted(() => ({ on: true as boolean | 'loading', phone: true }))
 const auth = { firebaseUser: null as unknown, isLoading: false, isInitialized: true }
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => auth }))
 vi.mock('@/app/components/ui', () => ({ Spinner: () => <div data-testid="spinner" /> }))
 vi.mock('@/app/features/phoneAccount/phoneAccount', async (orig) => ({
   ...(await orig<typeof import('@/app/features/phoneAccount/phoneAccount')>()),
-  usePhoneAccount: () => h.on,
+  usePhoneAccount: () => h.on === true,
+  usePhoneAccountState: () => h.on,
 }))
 vi.mock('@/app/components/shell/phoneShell', async (orig) => ({
   ...(await orig<typeof import('@/app/components/shell/phoneShell')>()),
@@ -30,6 +31,7 @@ function renderAt(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/app/listings/new" element={<AuthGuard><div>protected</div></AuthGuard>} />
+        <Route path="/autorizacion/:id" element={<AuthGuard><div>protected</div></AuthGuard>} />
         <Route path="/app/verify" element={<AuthGuard><div>verify</div></AuthGuard>} />
         <Route path="*" element={<Where />} />
       </Routes>
@@ -53,6 +55,20 @@ describe('AuthGuard with phoneAccount', () => {
     h.on = false
     renderAt('/app/listings/new')
     expect(screen.getByTestId('where').textContent).toBe('/app/login')
+  })
+  it('waits for the switch before deciding, then goes to /entrar (QA 2026-12-23)', () => {
+    h.on = 'loading'
+    const view = renderAt('/app/listings/new?x=1')
+    expect(screen.getByTestId('spinner')).toBeTruthy()
+    expect(screen.queryByTestId('where')).toBeNull()
+    h.on = true
+    view.unmount()
+    renderAt('/app/listings/new?x=1')
+    expect(screen.getByTestId('where').textContent).toBe('/entrar?volver=%2Fapp%2Flistings%2Fnew%3Fx%3D1')
+  })
+  it('sends a non-/app protected link the same way back', () => {
+    renderAt('/autorizacion/abc?t=1')
+    expect(screen.getByTestId('where').textContent).toBe('/entrar?volver=%2Fautorizacion%2Fabc%3Ft%3D1')
   })
   it('lets a signed-in account through', () => {
     auth.firebaseUser = { uid: 'u' }

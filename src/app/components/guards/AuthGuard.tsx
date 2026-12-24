@@ -2,7 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { Spinner } from '@/app/components/ui'
 import { loginUrlAfterEmailChange, pendingEmailChange } from '@/lib/emailChange'
-import { usePhoneAccount, entrarUrl } from '@/app/features/phoneAccount/phoneAccount'
+import { usePhoneAccountState, entrarUrl } from '@/app/features/phoneAccount/phoneAccount'
 import { usePhoneWidth } from '@/app/components/shell/phoneShell'
 
 interface AuthGuardProps {
@@ -13,11 +13,15 @@ export default function AuthGuard({ children }: AuthGuardProps) {
   const { firebaseUser, isLoading, isInitialized } = useAuthStore()
   const location = useLocation()
   // VAR-04 (switch phoneAccount): at phone width the protected link goes to /entrar and back.
-  const phoneAccount = usePhoneAccount()
+  const phoneAccount = usePhoneAccountState()
   const phoneWidth = usePhoneWidth()
-  const entrarPage = phoneAccount && phoneWidth
+  const entrarPage = phoneAccount === true && phoneWidth
 
-  if (!isInitialized || isLoading) {
+  // A signed-out person is not sent anywhere until the switch has been read: deciding
+  // early sent phones to the old sign-in, which did not bring them back (QA 2026-12-23).
+  const waitingForSwitch = !firebaseUser && phoneAccount === 'loading'
+
+  if (!isInitialized || isLoading || waitingForSwitch) {
     return (
       <div className="flex flex-1 items-center justify-center">
         <Spinner size="lg" />

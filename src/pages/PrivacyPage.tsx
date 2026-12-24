@@ -612,6 +612,12 @@ export default function PrivacyPage() {
             reorganización, al sucesor, que deberá respetar esta política. Podemos compartir
             estadísticas que no identifican a nadie.
           </P>
+          <P>
+            Si un asesor conecta su propio asistente de IA (ChatGPT o Claude), ese asistente puede
+            leer el último mensaje del chat de un comprador que espera respuesta, sin números de
+            teléfono, solo para preparar un borrador que ella revisa. Oqupa nunca le permite enviar
+            mensajes.
+          </P>
         </Section>
 
         {/* 11 — cross-border flow (DS 016-2024-JUS art. 6.1 item 7,

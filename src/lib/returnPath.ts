@@ -16,6 +16,7 @@ const BASE = 'https://oqupa.invalid'
 // Sending someone back to a sign-in page after signing in would loop. The
 // router matches paths case-insensitively, so these checks do too.
 const AUTH_PAGES = /^\/app\/(login|register|forgot-password|verify|auth)(\/|$)/i
+const SIGN_IN_PATHS = /^\/(entrar|crear-cuenta|eliminar-cuenta)(\/|$)/i
 const APP_PATH = /^\/app(\/|$)/i
 
 const BOUNCED_KEY = 'oqupa_bouncedFrom'
@@ -49,6 +50,33 @@ export function safeAppPath(from: unknown): string | null {
   if (url.origin !== BASE) return null
   if (!APP_PATH.test(url.pathname)) return null
   if (AUTH_PAGES.test(url.pathname)) return null
+  return url.pathname + url.search + url.hash
+}
+
+/**
+ * A same-site path a guard may have bounced someone from: anything inside
+ * this site (the owner authorisation page, /negocio/…, /publicar, not only
+ * /app), never another site and never a sign-in page. For the way back after
+ * sign-in; safeAppPath stays the stricter /app-only check.
+ */
+export function safeWayBackPath(from: unknown): string | null {
+  const app = safeAppPath(from)
+  if (app) return app
+  let raw: string | null = null
+  if (typeof from === 'string') raw = from
+  else if (from && typeof from === 'object' && typeof (from as { pathname?: unknown }).pathname === 'string') {
+    const f = from as { pathname: string; search?: unknown; hash?: unknown }
+    raw = f.pathname + (typeof f.search === 'string' ? f.search : '') + (typeof f.hash === 'string' ? f.hash : '')
+  }
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return null
+  let url: URL
+  try {
+    url = new URL(raw, BASE)
+  } catch {
+    return null
+  }
+  if (url.origin !== BASE || APP_PATH.test(url.pathname)) return null
+  if (SIGN_IN_PATHS.test(url.pathname)) return null
   return url.pathname + url.search + url.hash
 }
 
@@ -139,7 +167,7 @@ export function rememberBouncedFrom(from: unknown): void {
  * whose session it is ending). Only that account signing in gets it.
  */
 export function storeWayBackFor(uid: string, to: unknown): void {
-  const path = safeAppPath(to)
+  const path = safeWayBackPath(to)
   if (!path) return
   try {
     localStorage.setItem(BOUNCED_KEY, JSON.stringify({ url: path, at: Date.now(), uid }))
@@ -156,7 +184,7 @@ export function consumeBouncedFor(uid: string): string | null {
   try {
     const v = JSON.parse(raw) as { url?: unknown; at?: unknown; uid?: unknown }
     if (v.uid !== uid || typeof v.at !== 'number' || Date.now() - v.at > BOUNCED_TTL_MS) return null
-    return safeAppPath(v.url)
+    return safeWayBackPath(v.url)
   } catch {
     return null
   }

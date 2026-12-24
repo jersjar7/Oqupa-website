@@ -13,6 +13,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ChevronDown, FileText, Images, MapPin, Ruler, Tag } from 'lucide-react'
 import { Avatar, EmptyState, PageSkeleton, SegmentedControl } from '@/app/components/ui'
+import { useAuthStore } from '@/stores/authStore'
 import { thumbnail } from '@/lib/imageUrl'
 import { useListingNames } from '../hooks/useMyActivity'
 import {
@@ -42,6 +43,10 @@ export default function CompanyActivity({ inmId, inmName, role, uid }: CompanyAc
   const own = useOwnCompanyActivity(inmId, uid)
   const all = useTeamCompanyActivity(inmId, admin && team)
   const people = useTeamPeople(inmId, admin && team)
+  // Her own edits carry her name even if the team list did not name her.
+  const myName = useAuthStore((s) => s.user?.name)
+  const personOf = (u: string | null | undefined): { name: string; photoKey: string | null } | undefined =>
+    (u ? people.data?.[u] : undefined) ?? (u && u === uid && myName ? { name: myName, photoKey: null } : undefined)
   const adminName = useAdminName(inmId, !admin)
   const q = team ? all : own
 
@@ -97,7 +102,7 @@ export default function CompanyActivity({ inmId, inmName, role, uid }: CompanyAc
         <span className="grow" />
         <SelectChip label={team ? 'Persona' : 'Cuenta'} value={team ? who : ''} onChange={(v) => team && setWho(v)}>
           {team
-            ? <><option value="">Persona</option>{[...new Set((q.data ?? []).map((e) => e.actorUid).filter((u): u is string => !!u))].map((u) => <option key={u} value={u}>{people.data?.[u]?.name ?? 'Un asesor'}</option>)}</>
+            ? <><option value="">Persona</option>{[...new Set((q.data ?? []).map((e) => e.actorUid).filter((u): u is string => !!u))].map((u) => <option key={u} value={u}>{personOf(u)?.name ?? 'Un asesor'}</option>)}</>
             : <option value="">{inmName}</option>}
         </SelectChip>
         <SelectChip label="Fechas" value={span} onChange={(v) => setSpan(v as Span)}>
@@ -122,7 +127,7 @@ export default function CompanyActivity({ inmId, inmName, role, uid }: CompanyAc
               <h3 className="pb-1 pt-4 font-sans text-sm font-medium uppercase text-ink-secondary">{g.label}</h3>
               <ul>
                 {g.rows.map((e) => (
-                  <Row key={e.id} e={e} team={team} inmName={inmName} listing={e.listingId ? names[e.listingId] : undefined} person={e.actorUid ? people.data?.[e.actorUid] : undefined} />
+                  <Row key={e.id} e={e} team={team} inmName={inmName} listing={e.listingId ? names[e.listingId] : undefined} person={personOf(e.actorUid)} />
                 ))}
               </ul>
             </section>
