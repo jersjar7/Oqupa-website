@@ -10,7 +10,7 @@
 // /oauth/finish. Behind the `aiConnections` switch (off: Página no encontrada).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, Building2, CalendarDays, Lock, User } from 'lucide-react'
+import { Building2, CalendarDays, User } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { Spinner } from '@/app/components/ui'
@@ -18,7 +18,6 @@ import NotFoundPage from '@/pages/NotFoundPage'
 import { setReturnUrl } from '@/lib/utils'
 import { aiConnectRequest, clearAiConnectRequest, rememberAiConnectRequest } from '@/lib/privatePaths'
 import { setPrivatePage } from '@/lib/analyticsSuppression'
-import { card as cardPhoto } from '@/lib/imageUrl'
 import { authService } from '@/services/authService'
 import { switchAccount } from '@/app/features/auth/lib/switchAccount'
 import { AI_CONNECTIONS_SWITCH } from '@/app/features/aiHelp/aiHelpWords'
@@ -32,12 +31,12 @@ import { setAiLimit, studioAccountKey } from '@/app/features/studioSettings/stud
 import { AI_LIMIT_WORDS, STUDIO_SETTINGS_SWITCH } from '@/app/features/studioSettings/studioSettingsWords'
 import { fetchOptions, fetchRequestInfo, postConsent, type RequestInfo } from './consentApi'
 import {
-  MAX_LISTINGS, blockedLine, buildGrant, hasAnyPermission, litModes, propertiesLine, resourceReady, safeDenied, safeFinish,
-  summaryLines, tapMode, visibleRows, whatIsNew, MODE_ORDER,
+  MAX_LISTINGS, buildGrant, hasAnyPermission, propertiesLine, resourceReady, safeDenied, safeFinish,
+  summaryLines, tapMode, visibleRows, whatIsNew,
   type AccountDetail, type AccountInfo, type GrantMode, type OptionsAnswer, type Resource,
 } from './consentModel'
 import { AI_CONSENT_PATH, AI_SETTINGS_PATH, AI_TERMS_PATH, COPY, GROUP_ROWS, PROVIDERS, UNKNOWN_PROVIDER, type GroupRow, type Provider } from './consentWords'
-import { DISABLED, Frame, GroupIcon, MiniIcon, Hint, Nav, OUTLINE, PRIMARY, Provisional, QUIET, StatusPage, Title } from './ConsentParts'
+import { Choice, DISABLED, Dot, Frame, Hint, ListingLine, MiniIcon, ModeLegend, Nav, OUTLINE, OnlyYouBox, PermissionTable, PRIMARY, Provisional, QUIET, StatusPage, Title } from './ConsentParts'
 
 const REQ_RE = /^[A-Za-z0-9_-]{20,100}$/
 
@@ -317,53 +316,10 @@ export default function ConsentPage() {
       <Frame provider={pname} step={3} onCancel={cancel} wide>
         <Title>{COPY.permsTitle(pname)}</Title>
         <Hint>{company ? COPY.permsHintCompany : COPY.permsHintPersonal}</Hint>
-        <div className="mt-5 rounded-2xl border border-border bg-white px-3 py-1 shadow-light sm:px-4">
-          {rows.map((row, i) => {
-            const m = detail.modes[row.group]
-            if (!m) return null
-            const chosen = modes[row.group] ?? 'none'
-            const lit = litModes(m.offered, chosen)
-            const note = blockedLine(m)
-            const none = m.allowed.length === 0
-            return (
-              <div key={row.group} className={`flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3 ${i ? 'border-t border-border' : ''}`}>
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <GroupIcon icon={row.icon} muted={none} />
-                  <div className="min-w-0">
-                    <p className={`font-sans text-[15px] font-medium ${none ? 'text-ink-secondary' : 'text-ink'}`}>{row.label}</p>
-                    <p className="font-sans text-[13px] leading-[18px] text-ink-secondary">{note ?? row.hint}</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5 sm:w-[228px] sm:flex-none" role="group" aria-label={row.label}>
-                  {MODE_ORDER.map((mode) => {
-                    if (!m.offered.includes(mode)) return <span key={mode} className="flex min-h-11 items-center justify-center text-ink-tertiary" aria-hidden="true">—</span>
-                    const allowed = m.allowed.includes(mode)
-                    const isOn = lit.includes(mode)
-                    return (
-                      <button key={mode} type="button" aria-pressed={isOn} aria-disabled={!allowed || undefined}
-                        aria-label={`${row.label}: ${COPY.modes[mode]}${allowed ? '' : ` (${COPY.blockedAll.toLowerCase()})`}`}
-                        onClick={() => allowed && setModes((s) => ({ ...s, [row.group]: tapMode(m, s[row.group] ?? 'none', mode) }))}
-                        className={`flex min-h-11 items-center justify-center gap-1 rounded-full px-2 font-sans text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${
-                          !allowed ? 'cursor-not-allowed bg-surface-muted text-ink-tertiary'
-                            : isOn ? 'bg-secondary text-white' : 'bg-white text-ink inset-ring-[1.5px] inset-ring-[#CFCFCF] hover:bg-green-soft'}`}>
-                        {isOn && <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />}
-                        {COPY.modes[mode]}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-        <div className="mt-3 rounded-2xl bg-green-soft px-4 py-3 font-sans text-[14px] leading-[20px] text-ink">
-          <p><span className="font-medium text-green-d">{COPY.modes.preparar}</span>{'  '}{COPY.legendPrepare}</p>
-          <p className="mt-1"><span className="font-medium text-green-d">{COPY.modes.ejecutar}</span>{'  '}{COPY.legendExecute}</p>
-        </div>
-        <div className="mt-3 rounded-2xl bg-surface-muted px-4 py-3">
-          <p className="flex items-center gap-1.5 font-sans text-[14px] font-medium text-ink"><Lock className="h-3.5 w-3.5" aria-hidden="true" />{COPY.onlyYouTitle}</p>
-          <p className="mt-0.5 font-sans text-[13px] leading-[19px] text-ink-secondary">{COPY.onlyYou}</p>
-        </div>
+        <PermissionTable rows={rows} modes={modes} modesInfo={(g) => detail.modes[g]}
+          onTap={(g, info, mode) => setModes((s) => ({ ...s, [g]: tapMode(info, s[g] ?? 'none', mode) }))} />
+        <ModeLegend />
+        <OnlyYouBox />
         <Nav onBack={() => setStep(2)} onNext={() => setStep(4)} nextDisabled={!hasAnyPermission(modes)} onCancel={cancel} />
       </Frame>
     )
@@ -501,32 +457,6 @@ function AcceptBox({ title, label, checked, onChange }: { title: string; label: 
   )
 }
 
-function Choice({ chosen, onChoose, title, hint, disabled = false, children }: {
-  chosen: boolean; onChoose: () => void; title: string; hint?: string; disabled?: boolean; children?: React.ReactNode
-}) {
-  return (
-    <div className={`rounded-2xl bg-white px-4 py-3 shadow-light ${chosen ? 'inset-ring-[1.5px] inset-ring-secondary' : 'border border-border'} ${disabled ? 'opacity-60' : ''}`}>
-      <button type="button" role="radio" aria-checked={chosen} disabled={disabled} onClick={onChoose}
-        className="flex min-h-11 w-full items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-xl">
-        <Dot on={chosen} />
-        <span className="min-w-0">
-          <span className="block font-sans text-[15px] font-medium text-ink">{title}</span>
-          {hint && <span className="block font-sans text-[13px] text-ink-secondary">{hint}</span>}
-        </span>
-      </button>
-      {children}
-    </div>
-  )
-}
-
-function Dot({ on }: { on: boolean }) {
-  return (
-    <span aria-hidden="true" className={`flex h-5 w-5 flex-none items-center justify-center rounded-full ${on ? 'bg-secondary' : 'inset-ring-2 inset-ring-[#CFCFCF]'}`}>
-      {on && <span className="h-2 w-2 rounded-full bg-white" />}
-    </span>
-  )
-}
-
 function AccountChoice({ account, chosen, onChoose, userName }: { account: AccountInfo; chosen: boolean; onChoose: () => void; userName: string }) {
   const company = account.kind === 'inmobiliaria'
   const title = company ? (account.name ?? 'Inmobiliaria') : COPY.personal
@@ -544,22 +474,6 @@ function AccountChoice({ account, chosen, onChoose, userName }: { account: Accou
       </span>
     </button>
   )
-}
-
-function ListingLine({ l, bare = false, ticked = false }: { l: { title: string; price: string | null; photoKey: string | null }; bare?: boolean; ticked?: boolean }) {
-  const line = (
-    <>
-      {ticked && <span aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center rounded-md bg-secondary text-white"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>}
-      <span className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-lg bg-green-soft text-secondary" aria-hidden="true">
-        {l.photoKey ? <img src={cardPhoto(l.photoKey)} alt="" className="h-full w-full object-cover" loading="lazy" /> : <Building2 className="h-5 w-5" />}
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate font-sans text-[14px] font-medium text-ink">{l.title}</span>
-        {l.price && <span className="block font-sans text-[13px] text-ink-secondary">{l.price}</span>}
-      </span>
-    </>
-  )
-  return bare ? <span className="flex min-w-0 items-center gap-3">{line}</span> : <li className="flex items-center gap-3">{line}</li>
 }
 
 /** Step 1: who is asking, and how she enters. Signed in already, it shows only «Continuar». */

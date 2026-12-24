@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   auth: { firebaseUser: { uid: 'me' } as unknown, isInitialized: true },
   ctx: { kind: 'person' } as unknown,
 }))
+vi.mock('@/app/features/aiConnections/aiConnectionsService', () => ({ listConnections: async () => ({ ok: true, value: [] }) }))
 vi.mock('../studioSettingsService', async (orig) => ({
   ...(await orig<typeof import('../studioSettingsService')>()),
   readStudioSettings: h.read,
@@ -29,7 +30,7 @@ vi.mock('@/app/features/blocking/blockedOwnersStore', () => ({ ACCOUNT_BLOCKS_SW
 
 const { default: AiLimitStep } = await import('../AiLimitStep')
 const { default: AiLimitCard } = await import('../AiLimitCard')
-const { default: AiConnectionsPage } = await import('../AiConnectionsPage')
+const { default: AiConnectionsPage } = await import('@/app/features/aiConnections/AiConnectionsPage')
 const { clampLimit } = await import('../AiLimitForm')
 
 const settings = (creditsPerMonth: number, spent = 0) => ({ ok: true, value: { aiLimit: { creditsPerMonth, spent }, credits: null, company: null } })
@@ -155,14 +156,16 @@ describe('the Conexiones de IA page', () => {
     </MemoryRouter>,
   )
 
-  it('either switch off: Página no encontrada, and nothing is read', () => {
-    h.sw = { aiConnections: true, estudioSettings: false }
-    page()
-    expect(screen.getByText('PÁGINA NO ENCONTRADA')).toBeTruthy()
-    cleanup()
+  it('aiConnections off: Página no encontrada, and nothing is read; estudioSettings off: the list, without the limit card', async () => {
     h.sw = { aiConnections: false, estudioSettings: true }
     page()
     expect(screen.getByText('PÁGINA NO ENCONTRADA')).toBeTruthy()
+    expect(h.read).not.toHaveBeenCalled()
+    cleanup()
+    h.sw = { aiConnections: true, estudioSettings: false }
+    page()
+    expect(await screen.findByText('Conecta tu inteligencia artificial')).toBeTruthy()
+    expect(screen.queryByTestId('ai-limit-card')).toBeNull()
     expect(h.read).not.toHaveBeenCalled()
   })
 

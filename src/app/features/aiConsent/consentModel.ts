@@ -106,7 +106,7 @@ export function summaryLines(grant: Grant | null | undefined): SummaryLine[] {
   })
 }
 
-function resourcesWithin(next: Grant['resources'], prev: Grant['resources'] | undefined): boolean {
+export function resourcesWithin(next: Grant['resources'], prev: Grant['resources'] | undefined): boolean {
   if (!prev) return false
   if (prev.scope === 'all') return true
   if (next.scope !== prev.scope) return false

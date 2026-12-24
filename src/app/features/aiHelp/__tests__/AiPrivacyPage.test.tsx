@@ -18,6 +18,8 @@ vi.mock('@/lib/capabilitySwitches', () => ({
   useCapabilitySwitchState: (name: string) => { state.asked.push(name); return state.switchState },
 }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel(state.auth) }))
+// IA-22: the foot of the page (REPORTAR UN PROBLEMA) has its own tests in aiConnections.
+vi.mock('@/app/features/aiConnections/ReportEntry', () => ({ default: () => null }))
 vi.mock('@/pages/NotFoundPage', () => ({ default: () => <div>PÁGINA NO ENCONTRADA</div> }))
 
 import AiPrivacyPage from '../AiPrivacyPage'

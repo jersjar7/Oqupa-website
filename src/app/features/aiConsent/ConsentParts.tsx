@@ -2,9 +2,11 @@
 // the five-step bar, the quiet X), the drawn buttons, the status pages and the
 // rows. Brand tokens only; no provider logos (V-05).
 import type { ReactNode } from 'react'
-import { BarChart3, Ban, Briefcase, Check, Home, MessageCircle, Search, TriangleAlert, X, type LucideIcon } from 'lucide-react'
+import { BarChart3, Ban, Briefcase, Building2, Check, Home, Lock, MessageCircle, Search, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import logo from '@/assets/images/Oqupa_FullLogo_multicolor.webp'
+import { card as cardPhoto } from '@/lib/imageUrl'
 import { COPY, STEPS_TOTAL, type GroupRow } from './consentWords'
+import { MODE_ORDER, blockedLine, litModes, type GrantMode, type Mode, type ModesInfo } from './consentModel'
 
 export const PRIMARY = 'flex min-h-[52px] w-full items-center justify-center rounded-full bg-secondary px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-white transition-colors hover:bg-green-d focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2'
 export const DISABLED = 'flex min-h-[52px] w-full cursor-not-allowed items-center justify-center rounded-full bg-[#E4E9E6] px-6 font-sans text-sm font-bold uppercase tracking-[1px] text-[#5B6560]'
@@ -132,6 +134,131 @@ export function StatusPage({ tone, title, body, action, secondary }: {
           {secondary.label}
         </a>
       )}
+    </div>
+  )
+}
+
+export function Choice({ chosen, onChoose, title, hint, badge, disabled = false, children }: {
+  chosen: boolean; onChoose: () => void; title: string; hint?: string; badge?: string; disabled?: boolean; children?: React.ReactNode
+}) {
+  return (
+    <div className={`rounded-2xl bg-white px-4 py-3 shadow-light ${chosen ? 'inset-ring-[1.5px] inset-ring-secondary' : 'border border-border'} ${disabled ? 'opacity-60' : ''}`}>
+      <button type="button" role="radio" aria-checked={chosen} disabled={disabled} onClick={onChoose}
+        className="flex min-h-11 w-full items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-xl">
+        <Dot on={chosen} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-sans text-[15px] font-medium text-ink">{title}</span>
+          {hint && <span className="block font-sans text-[13px] text-ink-secondary">{hint}</span>}
+        </span>
+        {badge && <span className="flex-none rounded-full bg-surface-muted px-2.5 py-1 font-sans text-[11px] font-medium uppercase tracking-[0.6px] text-ink-secondary">{badge}</span>}
+      </button>
+      {children}
+    </div>
+  )
+}
+
+export function Dot({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden="true" className={`flex h-5 w-5 flex-none items-center justify-center rounded-full ${on ? 'bg-secondary' : 'inset-ring-2 inset-ring-[#CFCFCF]'}`}>
+      {on && <span className="h-2 w-2 rounded-full bg-white" />}
+    </span>
+  )
+}
+
+export function ListingLine({ l, bare = false, ticked = false }: { l: { title: string; price: string | null; photoKey: string | null }; bare?: boolean; ticked?: boolean }) {
+  const line = (
+    <>
+      {ticked && <span aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center rounded-md bg-secondary text-white"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>}
+      <span className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-lg bg-green-soft text-secondary" aria-hidden="true">
+        {l.photoKey ? <img src={cardPhoto(l.photoKey)} alt="" className="h-full w-full object-cover" loading="lazy" /> : <Building2 className="h-5 w-5" />}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate font-sans text-[14px] font-medium text-ink">{l.title}</span>
+        {l.price && <span className="block font-sans text-[13px] text-ink-secondary">{l.price}</span>}
+      </span>
+    </>
+  )
+  return bare ? <span className="flex min-w-0 items-center gap-3">{line}</span> : <li className="flex items-center gap-3">{line}</li>
+}
+
+/** One group per row, its Ver / Preparar / Ejecutar switches (a dash where the group has no such mode). Shared by the consent page and Ajustes. */
+export function PermissionTable({ rows, modes, modesInfo, onTap, readOnly = false, muted = false, flat = false, groupNote }: {
+  rows: GroupRow[]
+  modes: Record<string, GrantMode>
+  modesInfo: (group: string) => ModesInfo | undefined
+  onTap?: (group: string, info: ModesInfo, mode: Mode) => void
+  /** Ajustes' connection page shows the switches without taking taps. */
+  readOnly?: boolean
+  /** A connection that is not working: the rows are dimmed. */
+  muted?: boolean
+  /** Inside a card that already has the frame. */
+  flat?: boolean
+  /** A short line under a row once a mode is on (ADR-111: Mensajes y visitas). */
+  groupNote?: (group: string, chosen: GrantMode) => string | null
+}) {
+  return (
+    <div className={`${flat ? 'px-3 sm:px-4' : 'rounded-2xl border border-border bg-white px-3 py-1 shadow-light sm:px-4'} ${muted ? 'opacity-70' : ''}`}>
+      {rows.map((row, i) => {
+        const m = modesInfo(row.group)
+        if (!m) return null
+        const chosen = modes[row.group] ?? 'none'
+        // A mode the inmobiliaria's policy removed is never drawn as on, even if it was once chosen.
+        const lit = litModes(m.offered, chosen).filter((x) => readOnly || m.allowed.includes(x))
+        const note = readOnly ? null : blockedLine(m)
+        const none = !readOnly && m.allowed.length === 0
+        return (
+          <div key={row.group} className={`flex flex-col gap-2 ${readOnly ? 'py-2.5' : 'py-3'} sm:flex-row sm:items-center sm:gap-3 ${i ? 'border-t border-border' : ''}`}>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <GroupIcon icon={row.icon} muted={none || muted} />
+              <div className="min-w-0">
+                <p className={`font-sans text-[15px] font-medium ${none ? 'text-ink-secondary' : 'text-ink'}`}>{row.label}</p>
+                <p className="font-sans text-[13px] leading-[18px] text-ink-secondary">{note ?? row.hint}</p>
+                {groupNote?.(row.group, lit[lit.length - 1] ?? 'none') && <p className="mt-0.5 font-sans text-[13px] leading-[18px] text-ink">{groupNote(row.group, lit[lit.length - 1] ?? 'none')}</p>}
+              </div>
+            </div>
+            <div className={`grid grid-cols-3 gap-1.5 sm:flex-none ${readOnly ? 'sm:w-[200px]' : 'sm:w-[228px]'}`} role="group" aria-label={row.label}>
+              {MODE_ORDER.map((mode) => {
+                if (!m.offered.includes(mode)) return <span key={mode} className={`flex ${readOnly ? 'min-h-9' : 'min-h-11'} items-center justify-center text-ink-tertiary`} aria-hidden="true">—</span>
+                const allowed = readOnly || m.allowed.includes(mode)
+                const isOn = lit.includes(mode)
+                const label = `${row.label}: ${COPY.modes[mode]}${allowed ? '' : ` (${COPY.blockedAll.toLowerCase()})`}`
+                const look = `flex ${readOnly ? 'min-h-9 text-[12px]' : 'min-h-11 text-[13px]'} items-center justify-center gap-1 rounded-full px-2 font-sans font-medium transition-colors ${
+                  !allowed ? 'cursor-not-allowed bg-surface-muted text-ink-tertiary'
+                    : isOn ? (muted ? 'bg-[#46705D] text-white' : 'bg-secondary text-white') : 'bg-white text-ink inset-ring-[1.5px] inset-ring-[#CFCFCF]'}`
+                const inner = (<>{isOn && <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />}{COPY.modes[mode]}</>)
+                if (readOnly) return <span key={mode} role="img" aria-label={`${label}${isOn ? ': sí' : ': no'}`} className={look}>{inner}</span>
+                return (
+                  <button key={mode} type="button" aria-pressed={isOn} aria-disabled={!allowed || undefined} aria-label={label}
+                    onClick={() => allowed && onTap?.(row.group, m, mode)}
+                    className={`${look} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${allowed && !isOn ? 'hover:bg-green-soft' : ''}`}>
+                    {inner}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** The two lines under a permission table: what Preparar and Ejecutar mean (same words everywhere). */
+export function ModeLegend() {
+  return (
+    <div className="mt-3 rounded-2xl bg-green-soft px-4 py-3 font-sans text-[14px] leading-[20px] text-ink">
+      <p><span className="font-medium text-green-d">{COPY.modes.preparar}</span>{'  '}{COPY.legendPrepare}</p>
+      <p className="mt-1"><span className="font-medium text-green-d">{COPY.modes.ejecutar}</span>{'  '}{COPY.legendExecute}</p>
+    </div>
+  )
+}
+
+/** «Solo tú puedes hacerlo»: what no AI can ever do. */
+export function OnlyYouBox({ className = 'mt-3' }: { className?: string }) {
+  return (
+    <div className={`${className} rounded-2xl bg-surface-muted px-4 py-3`}>
+      <p className="flex items-center gap-1.5 font-sans text-[14px] font-medium text-ink"><Lock className="h-3.5 w-3.5" aria-hidden="true" />{COPY.onlyYouTitle}</p>
+      <p className="mt-0.5 font-sans text-[13px] leading-[19px] text-ink-secondary">{COPY.onlyYou}</p>
     </div>
   )
 }

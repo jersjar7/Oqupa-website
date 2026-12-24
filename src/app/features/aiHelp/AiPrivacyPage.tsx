@@ -6,6 +6,7 @@ import { useCapabilitySwitchState } from '@/lib/capabilitySwitches'
 import { Spinner } from '@/app/components/ui'
 import NotFoundPage from '@/pages/NotFoundPage'
 import { ACCOUNT_MENU } from '@/app/features/ajustes/accountMenu'
+import ReportEntry from '@/app/features/aiConnections/ReportEntry'
 import {
   AI_CONNECTIONS_PATH, AI_CONNECTIONS_SWITCH, AI_PRIVACY_CARDS, AI_PRIVACY_COPY as COPY, AI_PRIVACY_FAQ,
   PRIVACY_POLICY_PATH, type InfoCard,
@@ -104,6 +105,7 @@ export default function AiPrivacyPage() {
                   </div>
                 ))}
               </dl>
+              <ReportEntry uid={firebaseUser.uid} />
             </div>
           </div>
         </section>
