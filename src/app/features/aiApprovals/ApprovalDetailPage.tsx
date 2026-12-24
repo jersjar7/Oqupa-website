@@ -22,6 +22,7 @@ import { useApproval, useConnectionFacts } from './useApprovals'
 import { useListingFacts } from './listingFacts'
 import { useQueryClient } from '@tanstack/react-query'
 
+const lowerFirst = (t: string) => (t ? t[0]!.toLowerCase() + t.slice(1) : t)
 const BANNER_TONE = { yellow: 'bg-yellow-soft', grey: 'bg-surface-muted', green: 'bg-green-soft', red: 'bg-red-soft' } as const
 const BANNER_ICON = { changed: TriangleAlert, expired: Clock, rejected: Ban, paused: Pause, revoked: Ban, failed: Ban, approved: Check, pending: Check } as const
 
@@ -72,7 +73,12 @@ function Detail() {
   const ai = providerOfApproval(a, facts)
   const banner = stateBanner(state)
   const live = canDecide(state)
-  const isPublishDone = state === 'approved' && a.kind === 'publish'
+  // «Publicada» only while the listing really is on the air: after Deshacer it is not, and the page says so (it never keeps a state the server no longer has).
+  const onAir = !listing.data || listing.data.status === 'active'
+  const isPublishDone = state === 'approved' && a.kind === 'publish' && onAir
+  const publishUndone = state === 'approved' && a.kind === 'publish' && !onAir
+  // A request kind this page cannot show in full (a visit, an owner report…) is never approved blind: she can only reject it here.
+  const showable = a.kind !== 'other' || a.changes.length > 0
   const reasonGone = state === 'changed' && a.staleReason === 'deleted'
 
   async function decide(kind: 'approve' | 'reject') {
@@ -87,7 +93,10 @@ function Detail() {
     if (r.ok || r.code !== 'error') delete keys.current[kind]
     if (!r.ok) setError(r.message || (kind === 'approve' ? W.approveFailed : W.rejectFailed))
     await qc.invalidateQueries({ queryKey: ['aiApprovals'] })
-    if (r.ok) toast.show({ kind: 'done', message: kind === 'approve' ? (a!.kind === 'publish' ? 'Publicada.' : 'Aprobado.') : 'Rechazada.' })
+    // The toast says what the re-read confirms, never what was only sent.
+    const fresh = qc.getQueryData<Approval | null>(['aiApprovals', 'one', uid, id])
+    if (r.ok && kind === 'approve' && fresh?.status === 'approved') toast.show({ kind: 'done', message: a!.kind === 'publish' ? 'Publicada.' : 'Aprobado.' })
+    if (r.ok && kind === 'reject') toast.show({ kind: 'done', message: 'Rechazada.' })
     if (r.ok && kind === 'reject') navigate(APPROVALS_PATH)
   }
 
@@ -121,7 +130,8 @@ function Detail() {
         {state === 'approved' ? `Aprobaste ${atTime(a.decidedAtMs, now)}` : `Pedido ${atTime(a.createdAtMs, now)}${state === 'expired' ? ` · Venció ${atTime(a.expiresAtMs, now)}` : live ? ` · Vence ${atTime(a.expiresAtMs, now)}` : ''}`}
       </p>
 
-      {isPublishDone && <Banner tone="green" Icon={Check} title="Publicada" line={`${listing.data ? `La ${listing.data.label.toLowerCase()}` : 'La casa'} ya está en el mapa, con tu nombre.`} />}
+      {publishUndone && <Banner tone="grey" Icon={Check} title={W.undoneTitle} line={W.undoneLine} />}
+      {isPublishDone && <Banner tone="green" Icon={Check} title="Publicada" line={`${listing.data ? `La ${lowerFirst(listing.data.label)}` : 'La casa'} ya está en el mapa, con tu nombre.`} />}
       {banner && <Banner tone={banner.tone} Icon={BANNER_ICON[state]} title={banner.title} line={reasonGone ? W.staleGone : banner.line} />}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -146,9 +156,11 @@ function Detail() {
           <section className={`${CARD} px-4 py-4 sm:px-5`} aria-label="Decidir">
             {live && (
               <div className="flex flex-col gap-3">
-                <button type="button" className={BTN_MAIN} disabled={busy !== null} onClick={() => void decide('approve')}>{busy === 'approve' ? W.doing : a.kind === 'publish' ? W.approvePublish : W.approve}</button>
+                {showable
+                  ? <button type="button" className={BTN_MAIN} disabled={busy !== null} onClick={() => void decide('approve')}>{busy === 'approve' ? W.doing : a.kind === 'publish' ? W.approvePublish : W.approve}</button>
+                  : <><button type="button" disabled className={BTN_OFF}>{W.approve}</button><p className="font-sans text-[14px] leading-[20px] text-ink">{W.notHere}</p></>}
                 <button type="button" className={BTN_OUTLINE} disabled={busy !== null} onClick={() => void decide('reject')}>{busy === 'reject' ? W.rejecting : W.reject}</button>
-                <p className="font-sans text-[14px] leading-[20px] text-ink">{a.kind === 'publish' ? W.publishNote : W.changeNote}</p>
+                {showable && <p className="font-sans text-[14px] leading-[20px] text-ink">{a.kind === 'publish' ? W.publishNote : W.changeNote}</p>}
               </div>
             )}
             {!live && state === 'changed' && (

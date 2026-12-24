@@ -9,6 +9,8 @@ import { DETAIL, STATE } from './aiApprovalsWords'
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
 const ID = /^[A-Za-z0-9_-]{1,128}$/
+/** An id that goes into an address or a command is a plain id or nothing. */
+export const plain = (v: string | null): string | null => (v !== null && ID.test(v) ? v : null)
 
 export type ApprovalKind = 'publish' | 'price' | 'description' | 'delete' | 'status' | 'availability' | 'other'
 export type StoredStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'stale' | 'failed'
@@ -77,7 +79,7 @@ export function parseApproval(id: string, data: unknown): Approval | null {
     status: data.status as StoredStatus,
     kind: kindOf(cmd.command, args),
     command: cmd.command,
-    listingId: str(data.listingId),
+    listingId: plain(str(data.listingId)),
     connectionId: connectionId && ID.test(connectionId) ? connectionId : null,
     byAi: by.kind === 'ai',
     createdAtMs: millis(data.createdAt),
@@ -151,19 +153,19 @@ export const clock = (t: number) => {
 }
 
 /** «hoy 9:12», «ayer 17:20», «mañana 8:52», «lun 11:02» (24-hour, Lima). */
-export function dayTime(t: number | null, nowMs: number): string {
+export function dayTime(t: number | null, nowMs: number, long = false): string {
   if (t === null) return '—'
   const day = ymd(t)
   if (day === ymd(nowMs)) return `hoy ${clock(t)}`
   if (day === ymd(nowMs - 86_400_000)) return `ayer ${clock(t)}`
   if (day === ymd(nowMs + 86_400_000)) return `mañana ${clock(t)}`
-  const wd = new Date(t).toLocaleDateString('es-PE', { weekday: 'short', timeZone: TZ }).replace('.', '')
+  const wd = new Date(t).toLocaleDateString('es-PE', { weekday: long ? 'long' : 'short', timeZone: TZ }).replace('.', '')
   return `${wd} ${clock(t)}`
 }
 
 /** «hoy a las 8:52» for the page's second line. */
 export const atTime = (t: number | null, nowMs: number): string => {
-  const d = dayTime(t, nowMs)
+  const d = dayTime(t, nowMs, true)
   return d === '—' ? d : d.replace(' ', ' a las ')
 }
 

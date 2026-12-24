@@ -89,4 +89,7 @@ export const DETAIL = {
   undoFailed: 'No pudimos deshacerlo. Vuelve a intentarlo.',
   undoDone: 'Cambio deshecho.',
   undoTitle: '¿Deshacer este cambio?',
+  undoneTitle: 'Deshecho',
+  undoneLine: 'La publicación volvió al estado que tenía antes. Quedó anotado en Actividad.',
+  notHere: 'Esto todavía no se puede revisar desde la web. Puedes rechazarlo.',
 }

@@ -51,8 +51,8 @@ export function ListingPreview({ facts, listingId, dim = false, heading }: { fac
   return (
     <section className={`${CARD} px-4 py-4 sm:px-5 ${dim ? 'opacity-70' : ''}`} aria-labelledby="looks-like">
       <h3 id="looks-like" className="font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary">{heading}</h3>
-      <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-        <div className="rounded-2xl border border-border bg-white p-3 shadow-light">
+      <div className="mt-3 flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+        <div className="w-full max-w-[360px] self-start rounded-2xl border border-border bg-white p-3 shadow-light">
           <p className="font-sans text-[17px] font-medium text-ink">{facts.label}</p>
           <p className="font-sans text-[14px] text-ink-secondary">{facts.specsText}</p>
           <div className="relative mt-2 aspect-[16/10] overflow-hidden rounded-xl bg-surface-muted">

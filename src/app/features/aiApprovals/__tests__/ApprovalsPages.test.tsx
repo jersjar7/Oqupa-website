@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const h = vi.hoisted(() => ({
   list: vi.fn(), one: vi.fn(), decide: vi.fn(), undo: vi.fn(), conns: vi.fn(),
   sw: { aiConnections: true as boolean | 'loading', activityList: true, papelera: true },
+  listingStatus: 'active',
   auth: { firebaseUser: { uid: 'me' } as unknown, isInitialized: true },
 }))
 vi.mock('../approvalsService', () => ({ fetchApprovals: h.list, fetchApproval: h.one, decideApproval: h.decide, newIdempotencyKey: () => 'key-1234567890123456' }))
@@ -25,7 +26,7 @@ vi.mock('@/app/features/activity/hooks/useMyActivity', () => ({ useListingNames:
 vi.mock('../listingFacts', () => ({
   useListingFacts: (id: string | null | undefined) => ({ isLoading: false, data: id ? {
     label: 'Casa en Castilla', typeLine: 'Casa en venta', priceText: 'US$ 120,000', sizeText: '3 dormitorios · 2 baños · 150 m²', specsText: '3 dormitorios · 2 baños · 150 m²',
-    address: 'Calle Los Cedros 214, Castilla', place: 'Castilla', photoCount: 6, photos: ['a'], description: 'Casa de dos pisos.', operation: 'Venta', status: 'draft', statusLabel: 'Borrador',
+    address: 'Calle Los Cedros 214, Castilla', place: 'Castilla', photoCount: 6, photos: ['a'], description: 'Casa de dos pisos.', operation: 'Venta', status: h.listingStatus, statusLabel: '',
   } : null }),
 }))
 
@@ -67,6 +68,7 @@ beforeEach(() => {
   h.decide.mockResolvedValue({ ok: true })
   h.undo.mockResolvedValue({ ok: true })
   h.sw = { aiConnections: true, activityList: true, papelera: true }
+  h.listingStatus = 'active'
   h.auth = { firebaseUser: { uid: 'me' }, isInitialized: true }
 })
 afterEach(cleanup)
@@ -217,6 +219,21 @@ describe('the other drawn states', () => {
     at('/ajustes/conexiones-ia/aprobaciones/a1')
     expect(await screen.findByText('La conexión está en pausa')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /APROBAR/ })).toBeNull()
+  })
+  it('a request kind the page cannot show in full (a visit, a report) is never approved blind: APROBAR is off, RECHAZAR stays', async () => {
+    h.one.mockResolvedValue(mk('v1', { command: { command: 'visit.book', args: { slot: 1 }, target: { kind: 'visit', id: 'x' } }, listingId: null, preview: {} }))
+    at('/ajustes/conexiones-ia/aprobaciones/v1')
+    expect(await screen.findByText('Esto todavía no se puede revisar desde la web. Puedes rechazarlo.')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'APROBAR' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'RECHAZAR' })).toBeTruthy()
+  })
+  it('after Deshacer the listing is no longer on the air: the page does not keep saying Publicada', async () => {
+    h.listingStatus = 'draft'
+    h.one.mockResolvedValue(mk('a1', { status: 'approved', decidedAt: ts(NOW - 600_000), resultEventId: 'ev9' }))
+    at('/ajustes/conexiones-ia/aprobaciones/a1')
+    expect(await screen.findByText('Deshecho')).toBeTruthy()
+    expect(screen.queryByText('Publicada')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'DESHACER' })).toBeNull()
   })
   it('Publicada (w-ia-ap-done): the banner, VER LA PUBLICACIÓN and DESHACER, which sends undo on the change\'s own row after asking', async () => {
     h.one.mockResolvedValue(mk('a1', { status: 'approved', decidedAt: ts(NOW - 600_000), resultEventId: 'ev9' }))
