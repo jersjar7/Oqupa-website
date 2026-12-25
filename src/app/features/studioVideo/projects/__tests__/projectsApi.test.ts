@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const h = vi.hoisted(() => ({ call: vi.fn() }))
 vi.mock('firebase/functions', () => ({ getFunctions: () => ({}), httpsCallable: () => (p: unknown) => h.call(p) }))
 
-import { listProjects, readProject, restoreVersion, reviseVideo, httpsUrl, newReviseKeys } from '../projectsApi'
+import { listProjects, readProject, restoreVersion, reviseVideo, retryVideo, httpsUrl, newReviseKeys } from '../projectsApi'
 
 const ctx = { uid: 'u1', accountKey: 'inm_X' }
 const sent = () => h.call.mock.calls.map((c) => c[0] as { command: string; accountKey: string; target: unknown; args: Record<string, unknown>; idempotencyKey: string; client: unknown })
@@ -110,5 +110,20 @@ describe('restoring a version', () => {
     h.call.mockResolvedValue({ data: { status: 'applied', versionId: 'v1' } })
     expect(await restoreVersion(ctx, 'p1', 'v1')).toEqual({ ok: true })
     expect(sent()[0]).toMatchObject({ command: 'studio.version.setCurrent', args: { projectId: 'p1', versionId: 'v1' } })
+  })
+})
+
+describe('STU-RETRY: studio.video.retry', () => {
+  beforeEach(() => h.call.mockReset())
+  it('sends the request id and answers the same request', async () => {
+    h.call.mockResolvedValue({ data: { status: 'ok', requestId: 'vr_1', listingId: 'L1' } })
+    expect(await retryVideo(ctx, 'vr_1')).toEqual({ ok: true, requestId: 'vr_1' })
+    expect(sent()[0]).toMatchObject({ command: 'studio.video.retry', args: { requestId: 'vr_1' }, target: { kind: 'user', id: 'u1' }, client: { app: 'web' } })
+  })
+  it('a refusal or an unreadable id is a failure (a thrown call: «a call that throws» above, same send) (the page then falls back)', async () => {
+    h.call.mockResolvedValue({ data: { status: 'refused', refusal: { code: 'stale' } } })
+    expect(await retryVideo(ctx, 'vr_1')).toMatchObject({ ok: false, code: 'stale' })
+    h.call.mockResolvedValue({ data: { status: 'ok', requestId: '../x' } })
+    expect((await retryVideo(ctx, 'vr_1')).ok).toBe(false)
   })
 })

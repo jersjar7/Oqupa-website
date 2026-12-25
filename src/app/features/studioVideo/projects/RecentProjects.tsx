@@ -2,6 +2,9 @@
 // after its property, with its state («Lista · hace 2 horas», «Generando tu video»), and «Ver todos» to Mis proyectos. A video being
 // made is one tap away from its progress screen (the project page opens it). Drawn only when she has a project; any failure just
 // leaves the home without it. The drawing's progress bar under «Generando tu video» is left out: the list does not know the step.
+// STU-RETRY: while the list and its property names are read, the three cards' shimmering shape (RecentSkeleton) holds the place, and
+// the cards paint only once every name is known, so «Video de la propiedad» never shows first. A failed card's photo is washed in the
+// alert's soft pink under the warning, as w-ea-proyectos draws it.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, LoaderCircle, Play } from 'lucide-react'
@@ -9,14 +12,14 @@ import { FOCUS_RING } from '@/app/components/ui/states'
 import { listProjects, type ProjectRow } from './projectsApi'
 import { agoWords, cardState, isRedoing, type CardState } from './projectsLib'
 import { LIST, PROJECTS_PATH, projectPath } from './projectsWords'
-import { useListingInfo } from './useListingCover'
+import { loadListingTitle, useListingInfo } from './useListingCover'
+import { RecentSkeleton } from '../skeletons'
 
 export const RECENT = { title: 'Tus proyectos recientes', all: 'Ver todos' }
 const DOT: Record<CardState, string> = { ready: 'bg-secondary', running: 'bg-secondary', failed: 'bg-error', cancelled: 'bg-ink-tertiary', draft: 'bg-ink-tertiary' }
 
-function Row({ p, now }: { p: ProjectRow; now: number }) {
-  const { cover, title } = useListingInfo(p.listingId)
-  const name = title ?? p.title
+function Row({ p, name, now }: { p: ProjectRow; name: string; now: number }) {
+  const { cover } = useListingInfo(p.listingId)
   const state = cardState(p)
   const label = state === 'running' ? (isRedoing(p) ? 'Rehaciendo tu video' : LIST.state.running) : LIST.state[state]
   const ago = agoWords(p.updatedAtMs, now)
@@ -24,7 +27,7 @@ function Row({ p, now }: { p: ProjectRow; now: number }) {
   return (
     <li className="min-w-0">
       <Link to={projectPath(p.projectId)} aria-label={LIST.openProject(name)} className={`flex h-full gap-4 rounded-[20px] bg-white p-3 shadow-light transition-shadow hover:shadow-md ${FOCUS_RING}`}>
-        <span className="relative block h-[112px] w-[90px] shrink-0 overflow-hidden rounded-2xl bg-green-soft">
+        <span className={`relative block h-[112px] w-[90px] shrink-0 overflow-hidden rounded-2xl ${state === 'failed' ? 'bg-red-soft' : 'bg-green-soft'}`}>
           {cover && <img src={cover} alt="" loading="lazy" className={`h-full w-full object-cover ${faded ? 'opacity-40' : ''}`} />}
           <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
             {state === 'ready' && p.kind !== 'images' && <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-secondary"><Play className="h-4 w-4 fill-current" /></span>}
@@ -47,13 +50,21 @@ function Row({ p, now }: { p: ProjectRow; now: number }) {
 }
 
 export default function RecentProjects({ uid, accountKey }: { uid: string; accountKey: string }) {
-  const [rows, setRows] = useState<ProjectRow[]>([])
+  // null while reading: the list, then the property name of each card (so a card never repaints with another title).
+  const [rows, setRows] = useState<Array<{ p: ProjectRow; name: string }> | null>(null)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     let stopped = false
-    void listProjects({ uid, accountKey }).then((out) => { if (!stopped && out.ok) { setNow(Date.now()); setRows(out.projects.slice(0, 3)) } }, () => {})
+    void (async () => {
+      const out = await listProjects({ uid, accountKey }).catch(() => null)
+      if (!out || !out.ok) { if (!stopped) setRows([]); return }
+      const top = out.projects.slice(0, 3)
+      const named = await Promise.all(top.map(async (p) => ({ p, name: (p.listingId ? await loadListingTitle(p.listingId).catch(() => null) : null) ?? p.title })))
+      if (!stopped) { setNow(Date.now()); setRows(named) }
+    })()
     return () => { stopped = true }
   }, [uid, accountKey])
+  if (rows === null) return <RecentSkeleton />
   if (rows.length === 0) return null
   return (
     <section aria-labelledby="estudio-recientes" className="mt-10">
@@ -62,7 +73,7 @@ export default function RecentProjects({ uid, accountKey }: { uid: string; accou
         <Link to={PROJECTS_PATH} className={`rounded font-sans text-base font-medium text-secondary hover:underline ${FOCUS_RING}`}>{RECENT.all}</Link>
       </div>
       <ul className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
-        {rows.map((p) => <Row key={p.projectId} p={p} now={now} />)}
+        {rows.map(({ p, name }) => <Row key={p.projectId} p={p} name={name} now={now} />)}
       </ul>
     </section>
   )

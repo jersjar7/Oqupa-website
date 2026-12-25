@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Heart, LoaderCircle, Play, Search } from 'lucide-react'
-import EmptyState from '@/app/components/ui/EmptyState'
+import EmptyState, { SHIMMER } from '@/app/components/ui/EmptyState'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { listProjects, type ProjectRow } from '../projectsApi'
 import { CHIP_ORDER, agoWords, cardState, chipCounts, filterProjects, isRedoing, type CardState, type ChipKey } from '../projectsLib'
@@ -21,8 +21,9 @@ const DOT: Record<CardState, string> = { ready: 'bg-secondary', running: 'bg-sec
 
 function Card({ p, now }: { p: ProjectRow; now: number }) {
   // STU-UX-NAV: named after its property («Casa en Castilla»), as drawn; the stored title until the name is read.
-  const { cover, title } = useListingInfo(p.listingId)
+  const { cover, title, settled } = useListingInfo(p.listingId)
   const name = title ?? p.title
+  const naming = settled === false // STU-RETRY: a title bar until the name is read, never «Video de la propiedad» first
   const state = cardState(p)
   const redoing = isRedoing(p)
   const label = state === 'running' ? (redoing ? 'Rehaciendo tu video' : LIST.state.running) : LIST.state[state]
@@ -42,7 +43,7 @@ function Card({ p, now }: { p: ProjectRow; now: number }) {
           </span>
         </span>
         <span className="mt-3 block px-1">
-          <span className="block font-serif text-xl font-normal leading-7 text-ink">{name}</span>
+          {naming ? <span data-testid="card-naming" aria-hidden="true" className="flex h-7 items-center"><span className={`block h-5 w-[70%] rounded-md ${SHIMMER}`} /></span> : <span className="block font-serif text-xl font-normal leading-7 text-ink">{name}</span>}
           <span className="block font-sans text-sm leading-5 text-ink-secondary">{LIST.kind[p.kind] ?? LIST.kind.video}</span>
           <span className="mt-1.5 flex items-center gap-2 font-sans text-sm font-medium leading-5 text-ink">
             <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[state]}`} />

@@ -9,7 +9,7 @@ import EmptyState from '@/app/components/ui/EmptyState'
 import ErrorLine from '@/app/components/ui/ErrorLine'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { downloadFile } from '@/app/features/share/shareKit'
-import { freshDownloadUrl, restoreVersion, type Ctx, type Options, type ProjectDetail } from '../projectsApi'
+import { freshDownloadUrl, restoreVersion, retryVideo, type Ctx, type Options, type ProjectDetail } from '../projectsApi'
 import { agoWords, currentVideo, mmss, pageState, readyVersions, redoPanel } from '../projectsLib'
 import { AI_NOTE, CANCELLED, CHOSEN, CREATE_PATH, FAILURE, LIST, MOVEMENTS_PATH, PAGE, PROJECTS_PATH, TERMS_PATH, VERSIONS, WORKING } from '../projectsWords'
 import { useProject } from '../useProject'
@@ -164,9 +164,23 @@ function Delivered({ project, ctx, company, companyName, reload }: { project: Pr
   )
 }
 
-function Failed({ project, now }: { project: ProjectDetail; now: number }) {
+function Failed({ project, ctx, now }: { project: ProjectDetail; ctx: Ctx; now: number }) {
   const navigate = useNavigate()
   const ago = agoWords(project.updatedAtMs, now)
+  const [busy, setBusy] = useState(false)
+  const asking = useRef(false)
+  // STU-RETRY: «Intentar nuevamente abre la confirmación, con su costo»: the server reopens this video's request and «Revisa tu video»
+  // opens for it, with what she chose last time. The request id is known only to the person who asked; without it, or when the server
+  // refuses (photos changed, request gone), the Estudio home opens with the property chosen, as before.
+  const home = project.listingId ? `${CREATE_PATH}?propiedad=${encodeURIComponent(project.listingId)}` : CREATE_PATH
+  const requestId = project.request?.requestId ?? (project.video?.mine ? project.video.requestId : null)
+  async function retry() {
+    if (asking.current) return
+    if (!requestId) { navigate(home); return }
+    asking.current = true; setBusy(true)
+    const out = await retryVideo(ctx, requestId)
+    navigate(out.ok ? `${CREATE_PATH}/video/${encodeURIComponent(out.requestId)}/opciones` : home)
+  }
   // Phone (m-w-ea-fallo): the message in its card, the note under it in plain grey, the two buttons below. Computer (w-ea-fallo): one card
   // holding the message, the buttons and the italic note.
   return (
@@ -182,7 +196,7 @@ function Failed({ project, now }: { project: ProjectDetail; now: number }) {
         </div>
         {/* Phone (m-w-ea-fallo): card, the note, then the two buttons; computer: buttons, then the italic note. */}
         <div data-testid="failure-actions" className="order-3 mt-4 flex flex-col items-stretch justify-center gap-3 lg:order-2 lg:mt-8 lg:flex-row">
-          <button type="button" onClick={() => navigate(project.listingId ? `${CREATE_PATH}?propiedad=${encodeURIComponent(project.listingId)}` : CREATE_PATH)} className={SOLID}><RefreshCw aria-hidden="true" className="h-[18px] w-[18px]" />{FAILURE.retry}</button>
+          <button type="button" disabled={busy} aria-busy={busy} onClick={() => { void retry() }} className={SOLID}><RefreshCw aria-hidden="true" className={`h-[18px] w-[18px] ${busy ? 'animate-spin motion-reduce:animate-none' : ''}`} />{FAILURE.retry}</button>
           <Link to={PROJECTS_PATH} className={OUTLINE}>{FAILURE.back}</Link>
         </div>
         <p className="order-2 mx-auto mt-4 max-w-lg font-sans text-[15px] leading-5 text-ink-secondary lg:order-3 lg:mt-5 lg:text-base lg:leading-6 lg:font-serif lg:font-light lg:italic">{FAILURE.note}</p>
@@ -212,8 +226,9 @@ export default function VideoPage({ uid, accountKey, companyName, projectId }: {
   const { state, reload } = useProject(ctx, projectId)
   const navigate = useNavigate()
   // STU-UX-NAV: the title names the property («Casa en Castilla»), not «Video de la propiedad».
-  const { title } = useListingInfo(state.status === 'ok' ? state.project.listingId : null)
-  if (state.status === 'loading') return <VideoSkeleton />
+  const { title, settled } = useListingInfo(state.status === 'ok' ? state.project.listingId : null)
+  // STU-RETRY: the page's shape stays until the property's name is known, so «Video de la propiedad» never paints first.
+  if (state.status === 'loading' || (state.status === 'ok' && settled === false)) return <VideoSkeleton />
   if (state.status === 'error') {
     const gone = state.failure.code === 'not_found'
     return (
@@ -229,7 +244,7 @@ export default function VideoPage({ uid, accountKey, companyName, projectId }: {
   if (elsewhere) return <Navigate to={elsewhere} replace />
   switch (pageState(p)) {
     case 'delivered': return <Delivered project={p} ctx={ctx} company={accountKey.startsWith('inm_')} companyName={companyName} reload={reload} />
-    case 'failed': return <Failed project={p} now={Date.now()} />
+    case 'failed': return <Failed project={p} ctx={ctx} now={Date.now()} />
     case 'working': return <Waiting project={p} />
     case 'cancelled':
       return (

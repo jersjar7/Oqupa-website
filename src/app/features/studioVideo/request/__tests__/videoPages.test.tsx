@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../studioVideoApi', () => api)
 const proj = vi.hoisted(() => ({ list: vi.fn() }))
 vi.mock('../../projects/projectsApi', async (orig) => ({ ...(await orig<typeof import('../../projects/projectsApi')>()), listProjects: (...a: unknown[]) => proj.list(...a) }))
-vi.mock('../../projects/useListingCover', () => ({ useListingCover: () => null, useListingInfo: () => ({ cover: null, title: 'Casa en Castilla' }), cachedListingTitle: () => null }))
+vi.mock('../../projects/useListingCover', () => ({ useListingCover: () => null, useListingInfo: () => ({ cover: null, title: 'Casa en Castilla' }), cachedListingTitle: () => null, loadListingTitle: async () => 'Casa en Castilla' }))
 vi.mock('../videoListings', () => ({
   loadVideoListings: async () => [{ id: 'L1', title: 'Casa en Los Ejidos', photos: 7, photoRef: null }],
   loadVideoListing: async (id: string) => ({ id, title: 'Casa en Los Ejidos', photos: 7, photoRef: null }),

@@ -172,6 +172,19 @@ export async function reviseVideo(ctx: Ctx, a: { projectId: string; parentVersio
   return g.data.status === 'accepted' && jobId ? { ok: true, jobId } : fail()
 }
 
+/**
+ * STU-RETRY — «INTENTAR NUEVAMENTE» after a failed first video: the server reopens the same request (its photo check, her choices,
+ * her line and how to tell her are kept on it) and answers its id, so «Revisa tu video» opens for it. Nothing is written, reserved or
+ * charged; the price is quoted on that page and nothing is spent until GENERAR VIDEO. A refusal (photos changed, request gone, a video
+ * still being made) is a failure, and the page then opens the Estudio home with the property chosen, as before.
+ */
+export async function retryVideo(ctx: Ctx, requestId: string): Promise<Outcome<{ requestId: string }>> {
+  const out = await send(ctx, 'studio.video.retry', { requestId })
+  if (!out.ok) return out
+  const id = safeId(out.data.requestId)
+  return out.data.status === 'ok' && id ? { ok: true, requestId: id } : fail()
+}
+
 /** A fresh 15-minute link for one deliverable (the page's own link may have expired). */
 export async function freshDownloadUrl(ctx: Ctx, projectId: string, versionId: string): Promise<string | null> {
   const out = await readProject(ctx, projectId)
