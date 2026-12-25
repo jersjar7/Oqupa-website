@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   upload: vi.fn((..._a: unknown[]) => undefined as unknown),
   deleteR2: vi.fn(async (..._a: unknown[]) => {}),
   company: vi.fn(),
+  masters: vi.fn(),
   description: vi.fn(),
   switches: { current: {} as Record<string, boolean> },
 }))
@@ -24,6 +25,7 @@ vi.mock('@/services/firestoreService', () => ({
   },
 }))
 vi.mock('@/services/storageService', () => ({ storageService: { uploadMultiplePropertyPhotos: (...a: unknown[]) => m.upload(...a), deleteR2Photos: (...a: unknown[]) => m.deleteR2(...a) } }))
+vi.mock('@/services/photoMasterService', () => ({ sendPhotoMasters: (...a: unknown[]) => m.masters(...a) }))
 vi.mock('@/lib/capabilitySwitches', async (orig) => ({
   ...(await orig<typeof import('@/lib/capabilitySwitches')>()),
   readCapabilitySwitches: async () => m.switches.current,
@@ -133,5 +135,36 @@ describe('saveListingEdit — a company listing', () => {
     expect(m.company).not.toHaveBeenCalled()
     expect(m.updateProperty).toHaveBeenCalledTimes(1)
     expect(m.updateListing).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('PHOTO-MASTER: the larger private copies of the new photos', () => {
+  const added = [new File(['1'], 'a.jpg'), new File(['2'], 'b.jpg')]
+  beforeEach(() => {
+    for (const f of [m.updateProperty, m.updateListing, m.upload, m.company, m.masters]) f.mockReset()
+    m.upload.mockImplementation(async (_p: unknown, files: unknown) => (files as File[]).map((f) => ({ objectKey: `k-${f.name}`, blurHash: 'h', microThumb: '' })))
+    m.switches.current = { commandGateway: true }
+    useListingFormStore.getState().reset()
+  })
+  const expected = [{ file: added[0], objectKey: 'k-a.jpg' }, { file: added[1], objectKey: 'k-b.jpg' }]
+
+  it('a company edit: sent once saved, never when refused', async () => {
+    open('solNorte01')
+    useListingFormStore.getState().updateData({ photos: added })
+    m.company.mockResolvedValue({ ok: false, code: 'forbidden', message: 'No tienes permiso para esto.' })
+    await run()
+    expect(m.masters).not.toHaveBeenCalled()
+    m.company.mockResolvedValue({ ok: true, version: 5 })
+    await run()
+    expect(m.masters.mock.calls).toEqual([[expected]])
+  })
+
+  it('a personal edit: sent after both documents are saved', async () => {
+    m.switches.current = {}
+    open()
+    useListingFormStore.getState().updateData({ photos: added })
+    expect(await run()).toEqual({ kind: 'saved' })
+    expect(m.masters.mock.calls).toEqual([[expected]])
+    expect(m.masters.mock.invocationCallOrder[0]!).toBeGreaterThan(m.updateListing.mock.invocationCallOrder[0]!)
   })
 })

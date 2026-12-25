@@ -13,6 +13,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { useListingFormStore, type ListingFormData } from '@/stores/listingFormStore'
 import { firestoreService } from '@/services/firestoreService'
 import { storageService } from '@/services/storageService'
+import { sendPhotoMasters } from '@/services/photoMasterService'
 import { invalidateListingQueries } from '@/lib/listingQueries'
 import { isSwitchOn, readCapabilitySwitches } from '@/lib/capabilitySwitches'
 import type { Listing } from '@/types/listing'
@@ -128,6 +129,9 @@ export async function saveListingEdit({
       newMicroThumbs = results.map(r => r.microThumb)
     }
 
+    // Once saved, in the background: the larger private copies of the new photos (ADR-115).
+    const sendCopies = () => sendPhotoMasters(newPhotoKeys.map((objectKey, i) => ({ file: data.photos[i]!, objectKey })))
+
     // Ordered photo keys and blurHashes from photoOrder, aligned position for
     // position so the cover photo's hash is at index 0, etc.
     let allPhotoKeys: string[]
@@ -235,6 +239,7 @@ export async function saveListingEdit({
           console.warn('R2 cleanup failed for removed photos:', cleanupErr)
         }
       }
+      sendCopies()
       await invalidateListingQueries(queryClient, listingId)
       return { kind: 'saved' }
     }
@@ -255,6 +260,8 @@ export async function saveListingEdit({
       contactInfo: user.contactInfo,
       showExactLocation: data.showExactLocation,
     }, { gatewayUsed: first.gatewayUsed, expected: useListingFormStore.getState().editExpected }))
+
+    sendCopies()
 
     // Best-effort R2 cleanup; orphans can be reaped later.
     if (removedKeys.length > 0) {

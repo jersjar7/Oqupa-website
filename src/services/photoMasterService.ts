@@ -13,8 +13,8 @@ export const MASTER_MAX_SIDE = 4096
 export const MASTER_MAX_BYTES = 8 * 1024 * 1024
 /** The photo people see is shrunk to this (storageService): an original no larger has nothing to add. */
 const NORMAL_MAX_SIDE = 1920
-/** Opening a file larger than this can exhaust a phone's memory. */
-const ORIGINAL_MAX_BYTES = 40 * 1024 * 1024
+/** A photo of 100 megapixels or more is larger than this, and opening one can exhaust a phone's memory. */
+const ORIGINAL_MAX_BYTES = 25 * 1024 * 1024
 const RETRY_AFTER_MS = [5_000, 30_000]
 const PUT_TIMEOUT_MS = 5 * 60_000
 
