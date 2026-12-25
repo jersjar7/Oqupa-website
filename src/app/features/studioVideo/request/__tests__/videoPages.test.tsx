@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 // STU-WEB-REQ — the request screens, against a stand-in of the API client (no network, no server).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({ verified: false }))
 const api = vi.hoisted(() => ({
   readConsent: vi.fn(), setConsent: vi.fn(), requestVideo: vi.fn(), readRequest: vi.fn(), chooseForRequest: vi.fn(),
-  quoteVideo: vi.fn(), generateVideo: vi.fn(), videoStatus: vi.fn(), cancelJob: vi.fn(), readProject: vi.fn(),
+  quoteVideo: vi.fn(), draftVideo: vi.fn(), generateVideo: vi.fn(), videoStatus: vi.fn(), cancelJob: vi.fn(), readProject: vi.fn(),
 }))
 vi.mock('../../studioVideoApi', () => api)
 const proj = vi.hoisted(() => ({ list: vi.fn() }))
@@ -53,6 +53,7 @@ const weak = () => req({
 const lastQuote = () => api.quoteVideo.mock.calls[api.quoteVideo.mock.calls.length - 1]!
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset())
+  api.draftVideo.mockResolvedValue({ ok: true, saved: true })
   proj.list.mockReset()
   proj.list.mockResolvedValue({ ok: true, projects: [] })
   sessionStorage.clear()
@@ -580,5 +581,176 @@ describe('STU-UX-NAV: a failed job and an older server', () => {
     await new Promise((r) => setTimeout(r, 50))
     expect(api.readRequest.mock.calls.length).toBeLessThanOrEqual(2)
     expect(screen.getByRole('button', { name: 'Generar video' }).getAttribute('aria-disabled')).toBe('true')
+  })
+})
+
+describe('STU-DRAFT: her choices follow her account', () => {
+  const quote = { quoteId: 'q1', credits: 34, balanceAtQuote: { available: 45 }, balanceAfter: 11, expiresAt: 1 }
+  const LINE_BOX = () => screen.getByLabelText(/Una línea tuya/) as HTMLInputElement
+  const open = (r = req({ choice: 'continue' }), a = access()) => { api.readRequest.mockResolvedValue({ ok: true, request: r }); return at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={a} />, '/app/estudio/video/:requestId/opciones') }
+  const pause = (ms = 1500) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+  const saved = () => api.draftVideo.mock.calls.map((c) => c[2] as Record<string, unknown>)
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+  })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('opening the page saves nothing (no cost for a look)', async () => {
+    open()
+    await screen.findByText('34 créditos')
+    await pause(10_000)
+    expect(api.draftVideo).not.toHaveBeenCalled()
+  })
+
+  it('a change is kept on the request after a pause: all her picks in one save, with the time of the change', async () => {
+    open()
+    await screen.findByText('34 créditos')
+    fireEvent.click(screen.getByRole('radio', { name: 'Hombre' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mostrar «Hecho con IA» en todo el video' }))
+    fireEvent.change(LINE_BOX(), { target: { value: 'Con piscina' } })
+    await pause(500)
+    expect(api.draftVideo).not.toHaveBeenCalled() // still typing
+    await pause()
+    expect(api.draftVideo).toHaveBeenCalledTimes(1)
+    expect(saved()[0]).toEqual({ options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: true, showPhone: false, presenter: 'man' }, userLine: 'Con piscina', notifyBy: ['app', 'email'] })
+    expect(typeof api.draftVideo.mock.calls[0]![3]).toBe('number')
+    expect(api.quoteVideo).toHaveBeenCalledTimes(1) // no new price for a change: only GENERAR quotes with her picks
+  })
+
+  it('putting a pick back to what is kept sends nothing more', async () => {
+    open()
+    await screen.findByText('34 créditos')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mostrar «Hecho con IA» en todo el video' }))
+    await pause()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mostrar «Hecho con IA» en todo el video' }))
+    await pause()
+    expect(api.draftVideo).toHaveBeenCalledTimes(2) // on, then off again: the server holds «off» only after the second
+    api.draftVideo.mockClear()
+    await pause(10_000)
+    expect(api.draftVideo).not.toHaveBeenCalled()
+  })
+
+  it('leaving the page sends what is waiting at once', async () => {
+    const view = open()
+    await screen.findByText('34 créditos')
+    fireEvent.change(LINE_BOX(), { target: { value: 'Salgo ya' } })
+    expect(api.draftVideo).not.toHaveBeenCalled()
+    view.unmount()
+    await act(async () => { await Promise.resolve() })
+    expect(api.draftVideo).toHaveBeenCalledTimes(1)
+    expect(saved()[0]).toMatchObject({ userLine: 'Salgo ya' })
+  })
+
+  it('a new device (no tab copy) opens with what the server kept, with no save', async () => {
+    open(req({ choice: 'continue', draftAt: 5000, userLine: 'Desde mi otro equipo', notifyBy: ['email'], options: { ...OPTS, aiLabelWholeVideo: true, presenter: 'man' } }))
+    await screen.findByText('34 créditos')
+    expect(LINE_BOX().value).toBe('Desde mi otro equipo')
+    expect(screen.getByRole('radio', { name: 'Hombre' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('checkbox', { name: 'Mostrar «Hecho con IA» en todo el video' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('checkbox', { name: 'Incluir mi foto de perfil' }).getAttribute('aria-checked')).toBe('false') // unticked on purpose: kept as is
+    await pause(10_000)
+    expect(api.draftVideo).not.toHaveBeenCalled()
+  })
+
+  it('this tab\'s copy is newer than the server\'s draft: it wins, and is kept on the request once', async () => {
+    sessionStorage.setItem('oqupa.estudio.picks.vr_1', JSON.stringify({ options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, showPhone: false }, presenter: 'woman', line: 'Más nueva', notifyBy: ['app'], at: 9000 }))
+    open(req({ choice: 'continue', draftAt: 5000, userLine: 'Más vieja' }))
+    await screen.findByText('34 créditos')
+    expect(LINE_BOX().value).toBe('Más nueva')
+    await pause()
+    expect(api.draftVideo).toHaveBeenCalledTimes(1)
+    expect(saved()[0]).toMatchObject({ userLine: 'Más nueva', notifyBy: ['app'] })
+  })
+
+  it('the server\'s draft is newer than this tab\'s copy: the server wins and nothing is saved', async () => {
+    sessionStorage.setItem('oqupa.estudio.picks.vr_1', JSON.stringify({ options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, showPhone: false }, presenter: 'woman', line: 'Vieja', notifyBy: ['app'], at: 1000 }))
+    open(req({ choice: 'continue', draftAt: 5000, userLine: 'Del otro equipo' }))
+    await screen.findByText('34 créditos')
+    expect(LINE_BOX().value).toBe('Del otro equipo')
+    await pause(5000)
+    expect(api.draftVideo).not.toHaveBeenCalled()
+  })
+
+  it('odd saved values never stop the page opening: the bad field is ignored, the rest is kept', async () => {
+    open(req({ choice: 'continue', draftAt: 5000, userLine: 'llama 987654321', notifyBy: [], options: { ...OPTS, aiLabelWholeVideo: true } }))
+    await screen.findByText('34 créditos')
+    expect(LINE_BOX().value).toBe('')
+    expect(screen.getByRole('checkbox', { name: 'Mostrar «Hecho con IA» en todo el video' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Generar video' }).getAttribute('aria-disabled')).not.toBe('true')
+  })
+
+  it('a failed save is silent; the next change sends everything again', async () => {
+    api.draftVideo.mockResolvedValueOnce({ ok: false, code: 'error', message: 'x' })
+    open()
+    await screen.findByText('34 créditos')
+    fireEvent.change(LINE_BOX(), { target: { value: 'Uno' } })
+    await pause()
+    expect(api.draftVideo).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('alert')).toBeNull()
+    await pause(20_000)
+    expect(api.draftVideo).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('radio', { name: 'Hombre' }))
+    await pause()
+    expect(api.draftVideo).toHaveBeenCalledTimes(2)
+    expect(saved()[1]).toMatchObject({ userLine: 'Uno', options: { presenter: 'man' } })
+  })
+
+  it('a line the server would refuse is not sent; the other choices still are', async () => {
+    open()
+    await screen.findByText('34 créditos')
+    fireEvent.change(LINE_BOX(), { target: { value: 'llama al 987 654 321' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Hombre' }))
+    await pause()
+    expect(saved()[0]).toMatchObject({ options: { presenter: 'man' } })
+    expect(saved()[0]).not.toHaveProperty('userLine')
+  })
+
+  it('GENERAR uses exactly what is on screen: the waiting save goes first, then the quote with her picks, and nothing is saved after', async () => {
+    const calls: string[] = []
+    api.draftVideo.mockImplementation(async () => { calls.push('draft'); return { ok: true, saved: true } })
+    api.quoteVideo.mockImplementation(async () => { calls.push('quote'); return { ok: true, quote } })
+    api.generateVideo.mockImplementation(async () => { calls.push('generate'); return { ok: true, started: { jobId: 'job_q1', projectId: 'p1', credits: 34 } } })
+    open()
+    await screen.findByText('34 créditos')
+    calls.length = 0
+    fireEvent.change(LINE_BOX(), { target: { value: 'Lo que veo' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Hombre' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generar video' })) // before the pause is over
+    await waitFor(() => expect(api.generateVideo).toHaveBeenCalled())
+    expect(calls).toEqual(['draft', 'quote', 'generate'])
+    expect(lastQuote()[2]).toMatchObject({ userLine: 'Lo que veo', options: { presenter: 'man' } })
+    await pause(10_000)
+    expect(api.draftVideo).toHaveBeenCalledTimes(1) // none after GENERAR
+  })
+
+  it('a GENERAR that is refused hands saving back: the next change is kept again', async () => {
+    api.quoteVideo.mockResolvedValueOnce({ ok: true, quote }).mockResolvedValueOnce({ ok: false, code: 'stale_price', message: 'No pudimos.' })
+    open()
+    await screen.findByText('34 créditos')
+    fireEvent.click(screen.getByRole('button', { name: 'Generar video' }))
+    await waitFor(() => expect(api.quoteVideo).toHaveBeenCalledTimes(2))
+    await pause()
+    api.draftVideo.mockClear()
+    fireEvent.change(LINE_BOX(), { target: { value: 'Sigo editando' } })
+    await pause()
+    expect(api.draftVideo).toHaveBeenCalledTimes(1)
+  })
+
+  it('a request whose video already started is never saved over', async () => {
+    open(req({ choice: 'continue', job: { projectId: 'p1', jobId: 'job_1', state: 'working' } }))
+    await pause(5000)
+    expect(api.draftVideo).not.toHaveBeenCalled()
+  })
+
+  it('COMPRAR CRÉDITOS keeps her picks first, then opens the purchase', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: false, code: 'insufficient_credits', message: 'x', credits: 34, shortfall: 4 })
+    open()
+    await screen.findByText('No te alcanzan los créditos para esto.')
+    fireEvent.change(LINE_BOX(), { target: { value: 'Antes de comprar' } })
+    fireEvent.click(screen.getByRole('button', { name: /Comprar créditos/ }))
+    await screen.findByTestId('where')
+    expect(saved()[0]).toMatchObject({ userLine: 'Antes de comprar' })
+    expect(lastQuote()[2]).toMatchObject({ userLine: 'Antes de comprar' })
   })
 })

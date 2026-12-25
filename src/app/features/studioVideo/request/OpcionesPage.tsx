@@ -19,11 +19,12 @@ import { useOwnPhotoRef } from '@/app/features/profilePhoto/profilePhotoSwitch'
 import { fullSize, profilePhoto, thumbnail } from '@/lib/imageUrl'
 import ResultStrip, { usePurchaseView } from '@/app/features/studioCredits/ResultStrip'
 import { readCatalog } from '@/app/features/studioCredits/studioCreditsService'
-import { generateVideo, quoteVideo, type NotifyChannel, type Quote, type VideoOptions } from '../studioVideoApi'
-import { asPresenter, type Presenter } from '../presenter'
+import { draftVideo, generateVideo, quoteVideo, type NotifyChannel, type Quote, type VideoOptions } from '../studioVideoApi'
+import type { Presenter } from '../presenter'
 import InfoPopover from './InfoPopover'
 import { LINE_MAX, lineProblem, priceSplit } from './videoLib'
 import { buyPath, loadPicks, rememberRequest, savePicks } from './videoReturn'
+import { createDraftSaver, draftOf, startPicks, type Picks } from './videoDraft'
 import { BACK_CREAR, INFO, OPCIONES as W, refusalWords } from './videoWords'
 import { useVideoRequest } from './useVideoRequest'
 import { requestResumePath } from '../nav'
@@ -33,9 +34,6 @@ import type { VideoAccess } from './videoAccess'
 const PAGE = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
 const CARD = 'rounded-[20px] bg-white p-4 shadow-light sm:p-5'
 const STRIP = 'flex items-center gap-3 rounded-2xl bg-green-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink'
-
-// STU-TEMPLATE: the voice is the presenter's, so «voiceOver» is not a pick of this page and is never sent from it.
-interface Picks { options: Pick<VideoOptions, 'profilePhoto' | 'agencyLogo' | 'aiLabelWholeVideo' | 'showPhone'>; presenter: Presenter; line: string; notifyBy: NotifyChannel[] }
 
 type Money =
   | { kind: 'loading' }
@@ -103,26 +101,31 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
   const request = view.kind === 'ok' ? view.request : null
   const listing = view.kind === 'ok' ? view.listing : null
 
-  // Her picks start from what she ticked before (this tab), else what the server kept, else the drawn defaults.
+  // STU-DRAFT: what she picks is kept on her request as she goes (any device, any browser session). Debounced, one save at a time, in
+  // order; a failure is silent and the next change sends everything again. The tab copy below stays the instant copy.
+  const who = useMemo(() => ({ phoneVerified, company: !!access.company }), [phoneVerified, access.company])
+  const saver = useMemo(() => createDraftSaver(async (payload, at) => {
+    const out = await draftVideo(ctx, requestId, payload, at)
+    return out.ok ? { ok: true } : { ok: false, code: out.code }
+  }), [ctx, requestId])
+  useEffect(() => {
+    const leave = () => { void saver.flush() }
+    const hidden = () => { if (document.visibilityState === 'hidden') leave() }
+    document.addEventListener('visibilitychange', hidden)
+    window.addEventListener('pagehide', leave)
+    return () => { document.removeEventListener('visibilitychange', hidden); window.removeEventListener('pagehide', leave); leave() } // leaving the page sends what is waiting
+  }, [saver])
+
+  useEffect(() => { if (request?.job) saver.close() }, [request?.job, saver]) // the video started: nothing more is kept
+
+  // Her picks start with her newest choice: this tab's copy, or what the server kept (her draft, else a quote's, else the drawn defaults).
   useEffect(() => {
     if (!request || picks) return
-    const saved = loadPicks(requestId) as Picks | null
-    if (saved && saved.options && Array.isArray(saved.notifyBy)) {
-      const options = { ...(saved.options as Picks['options'] & { voiceOver?: boolean }) }
-      delete options.voiceOver // an older tab's pick: the voice is the presenter's now
-      setPicks({ ...saved, options: { ...options, showPhone: options.showPhone === true }, presenter: asPresenter(saved.presenter) ?? asPresenter(request.options.presenter) ?? 'woman' }); return
-    }
-    // The voice comes with the presenter, on every new request: it is not a sign that she chose anything here.
-    const kept = request.quoteId !== null || request.userLine !== '' || Object.entries(request.options).some(([k, v]) => k !== 'voiceOver' && v === true)
-    setPicks({
-      options: kept
-        ? { profilePhoto: request.options.profilePhoto, agencyLogo: request.options.agencyLogo, aiLabelWholeVideo: request.options.aiLabelWholeVideo, showPhone: request.options.showPhone }
-        : { profilePhoto: true, agencyLogo: !!access.company, aiLabelWholeVideo: false, showPhone: false },
-      presenter: request.options.presenter ?? 'woman',
-      line: request.userLine,
-      notifyBy: request.notifyBy.length ? request.notifyBy : ['app', 'email'],
-    })
-  }, [request, picks, requestId, access.company])
+    const start = startPicks(loadPicks(requestId), request, who)
+    saver.seed(start.confirmed)
+    setPicks(start.picks)
+    if (start.source === 'tab') saver.schedule(draftOf(start.picks, who), start.picks.at) // a newer copy than the server's: kept there once
+  }, [request, picks, requestId, who, saver])
   useEffect(() => { if (picks) savePicks(requestId, picks) }, [picks, requestId])
 
   // The request must be ready and its photo choice made; otherwise this page is not the place.
@@ -168,7 +171,13 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
 
   const lineBad = lineProblem(picks.line)
   const canGo = !lineBad && picks.notifyBy.length > 0
-  const set = (patch: Partial<Picks>) => { setPicks({ ...picks, ...patch }); setError(null) }
+  const set = (patch: Partial<Picks>) => {
+    const at = Date.now()
+    const next = { ...picks, ...patch, at }
+    setPicks(next)
+    setError(null)
+    saver.schedule(draftOf(next, who), at) // kept on her request shortly after (nothing is sent when it equals what is kept)
+  }
   const setOpt = (k: keyof Picks['options'], v: boolean) => set({ options: { ...picks.options, [k]: v } })
   const toggleNotify = (c: NotifyChannel, on: boolean) => set({ notifyBy: (['app', 'email'] as NotifyChannel[]).filter((x) => (x === c ? on : picks.notifyBy.includes(x))) })
   const sent = () => ({ options: { ...picks.options, showPhone: phoneVerified && picks.options.showPhone, presenter: picks.presenter } as Partial<VideoOptions>, userLine: picks.line.trim(), notifyBy: picks.notifyBy })
@@ -182,10 +191,13 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     if (!canGo || money.kind === 'loading') return
     setBusy(true)
     setError(null)
+    // What is waiting to be kept is sent and answered FIRST, and nothing is sent after: a late save can never land over GENERAR's picks.
+    await saver.hold()
     // The price is quoted again with her picks (the server keeps them on the request); a changed price is shown, never charged blind.
     const q = await quoteVideo(ctx, requestId, sent())
     if (!q.ok) {
       setBusy(false)
+      saver.release()
       if (q.code === 'insufficient_credits' && typeof q.credits === 'number') { setMoney({ kind: 'short', credits: q.credits, shortfall: q.shortfall ?? null, balance: typeof q.shortfall === 'number' ? q.credits - q.shortfall : null }); return }
       if (q.code === 'already_started') { if (!started()) setMoney({ kind: 'started' }); return }
       setError(refusalWords(q.code))
@@ -193,12 +205,15 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     }
     if (money.kind === 'ready' && q.quote.credits !== money.quote.credits) {
       setBusy(false)
+      saver.release()
       setMoney({ kind: 'ready', quote: q.quote, balance: q.quote.balanceAtQuote?.available ?? null })
       setError(W.expired)
       return
     }
     const g = await generateVideo(ctx, q.quote.quoteId, q.quote.credits, `generate-${q.quote.quoteId}`)
     setBusy(false)
+    if (!g.ok || 'spendRequest' in g.started) saver.release()
+    else saver.close()
     if (!g.ok) {
       if (g.code === 'insufficient_credits' && typeof g.credits === 'number') { setMoney({ kind: 'short', credits: g.credits, shortfall: g.shortfall ?? null, balance: typeof g.shortfall === 'number' ? g.credits - g.shortfall : null }); return }
       if (g.code === 'already_started') { if (!started()) setMoney({ kind: 'started' }); return }
@@ -212,6 +227,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     if (!canGo) return
     setBusy(true)
     // Her picks are kept on the server first (a short balance still saves them), then Comprar créditos opens.
+    await saver.hold()
     await quoteVideo(ctx, requestId, sent())
     rememberRequest(requestId)
     nav(buyPath(requestId, money.kind === 'short' ? money.shortfall : null))
