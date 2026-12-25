@@ -17,6 +17,7 @@
 //   downloadUrl                     studio.asset.downloadUrl          a 15-minute link to a finished file
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
+import { stableKey } from '@/app/features/studioVideo/idemKey'
 
 export const GENERIC_VIDEO_ERROR = 'No pudimos completar esto. Vuelve a intentarlo.'
 
@@ -89,7 +90,7 @@ async function run(command: string, accountKey: string, uid: string, args: objec
   try {
     const call = httpsCallable<unknown, Wire>(getFunctions(undefined, 'southamerica-east1'), 'runCommand')
     ;({ data } = await call({
-      command, accountKey, target: { kind: 'user', id: uid }, args, idempotencyKey: key ?? newIdempotencyKey(), client: { app: 'web' },
+      command, accountKey, target: { kind: 'user', id: uid }, args, idempotencyKey: key ? stableKey(key) : newIdempotencyKey(), client: { app: 'web' },
     }))
   } catch {
     return { ok: false, code: 'error', message: GENERIC_VIDEO_ERROR }

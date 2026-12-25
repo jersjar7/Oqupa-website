@@ -4,6 +4,7 @@
 // The coordinator folds the gateway `send` with STU-WEB-REQ's studioVideoApi.ts at merge; the command names are the same.
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
+import { stableKey } from '@/app/features/studioVideo/idemKey'
 import { GENERIC, REFUSALS } from './projectsWords'
 
 export type ProjectStatus = 'draft' | 'running' | 'ready' | 'partial' | 'failed' | 'cancelled'
@@ -47,7 +48,7 @@ async function send(ctx: Ctx, command: string, args: object, idempotencyKey: str
   let data: Gateway | undefined
   try {
     const call = httpsCallable<unknown, Gateway>(getFunctions(undefined, 'southamerica-east1'), 'runCommand')
-    ;({ data } = await call({ command, accountKey: ctx.accountKey, target: { kind: 'user', id: ctx.uid }, args, idempotencyKey, client: { app: 'web' } }))
+    ;({ data } = await call({ command, accountKey: ctx.accountKey, target: { kind: 'user', id: ctx.uid }, args, idempotencyKey: stableKey(idempotencyKey), client: { app: 'web' } }))
   } catch {
     return fail()
   }
