@@ -2,10 +2,10 @@
 // share, «Lo que elegiste», Versiones, Rehacer), the «No pudimos completar tu proyecto» page (w-ea-fallo / m-w-ea-fallo) and a
 // short waiting page while the first video is made. Opened from a «Tu video está listo» notification or email, and from Mis proyectos.
 import { useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Check, Download, LoaderCircle, Minus, Quote, RefreshCw, Share2, Sparkles } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
-import EmptyState, { PageSkeleton } from '@/app/components/ui/EmptyState'
+import EmptyState from '@/app/components/ui/EmptyState'
 import ErrorLine from '@/app/components/ui/ErrorLine'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { downloadFile } from '@/app/features/share/shareKit'
@@ -13,6 +13,9 @@ import { freshDownloadUrl, restoreVersion, type Ctx, type Options, type ProjectD
 import { agoWords, currentVideo, mmss, pageState, readyVersions, redoPanel } from '../projectsLib'
 import { AI_NOTE, CANCELLED, CHOSEN, CREATE_PATH, FAILURE, LIST, MOVEMENTS_PATH, PAGE, PROJECTS_PATH, TERMS_PATH, VERSIONS, WORKING } from '../projectsWords'
 import { useProject } from '../useProject'
+import { useListingInfo } from '../useListingCover'
+import { projectRedirect } from '../../nav'
+import { VideoSkeleton } from '../../skeletons'
 import RehacerPanel from './RehacerPanel'
 import ShareSheet from './ShareSheet'
 
@@ -178,7 +181,7 @@ function Failed({ project, now }: { project: ProjectDetail; now: number }) {
           <p className="mx-auto mt-3 max-w-md font-sans text-lg leading-7 text-ink-secondary">{FAILURE.line}</p>
         </div>
         <div className="order-3 mt-6 flex flex-col items-stretch justify-center gap-3 lg:order-2 lg:mt-8 lg:flex-row">
-          <button type="button" onClick={() => navigate(CREATE_PATH, { state: { listingId: project.listingId } })} className={SOLID}><RefreshCw aria-hidden="true" className="h-[18px] w-[18px]" />{FAILURE.retry}</button>
+          <button type="button" onClick={() => navigate(project.listingId ? `${CREATE_PATH}?propiedad=${encodeURIComponent(project.listingId)}` : CREATE_PATH)} className={SOLID}><RefreshCw aria-hidden="true" className="h-[18px] w-[18px]" />{FAILURE.retry}</button>
           <Link to={PROJECTS_PATH} className={OUTLINE}>{FAILURE.back}</Link>
         </div>
         <p className="order-2 mx-auto mt-5 max-w-lg font-sans text-base leading-6 text-ink-secondary lg:order-3 lg:font-serif lg:font-light lg:italic">{FAILURE.note}</p>
@@ -207,7 +210,9 @@ export default function VideoPage({ uid, accountKey, companyName, projectId }: {
   const ctx: Ctx = { uid, accountKey }
   const { state, reload } = useProject(ctx, projectId)
   const navigate = useNavigate()
-  if (state.status === 'loading') return <div className={WRAP}><PageSkeleton rows={4} /></div>
+  // STU-UX-NAV: the title names the property («Casa en Castilla»), not «Video de la propiedad».
+  const { title } = useListingInfo(state.status === 'ok' ? state.project.listingId : null)
+  if (state.status === 'loading') return <VideoSkeleton />
   if (state.status === 'error') {
     const gone = state.failure.code === 'not_found'
     return (
@@ -217,7 +222,10 @@ export default function VideoPage({ uid, accountKey, companyName, projectId }: {
       </div>
     )
   }
-  const p = state.project
+  const p = title ? { ...state.project, title } : state.project
+  // STU-UX-NAV: a first video being made opens the one progress screen (the one she saw after GENERAR); a draft opens its request.
+  const elsewhere = projectRedirect(p)
+  if (elsewhere) return <Navigate to={elsewhere} replace />
   switch (pageState(p)) {
     case 'delivered': return <Delivered project={p} ctx={ctx} company={accountKey.startsWith('inm_')} companyName={companyName} reload={reload} />
     case 'failed': return <Failed project={p} now={Date.now()} />

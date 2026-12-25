@@ -2,11 +2,13 @@
 // STU-WEB-PROJ — Mis proyectos (w-ea-proyectos): cards with their state, chips with counts, search, the empty and failed states.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({ list: vi.fn() }))
 vi.mock('../projectsApi', async (orig) => ({ ...(await orig<typeof import('../projectsApi')>()), listProjects: (...a: unknown[]) => h.list(...a) }))
-vi.mock('../useListingCover', () => ({ useListingCover: () => null }))
+const li = vi.hoisted(() => ({ titles: {} as Record<string, string> }))
+vi.mock('../useListingCover', () => ({ useListingCover: () => null, useListingInfo: (id: string | null) => ({ cover: null, title: id ? li.titles[id] ?? null : null }), cachedListingTitle: (id: string | null) => (id ? li.titles[id] ?? null : null) }))
+vi.mock('@/app/features/studioCredits/studioCreditsService', () => ({ readCatalog: async () => ({ ok: true, packages: [], balance: { total: 45, included: 45, purchased: 0, renewsAtMs: null } }) }))
 
 import ProyectosPage from '../pages/ProyectosPage'
 
@@ -22,14 +24,14 @@ const ROWS = [
 const show = () => render(<MemoryRouter><ProyectosPage uid="u1" accountKey="u1" /></MemoryRouter>)
 
 describe('Mis proyectos', () => {
-  beforeEach(() => { cleanup(); h.list.mockReset(); h.list.mockResolvedValue({ ok: true, projects: ROWS }) })
+  beforeEach(() => { cleanup(); li.titles = {}; h.list.mockReset(); h.list.mockResolvedValue({ ok: true, projects: ROWS }) })
 
   it('reads the account\'s projects and draws a card per project that opens its page', async () => {
     show()
     const link = await screen.findByRole('link', { name: 'Abrir Casa en Los Ejidos' })
     expect(h.list).toHaveBeenCalledWith({ uid: 'u1', accountKey: 'u1' })
     expect(link.getAttribute('href')).toBe('/app/estudio/proyectos/p1')
-    expect(screen.getAllByRole('link')).toHaveLength(5)
+    expect(within(screen.getByRole('list')).getAllByRole('link')).toHaveLength(5)
   })
 
   it('says the state of each, as drawn: Lista · hace 2 días, Generando tu video, No se completó · ayer, Borrador · hace 6 días', async () => {
@@ -62,14 +64,14 @@ describe('Mis proyectos', () => {
     expect(count('En proceso')).toBe('En proceso1')
     expect(count('Borradores')).toBe('Borradores1')
     fireEvent.click(screen.getByRole('tab', { name: /^Favoritos/ }))
-    expect(screen.getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual(['Abrir Local en Centro'])
+    expect(within(screen.getByRole('list')).getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual(['Abrir Local en Centro'])
   })
 
   it('searches by name, ignoring accents and capitals; nothing found says so', async () => {
     show()
     await screen.findByText('Casa en Los Ejidos')
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'CLUB grau' } })
-    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(within(screen.getByRole('list')).getAllByRole('link')).toHaveLength(1)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })
     expect(screen.getByText('No encontramos proyectos con ese nombre.')).toBeTruthy()
   })
@@ -92,8 +94,40 @@ describe('Mis proyectos', () => {
   it('shows the project title as text, never as markup', async () => {
     h.list.mockResolvedValue({ ok: true, projects: [row({ title: '<img src=x onerror=alert(1)>' })] })
     show()
-    const link = await screen.findByRole('link')
+    const link = await screen.findByRole('link', { name: /^Abrir/ })
     expect(within(link).getByText('<img src=x onerror=alert(1)>')).toBeTruthy()
     expect(link.querySelector('img[src="x"]')).toBeNull()
+  })
+})
+
+describe('STU-UX-NAV: Mis proyectos', () => {
+  beforeEach(() => { cleanup(); li.titles = {}; h.list.mockReset(); h.list.mockResolvedValue({ ok: true, projects: ROWS }) })
+  const Where = () => { const l = useLocation(); const t = useNavigationType(); return <p data-testid="where">{l.pathname} {t}</p> }
+  it('keeps the Crear / Mis proyectos switch and TU SALDO at the top, as drawn (w-ea-proyectos); the switch replaces history', async () => {
+    render(<MemoryRouter initialEntries={['/app/estudio/proyectos']}><Routes>
+      <Route path="/app/estudio/proyectos" element={<ProyectosPage uid="u1" accountKey="u1" />} />
+      <Route path="*" element={<Where />} />
+    </Routes></MemoryRouter>)
+    await screen.findByText('Casa en Los Ejidos')
+    expect(screen.getByRole('link', { name: 'Mis proyectos' }).getAttribute('aria-current')).toBe('page')
+    expect((await screen.findByRole('link', { name: /Tu saldo/i })).getAttribute('href')).toBe('/app/estudio/movimientos')
+    fireEvent.click(screen.getByRole('link', { name: 'Crear' }))
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio REPLACE')
+  })
+  it('cards are named after their property; the search finds them by that name', async () => {
+    li.titles = { L: 'Casa en Castilla' }
+    h.list.mockResolvedValue({ ok: true, projects: [row({ projectId: 'x', title: 'Video de la propiedad' })] })
+    show()
+    expect(await screen.findByRole('link', { name: 'Abrir Casa en Castilla' })).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'castilla' } })
+    expect(within(screen.getByRole('list')).getAllByRole('link')).toHaveLength(1)
+  })
+  it("while loading: the page's own skeleton (switch, chips, search and card shapes), not generic rows", () => {
+    h.list.mockReturnValue(new Promise(() => {}))
+    show()
+    const sk = screen.getByTestId('proyectos-skeleton')
+    expect(sk.querySelectorAll('[data-sk="chip"]').length).toBe(6)
+    expect(sk.querySelectorAll('[data-sk="search"]').length).toBe(1)
+    expect(sk.querySelectorAll('[data-sk="card"]').length).toBeGreaterThanOrEqual(3)
   })
 })

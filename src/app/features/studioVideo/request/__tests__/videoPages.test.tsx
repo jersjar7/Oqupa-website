@@ -2,7 +2,7 @@
 // STU-WEB-REQ — the request screens, against a stand-in of the API client (no network, no server).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({ verified: false }))
 const api = vi.hoisted(() => ({
@@ -10,6 +10,9 @@ const api = vi.hoisted(() => ({
   quoteVideo: vi.fn(), generateVideo: vi.fn(), videoStatus: vi.fn(), cancelJob: vi.fn(), readProject: vi.fn(),
 }))
 vi.mock('../../studioVideoApi', () => api)
+const proj = vi.hoisted(() => ({ list: vi.fn() }))
+vi.mock('../../projects/projectsApi', async (orig) => ({ ...(await orig<typeof import('../../projects/projectsApi')>()), listProjects: (...a: unknown[]) => proj.list(...a) }))
+vi.mock('../../projects/useListingCover', () => ({ useListingCover: () => null, useListingInfo: () => ({ cover: null, title: 'Casa en Castilla' }), cachedListingTitle: () => null }))
 vi.mock('../videoListings', () => ({
   loadVideoListings: async () => [{ id: 'L1', title: 'Casa en Los Ejidos', photos: 7, photoRef: null }],
   loadVideoListing: async (id: string) => ({ id, title: 'Casa en Los Ejidos', photos: 7, photoRef: null }),
@@ -25,7 +28,7 @@ import ProgresoPage, { stageIndex } from '../ProgresoPage'
 import type { VideoAccess } from '../videoAccess'
 
 const access = (over: Partial<Extract<VideoAccess, { status: 'on' }>> = {}): Extract<VideoAccess, { status: 'on' }> => ({ status: 'on', uid: 'u1', accountKey: 'u1', company: null, canBuy: true, email: 'carla@x.pe', ...over })
-const Where = () => { const l = useLocation(); return <p data-testid="where">{l.pathname}{l.search}</p> }
+const Where = () => { const l = useLocation(); const t = useNavigationType(); return <><p data-testid="where">{l.pathname}{l.search}</p><p data-testid="navtype">{t}</p></> }
 const at = (path: string, element: React.ReactNode, route: string) => render(
   <MemoryRouter initialEntries={[path]}><Routes><Route path={route} element={element} /><Route path="*" element={<Where />} /></Routes></MemoryRouter>,
 )
@@ -50,6 +53,8 @@ const weak = () => req({
 const lastQuote = () => api.quoteVideo.mock.calls[api.quoteVideo.mock.calls.length - 1]!
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset())
+  proj.list.mockReset()
+  proj.list.mockResolvedValue({ ok: true, projects: [] })
   sessionStorage.clear()
   h.verified = false
   // jsdom has no <dialog>.showModal
@@ -334,5 +339,154 @@ describe('Creando tu video', () => {
     open({ state: 'ready', versionId: 'v1', credits: 34 })
     expect(await screen.findByText('Tu video está listo.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ver video' }).getAttribute('href')).toBe('/app/estudio/proyectos/p1')
+  })
+})
+
+// ---- STU-UX-NAV: never lost, never stuck ----------------------------------------------------------------------------------------
+const JOB = { projectId: 'p1', jobId: 'job_q1', state: 'working' as const }
+
+describe('STU-UX-NAV: a request that already has its video', () => {
+  it('«Revisamos tus fotos» sends her straight to «Creando tu video» for that job, in place of the photo check', async () => {
+    api.readRequest.mockResolvedValue({ ok: true, request: req({ quoteId: 'q1', job: JOB }) })
+    at('/app/estudio/video/vr_1', <FotosPage access={access()} />, '/app/estudio/video/:requestId')
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/creando/p1/job_q1?pedido=vr_1')
+    expect(screen.getByTestId('navtype').textContent).toBe('REPLACE')
+    expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull()
+  })
+  it('«Revisa tu video» does the same: no greyed GENERAR, no red «Ya empezamos a crearlo»', async () => {
+    api.readRequest.mockResolvedValue({ ok: true, request: req({ choice: 'continue', quoteId: 'q1', job: JOB }) })
+    at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={access()} />, '/app/estudio/video/:requestId/opciones')
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/creando/p1/job_q1?pedido=vr_1')
+    expect(api.quoteVideo).not.toHaveBeenCalled()
+  })
+  it('a delivered video: its page', async () => {
+    api.readRequest.mockResolvedValue({ ok: true, request: req({ quoteId: 'q1', job: { ...JOB, state: 'ready' } }) })
+    at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={access()} />, '/app/estudio/video/:requestId/opciones')
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/proyectos/p1')
+  })
+  it('a quote refused «already started» (the job began in another tab) reads the request again and opens the video; never an alert', async () => {
+    api.readRequest.mockResolvedValueOnce({ ok: true, request: req({ choice: 'continue' }) }).mockResolvedValue({ ok: true, request: req({ choice: 'continue', quoteId: 'q1', job: JOB }) })
+    api.quoteVideo.mockResolvedValue({ ok: false, code: 'already_started', message: 'x' })
+    at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={access()} />, '/app/estudio/video/:requestId/opciones')
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/creando/p1/job_q1?pedido=vr_1')
+    expect(screen.queryByText('Ya empezamos a crearlo.')).toBeNull()
+  })
+})
+
+describe('STU-UX-NAV: the request screens resume where she stopped and keep history short', () => {
+  it('a request whose options were already priced opens «Revisa tu video» from the photo-check address', async () => {
+    api.readRequest.mockResolvedValue({ ok: true, request: req({ quoteId: 'q1' }) })
+    at('/app/estudio/video/vr_1', <FotosPage access={access()} />, '/app/estudio/video/:requestId')
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/video/vr_1/opciones')
+  })
+  it('CONTINUAR replaces the photo check (Back from the options goes to Crear, not to a check already done)', async () => {
+    api.readRequest.mockResolvedValue({ ok: true, request: req() })
+    at('/app/estudio/video/vr_1', <FotosPage access={access()} />, '/app/estudio/video/:requestId')
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar' }))
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/video/vr_1/opciones')
+    expect(screen.getByTestId('navtype').textContent).toBe('REPLACE')
+  })
+  it('GENERAR replaces «Revisa tu video»: Back from «Creando tu video» never lands on a dead options page', async () => {
+    api.readRequest.mockResolvedValue({ ok: true, request: req({ choice: 'continue' }) })
+    api.quoteVideo.mockResolvedValue({ ok: true, quote: { quoteId: 'q1', credits: 34, balanceAtQuote: { available: 45 }, balanceAfter: 11, expiresAt: 1 } })
+    api.generateVideo.mockResolvedValue({ ok: true, started: { jobId: 'job_q1', projectId: 'p1', credits: 34 } })
+    at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={access()} />, '/app/estudio/video/:requestId/opciones')
+    await screen.findByText('34 créditos')
+    fireEvent.click(screen.getByRole('button', { name: 'Generar video' }))
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/creando/p1/job_q1?pedido=vr_1')
+    expect(screen.getByTestId('navtype').textContent).toBe('REPLACE')
+  })
+  it('«Volver a intentarlo» after a failed check, and «Volver y cambiar», keep the property attached', async () => {
+    api.readRequest.mockResolvedValue({ ok: true, request: req({ state: 'failed' }) })
+    at('/app/estudio/video/vr_1', <FotosPage access={access()} />, '/app/estudio/video/:requestId')
+    expect((await screen.findByRole('link', { name: 'Volver a intentarlo' })).getAttribute('href')).toBe('/app/estudio?propiedad=L1')
+    cleanup()
+    api.readRequest.mockResolvedValue({ ok: true, request: req({ choice: 'continue' }) })
+    api.quoteVideo.mockResolvedValue({ ok: true, quote: { quoteId: 'q1', credits: 34, balanceAtQuote: { available: 45 }, balanceAfter: 11, expiresAt: 1 } })
+    at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={access()} />, '/app/estudio/video/:requestId/opciones')
+    expect((await screen.findByRole('link', { name: 'Volver y cambiar' })).getAttribute('href')).toBe('/app/estudio?propiedad=L1')
+  })
+})
+
+describe('STU-UX-NAV: Crear', () => {
+  const Back = () => { const n = useNavigate(); return <button type="button" onClick={() => n(-1)}>ATRÁS</button> }
+  it('the property picker closes on the browser\'s Back and she stays on Crear', async () => {
+    render(<MemoryRouter initialEntries={['/app/negocio', '/app/estudio']} initialIndex={1}><Routes>
+      <Route path="/app/estudio" element={<><CrearPage access={access()} /><Back /></>} />
+      <Route path="*" element={<Where />} />
+    </Routes></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir propiedad' }))
+    expect(await screen.findByTestId('picker')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'ATRÁS' }))
+    await waitFor(() => expect(screen.queryByTestId('picker')).toBeNull())
+    expect(screen.getByRole('heading', { name: '¿Qué quieres crear hoy?' })).toBeTruthy()
+  })
+  it('picking a property closes the picker and Back then leaves Crear (no extra entry left behind)', async () => {
+    render(<MemoryRouter initialEntries={['/app/negocio', '/app/estudio']} initialIndex={1}><Routes>
+      <Route path="/app/estudio" element={<><CrearPage access={access()} /><Back /></>} />
+      <Route path="*" element={<Where />} />
+    </Routes></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir propiedad' }))
+    fireEvent.click(await screen.findByText('Casa en Los Ejidos'))
+    expect(await screen.findByTestId('chosen')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByTestId('picker')).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'ATRÁS' }))
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/negocio')
+  })
+  it('the Crear / Mis proyectos switch replaces the history entry', async () => {
+    at('/app/estudio', <CrearPage access={access()} />, '/app/estudio')
+    fireEvent.click(screen.getByRole('link', { name: 'Mis proyectos' }))
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/proyectos')
+    expect(screen.getByTestId('navtype').textContent).toBe('REPLACE')
+  })
+  it('TU SALDO opens Movimientos (where COMPRAR CRÉDITOS is)', async () => {
+    at('/app/estudio', <CrearPage access={access()} />, '/app/estudio')
+    const pill = await screen.findByRole('link', { name: /Tu saldo/i })
+    expect(pill.getAttribute('href')).toBe('/app/estudio/movimientos')
+    expect(pill.textContent).toContain('45')
+  })
+  it('«Tus proyectos recientes» (w-ea-crear): her three latest projects, named after the property, and «Ver todos»', async () => {
+    const r = (id: string, o: Record<string, unknown> = {}) => ({ projectId: id, title: 'Video de la propiedad', kind: 'video', status: 'ready', via: 'oqupa_ia', listingId: 'L1', favorite: false, currentVersionId: 'v1', createdAtMs: 1, updatedAtMs: Date.now() - 7_200_000, ...o })
+    proj.list.mockResolvedValue({ ok: true, projects: [r('a', { status: 'running', currentVersionId: null }), r('b'), r('c'), r('d')] })
+    at('/app/estudio', <CrearPage access={access()} />, '/app/estudio')
+    const section = await screen.findByRole('region', { name: 'Tus proyectos recientes' })
+    const links = within(section).getAllByRole('link')
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/app/estudio/proyectos', '/app/estudio/proyectos/a', '/app/estudio/proyectos/b', '/app/estudio/proyectos/c'])
+    expect(links[1]!.textContent).toContain('Casa en Castilla')
+    expect(links[1]!.textContent).toContain('Generando tu video')
+    expect(links[2]!.textContent).toContain('Lista · hace 2 horas')
+    expect(within(section).getByRole('link', { name: 'Ver todos' })).toBeTruthy()
+  })
+  it('no projects yet: the section is not drawn', async () => {
+    at('/app/estudio', <CrearPage access={access()} />, '/app/estudio')
+    await screen.findByRole('link', { name: /Tu saldo/i })
+    expect(screen.queryByRole('region', { name: 'Tus proyectos recientes' })).toBeNull()
+  })
+})
+
+describe('STU-UX-NAV: Creando tu video', () => {
+  const open = (status: unknown) => {
+    api.videoStatus.mockResolvedValue(status)
+    api.readProject.mockResolvedValue({ ok: false, code: 'x', message: 'x' })
+    return at('/app/estudio/creando/p1/job_q1?pedido=vr_1', <ProgresoPage access={access()} />, '/app/estudio/creando/:projectId/:jobId')
+  }
+  it('a job that is not there: «No encontramos este proyecto» and the way to Mis proyectos, never «revisa tu internet»', async () => {
+    open({ ok: false, code: 'not_found', message: 'x' })
+    expect(await screen.findByText(/No encontramos este proyecto/)).toBeTruthy()
+    expect(screen.queryByText(/Revisa tu internet/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Mis proyectos' }))
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/proyectos')
+  })
+  it('on a phone the steps come right under the title (the video box is for computers, m-w-ea-progreso)', async () => {
+    open({ ok: true, video: { state: 'working', versionId: 'v1', canCancel: true, stage: 'preparing', credits: 34 } })
+    await screen.findByText('Reservamos 34 créditos para tu video. Se usan cuando esté listo.')
+    expect(screen.getByTestId('video-box').className).toMatch(/(^|\s)hidden(\s|$)/)
+    expect(screen.getByTestId('video-box').className).toContain('md:flex')
+  })
+  it('the reserved-credits line has its place before the status arrives, so nothing jumps', async () => {
+    api.videoStatus.mockReturnValue(new Promise(() => {}))
+    api.readProject.mockResolvedValue({ ok: false, code: 'x', message: 'x' })
+    at('/app/estudio/creando/p1/job_q1?pedido=vr_1', <ProgresoPage access={access()} />, '/app/estudio/creando/:projectId/:jobId')
+    expect(screen.getByTestId('reserved-space')).toBeTruthy()
   })
 })

@@ -29,7 +29,7 @@ describe('Movimientos de créditos', () => {
     expect(await screen.findByText('Revisión')).toBeTruthy()
     expect(h.read).toHaveBeenCalledWith('u1')
     expect(screen.getByRole('heading', { name: 'Movimientos de créditos' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Tu saldo/ }).getAttribute('href')).toBe('/app/estudio/saldo')
+    expect(screen.getByRole('link', { name: /Tu saldo/ }).getAttribute('href')).toBe('/app/estudio')
   })
 
   it('draws each row: title, bucket pill, detail with the Lima date, signed credits', async () => {

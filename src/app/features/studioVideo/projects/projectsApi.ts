@@ -35,7 +35,9 @@ export interface Version {
 }
 export interface Options { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; voiceOver: boolean; showPhone: boolean }
 export interface VideoInfo { requestId: string; mine: boolean; options: Options; userLine: string; revisionsLeft: number; revising: boolean; versionLines: Record<string, string> }
-export interface ProjectDetail extends ProjectRow { versions: Version[]; video: VideoInfo | null }
+/** STU-UX-NAV: the request behind an automatic video (its id only for the person who asked) and its live job. */
+export interface ProjectRequest { requestId: string | null; jobId: string | null; jobState: 'working' | 'ready' | null }
+export interface ProjectDetail extends ProjectRow { versions: Version[]; video: VideoInfo | null; request?: ProjectRequest | null }
 
 export type Failure = { ok: false; code: string; message: string }
 export type Outcome<T> = ({ ok: true } & T) | Failure
@@ -114,6 +116,15 @@ function asVideo(x: unknown): VideoInfo | null {
   }
 }
 
+const SAFE_ID = /^[A-Za-z0-9_-]{1,200}$/
+const safeId = (v: unknown): string | null => (typeof v === 'string' && SAFE_ID.test(v) ? v : null)
+function asRequest(x: unknown): ProjectRequest | null {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null
+  const r = x as Record<string, unknown>
+  const jobId = safeId(r.jobId)
+  return { requestId: safeId(r.requestId), jobId, jobState: jobId && (r.jobState === 'working' || r.jobState === 'ready') ? r.jobState : null }
+}
+
 /** `studio.projects.list`: what she may see, most recent first. */
 export async function listProjects(ctx: Ctx): Promise<Outcome<{ projects: ProjectRow[] }>> {
   const out = await send(ctx, 'studio.projects.list', {})
@@ -131,7 +142,7 @@ export async function readProject(ctx: Ctx, projectId: string): Promise<Outcome<
   const row = asRow(p)
   if (!row) return fail()
   const versions = (Array.isArray(p.versions) ? p.versions : []).map(asVersion).filter((v): v is Version => v !== null)
-  return { ok: true, project: { ...row, versions, video: asVideo(p.video) } }
+  return { ok: true, project: { ...row, versions, video: asVideo(p.video), request: asRequest(p.request) } }
 }
 
 /** «Restaurar»: the chosen version becomes the current one. Free; nothing is regenerated. */

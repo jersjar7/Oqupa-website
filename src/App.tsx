@@ -97,6 +97,7 @@ import GuestGuard from '@/app/components/guards/GuestGuard'
 import VerifiedGuard from '@/app/components/guards/VerifiedGuard'
 import WizardBackButton from '@/app/features/listings/components/WizardBackButton'
 import { NegocioAnalytics, NegocioGroup, NegocioGroups, NegocioHome, NegocioListings } from '@/app/features/negocio/NegocioRoutes'
+import ShellSkeleton from '@/app/components/shell/ShellSkeleton'
 import { EstudioComprar, EstudioMovimientos } from '@/app/features/studioCredits/StudioRoutes'
 import { EstudioProyectos, EstudioProyecto } from '@/app/features/studioVideo/projects/ProjectsRoutes'
 import { EstudioCrear, EstudioFotos, EstudioOpciones, EstudioProgreso } from '@/app/features/studioVideo/StudioVideoRoutes'
@@ -338,7 +339,7 @@ export default function App() {
           {/* still apply inside. */}
           <Route element={
             <ErrorBoundary>
-              <AuthGuard>
+              <AuthGuard waiting={<ShellSkeleton />}>
                 <DashboardShell />
               </AuthGuard>
             </ErrorBoundary>

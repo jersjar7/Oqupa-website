@@ -6,7 +6,7 @@ import { loadVideoListing, type VideoListing } from './videoListings'
 import { pollUntil } from './videoLib'
 
 export type RequestView =
-  | { kind: 'loading' }
+  | { kind: 'loading'; analyzing?: boolean }
   | { kind: 'error'; code: string }
   | { kind: 'timeout' }
   | { kind: 'ok'; request: VideoRequest; listing: VideoListing | null }
@@ -26,6 +26,7 @@ export function useVideoRequest(ctx: Ctx, requestId: string): { view: RequestVie
         if (stopped) return true
         if (!r.ok) { setView({ kind: 'error', code: r.code }); return true }
         last = r.request
+        if (r.request.state === 'analyzing') setView({ kind: 'loading', analyzing: true })
         return r.request.state !== 'analyzing'
       }, { isStopped: () => stopped })
       if (stopped || outcome === 'stopped') return

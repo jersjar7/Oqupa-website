@@ -7,9 +7,11 @@ import { usePhoneWidth } from '@/app/components/shell/phoneShell'
 
 interface AuthGuardProps {
   children: React.ReactNode
+  /** STU-UX-NAV: what shows while the session is read (the app shell's shape, so it paints at once); the bare spinner by default. */
+  waiting?: React.ReactNode
 }
 
-export default function AuthGuard({ children }: AuthGuardProps) {
+export default function AuthGuard({ children, waiting }: AuthGuardProps) {
   const { firebaseUser, isLoading, isInitialized } = useAuthStore()
   const location = useLocation()
   // VAR-04 (switch phoneAccount): at phone width the protected link goes to /entrar and back.
@@ -22,6 +24,7 @@ export default function AuthGuard({ children }: AuthGuardProps) {
   const waitingForSwitch = !firebaseUser && phoneAccount === 'loading'
 
   if (!isInitialized || isLoading || waitingForSwitch) {
+    if (waiting !== undefined) return <>{waiting}</>
     return (
       <div className="flex flex-1 items-center justify-center">
         <Spinner size="lg" />

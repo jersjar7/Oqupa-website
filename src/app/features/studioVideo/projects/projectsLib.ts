@@ -31,9 +31,10 @@ const inChip = (p: ProjectRow, chip: ChipKey): boolean => {
 export const chipCounts = (rows: ProjectRow[]): Record<ChipKey, number> =>
   Object.fromEntries(CHIP_ORDER.map((c) => [c, rows.filter((r) => inChip(r, c)).length])) as Record<ChipKey, number>
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-export const filterProjects = (rows: ProjectRow[], chip: ChipKey, q: string): ProjectRow[] => {
+/** `nameOf`: the name she sees on the card (the property's, STU-UX-NAV); the stored title by default. */
+export const filterProjects = (rows: ProjectRow[], chip: ChipKey, q: string, nameOf: (r: ProjectRow) => string = (r) => r.title): ProjectRow[] => {
   const needle = fold(q.trim())
-  return rows.filter((r) => inChip(r, chip) && (!needle || fold(r.title).includes(needle)))
+  return rows.filter((r) => inChip(r, chip) && (!needle || fold(nameOf(r)).includes(needle) || fold(r.title).includes(needle)))
 }
 
 const MIN = 60_000

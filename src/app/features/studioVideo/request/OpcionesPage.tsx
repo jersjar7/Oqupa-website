@@ -5,12 +5,12 @@
 // own number. A short balance shows the shortfall and COMPRAR CRÉDITOS (the existing Comprar créditos page, then back here with
 // everything kept); a member who needs her inmobiliaria's yes sees PEDIR APROBACIÓN.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Ban, Check, Lock, Sparkles, Wallet } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
 import Button from '@/app/components/ui/Button'
 import Checkbox from '@/app/components/ui/Checkbox'
-import EmptyState, { PageSkeleton } from '@/app/components/ui/EmptyState'
+import EmptyState from '@/app/components/ui/EmptyState'
 import ErrorLine from '@/app/components/ui/ErrorLine'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { useAuthStore } from '@/stores/authStore'
@@ -24,6 +24,8 @@ import { LINE_MAX, lineProblem, priceSplit } from './videoLib'
 import { buyPath, loadPicks, rememberRequest, savePicks } from './videoReturn'
 import { BACK_CREAR, INFO, OPCIONES as W, refusalWords } from './videoWords'
 import { useVideoRequest } from './useVideoRequest'
+import { requestResumePath } from '../nav'
+import { OpcionesSkeleton } from '../skeletons'
 import type { VideoAccess } from './videoAccess'
 
 const PAGE = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
@@ -83,7 +85,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
 
   // The request must be ready and its photo choice made; otherwise this page is not the place.
   useEffect(() => {
-    if (!request) return
+    if (!request || request.job) return
     if (request.state !== 'ready' || !request.analysis || request.analysis.outcome === 'too_few' || (request.analysis.outcome === 'weak' && !['improve_ai', 'continue'].includes(request.choice ?? ''))) nav(`/app/estudio/video/${requestId}`, { replace: true })
   }, [request, requestId, nav])
 
@@ -94,10 +96,12 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
       return { kind: 'short', credits: out.credits, shortfall: out.shortfall ?? null, balance: typeof out.shortfall === 'number' ? out.credits - out.shortfall : null }
     }
     if (['choice_needed', 'stale', 'not_ready', 'too_few_photos'].includes(out.code)) { nav(`/app/estudio/video/${requestId}`, { replace: true }); return { kind: 'loading' } }
+    // STU-UX-NAV: the video was started (another tab, or Back after GENERAR): read the request again, which then opens that video.
+    if (out.code === 'already_started') { reload(); return { kind: 'loading' } }
     return { kind: 'error', message: refusalWords(out.code) }
-  }, [ctx, requestId, nav])
+  }, [ctx, requestId, nav, reload])
 
-  const ready = !!request && !!picks
+  const ready = !!request && !!picks && !request.job
   const bought = purchase.kind === 'done'
   useEffect(() => {
     if (!ready) return
@@ -112,9 +116,10 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     return () => { stopped = true }
   }, [access.accountKey])
 
-  if (view.kind === 'loading' || (view.kind === 'ok' && !picks)) {
-    return <div className={PAGE}><BackLink to="/app/estudio">{BACK_CREAR}</BackLink><h1 className="mt-3 font-serif text-[28px] font-normal leading-9 text-ink">{W.title}</h1><div className="mt-6"><PageSkeleton rows={3} /></div></div>
-  }
+  // STU-UX-NAV: once GENERAR started the video, this address opens it (never a greyed GENERAR with no way to the video).
+  if (request?.job) return <Navigate to={requestResumePath(request)} replace />
+  // The page's own shape while the request is read (the same skeleton as the shell's and the route's waiting).
+  if (view.kind === 'loading' || (view.kind === 'ok' && !picks)) return <OpcionesSkeleton />
   if (view.kind !== 'ok' || !request || !picks) {
     return <div className={PAGE}><BackLink to="/app/estudio">{BACK_CREAR}</BackLink><EmptyState icon="offline" tone="muted" title={W.loadFailed} action={{ label: W.retry, variant: 'outline', onClick: reload }} className="py-16" /></div>
   }
@@ -140,6 +145,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     if (!q.ok) {
       setBusy(false)
       if (q.code === 'insufficient_credits' && typeof q.credits === 'number') { setMoney({ kind: 'short', credits: q.credits, shortfall: q.shortfall ?? null, balance: typeof q.shortfall === 'number' ? q.credits - q.shortfall : null }); return }
+      if (q.code === 'already_started') { reload(); return }
       setError(refusalWords(q.code))
       return
     }
@@ -153,11 +159,12 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     setBusy(false)
     if (!g.ok) {
       if (g.code === 'insufficient_credits' && typeof g.credits === 'number') { setMoney({ kind: 'short', credits: g.credits, shortfall: g.shortfall ?? null, balance: typeof g.shortfall === 'number' ? g.credits - g.shortfall : null }); return }
+      if (g.code === 'already_started') { reload(); return }
       setError(refusalWords(g.code))
       return
     }
     if ('spendRequest' in g.started) { setAsked(true); return }
-    nav(`/app/estudio/creando/${g.started.projectId}/${g.started.jobId}?pedido=${requestId}`, { state: { credits: g.started.credits } })
+    nav(`/app/estudio/creando/${g.started.projectId}/${g.started.jobId}?pedido=${requestId}`, { replace: true, state: { credits: g.started.credits } })
   }
   async function buy() {
     if (!canGo) return
@@ -265,7 +272,8 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
           {picks.notifyBy.length === 0 && <ErrorLine className="mt-2">{W.notifyNone}</ErrorLine>}
           <p className="mt-3 border-t border-separator/50 pt-3 font-sans text-sm leading-5 text-ink-secondary">{W.takes}</p>
 
-          {money.kind === 'loading' && <div className="mt-4"><PageSkeleton rows={1} /></div>}
+          {/* STU-UX-NAV: the price's own place while it is quoted (cost card + its lines), so the button under it does not jump. */}
+          {money.kind === 'loading' && <div data-testid="cost-space" aria-hidden="true" className="mt-4 motion-safe:animate-pulse"><span className="block h-[118px] rounded-2xl bg-surface-muted" /><span className="mt-2 block h-5 w-3/4 rounded-md bg-surface-muted" /><span className="mt-3 block h-16 rounded-md bg-surface-muted/60" /></div>}
           {money.kind === 'error' && <ErrorLine className="mt-4">{money.message}</ErrorLine>}
           {total !== null && split && (
             <>
@@ -302,7 +310,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
                 {needsApproval && <p className="mt-2 text-center font-sans text-[13px] leading-4 text-ink-secondary">{W.askHours}</p>}
               </>
             )}
-            {money.kind !== 'short' && <Link to="/app/estudio" className={`mt-1 flex h-11 items-center justify-center rounded font-sans text-sm font-bold uppercase tracking-[1px] text-secondary hover:underline ${FOCUS_RING}`}>{W.back}</Link>}
+            {money.kind !== 'short' && <Link to={`/app/estudio?propiedad=${encodeURIComponent(request.listingId)}`} className={`mt-1 flex h-11 items-center justify-center rounded font-sans text-sm font-bold uppercase tracking-[1px] text-secondary hover:underline ${FOCUS_RING}`}>{W.back}</Link>}
           </div>
         </aside>
       </div>

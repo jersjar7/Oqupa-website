@@ -44,6 +44,12 @@ const BUSINESS = [/^\/app$/, /^\/app\/listings$/, /^\/app\/grupos(\/|$)/, /^\/ap
 export function phoneProFrame(pathname: string, ctx: AccountContext | null): PhoneProFrame | null {
   if (pathname === '/app/negocio') return { back: null, title: false, tabs: true, tuActive: true }
   if (pathname === '/app/notificaciones') return { back: null, title: true, tabs: true, tuActive: false }
+  // STU-UX-NAV: Estudio IA wears the same frame (m-w-ea-crear, m-w-ea-progreso: «← Sol del Norte», the app's tabs); its pages draw
+  // their own heading. Before, Estudio fell back to the older dashboard bar, with a different «Guardados».
+  if (/^\/app\/estudio(\/|$)/.test(pathname)) {
+    const back = ctx?.kind === 'member' ? { label: ctx.inmName, to: '/app/negocio' } : { label: 'Tú', to: '/app/profile' }
+    return { back, title: false, tabs: true, tuActive: true }
+  }
   if (!BUSINESS.some((re) => re.test(pathname))) return null
   // Her Resumen is a member's page; for everyone else /app is Mi panel, under the logo.
   const member = ctx?.kind === 'member'

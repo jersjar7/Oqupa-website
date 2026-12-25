@@ -3,16 +3,17 @@
 // permission comes first (ConsentDialog); then the photo check starts on «Revisamos tus fotos». The same page opens with a property
 // already attached from «Crear con IA» inside a property: /app/estudio?propiedad=<listingId> (concept w-ea-listing's picked state).
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowUp, Home, X } from 'lucide-react'
 import Button from '@/app/components/ui/Button'
 import ErrorLine from '@/app/components/ui/ErrorLine'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
-import { readCatalog } from '@/app/features/studioCredits/studioCreditsService'
 import ConsentDialog from './ConsentDialog'
 import EstudioTabs from './EstudioTabs'
 import PropertyPicker from './PropertyPicker'
+import SaldoPill from './SaldoPill'
+import RecentProjects from '../projects/RecentProjects'
 import { loadVideoListing, type VideoListing } from './videoListings'
 import { readConsent, requestVideo, setConsent } from '../studioVideoApi'
 import { CREAR, refusalWords } from './videoWords'
@@ -27,13 +28,16 @@ export default function CrearPage({ access }: { access: Extract<VideoAccess, { s
   const attached = params.get('propiedad')
   const [listing, setListing] = useState<VideoListing | null>(null)
   const [text, setText] = useState('')
-  const [pickOpen, setPickOpen] = useState(false)
+  // STU-UX-NAV: the picker is one history entry, so the phone's Back closes it instead of leaving Estudio.
+  const loc = useLocation()
+  const pickOpen = (loc.state as { picker?: boolean } | null)?.picker === true
+  const openPicker = () => { if (!pickOpen) nav({ search: loc.search }, { state: { picker: true } }) }
+  const closePicker = () => { if (pickOpen) nav(-1) }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [consentOpen, setConsentOpen] = useState(false)
   const [consentBusy, setConsentBusy] = useState(false)
   const [consentError, setConsentError] = useState<string | null>(null)
-  const [balance, setBalance] = useState<number | null>(null)
   const key = useRef<{ listing: string; key: string } | null>(null)
   const ctx = { accountKey: access.accountKey, uid: access.uid }
 
@@ -44,12 +48,6 @@ export default function CrearPage({ access }: { access: Extract<VideoAccess, { s
     void loadVideoListing(attached).then((l) => { if (!stopped && l) setListing(l) }, () => {})
     return () => { stopped = true }
   }, [attached])
-  // TU SALDO, when the server shows it to her (best effort: a refusal just hides it).
-  useEffect(() => {
-    let stopped = false
-    void readCatalog(access.accountKey).then((r) => { if (!stopped && r.ok && r.balance) setBalance(r.balance.total) }, () => {})
-    return () => { stopped = true }
-  }, [access.accountKey])
 
   /** One request key per property: a double tap, or a retry after a lost answer, is the same request. */
   const requestKey = (listingId: string): string => {
@@ -93,13 +91,7 @@ export default function CrearPage({ access }: { access: Extract<VideoAccess, { s
     <div className={PAGE}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <EstudioTabs current="crear" />
-        {balance !== null && (
-          <p className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-sans text-sm shadow-light">
-            <span className="text-[11px] font-medium uppercase tracking-[1px] text-ink-secondary">{CREAR.balance}</span>
-            <span className="font-bold text-ink">{balance}</span>
-            <span className="text-ink-secondary">{CREAR.credits}</span>
-          </p>
-        )}
+        <SaldoPill accountKey={access.accountKey} />
       </div>
 
       <h1 className="mt-8 text-center font-serif text-[28px] font-normal leading-9 text-ink sm:text-[34px] sm:leading-[42px]">{CREAR.title}</h1>
@@ -123,10 +115,10 @@ export default function CrearPage({ access }: { access: Extract<VideoAccess, { s
             <span className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-green-soft pl-4 pr-2 font-sans text-[15px] font-medium text-green-d" data-testid="chosen">
               <Home aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
               <span className="truncate">{listing.title}</span>
-              <button type="button" aria-label={CREAR.changeProperty} onClick={() => setPickOpen(true)} className={`inline-flex size-9 cursor-pointer items-center justify-center rounded-full hover:bg-green-soft2 ${FOCUS_RING}`}><X aria-hidden="true" className="h-4 w-4" /></button>
+              <button type="button" aria-label={CREAR.changeProperty} onClick={openPicker} className={`inline-flex size-9 cursor-pointer items-center justify-center rounded-full hover:bg-green-soft2 ${FOCUS_RING}`}><X aria-hidden="true" className="h-4 w-4" /></button>
             </span>
           ) : (
-            <button type="button" onClick={() => setPickOpen(true)} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 font-sans text-[15px] font-medium text-ink inset-ring-[1.5px] inset-ring-separator hover:bg-green-soft ${FOCUS_RING}`}>
+            <button type="button" onClick={openPicker} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 font-sans text-[15px] font-medium text-ink inset-ring-[1.5px] inset-ring-separator hover:bg-green-soft ${FOCUS_RING}`}>
               <Home aria-hidden="true" className="h-[18px] w-[18px]" />{CREAR.pickProperty}
             </button>
           )}
@@ -142,7 +134,9 @@ export default function CrearPage({ access }: { access: Extract<VideoAccess, { s
         <button type="button" className={CHIP} onClick={() => setText(CREAR.chipVideoText)}>{CREAR.chipVideo}</button>
       </div>
 
-      <PropertyPicker open={pickOpen} uid={access.uid} inmId={access.company?.inmId ?? null} onClose={() => setPickOpen(false)} onPick={(l) => { setListing(l); setError(null); setPickOpen(false) }} />
+      <RecentProjects uid={access.uid} accountKey={access.accountKey} />
+
+      <PropertyPicker open={pickOpen} uid={access.uid} inmId={access.company?.inmId ?? null} onClose={closePicker} onPick={(l) => { setListing(l); setError(null); closePicker() }} />
       <ConsentDialog open={consentOpen} busy={consentBusy} error={consentError} onAuthorize={() => void authorize()} onNotNow={() => { setConsentOpen(false); setConsentError(null); setBusy(false) }} />
     </div>
   )

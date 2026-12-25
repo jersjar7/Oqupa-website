@@ -57,6 +57,8 @@ export interface VideoRequest {
   quoteId: string | null
   refusal: string | null
   revisionsLeft: number
+  /** STU-UX-NAV: the video GENERAR started, while it is being made or once delivered; null before, or after a cancel or failure. */
+  job?: { projectId: string; jobId: string; state: 'working' | 'ready' } | null
 }
 export interface Quote { quoteId: string; credits: number; balanceAtQuote?: { available: number } | null; balanceAfter?: number | null; expiresAt: number }
 export type JobState = 'working' | 'ready' | 'failed' | 'cancelled'
@@ -133,6 +135,13 @@ const asOptions = (o: unknown): VideoOptions => {
   return Object.fromEntries(OPTION_KEYS.map((k) => [k, x[k] === true])) as VideoOptions
 }
 
+const ID = /^[A-Za-z0-9_-]{1,200}$/
+function asJob(j: unknown): VideoRequest['job'] {
+  const x = (j ?? {}) as Record<string, unknown>
+  if (typeof x.projectId !== 'string' || typeof x.jobId !== 'string' || !ID.test(x.projectId) || !ID.test(x.jobId) || (x.state !== 'working' && x.state !== 'ready')) return null
+  return { projectId: x.projectId, jobId: x.jobId, state: x.state }
+}
+
 export async function readRequest(c: Ctx, requestId: string): Promise<Result<{ request: VideoRequest }>> {
   const r = await run('studio.video.request.read', c.accountKey, c.uid, { requestId })
   if (!r.ok) return r
@@ -154,6 +163,7 @@ export async function readRequest(c: Ctx, requestId: string): Promise<Result<{ r
         photos: Array.isArray(a.photos) ? a.photos : [], weakPhotos: Array.isArray(a.weakPhotos) ? a.weakPhotos : [], choices: Array.isArray(a.choices) ? a.choices : [],
       } : null,
       choice: q.choice ?? null, quoteId: q.quoteId ?? null, refusal: q.refusal ?? null, revisionsLeft: isNum(q.revisionsLeft) ? q.revisionsLeft : 0,
+      job: asJob(q.job),
     },
   }
 }

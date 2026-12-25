@@ -3,7 +3,7 @@
 // a first video being made, restoring a version, the Descargar o compartir sheet, and the links it plays.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor, within, act } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({ read: vi.fn(), revise: vi.fn(), restore: vi.fn(), fresh: vi.fn(), download: vi.fn(), openTab: vi.fn() }))
 vi.mock('../projectsApi', async (orig) => ({
@@ -15,7 +15,11 @@ vi.mock('../projectsApi', async (orig) => ({
 }))
 vi.mock('@/app/features/share/shareKit', async (orig) => ({ ...(await orig<typeof import('@/app/features/share/shareKit')>()), downloadFile: (...a: unknown[]) => h.download(...a), openTab: (...a: unknown[]) => h.openTab(...a) }))
 
+const li = vi.hoisted(() => ({ title: null as string | null }))
+vi.mock('../useListingCover', () => ({ useListingCover: () => null, useListingInfo: () => ({ cover: null, title: li.title }), cachedListingTitle: () => null }))
+
 import VideoPage from '../pages/VideoPage'
+const Where = () => { const l = useLocation(); const t = useNavigationType(); return <p data-testid="where">{l.pathname}{l.search} {t}</p> }
 
 const OPTS = { profilePhoto: true, agencyLogo: true, aiLabelWholeVideo: false, voiceOver: false, showPhone: false }
 const ver = (n: number, status = 'ready', extra: Record<string, unknown> = {}) => ({
@@ -31,7 +35,8 @@ const serve = (p: unknown) => h.read.mockResolvedValue({ ok: true, project: p })
 const show = (account = 'u1') => render(<MemoryRouter initialEntries={['/app/estudio/proyectos/pj1']}><Routes>
   <Route path="/app/estudio/proyectos/:projectId" element={<VideoPage uid="u1" accountKey={account} companyName={account.startsWith('inm_') ? 'Sol del Norte' : null} projectId="pj1" />} />
   <Route path="/app/estudio/proyectos" element={<p>MIS PROYECTOS</p>} />
-  <Route path="/app/estudio" element={<p>CREAR</p>} />
+  <Route path="/app/estudio" element={<><p>CREAR</p><Where /></>} />
+  <Route path="*" element={<Where />} />
 </Routes></MemoryRouter>)
 
 beforeEach(() => {
@@ -40,6 +45,7 @@ beforeEach(() => {
   cleanup(); vi.clearAllMocks()
   h.read.mockReset(); h.revise.mockReset(); h.restore.mockReset(); h.fresh.mockReset(); h.download.mockReset(); h.openTab.mockReset()
   h.fresh.mockResolvedValue('https://acct.r2.cloudflarestorage.com/fresh.mp4?sig=2'); h.download.mockResolvedValue('downloaded')
+  li.title = null
   serve(project())
 })
 
@@ -271,6 +277,7 @@ describe('the failure page', () => {
     show()
     fireEvent.click(await screen.findByRole('button', { name: 'Intentar nuevamente' }))
     expect(await screen.findByText('CREAR')).toBeTruthy()
+    expect(screen.getByTestId('where').textContent).toContain('/app/estudio?propiedad=L1')
   })
 })
 
@@ -310,5 +317,32 @@ describe('other states', () => {
     show()
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Casa en Los Ejidos' })).toBeTruthy()
+  })
+})
+
+describe('STU-UX-NAV: one progress screen, drafts resume, titles name the property', () => {
+  it('a first video being made opens «Creando tu video» for its job (the screen she saw after GENERAR), replacing this address', async () => {
+    serve(project({ status: 'running', currentVersionId: null, versions: [ver(1, 'running')], video: null, request: { requestId: 'vr_1', jobId: 'job_1', jobState: 'working' } }))
+    show()
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/creando/pj1/job_1?pedido=vr_1 REPLACE')
+  })
+  it('a draft opens its request where it stopped (never «No pudimos abrir este proyecto»)', async () => {
+    serve(project({ status: 'draft', currentVersionId: null, versions: [], video: null, request: { requestId: 'vr_1', jobId: null, jobState: null } }))
+    show()
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/video/vr_1 REPLACE')
+    expect(screen.queryByText(/No pudimos abrir este proyecto/)).toBeNull()
+  })
+  it('the title names the property, not «Video de la propiedad»', async () => {
+    li.title = 'Casa en Castilla'
+    serve(project({ title: 'Video de la propiedad' }))
+    show()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Casa en Castilla' })).toBeTruthy()
+  })
+  it('«Intentar nuevamente» after a failure opens Crear with the property attached', async () => {
+    serve(project({ status: 'failed', currentVersionId: null, versions: [ver(1, 'failed')] }))
+    show()
+    fireEvent.click(await screen.findByRole('button', { name: 'Intentar nuevamente' }))
+    expect(await screen.findByText('CREAR')).toBeTruthy()
+    expect(screen.getByTestId('where').textContent).toContain('/app/estudio?propiedad=L1')
   })
 })
