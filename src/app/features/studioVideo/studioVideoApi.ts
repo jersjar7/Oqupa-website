@@ -8,6 +8,7 @@
 //   requestVideo                    studio.video.request              asks for a video of ONE listing; the photo check starts
 //   readRequest                     studio.video.request.read         the check's state, weak photos, choices, photos, AI price
 //   chooseForRequest                studio.video.choose               upload | improve_ai | continue
+//   draftVideo                      studio.video.draft                her picks and line kept on the request as she goes (STU-DRAFT; no price)
 //   quoteVideo                      studio.video.quote                the price (+ the options she picked); nothing reserved
 //   generateVideo                   studio.video.generate             reserves the credits, starts the job
 //   videoStatus                     studio.video.status               working | ready | failed | cancelled (+ canCancel, stage, delayed)
@@ -50,6 +51,8 @@ export interface VideoRequest {
   options: VideoOptions
   userLine: string
   notifyBy: NotifyChannel[]
+  /** STU-DRAFT: when (her clock) she last changed a pick on «Revisa tu video»; null = she never did (what is kept is the request's own). */
+  draftAt?: number | null
   photoCount: number
   /** The listing's own photos in the analysis's order (image-CDN keys). */
   photoKeys: string[]
@@ -159,6 +162,7 @@ export async function readRequest(c: Ctx, requestId: string): Promise<Result<{ r
       requestId: q.requestId, projectId: q.projectId, listingId: String(q.listingId ?? ''), state: q.state as RequestState,
       options: asOptions(q.options), userLine: typeof q.userLine === 'string' ? q.userLine : '',
       notifyBy: Array.isArray(q.notifyBy) ? q.notifyBy.filter((n): n is NotifyChannel => n === 'app' || n === 'email') : ['app', 'email'],
+      draftAt: isNum(q.draftAt) && q.draftAt > 0 ? q.draftAt : null,
       photoCount: isNum(q.photoCount) ? q.photoCount : 0,
       photoKeys: Array.isArray(q.photoKeys) ? q.photoKeys.filter((k): k is string => typeof k === 'string') : [],
       aiPhotos: q.aiPhotos && isNum(q.aiPhotos.count) && isNum(q.aiPhotos.credits) ? { count: q.aiPhotos.count, credits: q.aiPhotos.credits } : null,
@@ -175,6 +179,15 @@ export async function readRequest(c: Ctx, requestId: string): Promise<Result<{ r
 export async function chooseForRequest(c: Ctx, requestId: string, choice: Choice, key?: string): Promise<Result<object>> {
   const r = await run('studio.video.choose', c.accountKey, c.uid, { requestId, choice }, key)
   return r.ok ? { ok: true } : r
+}
+
+/**
+ * STU-DRAFT: keeps her picks and her line on the request (nothing is quoted, reserved or charged). `at` orders saves: the server keeps
+ * the newest. A fresh key per save, so a repeated key is only ever the same save sent twice.
+ */
+export async function draftVideo(c: Ctx, requestId: string, picked: { options?: Partial<VideoOptions>; userLine?: string; notifyBy?: NotifyChannel[] }, at: number): Promise<Result<{ saved: boolean }>> {
+  const r = await run('studio.video.draft', c.accountKey, c.uid, { requestId, at, ...picked }, `draft-${requestId}-${at}`)
+  return r.ok ? { ok: true, saved: r.data.saved === true } : r
 }
 
 /** The price, with the options she picked (checked by the server before anything is quoted). A short balance still tells the price. */

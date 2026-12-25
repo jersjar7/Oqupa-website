@@ -85,3 +85,33 @@ describe('studioVideoApi', () => {
     expect(await api.setConsent(C, true)).toEqual({ ok: true, granted: true })
   })
 })
+
+describe('STU-DRAFT', () => {
+  it('draftVideo sends her picks with the time of the change and a key of its own per save; answers whether it was kept', async () => {
+    callable.mockResolvedValue({ data: { status: 'applied', requestId: 'vr_1', saved: true, draftAt: 5 } })
+    const out = await api.draftVideo(C, 'vr_1', { userLine: 'Hola', notifyBy: ['app'] }, 1_800_000_000_123)
+    expect(out).toEqual({ ok: true, saved: true })
+    const sent = callable.mock.calls[0]![0]
+    expect(sent).toMatchObject({ command: 'studio.video.draft', accountKey: 'u1', args: { requestId: 'vr_1', at: 1_800_000_000_123, userLine: 'Hola', notifyBy: ['app'] }, client: { app: 'web' } })
+    await api.draftVideo(C, 'vr_1', { userLine: 'Hola' }, 1_800_000_000_999)
+    expect(callable.mock.calls[1]![0].idempotencyKey).not.toBe(sent.idempotencyKey)
+  })
+  it('a refusal is a value (never a throw)', async () => {
+    callable.mockResolvedValue({ data: { status: 'refused', refusal: { code: 'already_started', message: 'x' } } })
+    expect(await api.draftVideo(C, 'vr_1', { userLine: 'Hola' }, 5)).toMatchObject({ ok: false, code: 'already_started' })
+    callable.mockRejectedValueOnce(new Error('net'))
+    expect(await api.draftVideo(C, 'vr_1', { userLine: 'Hola' }, 6)).toMatchObject({ ok: false, code: 'error' })
+  })
+  it('reads draftAt: a positive number, else null', async () => {
+    const ask = async (draftAt: unknown) => {
+      callable.mockResolvedValue({ data: { status: 'ok', request: { requestId: 'vr_1', projectId: 'p1', listingId: 'L1', state: 'ready', options: {}, draftAt, photoCount: 5, analysis: { outcome: 'proceed', usable: 5 } } } })
+      const out = await api.readRequest(C, 'vr_1')
+      return out.ok ? out.request.draftAt : 'failed'
+    }
+    expect(await ask(1_800_000_000_000)).toBe(1_800_000_000_000)
+    expect(await ask(null)).toBeNull()
+    expect(await ask('soon')).toBeNull()
+    expect(await ask(-3)).toBeNull()
+    expect(await ask(undefined)).toBeNull()
+  })
+})
