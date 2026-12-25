@@ -1,5 +1,6 @@
 import { storageService, type PhotoUploadResult } from '@/services/storageService'
 import { firestoreService } from '@/services/firestoreService'
+import { sendPhotoMasters } from '@/services/photoMasterService'
 import { withTimeout, TimeoutError } from '@/lib/withTimeout'
 import { UploadError, PhotoUnreadableError } from '@/lib/uploadErrors'
 import { draftHash } from '@/lib/draftHash'
@@ -250,6 +251,10 @@ export async function publishListing(req: PublishRequest): Promise<PublishOutcom
       'publish save',
     )
     onProgress?.('save', 1)
+
+    // The listing is saved. In the background, a larger private copy of each
+    // photo for Estudio (ADR-115); it can neither delay nor fail this.
+    sendPhotoMasters(req.photos.map((file, i) => ({ file, objectKey: media.photoKeys[i]! })))
 
     return {
       propertyId,
