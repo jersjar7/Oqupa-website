@@ -66,6 +66,13 @@ describe('reading a project', () => {
     })
     expect(sent()[0]).toMatchObject({ command: 'studio.project.read', args: { projectId: 'p1' } })
   })
+  it('reads the presenter of a video, and only a valid one', async () => {
+    const withP = (presenter: unknown) => ({ data: { ...answer, project: { ...answer.project, video: { ...answer.project.video, options: { presenter } } } } })
+    h.call.mockResolvedValue(withP('man'))
+    expect((await readProject(ctx, 'p1') as { ok: true; project: { video: { options: object } } }).project.video.options).toMatchObject({ presenter: 'man' })
+    h.call.mockResolvedValue(withP('x'))
+    expect((await readProject(ctx, 'p1') as { ok: true; project: { video: { options: object } } }).project.video.options).not.toHaveProperty('presenter')
+  })
   it('httpsUrl', () => {
     expect(httpsUrl('https://x.test/a')).toBe('https://x.test/a')
     for (const bad of ['http://x.test', 'data:text/html,1', '//x.test', 'not a url', 5, null]) expect(httpsUrl(bad)).toBeNull()

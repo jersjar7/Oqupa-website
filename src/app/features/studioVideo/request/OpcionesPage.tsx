@@ -10,6 +10,7 @@ import { Ban, Check, Info, Lock, Sparkles, Wallet } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
 import Button from '@/app/components/ui/Button'
 import Checkbox from '@/app/components/ui/Checkbox'
+import { CHIP, CHIP_IDLE, CHIP_ON } from '@/app/components/ui/Chip'
 import EmptyState, { SkeletonBlock } from '@/app/components/ui/EmptyState'
 import ErrorLine from '@/app/components/ui/ErrorLine'
 import { FOCUS_RING } from '@/app/components/ui/states'
@@ -19,6 +20,7 @@ import { fullSize, profilePhoto, thumbnail } from '@/lib/imageUrl'
 import ResultStrip, { usePurchaseView } from '@/app/features/studioCredits/ResultStrip'
 import { readCatalog } from '@/app/features/studioCredits/studioCreditsService'
 import { generateVideo, quoteVideo, type NotifyChannel, type Quote, type VideoOptions } from '../studioVideoApi'
+import { asPresenter, type Presenter } from '../presenter'
 import InfoPopover from './InfoPopover'
 import { LINE_MAX, lineProblem, priceSplit } from './videoLib'
 import { buyPath, loadPicks, rememberRequest, savePicks } from './videoReturn'
@@ -32,7 +34,8 @@ const PAGE = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
 const CARD = 'rounded-[20px] bg-white p-4 shadow-light sm:p-5'
 const STRIP = 'flex items-center gap-3 rounded-2xl bg-green-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink'
 
-interface Picks { options: Pick<VideoOptions, 'profilePhoto' | 'agencyLogo' | 'aiLabelWholeVideo' | 'voiceOver' | 'showPhone'>; line: string; notifyBy: NotifyChannel[] }
+// STU-TEMPLATE: the voice is the presenter's, so «voiceOver» is not a pick of this page and is never sent from it.
+interface Picks { options: Pick<VideoOptions, 'profilePhoto' | 'agencyLogo' | 'aiLabelWholeVideo' | 'showPhone'>; presenter: Presenter; line: string; notifyBy: NotifyChannel[] }
 
 type Money =
   | { kind: 'loading' }
@@ -41,6 +44,34 @@ type Money =
   | { kind: 'error'; message: string }
   /** The video was already started and the server did not name it (an older server): said in ink, never as an alert. */
   | { kind: 'started' }
+
+// «Quién presenta el video» (concept Z58 / Z70 and phone Z56): two pills, the chosen one green, the same as Venta / Alquiler.
+function PresenterRow({ value, onChange }: { value: Presenter; onChange: (v: Presenter) => void }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const list: { v: Presenter; label: string }[] = [{ v: 'woman', label: W.woman }, { v: 'man', label: W.man }]
+  const onKey = (e: React.KeyboardEvent, i: number) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+    if (!step) return
+    e.preventDefault()
+    const n = (i + step + list.length) % list.length
+    onChange(list[n]!.v)
+    refs.current[n]?.focus()
+  }
+  return (
+    <div className="mt-2 pb-3">
+      <p id="estudio-presenta" className="font-sans text-base leading-7 text-ink">{W.presenter}</p>
+      <div role="radiogroup" aria-labelledby="estudio-presenta" aria-label={W.presenter} className="mt-2 flex gap-2">
+        {list.map((o, i) => {
+          const on = o.v === value
+          return (
+            <button key={o.v} ref={(el) => { refs.current[i] = el }} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} onClick={() => onChange(o.v)} onKeyDown={(e) => onKey(e, i)}
+              className={`${CHIP} h-11 min-w-[104px] justify-center px-[18px] ${on ? CHIP_ON : `${CHIP_IDLE} inset-ring-[1.5px] inset-ring-separator`} ${FOCUS_RING}`}>{o.label}</button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 const initials = (name: string): string => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || 'O'
 
@@ -76,12 +107,17 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
   useEffect(() => {
     if (!request || picks) return
     const saved = loadPicks(requestId) as Picks | null
-    if (saved && saved.options && Array.isArray(saved.notifyBy)) { setPicks({ ...saved, options: { ...saved.options, showPhone: saved.options.showPhone === true } }); return }
-    const kept = request.quoteId !== null || request.userLine !== '' || Object.values(request.options).some(Boolean)
+    if (saved && saved.options && Array.isArray(saved.notifyBy)) {
+      const options = { ...(saved.options as Picks['options'] & { voiceOver?: boolean }) }
+      delete options.voiceOver // an older tab's pick: the voice is the presenter's now
+      setPicks({ ...saved, options: { ...options, showPhone: options.showPhone === true }, presenter: asPresenter(saved.presenter) ?? asPresenter(request.options.presenter) ?? 'woman' }); return
+    }
+    const kept = request.quoteId !== null || request.userLine !== '' || Object.values(request.options).some((v) => v === true)
     setPicks({
       options: kept
-        ? { profilePhoto: request.options.profilePhoto, agencyLogo: request.options.agencyLogo, aiLabelWholeVideo: request.options.aiLabelWholeVideo, voiceOver: request.options.voiceOver, showPhone: request.options.showPhone }
-        : { profilePhoto: true, agencyLogo: !!access.company, aiLabelWholeVideo: false, voiceOver: false, showPhone: false },
+        ? { profilePhoto: request.options.profilePhoto, agencyLogo: request.options.agencyLogo, aiLabelWholeVideo: request.options.aiLabelWholeVideo, showPhone: request.options.showPhone }
+        : { profilePhoto: true, agencyLogo: !!access.company, aiLabelWholeVideo: false, showPhone: false },
+      presenter: request.options.presenter ?? 'woman',
       line: request.userLine,
       notifyBy: request.notifyBy.length ? request.notifyBy : ['app', 'email'],
     })
@@ -134,7 +170,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
   const set = (patch: Partial<Picks>) => { setPicks({ ...picks, ...patch }); setError(null) }
   const setOpt = (k: keyof Picks['options'], v: boolean) => set({ options: { ...picks.options, [k]: v } })
   const toggleNotify = (c: NotifyChannel, on: boolean) => set({ notifyBy: (['app', 'email'] as NotifyChannel[]).filter((x) => (x === c ? on : picks.notifyBy.includes(x))) })
-  const sent = () => ({ options: { ...picks.options, showPhone: phoneVerified && picks.options.showPhone } as Partial<VideoOptions>, userLine: picks.line.trim(), notifyBy: picks.notifyBy })
+  const sent = () => ({ options: { ...picks.options, showPhone: phoneVerified && picks.options.showPhone, presenter: picks.presenter } as Partial<VideoOptions>, userLine: picks.line.trim(), notifyBy: picks.notifyBy })
 
   const needsApproval = !!access.company && money.kind === 'ready' && money.balance === null
   const total = money.kind === 'ready' ? money.quote.credits : money.kind === 'short' ? money.credits : null
@@ -238,12 +274,12 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
           </p>
 
           <h2 className="mt-5 font-sans text-[11px] font-medium uppercase tracking-[1px] text-ink-secondary">{W.include}</h2>
+          <PresenterRow value={picks.presenter} onChange={(presenter) => set({ presenter })} />
           <ul className="mt-1">
             {option('profilePhoto', W.profilePhoto, INFO.profilePhoto, avatar)}
             {access.company && option('agencyLogo', W.agencyLogo, INFO.agencyLogo, logo)}
             {phoneVerified && option('showPhone', W.showPhone, INFO.showPhone)}
             {option('aiLabelWholeVideo', W.aiLabel, INFO.aiLabel)}
-            {option('voiceOver', W.voiceOver, INFO.voiceOver)}
           </ul>
 
           <label htmlFor="estudio-linea" className="mt-5 block font-sans text-[15px] font-medium text-ink">{W.yourLine} <span className="font-normal text-ink-secondary">{W.optional}</span></label>

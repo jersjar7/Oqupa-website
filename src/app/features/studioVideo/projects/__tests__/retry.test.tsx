@@ -40,7 +40,7 @@ const failed = (o: Record<string, unknown> = {}) => ({
 // The request as the server keeps it after the failed attempt: her choices, her line, email only, the old quote.
 const kept = {
   requestId: 'vr_1', projectId: 'prj_1', listingId: 'L1', state: 'ready',
-  options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, voiceOver: true, showPhone: false },
+  options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, voiceOver: true, presenter: 'man', showPhone: false },
   userLine: 'Casa amplia de dos pisos con escalera de madera', notifyBy: ['email'], photoCount: 5, photoKeys: ['k0', 'k1', 'k2', 'k3', 'k4'], aiPhotos: null,
   choice: null, quoteId: 'q_old', refusal: null, revisionsLeft: 2, job: null,
   analysis: { outcome: 'proceed', usable: 5, correctable: 0, photos: [0, 1, 2, 3, 4].map((i) => ({ photoIndex: i, verdict: 'support', problems: [] })), weakPhotos: [], choices: [] },
@@ -68,7 +68,8 @@ describe('INTENTAR NUEVAMENTE', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Revisa tu video' })).toBeTruthy()
     expect(h.retry).toHaveBeenCalledWith({ uid: 'u1', accountKey: 'u1' }, 'vr_1')
     expect(screen.getByRole('checkbox', { name: 'Incluir mi foto de perfil' }).getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByRole('checkbox', { name: 'Agregar voz en off' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Hombre' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByRole('checkbox', { name: /voz en off/i })).toBeNull()
     expect(screen.getByRole('checkbox', { name: /Hecho con IA/ }).getAttribute('aria-checked')).toBe('false')
     expect((screen.getByLabelText(/Una línea tuya/) as HTMLInputElement).value).toBe('Casa amplia de dos pisos con escalera de madera')
     expect(screen.getByRole('checkbox', { name: 'Correo' }).getAttribute('aria-checked')).toBe('true')

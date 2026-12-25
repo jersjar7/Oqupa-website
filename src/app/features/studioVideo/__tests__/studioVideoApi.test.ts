@@ -30,6 +30,22 @@ describe('studioVideoApi', () => {
     expect(await api.quoteVideo(C, 'vr_1')).toMatchObject({ ok: false, code: 'insufficient_credits', credits: 34, shortfall: 4 })
   })
 
+  it('reads the presenter the server kept; anything else is dropped', async () => {
+    const ask = async (presenter: unknown) => {
+      callable.mockResolvedValue({ data: { status: 'ok', request: { requestId: 'vr_1', projectId: 'p1', listingId: 'L1', state: 'ready', options: { presenter }, photoCount: 5, analysis: { outcome: 'proceed', usable: 5 } } } })
+      const out = await api.readRequest(C, 'vr_1')
+      return out.ok ? out.request.options : null
+    }
+    expect(await ask('man')).toMatchObject({ presenter: 'man' })
+    expect(await ask('woman')).toMatchObject({ presenter: 'woman' })
+    expect(await ask('robot')).not.toHaveProperty('presenter')
+    expect(await ask(true)).not.toHaveProperty('presenter')
+  })
+  it('sends options.presenter to the quote, as the contract says', async () => {
+    callable.mockResolvedValue({ data: { status: 'ok', quoteId: 'q1', credits: 40, expiresAt: 5 } })
+    await api.quoteVideo(C, 'vr_1', { options: { presenter: 'man' } })
+    expect(callable.mock.calls[callable.mock.calls.length - 1]![0]).toMatchObject({ command: 'studio.video.quote', args: { requestId: 'vr_1', options: { presenter: 'man' } } })
+  })
   it('reads a request into a safe shape (unknown option keys dropped, missing lists empty)', async () => {
     callable.mockResolvedValue({ data: { status: 'ok', request: { requestId: 'vr_1', projectId: 'p1', listingId: 'L1', state: 'ready', options: { voiceOver: true, x: 1 }, photoCount: 5, analysis: { outcome: 'proceed', usable: 5 } } } })
     const out = await api.readRequest(C, 'vr_1')
