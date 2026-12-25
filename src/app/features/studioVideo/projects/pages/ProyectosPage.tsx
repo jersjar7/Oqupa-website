@@ -29,11 +29,15 @@ function Card({ p, now }: { p: ProjectRow; now: number }) {
   const label = state === 'running' ? (redoing ? 'Rehaciendo tu video' : LIST.state.running) : LIST.state[state]
   const ago = agoWords(p.updatedAtMs, now)
   const faded = state === 'running' || state === 'failed'
+  const tall = p.kind !== 'images' && p.shape === 'vertical'
+  const kindLine = p.kind !== 'images' && p.shape ? `${LIST.shapeLine[p.shape]}${state === 'ready' && p.durationSec ? ` · ${p.durationSec} s` : ''}` : (LIST.kind[p.kind] ?? LIST.kind.video)
   return (
     <li>
       <Link to={projectPath(p.projectId)} aria-label={LIST.openProject(name)} className={`block rounded-[20px] bg-white p-3 shadow-light transition-shadow hover:shadow-md ${FOCUS_RING}`}>
-        <span className="relative block aspect-[16/9] overflow-hidden rounded-[14px] bg-green-soft">
-          {cover && <img src={cover} alt="" loading="lazy" className={`h-full w-full object-cover ${faded ? 'opacity-40' : ''}`} />}
+        <span data-testid="thumb" data-shape={tall ? 'vertical' : 'landscape'} className="relative block aspect-[16/9] overflow-hidden rounded-[14px] bg-green-soft">
+          {/* STU-SHAPE-WEB: a vertical video is its own 9:16 frame on the blurred sides of the same picture; a horizontal one fills the card. */}
+          {tall && cover && <img src={cover} alt="" aria-hidden="true" loading="lazy" className={`absolute inset-0 h-full w-full scale-110 object-cover blur-xl ${faded ? 'opacity-40' : ''}`} />}
+          {cover && <img src={cover} alt="" loading="lazy" className={tall ? `relative mx-auto h-full aspect-[9/16] object-cover ${faded ? 'opacity-40' : ''}` : `h-full w-full object-cover ${faded ? 'opacity-40' : ''}`} />}
           {state === 'failed' && <span aria-hidden="true" className="absolute inset-0 bg-red-soft/70" />}
           {p.favorite && <span role="img" aria-label="Favorito" className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-secondary"><Heart className="h-[18px] w-[18px] fill-current" /></span>}
           <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
@@ -44,7 +48,7 @@ function Card({ p, now }: { p: ProjectRow; now: number }) {
         </span>
         <span className="mt-3 block px-1">
           {naming ? <span data-testid="card-naming" aria-hidden="true" className="flex h-7 items-center"><span className={`block h-5 w-[70%] rounded-md ${SHIMMER}`} /></span> : <span className="block font-serif text-xl font-normal leading-7 text-ink">{name}</span>}
-          <span className="block font-sans text-sm leading-5 text-ink-secondary">{LIST.kind[p.kind] ?? LIST.kind.video}</span>
+          <span className="block font-sans text-sm leading-5 text-ink-secondary">{kindLine}</span>
           <span className="mt-1.5 flex items-center gap-2 font-sans text-sm font-medium leading-5 text-ink">
             <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[state]}`} />
             <span>{label}{state !== 'running' && ago ? ` · ${ago}` : ''}</span>

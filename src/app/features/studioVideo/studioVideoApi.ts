@@ -20,6 +20,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
 import { stableKey } from '@/app/features/studioVideo/idemKey'
 import { asPresenter, type Presenter } from './presenter'
+import { asShape, asShapes, type Shape } from './shape'
 
 export const GENERIC_VIDEO_ERROR = 'No pudimos completar esto. Vuelve a intentarlo.'
 
@@ -32,7 +33,9 @@ export type NotifyChannel = 'app' | 'email'
 export type PhotoVerdict = 'anchor' | 'support' | 'correct' | 'omit'
 /** STU-TEMPLATE: the website always sends `options.presenter`; with it the voice is implied and `voiceOver` is never sent. */
 export type { Presenter }
-export type VideoOptions = { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; voiceOver: boolean; showPhone: boolean; presenter?: Presenter }
+/** STU-SHAPE-WEB: `shape` is sent only when the server says it can make it (`VideoRequest.shapes`); absent = vertical. */
+export type { Shape }
+export type VideoOptions = { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; voiceOver: boolean; showPhone: boolean; presenter?: Presenter; shape?: Shape }
 
 export interface WeakPhoto { photoIndex: number; number: number; verdict: 'correct' | 'omit'; reasons: string[] }
 export interface Analysis {
@@ -49,6 +52,8 @@ export interface VideoRequest {
   listingId: string
   state: RequestState
   options: VideoOptions
+  /** STU-SHAPE-WEB: the shapes this server can make («vertical», «landscape»); empty (an older server) hides the choice. */
+  shapes?: Shape[]
   userLine: string
   notifyBy: NotifyChannel[]
   /** STU-DRAFT: when (her clock) she last changed a pick on «Revisa tu video»; null = she never did (what is kept is the request's own). */
@@ -139,7 +144,8 @@ const OPTION_KEYS = ['profilePhoto', 'agencyLogo', 'aiLabelWholeVideo', 'voiceOv
 const asOptions = (o: unknown): VideoOptions => {
   const x = (o ?? {}) as Record<string, unknown>
   const presenter = asPresenter(x.presenter)
-  return { ...(Object.fromEntries(OPTION_KEYS.map((k) => [k, x[k] === true])) as Omit<VideoOptions, 'presenter'>), ...(presenter ? { presenter } : {}) }
+  const shape = asShape(x.shape)
+  return { ...(Object.fromEntries(OPTION_KEYS.map((k) => [k, x[k] === true])) as Omit<VideoOptions, 'presenter' | 'shape'>), ...(presenter ? { presenter } : {}), ...(shape ? { shape } : {}) }
 }
 
 const ID = /^[A-Za-z0-9_-]{1,200}$/
@@ -160,7 +166,7 @@ export async function readRequest(c: Ctx, requestId: string): Promise<Result<{ r
     ok: true,
     request: {
       requestId: q.requestId, projectId: q.projectId, listingId: String(q.listingId ?? ''), state: q.state as RequestState,
-      options: asOptions(q.options), userLine: typeof q.userLine === 'string' ? q.userLine : '',
+      options: asOptions(q.options), shapes: asShapes(q.shapes), userLine: typeof q.userLine === 'string' ? q.userLine : '',
       notifyBy: Array.isArray(q.notifyBy) ? q.notifyBy.filter((n): n is NotifyChannel => n === 'app' || n === 'email') : ['app', 'email'],
       draftAt: isNum(q.draftAt) && q.draftAt > 0 ? q.draftAt : null,
       photoCount: isNum(q.photoCount) ? q.photoCount : 0,

@@ -85,10 +85,11 @@ describe('the finished video', () => {
     expect(screen.queryByText(/Logo de/)).toBeNull()
   })
 
-  it('a presenter video always has a voice: «Voz en off» reads Sí, never No', async () => {
+  it('a presenter video says who presents, never «Voz en off» (decision 2026-12-25, ADR-121: format and presenter replace the stale voice row)', async () => {
     serve(project({ video: video({ options: { ...OPTS, presenter: 'woman' } }) })); show('u1')
     const box = within(await screen.findByRole('region', { name: 'Lo que elegiste' }))
-    expect(box.getByText('Voz en off').parentElement?.textContent).toContain('Sí')
+    expect(box.getByText('Presenta una mujer').parentElement?.textContent).toContain('Sí')
+    expect(box.queryByText('Voz en off')).toBeNull()
   })
   it('a video of up to 60 seconds says its length, in the page and in Compartir', async () => {
     show()
@@ -100,10 +101,11 @@ describe('the finished video', () => {
     expect(mmss(58.6)).toBe('0:58')
   })
 
-  it('the AI-label note links to the Términos', async () => {
+  // Decision 2026-12-25 (ADR-121, app repo): the finished page carries no note about AI (nor on the phone); Términos is linked from «Revisa tu video».
+  it('the finished page has no AI note and no Términos link', async () => {
     show()
-    const link = await screen.findByRole('link', { name: 'Términos' })
-    expect(link.getAttribute('href')).toBe('/terms')
+    await screen.findByRole('region', { name: 'Lo que elegiste' })
+    expect(screen.queryByRole('link', { name: 'Términos' })).toBeNull()
   })
 
   it('the player never gets a link that is not https', async () => {
@@ -360,5 +362,50 @@ describe('STU-UX-NAV: one progress screen, drafts resume, titles name the proper
     fireEvent.click(await screen.findByRole('button', { name: 'Intentar nuevamente' }))
     expect(await screen.findByText('CREAR')).toBeTruthy()
     expect(screen.getByTestId('where').textContent).toContain('/app/estudio?propiedad=L1')
+  })
+})
+
+// STU-SHAPE-WEB — decision of 2026-12-25 (ADR-121, app repo): the video's shape, «Lo que elegiste» with format and presenter, and no
+// promise about what AI never changes and no label of its own.
+describe('STU-SHAPE-WEB: the finished page', () => {
+  it('a horizontal video plays 16:9 and the line says «Video horizontal»', async () => {
+    serve(project({ shape: 'landscape', video: video({ options: { ...OPTS, shape: 'landscape', presenter: 'woman' } }) }))
+    show()
+    const v = (await screen.findByLabelText('Video de Casa en Los Ejidos')) as HTMLVideoElement
+    expect(v.className).toContain('aspect-video')
+    expect(v.className).not.toContain('aspect-[9/16]')
+    expect(screen.getByText(/Video horizontal · versión 1/)).toBeTruthy()
+  })
+  it('a vertical video keeps 9:16', async () => {
+    serve(project({ shape: 'vertical' }))
+    show()
+    const v = (await screen.findByLabelText('Video de Casa en Los Ejidos')) as HTMLVideoElement
+    expect(v.className).toContain('aspect-[9/16]')
+    expect(screen.getByText(/Video vertical · versión 1/)).toBeTruthy()
+  })
+  it('«Lo que elegiste» lists the format and who presents instead of «Voz en off»', async () => {
+    serve(project({ shape: 'landscape', video: video({ options: { ...OPTS, shape: 'landscape', presenter: 'man' } }) }))
+    show()
+    const box = within(await screen.findByRole('region', { name: 'Lo que elegiste' }))
+    expect(box.getByText('Formato horizontal 16:9').parentElement?.textContent).toContain('Sí')
+    expect(box.getByText('Presenta un hombre')).toBeTruthy()
+    expect(box.queryByText('Voz en off')).toBeNull()
+    cleanup(); serve(project({ video: video({ options: { ...OPTS, shape: 'vertical', presenter: 'woman' } }) })); show()
+    const again = within(await screen.findByRole('region', { name: 'Lo que elegiste' }))
+    expect(again.getByText('Formato vertical 9:16')).toBeTruthy()
+    expect(again.getByText('Presenta una mujer')).toBeTruthy()
+  })
+  it('the note about AI is gone from the page (the phone one too)', async () => {
+    serve(project())
+    show()
+    await screen.findByLabelText('Video de Casa en Los Ejidos')
+    expect(document.body.textContent).not.toMatch(/etiqueta|La IA nunca|Nunca cambia/)
+    expect(screen.queryByRole('link', { name: 'Términos' })).toBeNull()
+  })
+  it('the pill «Muebles agregados con IA» is not on the page unless the label box was ticked', async () => {
+    serve(project({ video: video({ options: { ...OPTS, aiLabelWholeVideo: false } }) }))
+    show()
+    await screen.findByLabelText('Video de Casa en Los Ejidos')
+    expect(screen.queryByText('Muebles agregados con IA')).toBeNull()
   })
 })

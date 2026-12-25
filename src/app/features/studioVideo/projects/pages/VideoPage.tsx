@@ -3,7 +3,7 @@
 // short waiting page while the first video is made. Opened from a «Tu video está listo» notification or email, and from Mis proyectos.
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { AlertTriangle, Check, Download, LoaderCircle, Minus, Quote, RefreshCw, Share2, Sparkles } from 'lucide-react'
+import { AlertTriangle, Check, Download, LoaderCircle, Minus, Quote, RefreshCw, Share2 } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
 import EmptyState from '@/app/components/ui/EmptyState'
 import ErrorLine from '@/app/components/ui/ErrorLine'
@@ -11,7 +11,8 @@ import { FOCUS_RING } from '@/app/components/ui/states'
 import { downloadFile } from '@/app/features/share/shareKit'
 import { freshDownloadUrl, restoreVersion, retryVideo, type Ctx, type Options, type ProjectDetail } from '../projectsApi'
 import { agoWords, currentVideo, mmss, pageState, readyVersions, redoPanel } from '../projectsLib'
-import { AI_NOTE, CANCELLED, CHOSEN, CREATE_PATH, FAILURE, LIST, MOVEMENTS_PATH, PAGE, PROJECTS_PATH, TERMS_PATH, VERSIONS, WORKING } from '../projectsWords'
+import { CANCELLED, CHOSEN, CREATE_PATH, FAILURE, LIST, MOVEMENTS_PATH, PAGE, PROJECTS_PATH, VERSIONS, WORKING } from '../projectsWords'
+import type { Shape } from '../../shape'
 import { useProject } from '../useProject'
 import { useListingInfo } from '../useListingCover'
 import { projectRedirect } from '../../nav'
@@ -38,12 +39,15 @@ function Title({ children }: { children: ReactNode }) {
   return <h1 className="mt-3 font-serif text-[28px] font-normal leading-9 text-ink sm:text-[40px] sm:leading-[48px]">{children}</h1>
 }
 
-function Chosen({ options, line, company, companyName }: { options: Options; line: string; company: boolean; companyName: string | null }) {
+function Chosen({ options, shape, line, company, companyName }: { options: Options; shape: Shape | undefined; line: string; company: boolean; companyName: string | null }) {
+  // STU-SHAPE-WEB (ADR-121): the format and who presents lead the list (they replace the stale «Voz en off»; a presenter always speaks).
   const rows: Array<[string, boolean]> = [
+    ...(shape ? [[CHOSEN.shape[shape], true] as [string, boolean]] : []),
+    ...(options.presenter ? [[CHOSEN.presenter[options.presenter === 'man' ? 'man' : 'woman'], true] as [string, boolean]] : []),
     [CHOSEN.profilePhoto, options.profilePhoto],
     ...(company || options.agencyLogo ? [[CHOSEN.agencyLogo(companyName), options.agencyLogo] as [string, boolean]] : []),
     [CHOSEN.aiLabelWholeVideo, options.aiLabelWholeVideo],
-    [CHOSEN.voiceOver, options.voiceOver || options.presenter !== undefined], // a presenter always speaks
+    ...(options.presenter ? [] : [[CHOSEN.voiceOver, options.voiceOver] as [string, boolean]]), // an older video with no presenter keeps its voice row
     ...(options.showPhone ? [[CHOSEN.showPhone, true] as [string, boolean]] : []),
   ]
   return (
@@ -122,7 +126,9 @@ function Delivered({ project, ctx, company, companyName, reload }: { project: Pr
     if ((await download()) === 'failed') setError(PAGE.downloadFailed)
     setBusy(false)
   }
-  const meta = [PAGE.video, seconds !== null ? PAGE.seconds(Math.round(seconds)) : null, PAGE.version(cur.version.number), LIST.via[project.via] ?? null].filter(Boolean).join(' · ')
+  const shape = project.shape ?? project.video?.options.shape
+  const land = shape === 'landscape'
+  const meta = [shape ? PAGE.videoShape[shape] : PAGE.video, seconds !== null ? PAGE.seconds(Math.round(seconds)) : null, PAGE.version(cur.version.number), LIST.via[project.via] ?? null].filter(Boolean).join(' · ')
 
   return (
     <div className={WRAP}>
@@ -133,30 +139,28 @@ function Delivered({ project, ctx, company, companyName, reload }: { project: Pr
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-base text-ink-secondary"><Chip tone="ready">{PAGE.ready}</Chip><span>{meta}</span></p>
         </header>
 
-        <div className="col-start-1 row-span-2 row-start-2 lg:row-span-2">
+        <div className={land ? 'col-span-2 col-start-1 row-start-2 lg:col-span-2' : 'col-start-1 row-span-2 row-start-2 lg:row-span-2'}>
           <video key={cur.url} src={cur.url} poster={cur.posterUrl ?? undefined} controls playsInline preload="metadata" aria-label={PAGE.videoLabel(project.title)}
             onLoadedMetadata={(e) => setSeconds(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : null)}
             onError={() => { if (!retried.current) { retried.current = true; void reload() } else setError(PAGE.videoExpired) }}
-            className="aspect-[9/16] w-full rounded-3xl bg-ink object-cover shadow-md" />
+            className={`w-full rounded-3xl bg-ink object-cover shadow-md ${land ? 'aspect-video' : 'aspect-[9/16]'}`} />
           {seconds !== null && <p className="sr-only">{mmss(seconds)}</p>}
         </div>
 
-        <div className="col-start-2 row-start-2 flex flex-col gap-3 lg:col-start-3 lg:row-start-1 lg:mt-9 lg:flex-row lg:justify-end lg:self-start">
+        <div className={land ? 'col-span-2 col-start-1 row-start-3 flex flex-row flex-wrap gap-3 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:mt-9 lg:justify-end lg:self-start' : 'col-start-2 row-start-2 flex flex-col gap-3 lg:col-start-3 lg:row-start-1 lg:mt-9 lg:flex-row lg:justify-end lg:self-start'}>
           <button type="button" disabled={busy} onClick={() => { void onDownload() }} className={SOLID}><Download aria-hidden="true" className="h-[18px] w-[18px]" />{busy ? PAGE.downloading : PAGE.download}</button>
           <button type="button" onClick={() => setShare(true)} className={OUTLINE}><Share2 aria-hidden="true" className="hidden h-[18px] w-[18px] lg:block" />{PAGE.share}</button>
         </div>
 
-        <div className="col-start-2 row-start-3 lg:col-start-3 lg:row-start-2"><Versions project={project} ctx={ctx} onChanged={reload} now={now} /></div>
+        <div className={land ? 'col-span-2 col-start-1 row-start-4 lg:col-span-1 lg:col-start-3 lg:row-start-2' : 'col-start-2 row-start-3 lg:col-start-3 lg:row-start-2'}><Versions project={project} ctx={ctx} onChanged={reload} now={now} /></div>
 
-        {panel && <div className="col-span-2 col-start-1 row-start-4 lg:col-span-1 lg:col-start-3 lg:row-start-3"><RehacerPanel ctx={ctx} project={project} panel={panel} onChanged={reload} /></div>}
+        {panel && <div className={land ? 'col-span-2 col-start-1 row-start-5 lg:col-span-1 lg:col-start-3 lg:row-start-3' : 'col-span-2 col-start-1 row-start-4 lg:col-span-1 lg:col-start-3 lg:row-start-3'}><RehacerPanel ctx={ctx} project={project} panel={panel} onChanged={reload} /></div>}
 
-        <div className="col-span-2 col-start-1 row-start-5 flex flex-col gap-4 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-2">
-          {project.video && <Chosen options={project.video.options} line={project.video.versionLines[cur.version.versionId] ?? project.video.userLine} company={company} companyName={companyName} />}
-          <p className="flex items-start gap-3 rounded-[20px] bg-green-soft/60 p-4 font-sans text-base leading-6 text-ink-secondary">
-            <Sparkles aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-green-d" />
-            <span><span className="hidden lg:inline">{AI_NOTE.text}</span><span className="lg:hidden">{AI_NOTE.short}</span>{' '}<Link to={TERMS_PATH} className={`rounded font-medium text-secondary underline underline-offset-[3px] ${FOCUS_RING}`}>{AI_NOTE.terms}</Link></span>
-          </p>
-        </div>
+        {project.video && (
+          <div className={land ? 'col-span-2 col-start-1 row-start-6 lg:col-span-2 lg:row-start-3 lg:max-w-md' : 'col-span-2 col-start-1 row-start-5 flex flex-col gap-4 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-2'}>
+            <Chosen options={project.video.options} shape={shape} line={project.video.versionLines[cur.version.versionId] ?? project.video.userLine} company={company} companyName={companyName} />
+          </div>
+        )}
       </div>
       {error && <ErrorLine className="mt-4">{error}</ErrorLine>}
       <ShareSheet open={share} onClose={() => setShare(false)} title={project.title} versionNumber={cur.version.number} seconds={seconds} posterUrl={cur.posterUrl} propertyLink={propertyLink} download={download} />

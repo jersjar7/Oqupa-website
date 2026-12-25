@@ -6,6 +6,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
 import { stableKey } from '@/app/features/studioVideo/idemKey'
 import { asPresenter, type Presenter } from '../presenter'
+import { asShape, type Shape } from '../shape'
 import { GENERIC, REFUSALS } from './projectsWords'
 
 export type ProjectStatus = 'draft' | 'running' | 'ready' | 'partial' | 'failed' | 'cancelled'
@@ -23,6 +24,10 @@ export interface ProjectRow {
   currentVersionId: string | null
   createdAtMs: number | null
   updatedAtMs: number | null
+  /** STU-SHAPE-WEB: the video's shape; undefined while the server does not say (it then reads as plain «Video»). */
+  shape?: Shape
+  /** The finished video's length in seconds, when the server says it (Mis proyectos: «· 32 s»). */
+  durationSec?: number
 }
 export interface Deliverable { kind: string; status: string; credits: number | null; url: string | null; posterUrl: string | null }
 export interface Version {
@@ -34,7 +39,7 @@ export interface Version {
   finishedAtMs: number | null
   deliverables: Deliverable[]
 }
-export interface Options { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; voiceOver: boolean; showPhone: boolean; presenter?: Presenter }
+export interface Options { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; voiceOver: boolean; showPhone: boolean; presenter?: Presenter; shape?: Shape }
 export interface VideoInfo { requestId: string; mine: boolean; options: Options; userLine: string; revisionsLeft: number; revising: boolean; versionLines: Record<string, string> }
 /** STU-UX-NAV: the request behind an automatic video (its id only for the person who asked) and its live job. */
 export interface ProjectRequest { requestId: string | null; jobId: string | null; jobState: 'working' | 'ready' | null }
@@ -69,6 +74,9 @@ export const httpsUrl = (v: unknown): string | null => {
   try { return new URL(v).protocol === 'https:' ? v : null } catch { return null }
 }
 
+/** The row's own `shape`, else the shape of what she chose (`video.options.shape`). */
+const shapeOf = (p: Record<string, unknown>): Shape | undefined => asShape(p.shape) ?? asShape(rec(rec(p.video).options).shape)
+
 export function asRow(x: unknown): ProjectRow | null {
   const p = rec(x)
   const projectId = str(p.projectId)
@@ -85,6 +93,8 @@ export function asRow(x: unknown): ProjectRow | null {
     currentVersionId: str(p.currentVersionId),
     createdAtMs: num(p.createdAt),
     updatedAtMs: num(p.updatedAt),
+    ...(shapeOf(p) ? { shape: shapeOf(p) } : {}),
+    ...(num(p.durationSec) !== null && num(p.durationSec)! > 0 ? { durationSec: Math.round(num(p.durationSec)!) } : {}),
   }
 }
 
@@ -109,7 +119,7 @@ function asVideo(x: unknown): VideoInfo | null {
   return {
     requestId,
     mine: v.mine !== false,
-    options: { profilePhoto: o.profilePhoto === true, agencyLogo: o.agencyLogo === true, aiLabelWholeVideo: o.aiLabelWholeVideo === true, voiceOver: o.voiceOver === true, showPhone: o.showPhone === true, ...(asPresenter(o.presenter) ? { presenter: asPresenter(o.presenter) } : {}) },
+    options: { profilePhoto: o.profilePhoto === true, agencyLogo: o.agencyLogo === true, aiLabelWholeVideo: o.aiLabelWholeVideo === true, voiceOver: o.voiceOver === true, showPhone: o.showPhone === true, ...(asPresenter(o.presenter) ? { presenter: asPresenter(o.presenter) } : {}), ...(asShape(o.shape) ? { shape: asShape(o.shape) } : {}) },
     userLine: typeof v.userLine === 'string' ? v.userLine : '',
     revisionsLeft: Math.max(0, Math.min(2, Math.trunc(num(v.revisionsLeft) ?? 0))),
     revising: v.revising === true,
