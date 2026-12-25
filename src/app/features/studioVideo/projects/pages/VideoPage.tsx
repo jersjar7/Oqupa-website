@@ -181,7 +181,7 @@ function Failed({ project, now }: { project: ProjectDetail; now: number }) {
           <p className="mx-auto mt-3 max-w-md font-sans text-lg leading-7 text-ink-secondary">{FAILURE.line}</p>
         </div>
         {/* Phone: the two buttons stay in sight above the tab bar (m-w-ea-fallo pins them at the bottom). */}
-        <div data-testid="failure-actions" className="order-3 mt-6 flex flex-col items-stretch justify-center gap-3 max-lg:sticky max-lg:bottom-[calc(72px+env(safe-area-inset-bottom,0px))] max-lg:z-10 max-lg:-mx-4 max-lg:bg-cream/95 max-lg:px-4 max-lg:py-3 max-lg:backdrop-blur-sm lg:order-2 lg:mt-8 lg:flex-row">
+        <div data-testid="failure-actions" className="order-3 mt-6 flex flex-col items-stretch justify-center gap-3 max-lg:sticky max-lg:bottom-[calc(72px+env(safe-area-inset-bottom,0px))] max-lg:z-10 max-lg:-mx-4 max-lg:border-t max-lg:border-border max-lg:bg-cream max-lg:px-4 max-lg:py-3 lg:order-2 lg:mt-8 lg:flex-row">
           <button type="button" onClick={() => navigate(project.listingId ? `${CREATE_PATH}?propiedad=${encodeURIComponent(project.listingId)}` : CREATE_PATH)} className={SOLID}><RefreshCw aria-hidden="true" className="h-[18px] w-[18px]" />{FAILURE.retry}</button>
           <Link to={PROJECTS_PATH} className={OUTLINE}>{FAILURE.back}</Link>
         </div>
