@@ -55,6 +55,13 @@ describe('studioVideoApi', () => {
     expect(await api.videoStatus(C, 'p1', 'j1')).toEqual({ ok: true, video: { state: 'working', versionId: 'v1', canCancel: true, stage: 'preparing', credits: 34 } })
   })
 
+  it('STU-PROGRESS: the music stage and the delayed flag are read; anything else is dropped', async () => {
+    callable.mockResolvedValueOnce({ data: { status: 'ok', state: 'working', versionId: 'v1', canCancel: false, stage: 'music', delayed: true } })
+    expect(await api.videoStatus(C, 'p1', 'j1')).toEqual({ ok: true, video: { state: 'working', versionId: 'v1', canCancel: false, stage: 'music', delayed: true } })
+    callable.mockResolvedValueOnce({ data: { status: 'ok', state: 'working', versionId: 'v1', stage: 'checking', delayed: 'yes' } })
+    expect(await api.videoStatus(C, 'p1', 'j1')).toEqual({ ok: true, video: { state: 'working', versionId: 'v1' } })
+  })
+
   it('consent: read and set', async () => {
     callable.mockResolvedValueOnce({ data: { status: 'ok', granted: false } })
     expect(await api.readConsent(C)).toEqual({ ok: true, granted: false })

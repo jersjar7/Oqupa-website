@@ -10,7 +10,7 @@
 //   chooseForRequest                studio.video.choose               upload | improve_ai | continue
 //   quoteVideo                      studio.video.quote                the price (+ the options she picked); nothing reserved
 //   generateVideo                   studio.video.generate             reserves the credits, starts the job
-//   videoStatus                     studio.video.status               working | ready | failed | cancelled (+ canCancel, stage)
+//   videoStatus                     studio.video.status               working | ready | failed | cancelled (+ canCancel, stage, delayed)
 //   reviseVideo                     studio.video.revise               a FREE re-edit's quote (two per video), then generateVideo
 //   cancelJob                       studio.cancel                     only before the first paid step; all credits back
 //   listProjects / readProject      studio.projects.list / .project.read   Mis proyectos and a finished video's page
@@ -62,9 +62,11 @@ export type JobState = 'working' | 'ready' | 'failed' | 'cancelled'
 export interface VideoStatus {
   state: JobState
   versionId: string | null
-  /** Working only: whether cancelling is still possible, and the coarse stage. */
+  /** Working only: whether cancelling is still possible, and the drawn step under way (from the worker's real phase). */
   canCancel?: boolean
-  stage?: 'preparing' | 'generating' | 'editing'
+  stage?: 'preparing' | 'generating' | 'music' | 'editing'
+  /** Working only: a step keeps failing and is being retried. Not shown yet: the state is not drawn (missing-designs). */
+  delayed?: boolean
   /** Credits reserved for the job (charged on delivery). */
   credits?: number
   assetId?: string
@@ -198,7 +200,8 @@ export async function videoStatus(c: Ctx, projectId: string, jobId: string): Pro
     video: {
       state: d.state as JobState, versionId: typeof d.versionId === 'string' ? d.versionId : null,
       ...(typeof d.canCancel === 'boolean' ? { canCancel: d.canCancel } : {}),
-      ...(d.stage === 'preparing' || d.stage === 'generating' || d.stage === 'editing' ? { stage: d.stage } : {}),
+      ...(d.stage === 'preparing' || d.stage === 'generating' || d.stage === 'music' || d.stage === 'editing' ? { stage: d.stage } : {}),
+      ...(typeof d.delayed === 'boolean' ? { delayed: d.delayed } : {}),
       ...(isNum(d.credits) ? { credits: d.credits } : {}),
       ...(typeof d.assetId === 'string' ? { assetId: d.assetId } : {}),
       ...(typeof d.downloadUrl === 'string' ? { downloadUrl: d.downloadUrl } : {}),

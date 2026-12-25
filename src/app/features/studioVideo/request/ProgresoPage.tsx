@@ -21,9 +21,11 @@ import type { VideoAccess } from './videoAccess'
 const PAGE = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
 export const POLL_MS = 4000
 
-/** Which of the five drawn steps is under way, from the coarse stage the server tells (steps before it read as done). */
+/** Which of the five drawn steps is under way, from the stage the server tells (steps before it read as done). The server maps the
+ * worker's real phase onto these (STU-PROGRESS); the final checks are part of «Editando tu video». */
 export function stageIndex(stage: VideoStatus['stage'] | undefined): number {
   if (stage === 'editing') return 4
+  if (stage === 'music') return 3
   if (stage === 'generating') return 2
   return 1
 }
@@ -135,7 +137,7 @@ export default function ProgresoPage({ access }: { access: Extract<VideoAccess, 
         </div>
         <ol className="rounded-[20px] bg-white p-5 shadow-light" aria-label={W.title}>
           {W.stages.map((s, i) => {
-            const done = video?.state === 'ready' || i < index || (i === 3 && index === 4)
+            const done = video?.state === 'ready' || i < index
             const now = !done && i === index && video?.state !== 'cancelled' && video?.state !== 'failed'
             return (
               <li key={s} aria-current={now ? 'step' : undefined} className="flex items-center gap-3 py-2">

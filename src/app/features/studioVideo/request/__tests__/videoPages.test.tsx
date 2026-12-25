@@ -21,7 +21,7 @@ vi.mock('@/app/features/profilePhoto/profilePhotoSwitch', () => ({ useOwnPhotoRe
 import CrearPage from '../CrearPage'
 import FotosPage from '../FotosPage'
 import OpcionesPage from '../OpcionesPage'
-import ProgresoPage from '../ProgresoPage'
+import ProgresoPage, { stageIndex } from '../ProgresoPage'
 import type { VideoAccess } from '../videoAccess'
 
 const access = (over: Partial<Extract<VideoAccess, { status: 'on' }>> = {}): Extract<VideoAccess, { status: 'on' }> => ({ status: 'on', uid: 'u1', accountKey: 'u1', company: null, canBuy: true, email: 'carla@x.pe', ...over })
@@ -311,6 +311,24 @@ describe('Creando tu video', () => {
     api.videoStatus.mockResolvedValue({ ok: true, video: { state: 'working', versionId: 'v1', canCancel: false, stage: 'editing', credits: 34 } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar proyecto' }))
     expect(await screen.findByText('Ya empezamos a crearlo.')).toBeTruthy()
+  })
+  // STU-PROGRESS: the server tells the real phase; each drawn step lights when its work runs.
+  const current = () => screen.getAllByRole('listitem').filter((li) => li.getAttribute('aria-current') === 'step').map((li) => li.textContent)
+  it('while the editor plans: «Generando tu video» is the step under way, the music is still ahead', async () => {
+    open({ state: 'working', versionId: 'v1', canCancel: false, stage: 'generating', credits: 34 })
+    await screen.findByText('Ya empezamos a crearlo.')
+    expect(current()).toEqual(['Generando tu video'])
+  })
+  it('while the music is made: «Preparando la música» is the step under way, the ones before it are done', async () => {
+    open({ state: 'working', versionId: 'v1', canCancel: false, stage: 'music', credits: 34 })
+    await screen.findByText('Ya empezamos a crearlo.')
+    expect(current()).toEqual(['Preparando la música'])
+    expect(stageIndex('music')).toBe(3)
+  })
+  it('while the video is edited and checked: «Editando tu video»', async () => {
+    open({ state: 'working', versionId: 'v1', canCancel: false, stage: 'editing', credits: 34 })
+    await screen.findByText('Ya empezamos a crearlo.')
+    expect(current()).toEqual(['Editando tu video'])
   })
   it('ready: the video is in Mis proyectos', async () => {
     open({ state: 'ready', versionId: 'v1', credits: 34 })
