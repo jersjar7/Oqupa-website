@@ -18,10 +18,10 @@ export default function ShellSkeleton() {
             {/* The side menu's logo, account and rows, shimmering until the menu itself draws. */}
             <SkeletonBlock className="h-6 w-24 rounded-md" />
             <SkeletonBlock className="mt-4 h-10 w-full rounded-xl" />
-            {Array.from({ length: 9 }, (_, i) => <SkeletonBlock key={i} className="mt-1 h-4 w-[70%] rounded-md" />)}
+            {Array.from({ length: 12 }, (_, i) => <SkeletonBlock key={i} className="mt-1 h-4 w-[70%] rounded-md" />)}
           </aside>
         <div className="oq-page-bg flex-1 flex flex-col min-w-0 min-h-0">
-          <div aria-hidden="true" className="h-[65px] shrink-0 border-b border-border bg-white md:h-[69px] md:bg-cream/90" />
+          <div aria-hidden="true" className="h-16 shrink-0 border-b border-border bg-white md:h-[81px] md:bg-cream/90" />
           <main className="flex-1 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
             {content ?? <div className="flex h-full items-center justify-center"><Spinner size="lg" /></div>}
           </main>

@@ -33,11 +33,11 @@ function Row({ p, now }: { p: ProjectRow; now: number }) {
           </span>
         </span>
         <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-          <span className="block truncate font-sans text-lg font-medium leading-6 text-ink">{name}</span>
+          <span className="line-clamp-2 font-sans text-lg font-medium leading-6 text-ink">{name}</span>
           <span className="block font-sans text-sm leading-5 text-ink-secondary">{LIST.kind[p.kind] ?? LIST.kind.video}</span>
-          <span className="flex items-center gap-2 font-sans text-sm font-medium leading-5 text-ink">
-            <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[state]}`} />
-            <span className="truncate">{label}{state !== 'running' && ago ? ` · ${ago}` : ''}</span>
+          <span className="flex items-start gap-2 font-sans text-sm font-medium leading-5 text-ink">
+            <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[state]}`} />
+            <span>{label}{state !== 'running' && ago ? ` · ${ago}` : ''}</span>
           </span>
           <span className="mt-0.5 inline-flex w-fit items-center rounded-full bg-surface-muted px-2.5 py-0.5 font-sans text-xs font-medium text-ink">{LIST.via[p.via] ?? LIST.via.direct}</span>
         </span>

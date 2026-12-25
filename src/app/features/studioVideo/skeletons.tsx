@@ -160,11 +160,12 @@ export function VideoSkeleton() {
           <span className="mt-3 flex h-10 items-center sm:h-12"><Bar className="h-8 w-72 max-w-full sm:h-9" /></span>
           <span className="mt-2 flex h-6 items-center gap-3"><span className="h-6 w-16 rounded-full bg-green-soft" /><Bar className="h-4 w-48" /></span>
         </div>
-        <span data-sk="video" className={`col-start-1 row-span-2 row-start-2 block aspect-[9/16] w-full rounded-3xl ${SHIMMER}`} />
-        <div className="col-start-2 row-start-2 flex flex-col gap-3 lg:col-start-3 lg:row-start-1 lg:mt-9 lg:flex-row lg:justify-end">
-          <span className={`h-12 rounded-full ${SHIMMER} lg:w-40`} /><span className="h-12 rounded-full bg-white shadow-light lg:w-36" />
+        {/* Phone: the state is not known yet (delivered, failed, being made), so a neutral card; the computer keeps the video page's columns. */}
+        <span data-sk="video" className={`col-span-2 row-start-2 block h-[360px] rounded-[20px] lg:col-span-1 lg:col-start-1 lg:row-span-2 lg:h-auto lg:aspect-[9/16] lg:w-full lg:rounded-3xl ${SHIMMER}`} />
+        <div className="hidden lg:col-start-3 lg:row-start-1 lg:mt-9 lg:flex lg:flex-row lg:justify-end lg:gap-3">
+          <span className={`h-12 w-40 rounded-full ${SHIMMER}`} /><span className="h-12 w-36 rounded-full bg-white shadow-light" />
         </div>
-        <span className="col-start-2 row-start-3 block h-40 rounded-[20px] bg-white shadow-light lg:col-start-3 lg:row-start-2" />
+        <span className="hidden h-40 rounded-[20px] bg-white shadow-light lg:col-start-3 lg:row-start-2 lg:block" />
       </div>
     </Pulse>
   )

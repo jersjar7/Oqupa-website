@@ -175,12 +175,13 @@ function Failed({ project, now }: { project: ProjectDetail; now: number }) {
       <Title>{project.title}</Title>
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-base text-ink-secondary"><Chip tone="failed">{FAILURE.chip}</Chip><span>{[PAGE.video, ago, LIST.via[project.via]].filter(Boolean).join(' · ')}</span></p>
       <section className="mt-6 flex flex-col text-center lg:rounded-[20px] lg:bg-white lg:px-6 lg:py-16 lg:shadow-light">
-        <div className={`${CARD} px-6 py-10 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none`}>
+        <div className={`${CARD} px-5 py-8 sm:px-6 sm:py-10 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none`}>
           <span aria-hidden="true" className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-green-soft text-green-d"><AlertTriangle className="h-10 w-10" strokeWidth={1.6} /></span>
-          <h2 className="mx-auto mt-6 max-w-md font-serif text-[28px] font-normal leading-9 text-ink">{FAILURE.title}</h2>
+          <h2 className="mx-auto mt-6 max-w-md font-serif text-[26px] font-normal leading-8 text-ink sm:text-[28px] sm:leading-9">{FAILURE.title}</h2>
           <p className="mx-auto mt-3 max-w-md font-sans text-lg leading-7 text-ink-secondary">{FAILURE.line}</p>
         </div>
-        <div className="order-3 mt-6 flex flex-col items-stretch justify-center gap-3 lg:order-2 lg:mt-8 lg:flex-row">
+        {/* Phone: the two buttons stay in sight above the tab bar (m-w-ea-fallo pins them at the bottom). */}
+        <div data-testid="failure-actions" className="order-3 mt-6 flex flex-col items-stretch justify-center gap-3 max-lg:sticky max-lg:bottom-[calc(72px+env(safe-area-inset-bottom,0px))] max-lg:z-10 max-lg:-mx-4 max-lg:bg-cream/95 max-lg:px-4 max-lg:py-3 max-lg:backdrop-blur-sm lg:order-2 lg:mt-8 lg:flex-row">
           <button type="button" onClick={() => navigate(project.listingId ? `${CREATE_PATH}?propiedad=${encodeURIComponent(project.listingId)}` : CREATE_PATH)} className={SOLID}><RefreshCw aria-hidden="true" className="h-[18px] w-[18px]" />{FAILURE.retry}</button>
           <Link to={PROJECTS_PATH} className={OUTLINE}>{FAILURE.back}</Link>
         </div>
