@@ -50,6 +50,33 @@ export function CrearSkeleton() {
   )
 }
 
+// ---- Tus proyectos recientes (RecentProjects, on Crear) ----------------------------------------------------------------------------
+/** STU-RETRY: the section's place while her projects and their property names are read: the 22 px title and «Ver todos», then three
+ * cards (90×112 photo, name, kind, state, where it came from) in RecentProjects' own grid. */
+export function RecentSkeleton() {
+  return (
+    <Pulse testId="recent-skeleton" className="mt-10">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="flex h-7 items-center"><Bar className="h-5 w-56 max-w-full" /></span>
+        <span className="flex h-6 items-center"><Bar className="h-4 w-20" /></span>
+      </div>
+      <ul className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <li key={i} data-sk="recent-card" className="flex gap-4 rounded-[20px] bg-white p-3 shadow-light">
+            <span className={`block h-[112px] w-[90px] shrink-0 rounded-2xl ${SHIMMER}`} />
+            <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+              <span className="flex h-6 items-center"><Bar className="h-4 w-[75%]" /></span>
+              <span className="flex h-5 items-center"><Bar className="h-3.5 w-16 opacity-70" /></span>
+              <span className="flex h-5 items-center"><Bar className="h-3.5 w-32" /></span>
+              <span className={`mt-0.5 block h-[22px] w-20 rounded-full ${SHIMMER}`} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Pulse>
+  )
+}
+
 // ---- Revisamos tus fotos (FotosPage, «all good», the common result) ------------------------------------------------------------------
 /** `checking`: the photo check is running (not drawn: a quiet line in the place of the result's strip, logged in missing-designs.md). */
 export function FotosSkeleton({ photos = 7, checking = null }: { photos?: number; checking?: string | null }) {

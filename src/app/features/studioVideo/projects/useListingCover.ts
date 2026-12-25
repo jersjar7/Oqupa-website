@@ -34,6 +34,22 @@ const titles = new Map<string, string | null>()
 /** The remembered name of a listing, if it was already read (the search of Mis proyectos uses it). */
 export const cachedListingTitle = (listingId: string | null): string | null => (listingId ? titles.get(listingId) ?? null : null)
 
+/**
+ * STU-RETRY: the listing's name, read once and remembered (the same memory as useListingInfo), for a list that waits for its names
+ * before it paints, so a card never shows «Video de la propiedad» and then changes. null when it cannot be read.
+ */
+export async function loadListingTitle(listingId: string): Promise<string | null> {
+  if (titles.has(listingId)) return titles.get(listingId) ?? null
+  try {
+    const { loadVideoListing } = await import('../request/videoListings')
+    const l = await loadVideoListing(listingId)
+    titles.set(listingId, l?.title ?? null)
+    return l?.title ?? null
+  } catch {
+    return null
+  }
+}
+
 export function useListingInfo(listingId: string | null): { cover: string | null; title: string | null } {
   const cover = useListingCover(listingId)
   const [title, setTitle] = useState<string | null>(cachedListingTitle(listingId))
