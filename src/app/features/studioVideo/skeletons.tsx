@@ -41,7 +41,7 @@ export function CrearSkeleton() {
     <Pulse testId="crear-skeleton" className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <TabsRowShape />
       <span className="mt-8 flex h-9 justify-center sm:h-[42px]"><Bar className="h-7 w-72 max-w-full sm:h-8" /></span>
-      <div data-sk="ask" className="mx-auto mt-6 h-[136px] max-w-[660px] rounded-[24px] bg-white p-4 shadow-light sm:h-[144px] sm:p-5">
+      <div data-sk="ask" className="mx-auto mt-6 h-[148px] max-w-[660px] rounded-[24px] bg-white p-4 shadow-light sm:h-[144px] sm:p-5">
         <Bar className="h-5 w-60 max-w-full opacity-70" />
         <div className="mt-[52px] flex items-center justify-between gap-2"><span className={`h-11 w-44 rounded-full ${SHIMMER}`} /><span className={`h-10 w-28 rounded-full ${SHIMMER}`} /></div>
       </div>
