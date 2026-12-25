@@ -9,6 +9,7 @@ import { Spinner } from '@/app/components/ui'
 export default function ShellSkeleton() {
   const { pathname } = useLocation()
   const content = estudioSkeletonFor(pathname)
+  const tabs = !/^\/app\/estudio\/(video|creando)\//.test(pathname) // as phonePro: these screens draw no tab bar
   return (
     <div data-testid="shell-skeleton" className="h-screen flex flex-col overflow-hidden md:[--app-sidebar-w:220px]">
       <div className="flex-1 flex bg-background min-h-0">
@@ -20,7 +21,7 @@ export default function ShellSkeleton() {
           </main>
         </div>
       </div>
-      <div aria-hidden="true" className="fixed inset-x-0 bottom-0 z-40 h-[calc(64px+env(safe-area-inset-bottom,0px))] border-t border-border bg-white md:hidden" />
+      {tabs && <div aria-hidden="true" className="fixed inset-x-0 bottom-0 z-40 h-[calc(64px+env(safe-area-inset-bottom,0px))] border-t border-border bg-white md:hidden" />}
     </div>
   )
 }

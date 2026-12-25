@@ -42,8 +42,12 @@ describe('phoneProFrame', () => {
 
 describe('STU-UX-NAV: Estudio IA wears the same phone frame (m-w-ea-crear, m-w-ea-progreso)', () => {
   it('«← Sol del Norte» back to her inmobiliaria, the app\'s five tabs, and the page draws its own title', () => {
-    for (const p of ['/app/estudio', '/app/estudio/proyectos', '/app/estudio/proyectos/p1', '/app/estudio/video/vr_1', '/app/estudio/video/vr_1/opciones', '/app/estudio/creando/p1/j1', '/app/estudio/comprar', '/app/estudio/movimientos']) {
+    for (const p of ['/app/estudio', '/app/estudio/proyectos', '/app/estudio/proyectos/p1', '/app/estudio/comprar', '/app/estudio/movimientos']) {
       expect(phoneProFrame(p, member), p).toEqual({ back: { label: 'Sol del Norte', to: '/app/negocio' }, title: false, tabs: true, tuActive: true })
+    }
+    // The request steps and the progress screen pin their own action bar and draw no tabs (m-w-z-ea-fotos-ok, m-w-z-ea-v-opciones, m-w-ea-progreso).
+    for (const p of ['/app/estudio/video/vr_1', '/app/estudio/video/vr_1/opciones', '/app/estudio/creando/p1/j1']) {
+      expect(phoneProFrame(p, member), p).toEqual({ back: { label: 'Sol del Norte', to: '/app/negocio' }, title: false, tabs: false, tuActive: true })
     }
     expect(phoneProFrame('/app/estudio', independent)?.back).toEqual({ label: 'Tú', to: '/app/profile' })
     expect(phoneProFrame('/app/estudiox', member)).toBeNull()

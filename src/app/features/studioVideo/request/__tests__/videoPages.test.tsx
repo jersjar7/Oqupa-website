@@ -490,3 +490,24 @@ describe('STU-UX-NAV: Creando tu video', () => {
     expect(screen.getByTestId('reserved-space')).toBeTruthy()
   })
 })
+
+describe('STU-UX-NAV: a failed job and an older server', () => {
+  it('a failed job opens the drawn failure screen (the project page), not the steps with a spinner and a red line', async () => {
+    api.videoStatus.mockResolvedValue({ ok: true, video: { state: 'failed', versionId: 'v1' } })
+    api.readProject.mockResolvedValue({ ok: false, code: 'x', message: 'x' })
+    at('/app/estudio/creando/p1/job_q1?pedido=vr_1', <ProgresoPage access={access()} />, '/app/estudio/creando/:projectId/:jobId')
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/proyectos/p1')
+    expect(screen.getByTestId('navtype').textContent).toBe('REPLACE')
+  })
+  it('«already started» with no video named: one more read, then the sentence in ink (no alert), and no endless asking', async () => {
+    api.readRequest.mockResolvedValue({ ok: true, request: req({ choice: 'continue' }) })
+    api.quoteVideo.mockResolvedValue({ ok: false, code: 'already_started', message: 'x' })
+    at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={access()} />, '/app/estudio/video/:requestId/opciones')
+    const line = await screen.findByText('Ya empezamos a crearlo.')
+    expect(line.closest('[role="status"]')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(api.readRequest.mock.calls.length).toBeLessThanOrEqual(2)
+    expect(screen.getByRole('button', { name: 'Generar video' }).getAttribute('aria-disabled')).toBe('true')
+  })
+})

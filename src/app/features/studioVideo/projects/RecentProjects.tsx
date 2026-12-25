@@ -22,7 +22,7 @@ function Row({ p, now }: { p: ProjectRow; now: number }) {
   const ago = agoWords(p.updatedAtMs, now)
   const faded = state === 'running' || state === 'failed'
   return (
-    <li>
+    <li className="min-w-0">
       <Link to={projectPath(p.projectId)} aria-label={LIST.openProject(name)} className={`flex h-full gap-4 rounded-[20px] bg-white p-3 shadow-light transition-shadow hover:shadow-md ${FOCUS_RING}`}>
         <span className="relative block h-[112px] w-[90px] shrink-0 overflow-hidden rounded-2xl bg-green-soft">
           {cover && <img src={cover} alt="" loading="lazy" className={`h-full w-full object-cover ${faded ? 'opacity-40' : ''}`} />}
@@ -61,7 +61,7 @@ export default function RecentProjects({ uid, accountKey }: { uid: string; accou
         <h2 id="estudio-recientes" className="font-serif text-[22px] font-normal leading-7 text-ink">{RECENT.title}</h2>
         <Link to={PROJECTS_PATH} className={`rounded font-sans text-base font-medium text-secondary hover:underline ${FOCUS_RING}`}>{RECENT.all}</Link>
       </div>
-      <ul className="mt-3 grid gap-3 lg:grid-cols-3">
+      <ul className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
         {rows.map((p) => <Row key={p.projectId} p={p} now={now} />)}
       </ul>
     </section>

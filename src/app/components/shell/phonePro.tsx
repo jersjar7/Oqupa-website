@@ -48,7 +48,9 @@ export function phoneProFrame(pathname: string, ctx: AccountContext | null): Pho
   // their own heading. Before, Estudio fell back to the older dashboard bar, with a different «Guardados».
   if (/^\/app\/estudio(\/|$)/.test(pathname)) {
     const back = ctx?.kind === 'member' ? { label: ctx.inmName, to: '/app/negocio' } : { label: 'Tú', to: '/app/profile' }
-    return { back, title: false, tabs: true, tuActive: true }
+    // The request steps and the progress screen pin their own action bar and draw no tabs (m-w-z-ea-fotos-ok, m-w-ea-progreso).
+    const tabs = !/^\/app\/estudio\/(video|creando)\//.test(pathname)
+    return { back, title: false, tabs, tuActive: true }
   }
   if (!BUSINESS.some((re) => re.test(pathname))) return null
   // Her Resumen is a member's page; for everyone else /app is Mi panel, under the logo.

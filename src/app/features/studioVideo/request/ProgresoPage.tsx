@@ -4,7 +4,7 @@
 // the job stands every few seconds. CANCELAR PROYECTO is offered only while the server says no paid step has started (all credits come
 // back); afterwards the page says «Ya empezamos a crearlo.» and the button is off.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bell, Check, Hourglass, Info, LoaderCircle, X } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
 import Button from '@/app/components/ui/Button'
@@ -100,6 +100,9 @@ export default function ProgresoPage({ access }: { access: Extract<VideoAccess, 
     nav(pedido ? `${optionsPath(pedido)}?cancelado=1` : '/app/estudio/proyectos', { replace: true })
   }
 
+  // STU-UX-NAV: a failed job shows the drawn failure screen (w-ea-fallo / m-w-ea-fallo: chip, words, INTENTAR NUEVAMENTE), which is
+  // the project page's; never the steps with a spinner and one red line.
+  if (video?.state === 'failed') return <Navigate to={`/app/estudio/proyectos/${encodeURIComponent(projectId)}`} replace />
   // STU-UX-NAV: a job that is not hers or not there says so, with the way to Mis proyectos (a retry could never work).
   if (failed === 'gone' && !video) {
     return <div className={PAGE}><BackLink to="/app/estudio/proyectos">{BACK_PROYECTOS}</BackLink><EmptyState icon="house" tone="muted" title={PROJECT_PAGE.notFound} action={{ label: BACK_PROYECTOS, variant: 'outline', onClick: () => nav('/app/estudio/proyectos') }} className="py-16" /></div>
@@ -123,7 +126,6 @@ export default function ProgresoPage({ access }: { access: Extract<VideoAccess, 
         <p role="status" className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-green-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink"><Check aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" />{W.ready}
           <Link to={`/app/estudio/proyectos/${projectId}`} className={`ml-auto rounded font-bold uppercase tracking-[1px] text-secondary hover:underline ${FOCUS_RING}`}>{W.seeVideo}</Link></p>
       )}
-      {video?.state === 'failed' && <p role="alert" className="mt-4 rounded-2xl bg-red-soft px-4 py-3 font-sans text-[15px] leading-5 text-error-strong">{W.failed}</p>}
       {video?.state === 'cancelled' && <p role="status" className="mt-4 rounded-2xl bg-green-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink">{W.cancelledNow}</p>}
       {refused && <p role="status" className="mt-4 flex items-center gap-2.5 rounded-2xl bg-yellow-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink"><Info aria-hidden="true" className="h-5 w-5 shrink-0" /><span><strong className="font-bold">{W.started}</strong>{W.started2}</span></p>}
       {/* STU-UX-NAV: the reserved-credits line keeps its place until the status arrives, so the steps never jump (shift 0.22 measured). */}

@@ -6,7 +6,7 @@
 // everything kept); a member who needs her inmobiliaria's yes sees PEDIR APROBACIÓN.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Ban, Check, Lock, Sparkles, Wallet } from 'lucide-react'
+import { Ban, Check, Info, Lock, Sparkles, Wallet } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
 import Button from '@/app/components/ui/Button'
 import Checkbox from '@/app/components/ui/Checkbox'
@@ -39,6 +39,8 @@ type Money =
   | { kind: 'ready'; quote: Quote; balance: number | null }
   | { kind: 'short'; credits: number; shortfall: number | null; balance: number | null }
   | { kind: 'error'; message: string }
+  /** The video was already started and the server did not name it (an older server): said in ink, never as an alert. */
+  | { kind: 'started' }
 
 const initials = (name: string): string => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || 'O'
 
@@ -62,6 +64,9 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
   const [asked, setAsked] = useState(false)
   const [includedFirst, setIncludedFirst] = useState(false)
   const picksRef = useRef<Picks | null>(null)
+  // STU-UX-NAV: «already started» reads the request again ONCE (it then names the video and the page opens it); never a loop.
+  const rereadRef = useRef(false)
+  const started = (): boolean => { if (rereadRef.current) return false; rereadRef.current = true; reload(); return true }
   picksRef.current = picks
 
   const request = view.kind === 'ok' ? view.request : null
@@ -97,7 +102,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     }
     if (['choice_needed', 'stale', 'not_ready', 'too_few_photos'].includes(out.code)) { nav(`/app/estudio/video/${requestId}`, { replace: true }); return { kind: 'loading' } }
     // STU-UX-NAV: the video was started (another tab, or Back after GENERAR): read the request again, which then opens that video.
-    if (out.code === 'already_started') { reload(); return { kind: 'loading' } }
+    if (out.code === 'already_started') return started() ? { kind: 'loading' } : { kind: 'started' }
     return { kind: 'error', message: refusalWords(out.code) }
   }, [ctx, requestId, nav, reload])
 
@@ -145,7 +150,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     if (!q.ok) {
       setBusy(false)
       if (q.code === 'insufficient_credits' && typeof q.credits === 'number') { setMoney({ kind: 'short', credits: q.credits, shortfall: q.shortfall ?? null, balance: typeof q.shortfall === 'number' ? q.credits - q.shortfall : null }); return }
-      if (q.code === 'already_started') { reload(); return }
+      if (q.code === 'already_started') { if (!started()) setMoney({ kind: 'started' }); return }
       setError(refusalWords(q.code))
       return
     }
@@ -159,7 +164,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     setBusy(false)
     if (!g.ok) {
       if (g.code === 'insufficient_credits' && typeof g.credits === 'number') { setMoney({ kind: 'short', credits: g.credits, shortfall: g.shortfall ?? null, balance: typeof g.shortfall === 'number' ? g.credits - g.shortfall : null }); return }
-      if (g.code === 'already_started') { reload(); return }
+      if (g.code === 'already_started') { if (!started()) setMoney({ kind: 'started' }); return }
       setError(refusalWords(g.code))
       return
     }
@@ -275,6 +280,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
           {/* STU-UX-NAV: the price's own place while it is quoted (cost card + its lines), so the button under it does not jump. */}
           {money.kind === 'loading' && <div data-testid="cost-space" aria-hidden="true" className="mt-4 motion-safe:animate-pulse"><span className="block h-[118px] rounded-2xl bg-surface-muted" /><span className="mt-2 block h-5 w-3/4 rounded-md bg-surface-muted" /><span className="mt-3 block h-16 rounded-md bg-surface-muted/60" /></div>}
           {money.kind === 'error' && <ErrorLine className="mt-4">{money.message}</ErrorLine>}
+          {money.kind === 'started' && <p role="status" className="mt-4 flex items-center gap-2.5 rounded-2xl bg-yellow-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink"><Info aria-hidden="true" className="h-5 w-5 shrink-0" />{refusalWords('already_started')}</p>}
           {total !== null && split && (
             <>
               <div className="mt-4 rounded-2xl bg-white p-4 inset-ring-[1.5px] inset-ring-separator" data-testid="cost">
