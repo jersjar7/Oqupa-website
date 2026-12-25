@@ -10,7 +10,7 @@ import { Ban, Check, Info, Lock, Sparkles, Wallet } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
 import Button from '@/app/components/ui/Button'
 import Checkbox from '@/app/components/ui/Checkbox'
-import EmptyState from '@/app/components/ui/EmptyState'
+import EmptyState, { SkeletonBlock } from '@/app/components/ui/EmptyState'
 import ErrorLine from '@/app/components/ui/ErrorLine'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { useAuthStore } from '@/stores/authStore'
@@ -278,7 +278,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
           <p className="mt-3 border-t border-separator/50 pt-3 font-sans text-sm leading-5 text-ink-secondary">{W.takes}</p>
 
           {/* STU-UX-NAV: the price's own place while it is quoted (cost card + its lines), so the button under it does not jump. */}
-          {money.kind === 'loading' && <div data-testid="cost-space" aria-hidden="true" className="mt-4 motion-safe:animate-pulse"><span className="block h-[118px] rounded-2xl bg-surface-muted" /><span className="mt-2 block h-5 w-3/4 rounded-md bg-surface-muted" /><span className="mt-3 block h-16 rounded-md bg-surface-muted/60" /></div>}
+          {money.kind === 'loading' && <div data-testid="cost-space" aria-hidden="true" className="mt-4"><SkeletonBlock className="h-[118px] rounded-2xl" /><SkeletonBlock className="mt-2 h-5 w-3/4 rounded-md" /><SkeletonBlock className="mt-3 h-16 rounded-md opacity-60" /></div>}
           {money.kind === 'error' && <ErrorLine className="mt-4">{money.message}</ErrorLine>}
           {money.kind === 'started' && <p role="status" className="mt-4 flex items-center gap-2.5 rounded-2xl bg-yellow-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink"><Info aria-hidden="true" className="h-5 w-5 shrink-0" />{refusalWords('already_started')}</p>}
           {total !== null && split && (

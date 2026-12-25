@@ -4,11 +4,12 @@
 // The boxes copy the page's own containers and sizes; change one, change the other (the page files point here).
 import type { ReactElement, ReactNode } from 'react'
 import { InlineSpinner } from '@/app/components/ui/states'
+import { SHIMMER } from '@/app/components/ui/EmptyState'
 
-const BAR = 'block rounded-md bg-surface-strong'
+const BAR = `block rounded-md ${SHIMMER}`
 const Pulse = ({ testId, className = '', children }: { testId: string; className?: string; children: ReactNode }) => (
   <div role="status" aria-busy="true" aria-label="Cargando" data-testid={testId} className={className}>
-    <div aria-hidden="true" className="motion-safe:animate-pulse">{children}</div>
+    <div aria-hidden="true">{children}</div>
   </div>
 )
 const Bar = ({ className, sk }: { className: string; sk?: string }) => <span data-sk={sk} className={`${BAR} ${className}`} />
@@ -26,7 +27,7 @@ const Head = ({ subtitle = true }: { subtitle?: boolean }) => (
 export function TabsRowShape() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span data-sk="tabs" className="inline-flex h-[52px] w-[292px] rounded-full bg-white p-1 shadow-light"><span className="h-11 w-[104px] rounded-full bg-surface-strong" /></span>
+      <span data-sk="tabs" className="inline-flex h-[52px] w-[292px] rounded-full bg-white p-1 shadow-light"><span className={`h-11 w-[104px] rounded-full ${SHIMMER}`} /></span>
       <SaldoShape />
     </div>
   )
@@ -42,7 +43,7 @@ export function CrearSkeleton() {
       <span className="mt-8 flex h-9 justify-center sm:h-[42px]"><Bar className="h-7 w-72 max-w-full sm:h-8" /></span>
       <div data-sk="ask" className="mx-auto mt-6 h-[136px] max-w-[660px] rounded-[24px] bg-white p-4 shadow-light sm:h-[144px] sm:p-5">
         <Bar className="h-5 w-60 max-w-full opacity-70" />
-        <div className="mt-[52px] flex items-center justify-between gap-2"><span className="h-11 w-44 rounded-full bg-surface-muted" /><span className="h-10 w-28 rounded-full bg-surface-strong" /></div>
+        <div className="mt-[52px] flex items-center justify-between gap-2"><span className={`h-11 w-44 rounded-full ${SHIMMER}`} /><span className={`h-10 w-28 rounded-full ${SHIMMER}`} /></div>
       </div>
       <div className="mt-5 flex justify-center"><span className="h-11 w-48 rounded-full bg-white shadow-light" /></div>
     </Pulse>
@@ -62,10 +63,10 @@ export function FotosSkeleton({ photos = 7, checking = null }: { photos?: number
           ? <span className="flex min-h-11 items-center gap-2.5 rounded-xl bg-green-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink-secondary"><InlineSpinner size={20} className="shrink-0 text-secondary" />{checking}</span>
           : <span className="block h-11 rounded-xl bg-green-soft" />}
         <ul className="mt-4 flex flex-wrap gap-2.5">
-          {Array.from({ length: photos }, (_, i) => <li key={i} data-sk="photo" className="h-[70px] w-[92px] rounded-xl bg-surface-muted" />)}
+          {Array.from({ length: photos }, (_, i) => <li key={i} data-sk="photo" className={`h-[70px] w-[92px] rounded-xl ${SHIMMER}`} />)}
         </ul>
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span data-sk="button" className="h-12 w-full rounded-full bg-surface-strong sm:w-[184px]" />
+          <span data-sk="button" className={`h-12 w-full rounded-full ${SHIMMER} sm:w-[184px]`} />
           <Bar className="h-3.5 w-44" />
         </div>
       </section>
@@ -76,29 +77,29 @@ export function FotosSkeleton({ photos = 7, checking = null }: { photos?: number
 
 // ---- Revisa tu video (OpcionesPage) ----------------------------------------------------------------------------------------------------
 export function OpcionesSkeleton() {
-  const row = (i: number) => <li key={i} className="flex items-start gap-2.5 border-b border-separator/50 py-2 last:border-b-0"><span className="mt-0.5 size-6 shrink-0 rounded-[7px] bg-surface-muted" /><span className="flex h-7 flex-1 items-center"><Bar className="h-4 w-[70%]" /></span></li>
+  const row = (i: number) => <li key={i} className="flex items-start gap-2.5 border-b border-separator/50 py-2 last:border-b-0"><span className={`mt-0.5 size-6 shrink-0 rounded-[7px] ${SHIMMER}`} /><span className="flex h-7 flex-1 items-center"><Bar className="h-4 w-[70%]" /></span></li>
   return (
     <Pulse testId="opciones-skeleton" className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <Head />
       <div className="mt-4 flex flex-col gap-3" />
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <section data-sk="options" className="rounded-[20px] bg-white p-4 shadow-light sm:p-5">
-          <div className="hidden gap-4 sm:flex"><span className="h-[180px] w-[101px] shrink-0 rounded-2xl bg-surface-muted" /><span className="flex flex-1 flex-col justify-around"><Bar className="h-4 w-full" /><Bar className="h-4 w-full" /><Bar className="h-4 w-full" /></span></div>
-          <span className="mt-4 hidden h-[84px] rounded-2xl bg-surface-muted sm:block" />
+          <div className="hidden gap-4 sm:flex"><span className={`h-[180px] w-[101px] shrink-0 rounded-2xl ${SHIMMER}`} /><span className="flex flex-1 flex-col justify-around"><Bar className="h-4 w-full" /><Bar className="h-4 w-full" /><Bar className="h-4 w-full" /></span></div>
+          <span className={`mt-4 hidden h-[84px] rounded-2xl ${SHIMMER} sm:block`} />
           <span className="mt-5 flex h-4 items-center"><Bar className="h-3 w-24" /></span>
           <ul className="mt-1">{[0, 1, 2, 3].map(row)}</ul>
           <span className="mt-5 flex h-[22px] items-center"><Bar className="h-4 w-36" /></span>
-          <span className="mt-2 block h-12 rounded-xl bg-surface-muted" />
+          <span className={`mt-2 block h-12 rounded-xl ${SHIMMER}`} />
           <span className="mt-1 block h-4" />
-          <span className="mt-4 block h-[124px] rounded-2xl bg-surface-muted sm:hidden" />
+          <span className={`mt-4 block h-[124px] rounded-2xl ${SHIMMER} sm:hidden`} />
         </section>
         <aside data-sk="price" className="rounded-[20px] bg-white p-4 shadow-light sm:p-5">
           <span className="flex h-6 items-center"><Bar className="h-4 w-52" /></span>
-          <span className="mt-2 block h-[92px] rounded-xl bg-surface-muted/60" />
-          <span className="mt-3 block h-[52px] rounded-xl bg-surface-muted/60" />
-          <span className="mt-4 block h-[104px] rounded-2xl bg-surface-muted" />
-          <span className="mt-4 block h-[116px] rounded-xl bg-surface-muted/60" />
-          <span className="mt-4 block h-12 rounded-full bg-surface-strong" />
+          <span className={`mt-2 block h-[92px] rounded-xl ${SHIMMER}`} />
+          <span className={`mt-3 block h-[52px] rounded-xl ${SHIMMER}`} />
+          <span className={`mt-4 block h-[104px] rounded-2xl ${SHIMMER}`} />
+          <span className={`mt-4 block h-[116px] rounded-xl ${SHIMMER}`} />
+          <span className={`mt-4 block h-12 rounded-full ${SHIMMER}`} />
           <span className="mt-1 block h-11" />
         </aside>
       </div>
@@ -116,7 +117,7 @@ export function ProgresoSkeleton() {
       <div className="mt-5 grid gap-4 md:grid-cols-[214px_minmax(0,1fr)] md:items-start">
         <span className="hidden aspect-[9/16] w-full rounded-3xl bg-green-soft md:block" />
         <ol className="rounded-[20px] bg-white p-5 shadow-light">
-          {[0, 1, 2, 3, 4].map((i) => <li key={i} data-sk="step" className="flex items-center gap-3 py-2"><span className="size-6 shrink-0 rounded-full bg-surface-muted" /><span className="flex h-6 items-center"><Bar className="h-4 w-44" /></span></li>)}
+          {[0, 1, 2, 3, 4].map((i) => <li key={i} data-sk="step" className="flex items-center gap-3 py-2"><span className={`size-6 shrink-0 rounded-full ${SHIMMER}`} /><span className="flex h-6 items-center"><Bar className="h-4 w-44" /></span></li>)}
         </ol>
       </div>
     </Pulse>
@@ -140,7 +141,7 @@ export function ProyectosSkeleton() {
               <span className="flex h-7 items-center"><Bar className="h-5 w-[70%]" /></span>
               <span className="flex h-5 items-center"><Bar className="h-3.5 w-16 opacity-70" /></span>
               <span className="mt-1.5 flex h-5 items-center"><Bar className="h-3.5 w-32" /></span>
-              <span className="mt-2 block h-[22px] w-20 rounded-full bg-surface-muted" />
+              <span className={`mt-2 block h-[22px] w-20 rounded-full ${SHIMMER}`} />
             </span>
           </li>
         ))}
@@ -159,9 +160,9 @@ export function VideoSkeleton() {
           <span className="mt-3 flex h-10 items-center sm:h-12"><Bar className="h-8 w-72 max-w-full sm:h-9" /></span>
           <span className="mt-2 flex h-6 items-center gap-3"><span className="h-6 w-16 rounded-full bg-green-soft" /><Bar className="h-4 w-48" /></span>
         </div>
-        <span data-sk="video" className="col-start-1 row-span-2 row-start-2 block aspect-[9/16] w-full rounded-3xl bg-surface-strong" />
+        <span data-sk="video" className={`col-start-1 row-span-2 row-start-2 block aspect-[9/16] w-full rounded-3xl ${SHIMMER}`} />
         <div className="col-start-2 row-start-2 flex flex-col gap-3 lg:col-start-3 lg:row-start-1 lg:mt-9 lg:flex-row lg:justify-end">
-          <span className="h-12 rounded-full bg-surface-strong lg:w-40" /><span className="h-12 rounded-full bg-white shadow-light lg:w-36" />
+          <span className={`h-12 rounded-full ${SHIMMER} lg:w-40`} /><span className="h-12 rounded-full bg-white shadow-light lg:w-36" />
         </div>
         <span className="col-start-2 row-start-3 block h-40 rounded-[20px] bg-white shadow-light lg:col-start-3 lg:row-start-2" />
       </div>

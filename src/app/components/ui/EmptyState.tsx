@@ -60,6 +60,18 @@ export default function EmptyState({ icon, title, line, action, tone = 'green', 
  * A page loading: grey shapes the size of the real content, only after
  * 300 ms (none if it loads sooner). Never a spinner in the middle.
  */
+/**
+ * The shared skeleton fill (Jerson, 2026-12-24): a soft light band sweeps left to right across the grey block (surface-muted → white →
+ * surface-muted, the `shimmer` keyframe in index.css). With reduced motion the block is a plain, still surface-muted fill.
+ */
+export const SHIMMER =
+  'bg-surface-muted bg-[linear-gradient(90deg,var(--color-surface-muted)_0%,var(--color-white)_50%,var(--color-surface-muted)_100%)] bg-[length:200%_100%] motion-safe:animate-shimmer motion-reduce:animate-none motion-reduce:bg-none'
+
+/** One shimmering skeleton block; size and corners come from `className`. */
+export function SkeletonBlock({ className = '', as: Tag = 'span', ...rest }: { className?: string; as?: 'span' | 'div' | 'li' } & Record<`data-${string}`, string>) {
+  return <Tag aria-hidden="true" data-shimmer="" className={`block ${SHIMMER} ${className}`} {...rest} />
+}
+
 export function PageSkeleton({ rows = 2, className = '' }: { rows?: number; className?: string }) {
   const show = useDelayedFlag(true)
   return (
@@ -68,10 +80,10 @@ export function PageSkeleton({ rows = 2, className = '' }: { rows?: number; clas
         <div data-skeleton="" aria-hidden="true" className="flex w-full flex-col gap-2.5">
           {Array.from({ length: rows }, (_, i) => (
             <div key={i} className="flex items-center gap-2.5 rounded-[14px] bg-white p-2.5">
-              <span className="h-[62px] w-[84px] shrink-0 rounded-[10px] bg-surface-strong" />
+              <SkeletonBlock className="h-[62px] w-[84px] shrink-0 rounded-[10px]" />
               <span className="flex flex-1 flex-col gap-2">
-                <span className="h-3.5 w-[55%] rounded-md bg-surface-strong" />
-                <span className="h-2.5 w-[80%] rounded-md bg-surface-strong opacity-60" />
+                <SkeletonBlock className="h-3.5 w-[55%] rounded-md" />
+                <SkeletonBlock className="h-2.5 w-[80%] rounded-md opacity-60" />
               </span>
             </div>
           ))}

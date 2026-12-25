@@ -5,6 +5,7 @@
 import { useLocation } from 'react-router-dom'
 import { estudioSkeletonFor } from '@/app/features/studioVideo/skeletons'
 import { Spinner } from '@/app/components/ui'
+import { SkeletonBlock } from '@/app/components/ui/EmptyState'
 
 export default function ShellSkeleton() {
   const { pathname } = useLocation()
@@ -13,7 +14,12 @@ export default function ShellSkeleton() {
   return (
     <div data-testid="shell-skeleton" className="h-screen flex flex-col overflow-hidden md:[--app-sidebar-w:220px]">
       <div className="flex-1 flex bg-background min-h-0">
-        <aside aria-hidden="true" className="hidden md:flex w-[220px] shrink-0 flex-col border-r border-border bg-white" />
+        <aside aria-hidden="true" data-testid="shell-sidebar" className="hidden md:flex w-[220px] shrink-0 flex-col gap-3 border-r border-border bg-white px-4 py-5">
+            {/* The side menu's logo, account and rows, shimmering until the menu itself draws. */}
+            <SkeletonBlock className="h-6 w-24 rounded-md" />
+            <SkeletonBlock className="mt-4 h-10 w-full rounded-xl" />
+            {Array.from({ length: 9 }, (_, i) => <SkeletonBlock key={i} className="mt-1 h-4 w-[70%] rounded-md" />)}
+          </aside>
         <div className="oq-page-bg flex-1 flex flex-col min-w-0 min-h-0">
           <div aria-hidden="true" className="h-[65px] shrink-0 border-b border-border bg-white md:h-[69px] md:bg-cream/90" />
           <main className="flex-1 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
