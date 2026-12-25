@@ -50,18 +50,19 @@ export async function loadListingTitle(listingId: string): Promise<string | null
   }
 }
 
-export function useListingInfo(listingId: string | null): { cover: string | null; title: string | null } {
+/** `settled` (STU-RETRY): the name was read, or could not be — until then a page draws its skeleton or a title bar, never the stored
+ * «Video de la propiedad» that is then replaced. */
+export function useListingInfo(listingId: string | null): { cover: string | null; title: string | null; settled: boolean } {
   const cover = useListingCover(listingId)
   const [title, setTitle] = useState<string | null>(cachedListingTitle(listingId))
+  const [doneFor, setDoneFor] = useState<string | null>(null)
   useEffect(() => {
     if (!listingId) return
-    if (titles.has(listingId)) { setTitle(titles.get(listingId) ?? null); return }
+    if (titles.has(listingId)) { setTitle(titles.get(listingId) ?? null); setDoneFor(listingId); return }
     let alive = true
-    void import('../request/videoListings').then(({ loadVideoListing }) => loadVideoListing(listingId)).then(
-      (l) => { titles.set(listingId, l?.title ?? null); if (alive) setTitle(l?.title ?? null) },
-      () => { titles.set(listingId, null) },
-    )
+    void loadListingTitle(listingId).then((t) => { if (alive) { setTitle(t); setDoneFor(listingId) } })
     return () => { alive = false }
   }, [listingId])
-  return { cover, title }
+  const known = !!listingId && titles.has(listingId)
+  return { cover, title: known ? titles.get(listingId!) ?? null : title, settled: !listingId || known || doneFor === listingId }
 }

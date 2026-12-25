@@ -226,8 +226,9 @@ export default function VideoPage({ uid, accountKey, companyName, projectId }: {
   const { state, reload } = useProject(ctx, projectId)
   const navigate = useNavigate()
   // STU-UX-NAV: the title names the property («Casa en Castilla»), not «Video de la propiedad».
-  const { title } = useListingInfo(state.status === 'ok' ? state.project.listingId : null)
-  if (state.status === 'loading') return <VideoSkeleton />
+  const { title, settled } = useListingInfo(state.status === 'ok' ? state.project.listingId : null)
+  // STU-RETRY: the page's shape stays until the property's name is known, so «Video de la propiedad» never paints first.
+  if (state.status === 'loading' || (state.status === 'ok' && settled === false)) return <VideoSkeleton />
   if (state.status === 'error') {
     const gone = state.failure.code === 'not_found'
     return (
