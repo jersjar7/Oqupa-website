@@ -112,7 +112,8 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
       delete options.voiceOver // an older tab's pick: the voice is the presenter's now
       setPicks({ ...saved, options: { ...options, showPhone: options.showPhone === true }, presenter: asPresenter(saved.presenter) ?? asPresenter(request.options.presenter) ?? 'woman' }); return
     }
-    const kept = request.quoteId !== null || request.userLine !== '' || Object.values(request.options).some((v) => v === true)
+    // The voice comes with the presenter, on every new request: it is not a sign that she chose anything here.
+    const kept = request.quoteId !== null || request.userLine !== '' || Object.entries(request.options).some(([k, v]) => k !== 'voiceOver' && v === true)
     setPicks({
       options: kept
         ? { profilePhoto: request.options.profilePhoto, agencyLogo: request.options.agencyLogo, aiLabelWholeVideo: request.options.aiLabelWholeVideo, showPhone: request.options.showPhone }
