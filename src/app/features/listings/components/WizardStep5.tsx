@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { auth } from '@/lib/firebase'
 import { firestoreService } from '@/services/firestoreService'
 import { storageService } from '@/services/storageService'
+import { sendPhotoMasters } from '@/services/photoMasterService'
 import {
   publishListing,
   PublishError,
@@ -319,6 +320,9 @@ export default function WizardStep5() {
             console.warn('R2 cleanup failed for removed photos:', cleanupErr)
           }
         }
+
+        // In the background, the larger private copies of the new photos (ADR-115).
+        sendPhotoMasters(newPhotoKeys.map((objectKey, i) => ({ file: data.photos[i]!, objectKey })))
       }
 
       await invalidateListingQueries(queryClient, editListingId ?? undefined)
