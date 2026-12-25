@@ -245,6 +245,13 @@ describe('Revisa tu video', () => {
     expect(lastQuote()[2].options).toMatchObject({ presenter: 'woman' })
     expect(lastQuote()[2].options).not.toHaveProperty('voiceOver')
   })
+  it('left before generating and opened again in another tab: the drawn defaults, not everything off (staging, 2026-12-25)', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open(req({ choice: 'continue', options: { ...OPTS, presenter: 'woman', voiceOver: true } }), access({ company: { inmId: 'X', inmName: 'Sol del Norte', logoKey: null, role: 'asesor' } }))
+    await screen.findByText('34 créditos')
+    expect(screen.getByRole('checkbox', { name: 'Incluir mi foto de perfil' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('checkbox', { name: 'Incluir el logo de mi inmobiliaria' }).getAttribute('aria-checked')).toBe('true')
+  })
   it('a request kept with Hombre (a retry, or a cancel) opens with Hombre chosen', async () => {
     api.quoteVideo.mockResolvedValue({ ok: true, quote })
     open(req({ choice: 'continue', quoteId: 'q0', options: { ...OPTS, presenter: 'man' } }))
