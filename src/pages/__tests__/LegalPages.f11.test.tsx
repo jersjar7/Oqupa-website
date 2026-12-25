@@ -118,3 +118,14 @@ describe('Términos — F-11', () => {
     }
   })
 })
+
+// STU-SHAPE-WEB — decision of 2026-12-25 (ADR-121, app repo): Estudio never adds an AI label by itself; the person decides.
+describe('Términos — Estudio IA video (2026-12-25)', () => {
+  it('says the video is her Contenido and that she decides the label, under «4. Tu contenido»', () => {
+    const { text } = textOf(TermsPage)
+    const at = text.indexOf('4. Tu contenido')
+    const para = 'Si usas Estudio IA para crear un video con tus fotos, ese video es parte de tu Contenido. Tú decides si lleva la etiqueta «Hecho con IA» y eres responsable de lo que publicas.'
+    expect(text.indexOf(para)).toBeGreaterThan(at)
+    expect(text.indexOf(para)).toBeLessThan(text.indexOf('5. Normas de uso'))
+  })
+})

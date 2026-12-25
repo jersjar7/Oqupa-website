@@ -131,3 +131,30 @@ describe('STU-UX-NAV: Mis proyectos', () => {
     expect(sk.querySelectorAll('[data-sk="card"]').length).toBeGreaterThanOrEqual(3)
   })
 })
+
+// STU-SHAPE-WEB (decision 2026-12-25, ADR-121): the card shows the video's own shape and names it.
+describe('STU-SHAPE-WEB: Mis proyectos shows each video in its own shape', () => {
+  beforeEach(() => { cleanup(); li.titles = {}; h.list.mockReset() })
+  const shapes = () => h.list.mockResolvedValue({ ok: true, projects: [
+    row({ projectId: 'h', title: 'Horizontal', shape: 'landscape', durationSec: 32 }),
+    row({ projectId: 'v', title: 'Vertical', shape: 'vertical', durationSec: 20 }),
+    row({ projectId: 'g', title: 'Generando', shape: 'landscape', status: 'running', currentVersionId: null }),
+    row({ projectId: 'o', title: 'Antiguo' }),
+  ] })
+  it('the second line names the shape and the length', async () => {
+    shapes(); show()
+    await screen.findByRole('link', { name: 'Abrir Horizontal' })
+    expect(screen.getByRole('link', { name: 'Abrir Horizontal' }).textContent).toContain('Video horizontal 16:9 · 32 s')
+    expect(screen.getByRole('link', { name: 'Abrir Vertical' }).textContent).toContain('Video vertical 9:16 · 20 s')
+    expect(screen.getByRole('link', { name: 'Abrir Generando' }).textContent).toContain('Video horizontal 16:9')
+    expect(screen.getByRole('link', { name: 'Abrir Generando' }).textContent).not.toMatch(/ s/)
+    expect(screen.getByRole('link', { name: 'Abrir Antiguo' }).textContent).toMatch(/Video(?! (horizontal|vertical))/)
+  })
+  it('a vertical card is a 9:16 frame on blurred sides; a horizontal one fills the card', async () => {
+    shapes(); show()
+    await screen.findByRole('link', { name: 'Abrir Vertical' })
+    expect(within(screen.getByRole('link', { name: 'Abrir Vertical' })).getByTestId('thumb').getAttribute('data-shape')).toBe('vertical')
+    expect(within(screen.getByRole('link', { name: 'Abrir Horizontal' })).getByTestId('thumb').getAttribute('data-shape')).toBe('landscape')
+    expect(within(screen.getByRole('link', { name: 'Abrir Antiguo' })).getByTestId('thumb').getAttribute('data-shape')).toBe('landscape')
+  })
+})

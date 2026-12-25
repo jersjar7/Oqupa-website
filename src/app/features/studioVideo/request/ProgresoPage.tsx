@@ -17,6 +17,7 @@ import { loadVideoListing } from './videoListings'
 import { optionsPath, REQUEST_ID } from './videoReturn'
 import { BACK_PROYECTOS, PROGRESO as W, refusalWords } from './videoWords'
 import { PAGE as PROJECT_PAGE } from '../projects/projectsWords'
+import { asShape, videoWord, type Shape } from '../shape'
 import type { VideoAccess } from './videoAccess'
 
 const PAGE = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
@@ -42,6 +43,8 @@ export default function ProgresoPage({ access }: { access: Extract<VideoAccess, 
   const [video, setVideo] = useState<VideoStatus | null>(null)
   const [failed, setFailed] = useState<false | 'gone' | 'error'>(false)
   const [title, setTitle] = useState<string | null>(null)
+  // STU-SHAPE-WEB: the video's shape, read with the property's name (best effort); plain «Video» and the 9:16 card until it is known.
+  const [shape, setShape] = useState<Shape | undefined>(undefined)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [cancelError, setCancelError] = useState<string | null>(null)
@@ -76,6 +79,7 @@ export default function ProgresoPage({ access }: { access: Extract<VideoAccess, 
     let stopped = false
     void readProject(ctx, projectId).then(async (p) => {
       const listingId = p.ok ? ((p.project.property as { listingId?: string } | null)?.listingId ?? null) : null
+      if (p.ok && !stopped) { const vo = (p.project.video as { options?: { shape?: unknown } } | null | undefined)?.options; setShape(asShape(p.project.shape) ?? asShape(vo?.shape)) }
       const l = listingId ? await loadVideoListing(listingId).catch(() => null) : null
       if (!stopped && l) setTitle(l.title)
     }, () => {})
@@ -119,7 +123,7 @@ export default function ProgresoPage({ access }: { access: Extract<VideoAccess, 
         <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow-soft px-2.5 py-1 text-[11px] font-medium uppercase tracking-[1px] text-ink">
           {working || !video ? <LoaderCircle aria-hidden="true" className="h-3 w-3 animate-spin" /> : null}{W.inProgress}
         </span>
-        <span>{title ?? 'Tu propiedad'} · Video · Oqupa IA</span>
+        <span>{title ?? 'Tu propiedad'} · {videoWord(shape)} · Oqupa IA</span>
       </p>
 
       {video?.state === 'ready' && (
@@ -137,9 +141,9 @@ export default function ProgresoPage({ access }: { access: Extract<VideoAccess, 
         </p>
       )}
 
-      <div className="mt-5 grid gap-4 md:grid-cols-[214px_minmax(0,1fr)] md:items-start">
+      <div className={`mt-5 grid gap-4 md:items-start ${shape === 'landscape' ? 'md:grid-cols-[380px_minmax(0,1fr)]' : 'md:grid-cols-[214px_minmax(0,1fr)]'}`}>
         {/* On a phone the steps come right under the title (m-w-ea-progreso draws no video box there). */}
-        <div data-testid="video-box" className="relative mx-auto hidden aspect-[9/16] w-full items-center justify-center overflow-hidden rounded-3xl bg-green-soft md:flex" aria-hidden="true">
+        <div data-testid="video-box" className={`relative mx-auto hidden w-full items-center justify-center overflow-hidden rounded-3xl bg-green-soft md:flex ${shape === 'landscape' ? 'aspect-video' : 'aspect-[9/16]'}`} aria-hidden="true">
           <div className="flex flex-col items-center gap-2 px-3 text-center">
             <span className="flex size-12 items-center justify-center rounded-full bg-white/80"><InlineSpinner size={22} className="text-secondary" /></span>
             <span className="rounded-full bg-white/85 px-3 py-1 font-sans text-sm font-medium text-ink">{W.placeholder}</span>
@@ -177,7 +181,7 @@ export default function ProgresoPage({ access }: { access: Extract<VideoAccess, 
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-serif text-[22px] font-normal leading-7 text-ink">{W.cancelTitle}</h2>
-              <p className="mt-0.5 font-sans text-sm text-ink-secondary">{title ?? 'Tu propiedad'} · Video</p>
+              <p className="mt-0.5 font-sans text-sm text-ink-secondary">{title ?? 'Tu propiedad'} · {videoWord(shape)}</p>
             </div>
             <button type="button" aria-label={W.cancelBack} disabled={busy} onClick={() => setConfirm(false)} className={`inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface-muted ${FOCUS_RING}`}><X aria-hidden="true" className="h-5 w-5" /></button>
           </div>

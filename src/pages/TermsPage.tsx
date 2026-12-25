@@ -152,6 +152,10 @@ export default function TermsPage() {
             autorizaron, y que tu Contenido es veraz y cumple la ley.
           </P>
           <P>
+            Si usas Estudio IA para crear un video con tus fotos, ese video es parte de tu Contenido.
+            Tú decides si lleva la etiqueta «Hecho con IA» y eres responsable de lo que publicas.
+          </P>
+          <P>
             Conservas la titularidad de tu Contenido. Al publicarlo, otorgas a Oqupa una licencia no
             exclusiva, mundial, gratuita, transferible y sublicenciable para usar, reproducir, adaptar,
             modificar (por ejemplo, recortar, reordenar o mejorar fotos, o agregarles el precio, el

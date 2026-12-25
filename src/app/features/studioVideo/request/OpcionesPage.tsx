@@ -6,7 +6,7 @@
 // everything kept); a member who needs her inmobiliaria's yes sees PEDIR APROBACIÓN.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Ban, Check, Info, Lock, Sparkles, Wallet } from 'lucide-react'
+import { Ban, Check, Info, Lock, RectangleHorizontal, RectangleVertical, Sparkles, Wallet } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
 import Button from '@/app/components/ui/Button'
 import Checkbox from '@/app/components/ui/Checkbox'
@@ -21,6 +21,7 @@ import ResultStrip, { usePurchaseView } from '@/app/features/studioCredits/Resul
 import { readCatalog } from '@/app/features/studioCredits/studioCreditsService'
 import { draftVideo, generateVideo, quoteVideo, type NotifyChannel, type Quote, type VideoOptions } from '../studioVideoApi'
 import type { Presenter } from '../presenter'
+import { canChooseShape, type Shape } from '../shape'
 import InfoPopover from './InfoPopover'
 import { LINE_MAX, lineProblem, priceSplit } from './videoLib'
 import { buyPath, loadPicks, rememberRequest, savePicks } from './videoReturn'
@@ -71,6 +72,40 @@ function PresenterRow({ value, onChange }: { value: Presenter; onChange: (v: Pre
   )
 }
 
+// STU-SHAPE-WEB «Formato» (drawings w-shape-revisa / m-w-shape-revisa): two tiles under the preview, the chosen one green, as Mujer / Hombre.
+// A radio group with arrow keys. The audience sits inside the tile on a computer and as one line under the tiles on a phone.
+const SHAPES: Shape[] = ['vertical', 'landscape']
+function ShapeRow({ value, onChange }: { value: Shape; onChange: (v: Shape) => void }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const onKey = (e: React.KeyboardEvent, i: number) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+    if (!step) return
+    e.preventDefault()
+    const n = (i + step + SHAPES.length) % SHAPES.length
+    onChange(SHAPES[n]!)
+    refs.current[n]?.focus()
+  }
+  return (
+    <div className="mt-4">
+      <div role="radiogroup" aria-label={W.shapeLabel} className="grid grid-cols-2 gap-2 sm:gap-3">
+        {SHAPES.map((v, i) => {
+          const on = v === value
+          const t = W.shapeTiles[v]
+          const Icon = v === 'vertical' ? RectangleVertical : RectangleHorizontal
+          return (
+            <button key={v} ref={(el) => { refs.current[i] = el }} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} onClick={() => onChange(v)} onKeyDown={(e) => onKey(e, i)}
+              className={`flex h-12 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-full px-2 text-left font-sans transition-colors sm:h-[60px] sm:justify-start sm:gap-3 sm:px-5 ${on ? 'bg-secondary text-white' : 'bg-white text-ink inset-ring-[1.5px] inset-ring-separator hover:bg-green-soft'} ${FOCUS_RING}`}>
+              <Icon aria-hidden="true" className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" strokeWidth={1.8} />
+              <span className="min-w-0"><span className="block whitespace-nowrap text-sm font-medium leading-5 sm:text-base sm:font-bold">{t.name}</span><span className={`hidden text-sm leading-4 sm:block ${on ? 'text-white/85' : 'text-ink-secondary'}`}>{t.for}</span></span>
+            </button>
+          )
+        })}
+      </div>
+      <p className="mt-2 font-sans text-sm leading-5 text-ink-secondary sm:hidden">{W.shapeTiles[value].forPhone}</p>
+    </div>
+  )
+}
+
 const initials = (name: string): string => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || 'O'
 
 export default function OpcionesPage({ access }: { access: Extract<VideoAccess, { status: 'on' }> }) {
@@ -103,7 +138,8 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
 
   // STU-DRAFT: what she picks is kept on her request as she goes (any device, any browser session). Debounced, one save at a time, in
   // order; a failure is silent and the next change sends everything again. The tab copy below stays the instant copy.
-  const who = useMemo(() => ({ phoneVerified, company: !!access.company }), [phoneVerified, access.company])
+  const shapeChoice = canChooseShape(request?.shapes)
+  const who = useMemo(() => ({ phoneVerified, company: !!access.company, shapeChoice }), [phoneVerified, access.company, shapeChoice])
   const saver = useMemo(() => createDraftSaver(async (payload, at) => {
     const out = await draftVideo(ctx, requestId, payload, at)
     return out.ok ? { ok: true } : { ok: false, code: out.code }
@@ -180,7 +216,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
   }
   const setOpt = (k: keyof Picks['options'], v: boolean) => set({ options: { ...picks.options, [k]: v } })
   const toggleNotify = (c: NotifyChannel, on: boolean) => set({ notifyBy: (['app', 'email'] as NotifyChannel[]).filter((x) => (x === c ? on : picks.notifyBy.includes(x))) })
-  const sent = () => ({ options: { ...picks.options, showPhone: phoneVerified && picks.options.showPhone, presenter: picks.presenter } as Partial<VideoOptions>, userLine: picks.line.trim(), notifyBy: picks.notifyBy })
+  const sent = () => ({ options: { ...picks.options, showPhone: phoneVerified && picks.options.showPhone, presenter: picks.presenter, ...(shapeChoice ? { shape: picks.shape } : {}) } as Partial<VideoOptions>, userLine: picks.line.trim(), notifyBy: picks.notifyBy })
 
   const needsApproval = !!access.company && money.kind === 'ready' && money.balance === null
   const total = money.kind === 'ready' ? money.quote.credits : money.kind === 'short' ? money.credits : null
@@ -262,7 +298,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
       <BackLink to="/app/estudio">{BACK_CREAR}</BackLink>
       <h1 className="mt-3 font-serif text-[28px] font-normal leading-9 text-ink">{W.title}</h1>
       <p className="mt-1 hidden font-sans text-sm leading-5 text-ink-secondary sm:block">{W.subtitle}</p>
-      <p className="mt-1 font-sans text-sm leading-5 text-ink-secondary sm:hidden">{listing?.title ?? ''} · {W.formatPhone}</p>
+      {!shapeChoice && <p className="mt-1 font-sans text-sm leading-5 text-ink-secondary sm:hidden">{listing?.title ?? ''} · {W.formatPhone.vertical}</p>}
 
       <div className="mt-4 flex flex-col gap-3">
         {cancelled && <p role="status" className={STRIP}><Ban aria-hidden="true" className="h-5 w-5 shrink-0" />{W.cancelled}</p>}
@@ -272,23 +308,38 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <section className={CARD} aria-label={W.title}>
-          <div className="hidden gap-4 sm:flex sm:flex-row">
-            <div className="relative mx-auto aspect-[9/16] w-[102px] shrink-0 overflow-hidden rounded-2xl bg-surface-muted sm:mx-0 sm:h-[180px] sm:w-[101px]">
+          {/* One preview for both widths: the poster keeps its long side (9:16 or 16:9), the words beside it differ. */}
+          <div className="flex gap-4 max-sm:items-center">
+            <div data-testid="poster" data-shape={picks.shape} className={`relative shrink-0 overflow-hidden rounded-2xl bg-surface-muted ${picks.shape === 'landscape' ? 'aspect-video w-[120px] sm:w-[180px]' : 'aspect-[9/16] w-[64px] sm:h-[180px] sm:w-[101px]'}`}>
               {photoRefs[0] && <img src={fullSize(photoRefs[0])} alt="" className="size-full object-cover" />}
-              <span className="absolute bottom-1.5 left-1.5 rounded-md bg-ink/70 px-1.5 py-0.5 font-sans text-[11px] font-medium text-white">9:16</span>
+              <span className="absolute bottom-1.5 left-1.5 rounded-md bg-ink/70 px-1.5 py-0.5 font-sans text-[11px] font-medium text-white">{picks.shape === 'landscape' ? '16:9' : '9:16'}</span>
             </div>
-            <dl className="min-w-0 flex-1 font-sans text-[15px]">
+            <dl className="hidden min-w-0 flex-1 font-sans text-[15px] sm:block">
               <div className="flex items-center justify-between gap-3 border-b border-separator/50 py-2"><dt className="text-ink-secondary">{W.property}</dt><dd className="truncate font-medium text-ink">{listing?.title ?? '—'}</dd></div>
-              <div className="flex items-center justify-between gap-3 border-b border-separator/50 py-2"><dt className="text-ink-secondary">{W.photos}</dt>
+              <div className={`flex items-center justify-between gap-3 py-2 ${shapeChoice ? '' : 'border-b border-separator/50'}`}><dt className="text-ink-secondary">{W.photos}</dt>
                 <dd className="flex items-center gap-2 text-ink">{photoRefs.map((p) => <img key={p} src={thumbnail(p)} alt="" className="size-[26px] rounded-md object-cover" />)}<span>{request.photoCount} {request.photoCount === 1 ? 'foto' : 'fotos'}</span></dd></div>
-              <div className="flex items-center justify-between gap-3 py-2"><dt className="text-ink-secondary">{W.format}</dt><dd className="text-right font-medium text-ink">{W.formatValue}</dd></div>
+              {!shapeChoice && <div className="flex items-center justify-between gap-3 py-2"><dt className="text-ink-secondary">{W.format}</dt><dd className="text-right font-medium text-ink">{W.formatValue.vertical}</dd></div>}
             </dl>
+            {shapeChoice && (
+              <div className="min-w-0 flex-1 font-sans sm:hidden">
+                <p className="truncate text-lg font-medium leading-6 text-ink">{listing?.title ?? '—'}</p>
+                <p className="text-[15px] leading-5 text-ink-secondary">{request.photoCount} {request.photoCount === 1 ? 'foto' : 'fotos'}</p>
+                <p className="mt-1 text-sm leading-5 text-ink">{W.formatPhone[picks.shape][0]!.toUpperCase() + W.formatPhone[picks.shape].slice(1)}</p>
+              </div>
+            )}
           </div>
 
           <p className="mt-4 hidden items-start sm:flex gap-3 rounded-2xl bg-surface-muted px-4 py-3 font-sans text-[15px] leading-5 text-ink">
             <Sparkles aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
             <span>{W.aiNotice} <Link to="/terms" target="_blank" className={`rounded font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>{W.terms}</Link></span>
           </p>
+
+          {shapeChoice && (
+            <>
+              <p className="mt-5 hidden items-baseline gap-6 font-sans text-[15px] sm:flex"><span className="text-ink-secondary">{W.format}</span><span className="font-medium text-ink">{W.formatValue[picks.shape]}</span></p>
+              <ShapeRow value={picks.shape} onChange={(shape) => set({ shape })} />
+            </>
+          )}
 
           <h2 className="mt-5 font-sans text-[11px] font-medium uppercase tracking-[1px] text-ink-secondary">{W.include}</h2>
           <PresenterRow value={picks.presenter} onChange={(presenter) => set({ presenter })} />

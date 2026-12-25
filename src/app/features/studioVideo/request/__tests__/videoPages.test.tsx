@@ -173,7 +173,8 @@ describe('Revisa tu video', () => {
     expect(screen.getByText('45 créditos')).toBeTruthy()
     expect(screen.getByText('11 créditos')).toBeTruthy()
     expect(screen.getByText('Te avisamos cuando esté listo')).toBeTruthy()
-    expect(screen.getByText('Tarda unos minutos: revisamos cada video antes de entregártelo.')).toBeTruthy()
+    // decision 2026-12-25 (ADR-121): no number of minutes promised
+    expect(screen.getByText('Tarda un rato. No tienes que esperar aquí.')).toBeTruthy()
     expect(screen.queryByText(/Te avisamos cuando esté listo\.$/)).toBeNull()
     expect(screen.getAllByText(/34 créditos/)).toHaveLength(1)
     expect(screen.queryByRole('checkbox', { name: 'Incluir el logo de mi inmobiliaria' })).toBeNull() // members only
@@ -184,7 +185,7 @@ describe('Revisa tu video', () => {
     await screen.findByText('34 créditos')
     const btn = screen.getByRole('button', { name: 'Qué significa: Mostrar «Hecho con IA» en todo el video' })
     fireEvent.click(btn)
-    expect(screen.getByRole('note').textContent).toContain('Una etiqueta «Hecho con IA» se ve durante todo el video.')
+    expect(screen.getByRole('note').textContent).toContain('Pone la etiqueta «Hecho con IA» durante todo el video.') // decision 2026-12-25 (ADR-121)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('note')).toBeNull()
     fireEvent.click(btn)
@@ -360,7 +361,7 @@ describe('Creando tu video', () => {
   it('working before any paid step: the reservation, the five stages, leaving is fine, cancel is offered', async () => {
     open({ state: 'working', versionId: 'v1', canCancel: true, stage: 'preparing', credits: 34 })
     expect(await screen.findByText('Reservamos 34 créditos para tu video. Se usan cuando esté listo.')).toBeTruthy()
-    expect(screen.getByText('Puedes salir de esta página y seguir usando Oqupa. Te avisamos cuando tu proyecto esté listo.')).toBeTruthy()
+    expect(screen.getByText('Tarda un rato. Puedes salir de esta página y seguir usando Oqupa: te avisamos cuando esté listo.')).toBeTruthy() // decision 2026-12-25 (ADR-121)
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(5)
     expect((screen.getByRole('button', { name: 'Cancelar proyecto' }) as HTMLButtonElement).disabled).toBe(false)
   })
@@ -752,5 +753,95 @@ describe('STU-DRAFT: her choices follow her account', () => {
     await screen.findByTestId('where')
     expect(saved()[0]).toMatchObject({ userLine: 'Antes de comprar' })
     expect(lastQuote()[2]).toMatchObject({ userLine: 'Antes de comprar' })
+  })
+})
+
+describe('STU-SHAPE-WEB: the shape of the video (decision 2026-12-25, ADR-121)', () => {
+  const quote = { quoteId: 'q1', credits: 34, balanceAtQuote: { available: 45 }, balanceAfter: 11, expiresAt: 1 }
+  const open = (over: Record<string, unknown> = {}) => { api.readRequest.mockResolvedValue({ ok: true, request: req({ choice: 'continue', ...over }) }); return at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={access()} />, '/app/estudio/video/:requestId/opciones') }
+  const SUPPORTED = { shapes: ['vertical', 'landscape'] }
+
+  it('a server that does not say it makes horizontal videos: no choice, nothing sent, the page as before', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    api.generateVideo.mockResolvedValue({ ok: true, started: { jobId: 'job_q1', projectId: 'p1', credits: 34 } })
+    open()
+    await screen.findByText('34 créditos')
+    expect(screen.queryByRole('radiogroup', { name: 'Formato' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Hombre' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generar video' }))
+    await waitFor(() => expect(api.generateVideo).toHaveBeenCalled())
+    expect(lastQuote()[2].options).not.toHaveProperty('shape')
+  })
+  it('with support: two tiles, Vertical chosen by default, and the line follows the choice', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open(SUPPORTED)
+    await screen.findByText('34 créditos')
+    const group = screen.getByRole('radiogroup', { name: 'Formato' })
+    const v = within(group).getByRole('radio', { name: /Vertical 9:16/ })
+    const hz = within(group).getByRole('radio', { name: /Horizontal 16:9/ })
+    expect(v.getAttribute('aria-checked')).toBe('true')
+    expect(hz.getAttribute('aria-checked')).toBe('false')
+    expect((document.body.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('Vertical 9:16 · de 30 a 60 segundos')
+    fireEvent.click(hz)
+    expect(hz.getAttribute('aria-checked')).toBe('true')
+    const text = (document.body.textContent ?? '').replace(/\u00a0/g, ' ')
+    expect(text).toContain('Horizontal 16:9 · de 30 a 60 segundos')
+    expect(screen.getByText('Horizontal 16:9 · de 30 a 60 s')).toBeTruthy()
+    expect(text).toContain('Para YouTube, web y TV.')
+  })
+  it('arrow keys move the choice; the choice is saved with the draft and sent with the quote', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    api.generateVideo.mockResolvedValue({ ok: true, started: { jobId: 'job_q1', projectId: 'p1', credits: 34 } })
+    open(SUPPORTED)
+    await screen.findByText('34 créditos')
+    const v = screen.getByRole('radio', { name: /Vertical 9:16/ })
+    fireEvent.keyDown(v, { key: 'ArrowRight' })
+    expect(screen.getByRole('radio', { name: /Horizontal 16:9/ }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Generar video' }))
+    await waitFor(() => expect(api.generateVideo).toHaveBeenCalled())
+    expect(lastQuote()[2].options).toMatchObject({ shape: 'landscape', presenter: 'woman' })
+    const dc = api.draftVideo.mock.calls; expect(dc[dc.length - 1]![2].options).toMatchObject({ shape: 'landscape' })
+  })
+  it('opens on what the server kept (horizontal), and the poster says 16:9', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open({ ...SUPPORTED, draftAt: 5000, options: { ...OPTS, shape: 'landscape' } })
+    await screen.findByText('34 créditos')
+    expect(screen.getByRole('radio', { name: /Horizontal 16:9/ }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByTestId('poster').textContent).toContain('16:9')
+  })
+  it('the words of the decision: the AI note, the checkbox info, the waiting line; no promise of a label by itself', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open()
+    await screen.findByText('34 créditos')
+    const notes = screen.getAllByText(/Creamos movimiento, luz y ambiente con IA a partir de tus fotos\./)
+    expect(notes.length).toBeGreaterThan(0)
+    expect(notes[0]!.textContent).toContain('Términos')
+    expect(screen.getAllByRole('link', { name: 'Términos' })[0]!.getAttribute('href')).toBe('/terms')
+    expect(document.body.textContent).not.toMatch(/lleva una etiqueta|nunca cambia|Nunca cambia/)
+    expect(screen.getByText('Tarda un rato. No tienes que esperar aquí.')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/Tarda unos minutos/)
+    fireEvent.click(screen.getByRole('button', { name: 'Qué significa: Mostrar «Hecho con IA» en todo el video' }))
+    expect(screen.getByRole('note').textContent).toBe('Pone la etiqueta «Hecho con IA» durante todo el video.')
+  })
+})
+
+describe('STU-SHAPE-WEB: Creando tu video, horizontal', () => {
+  const open = (project: Record<string, unknown>) => {
+    api.videoStatus.mockResolvedValue({ ok: true, video: { state: 'working', versionId: 'v1', canCancel: true, stage: 'preparing', credits: 34 } })
+    api.readProject.mockResolvedValue({ ok: true, project })
+    return at('/app/estudio/creando/p1/job_q1?pedido=vr_1', <ProgresoPage access={access()} />, '/app/estudio/creando/:projectId/:jobId')
+  }
+  it('a horizontal video waits in a 16:9 card and says so; the new waiting line', async () => {
+    open({ shape: 'landscape', property: { listingId: 'L1' } })
+    await screen.findByText('Reservamos 34 créditos para tu video. Se usan cuando esté listo.')
+    expect(screen.getByTestId('video-box').className).toContain('aspect-video')
+    expect(await screen.findByText(/Casa en Los Ejidos · Video horizontal · Oqupa IA/)).toBeTruthy()
+    expect(screen.getByText('Tarda un rato. Puedes salir de esta página y seguir usando Oqupa: te avisamos cuando esté listo.')).toBeTruthy()
+  })
+  it('a vertical video keeps the 9:16 card; an unknown shape is plain «Video»', async () => {
+    open({ shape: 'vertical', property: { listingId: 'L1' } })
+    await screen.findByText('Reservamos 34 créditos para tu video. Se usan cuando esté listo.')
+    expect(screen.getByTestId('video-box').className).toContain('aspect-[9/16]')
+    expect(await screen.findByText(/Casa en Los Ejidos · Video vertical · Oqupa IA/)).toBeTruthy()
   })
 })

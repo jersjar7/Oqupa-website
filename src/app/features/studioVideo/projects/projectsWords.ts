@@ -20,6 +20,8 @@ export const LIST = {
   nothingFound: 'No encontramos proyectos con ese nombre.',
   chips: { all: 'Todos', video: 'Videos', images: 'Imágenes', favorites: 'Favoritos', running: 'En proceso', drafts: 'Borradores' },
   kind: { video: 'Video', images: 'Imágenes', mixed: 'Video e imágenes' } as Record<string, string>,
+  /** STU-SHAPE-WEB: the second line of a video card once the server names its shape. */
+  shapeLine: { vertical: 'Video vertical 9:16', landscape: 'Video horizontal 16:9' } as Record<string, string>,
   state: { ready: 'Lista', running: 'Generando tu video', failed: 'No se completó', cancelled: 'Cancelado', draft: 'Borrador' },
   via: { oqupa_ia: 'Oqupa IA', chatgpt: 'ChatGPT', claude: 'Claude', template: 'Plantilla', direct: 'Oqupa' } as Record<string, string>,
   playing: 'Generando',
@@ -29,6 +31,7 @@ export const LIST = {
 export const PAGE = {
   back: 'Mis proyectos',
   video: 'Video',
+  videoShape: { vertical: 'Video vertical', landscape: 'Video horizontal' },
   version: (n: number) => `versión ${n}`,
   seconds: (s: number) => `${s} s`,
   ready: 'Lista',
@@ -50,17 +53,14 @@ export const CHOSEN = {
   profilePhoto: 'Tu foto de perfil',
   agencyLogo: (name: string | null) => (name ? `Logo de ${name}` : 'Logo de tu inmobiliaria'),
   aiLabelWholeVideo: '«Hecho con IA» en todo el video',
+  /** STU-SHAPE-WEB: the format and who presents (replace the stale «Voz en off»). */
+  shape: { vertical: 'Formato vertical 9:16', landscape: 'Formato horizontal 16:9' },
   voiceOver: 'Voz en off',
+  presenter: { woman: 'Presenta una mujer', man: 'Presenta un hombre' },
   showPhone: 'Tu teléfono',
   line: (text: string) => `«${text}»`,
   on: 'Sí',
   off: 'No',
-}
-
-export const AI_NOTE = {
-  text: 'Si la IA cambia una foto (muebles virtuales, de día a noche, el cielo, la obra terminada), esa escena lleva una etiqueta en pantalla. Nunca cambia la estructura, el tamaño, la vista ni el barrio.',
-  terms: 'Términos',
-  short: 'Las escenas que la IA cambia llevan su etiqueta.',
 }
 
 export const VERSIONS = {
@@ -100,7 +100,7 @@ export const REDO = {
 
 export const WORKING = {
   title: 'Creando tu video',
-  line: 'Puedes salir de esta página y seguir usando Oqupa. Te avisamos cuando tu proyecto esté listo.',
+  line: 'Tarda un rato. Puedes salir de esta página y seguir usando Oqupa: te avisamos cuando esté listo.',
   chip: 'Generando',
 }
 

@@ -4,12 +4,15 @@
 // (videoReturn.ts) stays as the instant copy.
 import type { NotifyChannel, VideoOptions, VideoRequest } from '../studioVideoApi'
 import { asPresenter, type Presenter } from '../presenter'
+import { asShape, DEFAULT_SHAPE, type Shape } from '../shape'
 import { lineProblem } from './videoLib'
 
 // STU-TEMPLATE: the voice is the presenter's, so «voiceOver» is not a pick of this page and is never sent from it.
 export interface Picks {
   options: Pick<VideoOptions, 'profilePhoto' | 'agencyLogo' | 'aiLabelWholeVideo' | 'showPhone'>
   presenter: Presenter
+  /** STU-SHAPE-WEB: vertical unless she chose horizontal. */
+  shape: Shape
   line: string
   notifyBy: NotifyChannel[]
   /** When (her clock) she last changed a pick here; 0 = never changed. Ordering only, against the server's `draftAt`. */
@@ -18,12 +21,13 @@ export interface Picks {
 
 /** What is saved on the request. A field that would be refused is left out (the server keeps the one it has). */
 export interface DraftPayload {
-  options: { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; showPhone: boolean; presenter: Presenter }
+  options: { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; showPhone: boolean; presenter: Presenter; shape?: Shape }
   userLine?: string
   notifyBy?: NotifyChannel[]
 }
 
-export interface Who { phoneVerified: boolean; company: boolean }
+/** `shapeChoice`: the server says it can make a horizontal video; only then is a shape ever sent (an older server would refuse it). */
+export interface Who { phoneVerified: boolean; company: boolean; shapeChoice?: boolean }
 
 export function draftOf(p: Picks, who: Who): DraftPayload {
   const line = p.line.trim()
@@ -34,6 +38,7 @@ export function draftOf(p: Picks, who: Who): DraftPayload {
       aiLabelWholeVideo: p.options.aiLabelWholeVideo === true,
       showPhone: who.phoneVerified && p.options.showPhone === true,
       presenter: p.presenter,
+      ...(who.shapeChoice ? { shape: p.shape } : {}),
     },
     ...(lineProblem(line) === null ? { userLine: line } : {}),
     ...(p.notifyBy.length > 0 ? { notifyBy: p.notifyBy } : {}),
@@ -55,6 +60,7 @@ function readTab(raw: unknown, company: boolean): Picks | null {
   return {
     options: { profilePhoto: opt.profilePhoto === true, agencyLogo: company && opt.agencyLogo === true, aiLabelWholeVideo: opt.aiLabelWholeVideo === true, showPhone: opt.showPhone === true },
     presenter: asPresenter(x.presenter) ?? 'woman',
+    shape: asShape(x.shape) ?? DEFAULT_SHAPE,
     line: cleanLine(x.line),
     notifyBy: notify,
     at: typeof x.at === 'number' && Number.isFinite(x.at) && x.at > 0 ? x.at : 0,
@@ -72,7 +78,7 @@ export function fromRequest(request: VideoRequest, company: boolean): Picks {
   if (draftAt !== null) {
     return {
       options: { profilePhoto: o.profilePhoto, agencyLogo: company && o.agencyLogo, aiLabelWholeVideo: o.aiLabelWholeVideo, showPhone: o.showPhone },
-      presenter: asPresenter(o.presenter) ?? 'woman', line, notifyBy: notify, at: draftAt,
+      presenter: asPresenter(o.presenter) ?? 'woman', shape: asShape(o.shape) ?? DEFAULT_SHAPE, line, notifyBy: notify, at: draftAt,
     }
   }
   // The voice comes with the presenter, on every new request: it is not a sign that she chose anything here.
@@ -81,7 +87,7 @@ export function fromRequest(request: VideoRequest, company: boolean): Picks {
     options: kept
       ? { profilePhoto: o.profilePhoto, agencyLogo: company && o.agencyLogo, aiLabelWholeVideo: o.aiLabelWholeVideo, showPhone: o.showPhone }
       : { profilePhoto: true, agencyLogo: company, aiLabelWholeVideo: false, showPhone: false },
-    presenter: asPresenter(o.presenter) ?? 'woman', line, notifyBy: notify, at: 0,
+    presenter: asPresenter(o.presenter) ?? 'woman', shape: asShape(o.shape) ?? DEFAULT_SHAPE, line, notifyBy: notify, at: 0,
   }
 }
 
