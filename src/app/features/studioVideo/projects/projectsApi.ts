@@ -5,6 +5,7 @@
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
 import { stableKey } from '@/app/features/studioVideo/idemKey'
+import { asPresenter, type Presenter } from '../presenter'
 import { GENERIC, REFUSALS } from './projectsWords'
 
 export type ProjectStatus = 'draft' | 'running' | 'ready' | 'partial' | 'failed' | 'cancelled'
@@ -33,7 +34,7 @@ export interface Version {
   finishedAtMs: number | null
   deliverables: Deliverable[]
 }
-export interface Options { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; voiceOver: boolean; showPhone: boolean }
+export interface Options { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; voiceOver: boolean; showPhone: boolean; presenter?: Presenter }
 export interface VideoInfo { requestId: string; mine: boolean; options: Options; userLine: string; revisionsLeft: number; revising: boolean; versionLines: Record<string, string> }
 /** STU-UX-NAV: the request behind an automatic video (its id only for the person who asked) and its live job. */
 export interface ProjectRequest { requestId: string | null; jobId: string | null; jobState: 'working' | 'ready' | null }
@@ -108,7 +109,7 @@ function asVideo(x: unknown): VideoInfo | null {
   return {
     requestId,
     mine: v.mine !== false,
-    options: { profilePhoto: o.profilePhoto === true, agencyLogo: o.agencyLogo === true, aiLabelWholeVideo: o.aiLabelWholeVideo === true, voiceOver: o.voiceOver === true, showPhone: o.showPhone === true },
+    options: { profilePhoto: o.profilePhoto === true, agencyLogo: o.agencyLogo === true, aiLabelWholeVideo: o.aiLabelWholeVideo === true, voiceOver: o.voiceOver === true, showPhone: o.showPhone === true, ...(asPresenter(o.presenter) ? { presenter: asPresenter(o.presenter) } : {}) },
     userLine: typeof v.userLine === 'string' ? v.userLine : '',
     revisionsLeft: Math.max(0, Math.min(2, Math.trunc(num(v.revisionsLeft) ?? 0))),
     revising: v.revising === true,

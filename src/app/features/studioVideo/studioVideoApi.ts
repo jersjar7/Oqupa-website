@@ -18,6 +18,7 @@
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { newIdempotencyKey } from '@/app/features/activity/services/undoService'
 import { stableKey } from '@/app/features/studioVideo/idemKey'
+import { asPresenter, type Presenter } from './presenter'
 
 export const GENERIC_VIDEO_ERROR = 'No pudimos completar esto. Vuelve a intentarlo.'
 
@@ -28,7 +29,9 @@ export type RequestState = 'analyzing' | 'ready' | 'refused' | 'failed' | 'close
 export type Choice = 'upload' | 'improve_ai' | 'continue'
 export type NotifyChannel = 'app' | 'email'
 export type PhotoVerdict = 'anchor' | 'support' | 'correct' | 'omit'
-export type VideoOptions = { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; voiceOver: boolean; showPhone: boolean }
+/** STU-TEMPLATE: the website always sends `options.presenter`; with it the voice is implied and `voiceOver` is never sent. */
+export type { Presenter }
+export type VideoOptions = { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; voiceOver: boolean; showPhone: boolean; presenter?: Presenter }
 
 export interface WeakPhoto { photoIndex: number; number: number; verdict: 'correct' | 'omit'; reasons: string[] }
 export interface Analysis {
@@ -129,10 +132,11 @@ export async function requestVideo(c: Ctx, args: { listingId: string; options?: 
   return { ok: true, requestId, projectId }
 }
 
-const OPTION_KEYS: (keyof VideoOptions)[] = ['profilePhoto', 'agencyLogo', 'aiLabelWholeVideo', 'voiceOver', 'showPhone']
+const OPTION_KEYS = ['profilePhoto', 'agencyLogo', 'aiLabelWholeVideo', 'voiceOver', 'showPhone'] as const
 const asOptions = (o: unknown): VideoOptions => {
   const x = (o ?? {}) as Record<string, unknown>
-  return Object.fromEntries(OPTION_KEYS.map((k) => [k, x[k] === true])) as VideoOptions
+  const presenter = asPresenter(x.presenter)
+  return { ...(Object.fromEntries(OPTION_KEYS.map((k) => [k, x[k] === true])) as Omit<VideoOptions, 'presenter'>), ...(presenter ? { presenter } : {}) }
 }
 
 const ID = /^[A-Za-z0-9_-]{1,200}$/

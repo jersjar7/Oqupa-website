@@ -43,7 +43,7 @@ function Chosen({ options, line, company, companyName }: { options: Options; lin
     [CHOSEN.profilePhoto, options.profilePhoto],
     ...(company || options.agencyLogo ? [[CHOSEN.agencyLogo(companyName), options.agencyLogo] as [string, boolean]] : []),
     [CHOSEN.aiLabelWholeVideo, options.aiLabelWholeVideo],
-    [CHOSEN.voiceOver, options.voiceOver],
+    [CHOSEN.voiceOver, options.voiceOver || options.presenter !== undefined], // a presenter always speaks
     ...(options.showPhone ? [[CHOSEN.showPhone, true] as [string, boolean]] : []),
   ]
   return (

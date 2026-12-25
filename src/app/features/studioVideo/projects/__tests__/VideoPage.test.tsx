@@ -19,6 +19,7 @@ const li = vi.hoisted(() => ({ title: null as string | null }))
 vi.mock('../useListingCover', () => ({ useListingCover: () => null, useListingInfo: () => ({ cover: null, title: li.title }), cachedListingTitle: () => null }))
 
 import VideoPage from '../pages/VideoPage'
+import { mmss } from '../projectsLib'
 const Where = () => { const l = useLocation(); const t = useNavigationType(); return <p data-testid="where">{l.pathname}{l.search} {t}</p> }
 
 const OPTS = { profilePhoto: true, agencyLogo: true, aiLabelWholeVideo: false, voiceOver: false, showPhone: false }
@@ -82,6 +83,21 @@ describe('the finished video', () => {
     cleanup(); serve(project({ video: video({ options: { ...OPTS, agencyLogo: false } }) })); show('u1')
     await screen.findByRole('region', { name: 'Lo que elegiste' })
     expect(screen.queryByText(/Logo de/)).toBeNull()
+  })
+
+  it('a presenter video always has a voice: «Voz en off» reads Sí, never No', async () => {
+    serve(project({ video: video({ options: { ...OPTS, presenter: 'woman' } }) })); show('u1')
+    const box = within(await screen.findByRole('region', { name: 'Lo que elegiste' }))
+    expect(box.getByText('Voz en off').parentElement?.textContent).toContain('Sí')
+  })
+  it('a video of up to 60 seconds says its length, in the page and in Compartir', async () => {
+    show()
+    const v = (await screen.findByLabelText('Video de Casa en Los Ejidos')) as HTMLVideoElement
+    Object.defineProperty(v, 'duration', { value: 58.6, configurable: true })
+    fireEvent.loadedMetadata(v)
+    expect(await screen.findByText(/Video · 59 s · versión 1/)).toBeTruthy()
+    expect(mmss(60)).toBe('1:00')
+    expect(mmss(58.6)).toBe('0:58')
   })
 
   it('the AI-label note links to the Términos', async () => {
