@@ -35,7 +35,7 @@ function Chip({ tone, children }: { tone: 'ready' | 'failed' | 'working'; childr
 }
 
 function Title({ children }: { children: ReactNode }) {
-  return <h1 className="mt-3 font-serif text-[32px] font-normal leading-10 text-ink sm:text-[40px] sm:leading-[48px]">{children}</h1>
+  return <h1 className="mt-3 font-serif text-[28px] font-normal leading-9 text-ink sm:text-[40px] sm:leading-[48px]">{children}</h1>
 }
 
 function Chosen({ options, line, company, companyName }: { options: Options; line: string; company: boolean; companyName: string | null }) {
@@ -175,17 +175,17 @@ function Failed({ project, now }: { project: ProjectDetail; now: number }) {
       <Title>{project.title}</Title>
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-base text-ink-secondary"><Chip tone="failed">{FAILURE.chip}</Chip><span>{[PAGE.video, ago, LIST.via[project.via]].filter(Boolean).join(' · ')}</span></p>
       <section className="mt-6 flex flex-col text-center lg:rounded-[20px] lg:bg-white lg:px-6 lg:py-16 lg:shadow-light">
-        <div className={`${CARD} px-5 py-6 sm:px-6 sm:py-10 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none`}>
-          <span aria-hidden="true" className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-soft text-green-d sm:h-24 sm:w-24"><AlertTriangle className="h-9 w-9 sm:h-10 sm:w-10" strokeWidth={1.6} /></span>
-          <h2 className="mx-auto mt-5 max-w-md font-serif text-[26px] font-normal leading-8 text-ink sm:text-[28px] sm:leading-9">{FAILURE.title}</h2>
-          <p className="mx-auto mt-3 max-w-md font-sans text-lg leading-7 text-ink-secondary">{FAILURE.line}</p>
+        <div className={`${CARD} px-5 py-5 sm:px-6 sm:py-10 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none`}>
+          <span aria-hidden="true" className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-soft text-green-d sm:h-24 sm:w-24"><AlertTriangle className="h-8 w-8 sm:h-10 sm:w-10" strokeWidth={1.6} /></span>
+          <h2 className="mx-auto mt-4 max-w-md font-serif text-[26px] font-normal leading-8 text-ink sm:text-[28px] sm:leading-9">{FAILURE.title}</h2>
+          <p className="mx-auto mt-2 max-w-md font-sans text-base leading-6 text-ink-secondary sm:mt-3 sm:text-lg sm:leading-7">{FAILURE.line}</p>
         </div>
-        {/* Phone: the two buttons come right under the card, so both are in sight on first load above the tab bar. */}
-        <div data-testid="failure-actions" className="order-2 mt-5 flex flex-col items-stretch justify-center gap-3 lg:mt-8 lg:flex-row">
+        {/* Phone (m-w-ea-fallo): card, the note, then the two buttons; computer: buttons, then the italic note. */}
+        <div data-testid="failure-actions" className="order-3 mt-4 flex flex-col items-stretch justify-center gap-3 lg:order-2 lg:mt-8 lg:flex-row">
           <button type="button" onClick={() => navigate(project.listingId ? `${CREATE_PATH}?propiedad=${encodeURIComponent(project.listingId)}` : CREATE_PATH)} className={SOLID}><RefreshCw aria-hidden="true" className="h-[18px] w-[18px]" />{FAILURE.retry}</button>
           <Link to={PROJECTS_PATH} className={OUTLINE}>{FAILURE.back}</Link>
         </div>
-        <p className="order-3 mx-auto mt-5 max-w-lg font-sans text-base leading-6 text-ink-secondary lg:order-3 lg:font-serif lg:font-light lg:italic">{FAILURE.note}</p>
+        <p className="order-2 mx-auto mt-4 max-w-lg font-sans text-[15px] leading-5 text-ink-secondary lg:order-3 lg:mt-5 lg:text-base lg:leading-6 lg:font-serif lg:font-light lg:italic">{FAILURE.note}</p>
       </section>
       <p className="mt-5 hidden text-center lg:block"><Link to={MOVEMENTS_PATH} className={`rounded font-sans text-base font-medium text-secondary hover:underline ${FOCUS_RING}`}>{FAILURE.movements}</Link></p>
     </div>
