@@ -121,7 +121,10 @@ export default function PrivacyPage() {
             <li>
               <strong>Fotografías de propiedades:</strong> las fotos que tomas o
               seleccionas se utilizan exclusivamente para los anuncios de
-              propiedades que publicas.
+              propiedades que publicas. Guardamos una copia privada de mayor
+              calidad de las fotos de tu publicación, solo para crear videos en
+              Estudio IA cuando el usuario dueño lo requiera. Se elimina cuando
+              borras la foto o la publicación.
             </li>
             <li>
               <strong>Ubicación:</strong> para centrar el mapa, elegir la
