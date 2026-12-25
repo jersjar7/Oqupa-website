@@ -11,10 +11,10 @@ beforeEach(() => callable.mockReset())
 describe('studioVideoApi', () => {
   it('sends every command as her own uid on the web, with the idempotency key she gave', async () => {
     callable.mockResolvedValue({ data: { status: 'accepted', requestId: 'vr_1', projectId: 'p1' } })
-    const out = await api.requestVideo(C, { listingId: 'L1' }, 'key-1')
+    const out = await api.requestVideo(C, { listingId: 'L1' }, 'key-1-abcdefghijkl')
     expect(out).toEqual({ ok: true, requestId: 'vr_1', projectId: 'p1' })
     expect(callable).toHaveBeenCalledWith({
-      command: 'studio.video.request', accountKey: 'u1', target: { kind: 'user', id: 'u1' }, args: { listingId: 'L1' }, idempotencyKey: 'key-1', client: { app: 'web' },
+      command: 'studio.video.request', accountKey: 'u1', target: { kind: 'user', id: 'u1' }, args: { listingId: 'L1' }, idempotencyKey: 'key-1-abcdefghijkl', client: { app: 'web' },
     })
   })
 
