@@ -225,6 +225,9 @@ export default function PrivacyPage() {
             perfil, y para guardar en tu teléfono las imágenes de tu anuncio que decides compartir.
             La cámara no se utiliza en segundo plano ni para ningún otro propósito, y solo subimos
             las fotos que tú eliges.
+            Guardamos una copia privada de mayor calidad de las fotos de tu publicación, solo para
+            crear videos en Estudio IA cuando el usuario dueño lo requiera. Se elimina cuando borras
+            la foto o la publicación.
           </P>
         </Section>
 

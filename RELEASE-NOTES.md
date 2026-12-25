@@ -4,6 +4,16 @@ All notable changes to the Oqupa website are documented here. Each entry corresp
 
 ---
 
+## 2026-12-24 — A larger private copy of each photo, for Estudio (ADR-115)
+
+Jerson: "Keep it exactly as it is for the app and website, and save a second, larger copy that only Estudio uses." Only this item: `development` holds unreleased work and is not in this release.
+
+### Technical
+- After a listing is published or edited, a second copy of each new photo (at most 4096 px, without location or phone details) is sent in the background to private storage, one photo at a time. Nothing on screen changes, and publishing neither waits for it nor fails because of it. Skipped when the browser saves data or the photo is no larger than the one shown.
+- The photos people see are unchanged. reCAPTCHA / App Check: unchanged. Firestore and Storage rules: unchanged.
+
+---
+
 ## 2026-12-07 — Cookie choice before Meta and Google Analytics; TikTok and Metricool removed
 
 Jerson: "We don't even use that TikTok tracker at all so that must be removed", "I am okay to add the cookie choice" (2026-12-07); Metricool "no longer used on the website". This release is `development` at 6d32bfe (on staging, network-checked there).
