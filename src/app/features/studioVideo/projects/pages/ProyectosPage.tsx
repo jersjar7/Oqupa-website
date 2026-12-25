@@ -4,12 +4,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Heart, LoaderCircle, Play, Search } from 'lucide-react'
-import EmptyState, { PageSkeleton } from '@/app/components/ui/EmptyState'
+import EmptyState from '@/app/components/ui/EmptyState'
 import { FOCUS_RING } from '@/app/components/ui/states'
 import { listProjects, type ProjectRow } from '../projectsApi'
 import { CHIP_ORDER, agoWords, cardState, chipCounts, filterProjects, isRedoing, type CardState, type ChipKey } from '../projectsLib'
 import { CREATE_PATH, LIST, projectPath } from '../projectsWords'
-import { useListingCover } from '../useListingCover'
+import { cachedListingTitle, useListingInfo } from '../useListingCover'
+import EstudioTabs from '../../request/EstudioTabs'
+import SaldoPill from '../../request/SaldoPill'
+import { ProyectosSkeleton } from '../../skeletons'
 
 const PAGE = 'mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
 export const LIST_POLL_MS = 15000
@@ -17,7 +20,9 @@ export const LIST_POLL_MS = 15000
 const DOT: Record<CardState, string> = { ready: 'bg-secondary', running: 'bg-secondary', failed: 'bg-error', cancelled: 'bg-ink-tertiary', draft: 'bg-ink-tertiary' }
 
 function Card({ p, now }: { p: ProjectRow; now: number }) {
-  const cover = useListingCover(p.listingId)
+  // STU-UX-NAV: named after its property («Casa en Castilla»), as drawn; the stored title until the name is read.
+  const { cover, title } = useListingInfo(p.listingId)
+  const name = title ?? p.title
   const state = cardState(p)
   const redoing = isRedoing(p)
   const label = state === 'running' ? (redoing ? 'Rehaciendo tu video' : LIST.state.running) : LIST.state[state]
@@ -25,7 +30,7 @@ function Card({ p, now }: { p: ProjectRow; now: number }) {
   const faded = state === 'running' || state === 'failed'
   return (
     <li>
-      <Link to={projectPath(p.projectId)} aria-label={LIST.openProject(p.title)} className={`block rounded-[20px] bg-white p-3 shadow-light transition-shadow hover:shadow-md ${FOCUS_RING}`}>
+      <Link to={projectPath(p.projectId)} aria-label={LIST.openProject(name)} className={`block rounded-[20px] bg-white p-3 shadow-light transition-shadow hover:shadow-md ${FOCUS_RING}`}>
         <span className="relative block aspect-[16/9] overflow-hidden rounded-[14px] bg-green-soft">
           {cover && <img src={cover} alt="" loading="lazy" className={`h-full w-full object-cover ${faded ? 'opacity-40' : ''}`} />}
           {state === 'failed' && <span aria-hidden="true" className="absolute inset-0 bg-red-soft/70" />}
@@ -37,7 +42,7 @@ function Card({ p, now }: { p: ProjectRow; now: number }) {
           </span>
         </span>
         <span className="mt-3 block px-1">
-          <span className="block font-serif text-xl font-normal leading-7 text-ink">{p.title}</span>
+          <span className="block font-serif text-xl font-normal leading-7 text-ink">{name}</span>
           <span className="block font-sans text-sm leading-5 text-ink-secondary">{LIST.kind[p.kind] ?? LIST.kind.video}</span>
           <span className="mt-1.5 flex items-center gap-2 font-sans text-sm font-medium leading-5 text-ink">
             <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[state]}`} />
@@ -73,10 +78,17 @@ export default function ProyectosPage({ uid, accountKey }: { uid: string; accoun
 
   const list = Array.isArray(rows) ? rows : []
   const counts = useMemo(() => chipCounts(list), [rows]) // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = useMemo(() => filterProjects(list, chip, q), [rows, chip, q]) // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = useMemo(() => filterProjects(list, chip, q, (r) => cachedListingTitle(r.listingId) ?? r.title), [rows, chip, q]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const head = <h1 className="font-serif text-[28px] font-normal leading-9 text-ink">{LIST.title}</h1>
-  if (rows === null) return <div className={PAGE}>{head}<div className="mt-6"><PageSkeleton rows={4} /></div></div>
+  // STU-UX-NAV: the Crear / Mis proyectos switch and TU SALDO stay at the top, as on Crear (w-ea-proyectos draws no page title; the
+  // heading is kept for screen readers). While loading: the page's own skeleton.
+  const head = (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3"><EstudioTabs current="proyectos" /><SaldoPill accountKey={accountKey} /></div>
+      <h1 className="sr-only">{LIST.title}</h1>
+    </>
+  )
+  if (rows === null) return <ProyectosSkeleton />
   if (rows === 'error') {
     return (
       <div className={PAGE}>

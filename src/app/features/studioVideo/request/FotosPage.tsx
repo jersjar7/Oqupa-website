@@ -7,18 +7,20 @@
 // Nothing is reserved or charged on this page. The choice is recorded on the server; the AI price is added to the video's price at
 // «Revisa tu video» and shown once.
 import { useState, type ReactElement } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, Check, CircleCheck, ImagePlus, Images, Sparkles, Sun } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
 import Button from '@/app/components/ui/Button'
-import EmptyState, { PageSkeleton } from '@/app/components/ui/EmptyState'
+import EmptyState from '@/app/components/ui/EmptyState'
 import ErrorLine from '@/app/components/ui/ErrorLine'
-import { FOCUS_RING, InlineSpinner } from '@/app/components/ui/states'
+import { FOCUS_RING } from '@/app/components/ui/states'
 import { thumbnail } from '@/lib/imageUrl'
 import { chooseForRequest, type Choice, type VideoRequest } from '../studioVideoApi'
 import { improveNote, splitPhotos, usableCount, type PhotoCell } from './videoLib'
 import { BACK_CREAR, FOTOS, refusalWords } from './videoWords'
 import { useVideoRequest } from './useVideoRequest'
+import { requestResumePath } from '../nav'
+import { FotosSkeleton } from '../skeletons'
 import type { VideoAccess } from './videoAccess'
 
 const PAGE = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
@@ -58,18 +60,8 @@ export default function FotosPage({ access }: { access: Extract<VideoAccess, { s
   const ctx = { accountKey: access.accountKey, uid: access.uid }
   const { view, reload } = useVideoRequest(ctx, requestId)
 
-  if (view.kind === 'loading') {
-    return (
-      <div className={PAGE}>
-        <Header subtitle={null} />
-        <div className={`${CARD} mt-5 flex items-center gap-3`} role="status" data-testid="checking">
-          <InlineSpinner size={20} className="text-secondary" />
-          <p className="font-sans text-[15px] text-ink-secondary">{FOTOS.checking}</p>
-        </div>
-        <div className="mt-4"><PageSkeleton rows={1} /></div>
-      </div>
-    )
-  }
+  // STU-UX-NAV: the page's own shape while the request is read (the same skeleton as the shell's and the route's waiting).
+  if (view.kind === 'loading') return <FotosSkeleton checking={view.analyzing ? FOTOS.checking : null} />
   if (view.kind === 'error' || view.kind === 'timeout') {
     const text = view.kind === 'timeout' ? FOTOS.failed : view.code === 'not_found' ? FOTOS.gone : FOTOS.loadFailed
     return (
@@ -80,11 +72,14 @@ export default function FotosPage({ access }: { access: Extract<VideoAccess, { s
     )
   }
   const { request, listing } = view
+  // STU-UX-NAV: a request that went further opens where it stands: its video (being made or delivered), or «Revisa tu video».
+  const resume = requestResumePath(request)
+  if (resume !== `/app/estudio/video/${encodeURIComponent(request.requestId)}`) return <Navigate to={resume} replace />
   const name = listing?.title ?? 'Tu propiedad'
   const subtitle = FOTOS.subtitle(name, request.photoCount)
 
   if (request.state === 'failed') {
-    return <div className={PAGE}><Header subtitle={subtitle} /><div className={`${CARD} mt-5`}><ErrorLine>{FOTOS.failed}</ErrorLine><Link to="/app/estudio" className={`mt-3 inline-block rounded font-sans text-[15px] font-medium text-secondary underline ${FOCUS_RING}`}>{FOTOS.tryAgain}</Link></div></div>
+    return <div className={PAGE}><Header subtitle={subtitle} /><div className={`${CARD} mt-5`}><ErrorLine>{FOTOS.failed}</ErrorLine><Link to={`/app/estudio?propiedad=${encodeURIComponent(request.listingId)}`} className={`mt-3 inline-block rounded font-sans text-[15px] font-medium text-secondary underline ${FOCUS_RING}`}>{FOTOS.tryAgain}</Link></div></div>
   }
   if (request.state === 'closed') {
     return <div className={PAGE}><Header subtitle={subtitle} /><div className={`${CARD} mt-5 font-sans text-[15px] text-ink-secondary`}>{FOTOS.closed}</div></div>
@@ -105,7 +100,7 @@ function AllGood({ request, subtitle }: { request: VideoRequest; subtitle: strin
         <p className="flex items-center gap-2.5 rounded-xl bg-green-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink"><CircleCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" />{FOTOS.allGood(good.length || request.photoCount)}</p>
         <div className="mt-4"><Grid cells={good} warn={false} label={FOTOS.theseWork} /></div>
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button variant="main" className="w-full sm:w-auto sm:min-w-[184px]" onClick={() => nav(`/app/estudio/video/${request.requestId}/opciones`)}>{FOTOS.continue}</Button>
+          <Button variant="main" className="w-full sm:w-auto sm:min-w-[184px]" onClick={() => nav(`/app/estudio/video/${request.requestId}/opciones`, { replace: true })}>{FOTOS.continue}</Button>
           <p className="font-sans text-sm text-ink-secondary">{FOTOS.originals}</p>
         </div>
       </section>
@@ -155,7 +150,7 @@ function Weak({ ctx, request, subtitle }: { ctx: { accountKey: string; uid: stri
     const choice: Choice = pick === 'upload' ? 'upload' : pick === 'improve' && withAi ? 'improve_ai' : 'continue'
     const out = await chooseForRequest(ctx, request.requestId, choice, `choose-${request.requestId}-${choice}`)
     if (!out.ok) { setBusy(false); setError(refusalWords(out.code)); return }
-    nav(choice === 'upload' ? `/app/listings/${request.listingId}/edit` : `/app/estudio/video/${request.requestId}/opciones`)
+    nav(choice === 'upload' ? `/app/listings/${request.listingId}/edit` : `/app/estudio/video/${request.requestId}/opciones`, { replace: choice !== 'upload' })
   }
 
   const option = (value: Pick, icon: ReactElement, title: string, sub: string, extra?: ReactElement) => {

@@ -80,6 +80,7 @@ export const CHIPS = [
 ] as const
 export type ChipKey = (typeof CHIPS)[number]['key']
 
-export const SALDO_PATH = '/app/estudio/saldo'
+// STU-UX-NAV: «Tu saldo» is the Estudio home's balance (there is no page of its own; /app/estudio/saldo was a 404).
+export const SALDO_PATH = '/app/estudio'
 export const COMPRAR_PATH = '/app/estudio/comprar'
 export const MOVIMIENTOS_PATH = '/app/estudio/movimientos'

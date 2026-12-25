@@ -60,3 +60,24 @@ describe('project pages: switches and account', () => {
     expect(screen.queryByText(/LISTA/)).toBeNull()
   })
 })
+
+describe('STU-UX-NAV: titles and the loading shape', () => {
+  beforeEach(() => { cleanup(); document.title = 'Página no encontrada - Oqupa'; h.sw = { estudioIA: true, estudioAutoVideo: true }; h.ctx = { ctx: { kind: 'person' }, settled: true }; h.uid = 'u1' })
+  it('each page names itself in the tab, even after a 404 had set its own', async () => {
+    at('/app/estudio/proyectos')
+    await screen.findByText('LISTA u1 u1')
+    expect(document.title).toBe('Mis proyectos · Estudio IA - Oqupa')
+    cleanup()
+    at('/app/estudio/proyectos/pj_9')
+    await screen.findByText('VIDEO pj_9 u1')
+    expect(document.title).toBe('Tu video · Estudio IA - Oqupa')
+  })
+  it("while the switches are read, the page's own skeleton shows (Mis proyectos: switch, chips, search, cards)", () => {
+    h.sw = { estudioIA: 'loading', estudioAutoVideo: true }
+    at('/app/estudio/proyectos')
+    expect(screen.getByTestId('proyectos-skeleton')).toBeTruthy()
+    cleanup()
+    at('/app/estudio/proyectos/pj_9')
+    expect(screen.getByTestId('video-skeleton')).toBeTruthy()
+  })
+})

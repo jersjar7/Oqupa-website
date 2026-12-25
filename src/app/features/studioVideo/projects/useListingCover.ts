@@ -27,3 +27,25 @@ export function useListingCover(listingId: string | null): string | null {
   }, [listingId])
   return url
 }
+
+// STU-UX-NAV — a project is named after its property («Casa en Castilla»), as the concept draws it (w-ea-proyectos, w-ea-crear), not
+// «Video de la propiedad». The name is the listing's public title (type and district), read once per listing and remembered.
+const titles = new Map<string, string | null>()
+/** The remembered name of a listing, if it was already read (the search of Mis proyectos uses it). */
+export const cachedListingTitle = (listingId: string | null): string | null => (listingId ? titles.get(listingId) ?? null : null)
+
+export function useListingInfo(listingId: string | null): { cover: string | null; title: string | null } {
+  const cover = useListingCover(listingId)
+  const [title, setTitle] = useState<string | null>(cachedListingTitle(listingId))
+  useEffect(() => {
+    if (!listingId) return
+    if (titles.has(listingId)) { setTitle(titles.get(listingId) ?? null); return }
+    let alive = true
+    void import('../request/videoListings').then(({ loadVideoListing }) => loadVideoListing(listingId)).then(
+      (l) => { titles.set(listingId, l?.title ?? null); if (alive) setTitle(l?.title ?? null) },
+      () => { titles.set(listingId, null) },
+    )
+    return () => { alive = false }
+  }, [listingId])
+  return { cover, title }
+}

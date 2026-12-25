@@ -6,24 +6,26 @@
 //   /app/estudio/creando/:projectId/:jobId         Creando tu video (?pedido=<requestId> to come back to the options after a cancel)
 import { Suspense, lazy, type ReactElement } from 'react'
 import { Navigate } from 'react-router-dom'
-import { PageSkeleton } from '@/app/components/ui/EmptyState'
 import { useStudioVideoAccess, type VideoAccess } from './request/videoAccess'
+import { CrearSkeleton, FotosSkeleton, OpcionesSkeleton, ProgresoSkeleton } from './skeletons'
+import { useEstudioTitle } from './useEstudioTitle'
 
 const CrearPage = lazy(() => import('./request/CrearPage'))
 const FotosPage = lazy(() => import('./request/FotosPage'))
 const OpcionesPage = lazy(() => import('./request/OpcionesPage'))
 const ProgresoPage = lazy(() => import('./request/ProgresoPage'))
 
-const Waiting = () => <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8"><PageSkeleton rows={3} /></div>
-
-function Gate({ page }: { page: (a: Extract<VideoAccess, { status: 'on' }>) => ReactElement }) {
+// STU-UX-NAV: every waiting stage (switches, the page's code, then the page's own data) shows the page's own skeleton, and the
+// route names the page in the browser tab.
+function Gate({ page, waiting, title }: { page: (a: Extract<VideoAccess, { status: 'on' }>) => ReactElement; waiting: ReactElement; title: string }) {
+  useEstudioTitle(title)
   const a = useStudioVideoAccess()
-  if (a.status === 'loading') return <Waiting />
+  if (a.status === 'loading') return waiting
   if (a.status !== 'on') return <Navigate to="/app" replace />
-  return <Suspense fallback={<Waiting />}>{page(a)}</Suspense>
+  return <Suspense fallback={waiting}>{page(a)}</Suspense>
 }
 
-export const EstudioCrear = () => <Gate page={(a) => <CrearPage key={a.accountKey} access={a} />} />
-export const EstudioFotos = () => <Gate page={(a) => <FotosPage key={a.accountKey} access={a} />} />
-export const EstudioOpciones = () => <Gate page={(a) => <OpcionesPage key={a.accountKey} access={a} />} />
-export const EstudioProgreso = () => <Gate page={(a) => <ProgresoPage key={a.accountKey} access={a} />} />
+export const EstudioCrear = () => <Gate title="Crear" waiting={<CrearSkeleton />} page={(a) => <CrearPage key={a.accountKey} access={a} />} />
+export const EstudioFotos = () => <Gate title="Revisamos tus fotos" waiting={<FotosSkeleton />} page={(a) => <FotosPage key={a.accountKey} access={a} />} />
+export const EstudioOpciones = () => <Gate title="Revisa tu video" waiting={<OpcionesSkeleton />} page={(a) => <OpcionesPage key={a.accountKey} access={a} />} />
+export const EstudioProgreso = () => <Gate title="Creando tu video" waiting={<ProgresoSkeleton />} page={(a) => <ProgresoPage key={a.accountKey} access={a} />} />

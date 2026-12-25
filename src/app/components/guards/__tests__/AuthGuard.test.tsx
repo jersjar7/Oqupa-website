@@ -138,3 +138,23 @@ describe('AuthGuard — after an email change', () => {
     expect(screen.getByTestId('where').textContent).toBe('/app/login')
   })
 })
+
+describe('STU-UX-NAV: the shell paints while the session is read', () => {
+  beforeEach(() => {
+    mockAuthState.firebaseUser = null
+    mockAuthState.isLoading = true
+    mockAuthState.isInitialized = false
+  })
+  it('with a waiting shape, it shows that shape instead of the bare spinner', () => {
+    render(
+      <MemoryRouter initialEntries={['/app/dashboard']}>
+        <Routes>
+          <Route path="/app/dashboard" element={<AuthGuard waiting={<div data-testid="shell-shape" />}><div data-testid="protected" /></AuthGuard>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByTestId('shell-shape')).toBeTruthy()
+    expect(screen.queryByTestId('spinner')).toBeNull()
+    expect(screen.queryByTestId('protected')).toBeNull()
+  })
+})

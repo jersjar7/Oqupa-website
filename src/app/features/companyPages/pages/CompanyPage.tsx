@@ -12,6 +12,7 @@
 // VER INMOBILIARIAS (w-gone-agency). A lapsed plan keeps its page, so it never
 // lands there.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { SkeletonBlock } from '@/app/components/ui/EmptyState'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { BadgeCheck, Map as MapIcon, Share2 } from 'lucide-react'
 import NotFoundPage from '@/pages/NotFoundPage'
@@ -84,8 +85,8 @@ function CompanySkeleton() {
     <div className="min-h-screen bg-background pt-20" aria-busy="true">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="flex items-center gap-4">
-          <div className="h-[88px] w-[88px] animate-pulse rounded-[16px] bg-surface-muted" />
-          <div className="h-8 w-56 animate-pulse rounded bg-surface-muted" />
+          <SkeletonBlock as="div" className="h-[88px] w-[88px] rounded-[16px]" />
+          <SkeletonBlock as="div" className="h-8 w-56 rounded" />
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => <ListingTileSkeleton key={i} />)}

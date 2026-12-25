@@ -13,6 +13,7 @@
 // (w-gone-agent); and the asesor himself sees «Así ven tu perfil» and, below 5,
 // how many people rated him (w-agent-own). Nobody else reads that count.
 import { useEffect, useState } from 'react'
+import { SkeletonBlock } from '@/app/components/ui/EmptyState'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { BadgeCheck } from 'lucide-react'
 import NotFoundPage from '@/pages/NotFoundPage'
@@ -95,7 +96,7 @@ export default function AsesorProfilePage() {
     return (
       <div className="min-h-screen bg-background pt-20" aria-busy="true">
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-[300px_1fr]">
-          <div className="h-[380px] animate-pulse rounded-card bg-surface-muted" />
+          <SkeletonBlock as="div" className="h-[380px] rounded-card" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <ListingTileSkeleton key={i} />)}</div>
         </div>
       </div>

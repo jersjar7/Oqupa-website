@@ -29,7 +29,7 @@ describe('Comprar créditos', () => {
     expect(await screen.findAllByTestId('package')).toHaveLength(3)
     expect(screen.getByRole('heading', { name: 'Comprar créditos' })).toBeTruthy()
     expect(screen.getByText('Elige un paquete. Los créditos que compras se suman a tu saldo.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Tu saldo/ }).getAttribute('href')).toBe('/app/estudio/saldo')
+    expect(screen.getByRole('link', { name: /Tu saldo/ }).getAttribute('href')).toBe('/app/estudio')
     const sizes = screen.getAllByTestId('package').map((p) => p.textContent)
     expect(sizes[0]).toContain('11'); expect(sizes[1]).toContain('77'); expect(sizes[2]).toContain('222')
     expect(sizes.join('')).not.toMatch(/\b(20|60|150)\b/)
@@ -114,7 +114,7 @@ describe('Comprar créditos', () => {
       h.purchase.mockResolvedValue({ ok: true, purchase: { status: 'done', credits: 60 } })
       show('/app/estudio/comprar?compra=ok&pago=pay1')
       expect(await screen.findByText('Listo: se sumaron 60 créditos a tu saldo.')).toBeTruthy()
-      expect(screen.getByRole('link', { name: 'Ver saldo' }).getAttribute('href')).toBe('/app/estudio/saldo')
+      expect(screen.getByRole('link', { name: 'Ver saldo' }).getAttribute('href')).toBe('/app/estudio')
     })
 
     it('shows «El pago no se completó…» with «Reintentar» when the server says failed, and Reintentar clears it', async () => {
