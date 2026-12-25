@@ -97,7 +97,8 @@ export function startPicks(tab: unknown, request: VideoRequest, who: Who): Start
   const confirmed = draftOf(server, who)
   const mine = readTab(tab, who.company)
   const draftAt = draftAtOf(request)
-  if (mine && (draftAt === null || (mine.at ?? 0) > draftAt)) return { picks: mine, source: 'tab', confirmed }
+  // Only a copy she really changed (a real time) can beat the server's state: an untouched copy is just the page's own start.
+  if (mine && (mine.at ?? 0) > (draftAt ?? 0)) return { picks: mine, source: 'tab', confirmed }
   return { picks: server, source: 'server', confirmed }
 }
 
@@ -115,7 +116,7 @@ export interface DraftSaver {
   /** Sends what is waiting now, one at a time after any save in flight; resolves when the server answered. */
   flush(): Promise<void>
   /** GENERAR / COMPRAR: sends what is waiting, waits for it, and sends nothing more until release() or close(). */
-  hold(): Promise<void>
+  hold(maxMs?: number): Promise<void>
   release(): void
   /** Nothing more is ever sent (the video started). */
   close(): void
@@ -133,6 +134,8 @@ export function createDraftSaver(send: (p: DraftPayload, at: number) => Promise<
   let closed = false
   let held = false
   let lastAt = 0
+  let latest: DraftPayload | null = null
+  let lateHold = false // a hold gave up on a save still in flight
 
   const stop = () => { if (timer !== null) { clearTimeout(timer); timer = null } }
   // One save at a time, in order: a newer save is never overtaken by an older one, and none starts while another is in flight.
@@ -157,11 +160,26 @@ export function createDraftSaver(send: (p: DraftPayload, at: number) => Promise<
     schedule(p, at = now()) {
       if (closed) return
       pending = { p, at }
+      latest = p
       arm()
     },
     flush() { stop(); return run(true) },
-    async hold() { held = true; stop(); await run(true) },
-    release() { held = false; arm() },
+    // A hung save must not hold up GENERAR (its quote sends every pick anyway): give up after maxMs. A save that lands late is followed
+    // by the latest picks once released, so it can never stay on top; after close() nothing more is sent.
+    async hold(maxMs = 3000) {
+      held = true; stop()
+      let timeout: ReturnType<typeof setTimeout> | undefined
+      const gaveUp = new Promise<boolean>((res) => { timeout = setTimeout(() => res(true), maxMs) })
+      const timedOut = await Promise.race([run(true).then(() => false), gaveUp])
+      clearTimeout(timeout)
+      if (timedOut) lateHold = true
+    },
+    release() {
+      held = false
+      if (lateHold && !closed && latest && !pending) pending = { p: latest, at: Math.max(now(), lastAt + 1) }
+      lateHold = false
+      arm()
+    },
     close() { closed = true; pending = null; stop() },
   }
 }

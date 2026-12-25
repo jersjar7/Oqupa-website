@@ -49,8 +49,13 @@ describe('which copy wins when the page opens (newest choice first)', () => {
   it('equal times: the server\'s (they are the same save)', () => {
     expect(startPicks(tab({ at: 1000 }), draft({ draftAt: 1000 }), WHO).source).toBe('server')
   })
-  it('no draft on the server: the tab copy is used, as before', () => {
-    expect(startPicks(tab({ at: 0 }), request(), WHO).source).toBe('tab')
+  it('no draft on the server: a tab copy she really changed is used, as before', () => {
+    expect(startPicks(tab({ at: 2000 }), request(), WHO).source).toBe('tab')
+  })
+  it('an untouched tab copy (no real time) never wins over the server\'s state', () => {
+    expect(startPicks(tab({ at: 0 }), request(), WHO).source).toBe('server')
+    expect(startPicks(tab({ at: undefined }), request({ quoteId: 'q0', userLine: 'Del servidor' }), WHO).picks.line).toBe('Del servidor')
+    expect(startPicks(tab({ at: 0 }), draft(), WHO).source).toBe('server')
   })
   it('no draft and no tab copy: what a quote kept, else the drawn defaults', () => {
     expect(startPicks(null, request({ quoteId: 'q0', options: { ...OFF, aiLabelWholeVideo: true }, userLine: 'Antes' }), WHO).picks).toMatchObject({ line: 'Antes', options: { profilePhoto: false, aiLabelWholeVideo: true } })
@@ -67,7 +72,7 @@ describe('which copy wins when the page opens (newest choice first)', () => {
     expect(s.picks).toMatchObject({ line: '', notifyBy: ['app', 'email'], presenter: 'woman' })
     const t = startPicks({ options: 'x' }, request(), WHO)
     expect(t.source).toBe('server')
-    const u = startPicks({ options: { profilePhoto: 'yes' }, presenter: 7, line: 12, notifyBy: ['sms', 'app'], at: 'later', voiceOver: true }, request(), WHO)
+    const u = startPicks({ options: { profilePhoto: 'yes' }, presenter: 7, line: 12, notifyBy: ['sms', 'app'], at: 3000, voiceOver: true }, request(), WHO)
     expect(u.picks).toMatchObject({ presenter: 'woman', line: '', notifyBy: ['app'], options: { profilePhoto: false } })
     expect(startPicks('junk', request(), WHO).source).toBe('server')
   })
@@ -173,6 +178,33 @@ describe('the saver', () => {
     s.schedule(P('c'), 3)
     s.close(); await vi.advanceTimersByTimeAsync(10_000); await s.flush()
     expect(send).toHaveBeenCalledTimes(2)
+  })
+  it('hold gives up waiting on a hung save after 3 s; once released, the latest picks are sent again after it, so a late save cannot stay on top', async () => {
+    const resolvers: ((r: SendResult) => void)[] = []
+    const send = vi.fn(() => new Promise<SendResult>((res) => { resolvers.push(res) }))
+    const s = createDraftSaver(send, { delayMs: 1000 })
+    s.schedule(P('old'), 1); await vi.advanceTimersByTimeAsync(1100)
+    s.schedule(P('new'), 2)
+    let held = false
+    void s.hold().then(() => { held = true })
+    await vi.advanceTimersByTimeAsync(2900)
+    expect(held).toBe(false)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(held).toBe(true) // GENERAR goes on: its quote sends every pick anyway
+    s.release()
+    resolvers[0]!(ok); await vi.advanceTimersByTimeAsync(1100)
+    resolvers[1]?.(ok); await vi.advanceTimersByTimeAsync(0)
+    expect(send.mock.calls.map((c) => (c as unknown as [DraftPayload])[0].userLine)).toEqual(['old', 'new'])
+  })
+  it('a hung save after hold, with the saver closed (the video started), is never followed by another', async () => {
+    let release: (r: SendResult) => void = () => {}
+    const send = vi.fn(() => new Promise<SendResult>((res) => { release = res }))
+    const s = createDraftSaver(send, { delayMs: 1000 })
+    s.schedule(P('old'), 1); await vi.advanceTimersByTimeAsync(1100)
+    void s.hold(); await vi.advanceTimersByTimeAsync(3100)
+    s.close()
+    release(ok); await vi.advanceTimersByTimeAsync(5000)
+    expect(send).toHaveBeenCalledTimes(1)
   })
   it('hold waits for a save already in flight', async () => {
     let release: (r: SendResult) => void = () => {}
