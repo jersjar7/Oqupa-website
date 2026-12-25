@@ -3,11 +3,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const h = vi.hoisted(() => ({
   upload: vi.fn(),
   save: vi.fn(),
+  masters: vi.fn(),
 }))
 
 vi.mock('@/services/storageService', () => ({
   storageService: { uploadPropertyPhotosPooled: (...a: unknown[]) => h.upload(...a) },
 }))
+vi.mock('@/services/photoMasterService', () => ({ sendPhotoMasters: (...a: unknown[]) => h.masters(...a) }))
 vi.mock('@/services/firestoreService', () => ({
   firestoreService: { publishPropertyAndListing: (...a: unknown[]) => h.save(...a) },
 }))
@@ -252,5 +254,25 @@ describe('publishListing — a specific Spanish message for each cause', () => {
     h.upload.mockRejectedValue(original)
     const err = await publishListing(request()).catch((e) => e)
     expect(err.reason).toBe(original)
+  })
+})
+
+describe('the larger copies for Estudio (PHOTO-MASTER)', () => {
+  beforeEach(() => h.masters.mockReset())
+
+  it('start only after the listing is saved, each with its own photo key', async () => {
+    const req = request()
+    await publishListing(req)
+    expect(h.masters).toHaveBeenCalledOnce()
+    expect(h.masters.mock.invocationCallOrder[0]!).toBeGreaterThan(h.save.mock.invocationCallOrder[0]!)
+    expect(h.masters.mock.calls[0]![0]).toEqual([
+      { file: req.photos[0], objectKey: 'k-a' }, { file: req.photos[1], objectKey: 'k-b' }, { file: req.photos[2], objectKey: 'k-c' },
+    ])
+  })
+
+  it('never start when publishing failed', async () => {
+    h.save.mockRejectedValueOnce(new Error('down'))
+    await expect(publishListing(request())).rejects.toBeInstanceOf(PublishError)
+    expect(h.masters).not.toHaveBeenCalled()
   })
 })
