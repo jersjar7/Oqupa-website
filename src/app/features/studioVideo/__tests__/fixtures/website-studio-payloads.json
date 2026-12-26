@@ -1,0 +1,37 @@
+{
+  "studio.video.draft": {
+    "requestId": "vr_1",
+    "at": 1798034400000,
+    "options": {
+      "profilePhoto": false,
+      "agencyLogo": false,
+      "aiLabelWholeVideo": false,
+      "showPhone": false,
+      "presenter": "woman",
+      "shape": "landscape"
+    },
+    "userLine": "",
+    "bestOf": "Tiene 3 dormitorios, 2 baños, 250 m2 y cochera para 2 autos",
+    "notifyBy": [
+      "app",
+      "email"
+    ]
+  },
+  "studio.video.quote": {
+    "requestId": "vr_1",
+    "options": {
+      "profilePhoto": false,
+      "agencyLogo": false,
+      "aiLabelWholeVideo": false,
+      "showPhone": false,
+      "presenter": "woman",
+      "shape": "landscape"
+    },
+    "userLine": "",
+    "bestOf": "Tiene 3 dormitorios, 2 baños, 250 m2 y cochera para 2 autos",
+    "notifyBy": [
+      "app",
+      "email"
+    ]
+  }
+}
