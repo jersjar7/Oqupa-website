@@ -409,3 +409,18 @@ describe('STU-SHAPE-WEB: the finished page', () => {
     expect(screen.queryByText('Muebles agregados con IA')).toBeNull()
   })
 })
+
+describe('STU-QUESTION: «Lo mejor: …» in «Lo que elegiste»', () => {
+  it('shows what she said was best, on one line; nothing when empty; the old line for older projects', async () => {
+    serve(project({ video: video({ bestOf: 'El sol entra a la cocina toda la mañana y el mercado está a dos cuadras.', userLine: '' }) })); show()
+    const box = within(await screen.findByRole('region', { name: 'Lo que elegiste' }))
+    const row = box.getByText(/^Lo mejor: El sol entra a la cocina/)
+    expect(row.className).toContain('truncate')
+    expect(box.queryByText(/Destaca/)).toBeNull()
+    cleanup(); serve(project({ video: video({ bestOf: '', userLine: '' }) })); show()
+    const none = within(await screen.findByRole('region', { name: 'Lo que elegiste' }))
+    expect(none.queryByText(/Lo mejor/)).toBeNull()
+    cleanup(); serve(project()); show() // an older project: its old line, as it was
+    expect(within(await screen.findByRole('region', { name: 'Lo que elegiste' })).getByText('«Destaca la piscina»')).toBeTruthy()
+  })
+})

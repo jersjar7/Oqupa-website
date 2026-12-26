@@ -5,7 +5,7 @@ import type { VideoRequest } from '../../studioVideoApi'
 
 const WHO = { phoneVerified: false, company: false }
 const picks = (over: Partial<Picks> = {}): Picks => ({
-  options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, showPhone: false }, presenter: 'woman', shape: 'vertical', line: '', notifyBy: ['app', 'email'], at: 0, ...over,
+  options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, showPhone: false }, presenter: 'woman', shape: 'vertical', line: '', bestOf: '', notifyBy: ['app', 'email'], at: 0, ...over,
 })
 const OFF = { profilePhoto: false, agencyLogo: false, aiLabelWholeVideo: false, voiceOver: false, showPhone: false }
 const request = (over: Partial<VideoRequest> = {}): VideoRequest => ({

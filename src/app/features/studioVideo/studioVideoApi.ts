@@ -54,6 +54,10 @@ export interface VideoRequest {
   options: VideoOptions
   /** STU-SHAPE-WEB: the shapes this server can make («vertical», «landscape»); empty (an older server) hides the choice. */
   shapes?: Shape[]
+  /** STU-QUESTION: the extra questions this server asks (`bestOf`); empty (an older server) keeps «Una línea tuya». */
+  asks?: string[]
+  /** What she answered to «¿Qué es lo mejor de esta propiedad?» (kept on the request); '' = nothing. */
+  bestOf?: string
   userLine: string
   notifyBy: NotifyChannel[]
   /** STU-DRAFT: when (her clock) she last changed a pick on «Revisa tu video»; null = she never did (what is kept is the request's own). */
@@ -166,7 +170,7 @@ export async function readRequest(c: Ctx, requestId: string): Promise<Result<{ r
     ok: true,
     request: {
       requestId: q.requestId, projectId: q.projectId, listingId: String(q.listingId ?? ''), state: q.state as RequestState,
-      options: asOptions(q.options), shapes: asShapes(q.shapes), userLine: typeof q.userLine === 'string' ? q.userLine : '',
+      options: asOptions(q.options), shapes: asShapes(q.shapes), asks: Array.isArray(q.asks) ? q.asks.filter((a): a is string => typeof a === 'string') : [], bestOf: typeof q.bestOf === 'string' ? q.bestOf.slice(0, 400) : '', userLine: typeof q.userLine === 'string' ? q.userLine : '',
       notifyBy: Array.isArray(q.notifyBy) ? q.notifyBy.filter((n): n is NotifyChannel => n === 'app' || n === 'email') : ['app', 'email'],
       draftAt: isNum(q.draftAt) && q.draftAt > 0 ? q.draftAt : null,
       photoCount: isNum(q.photoCount) ? q.photoCount : 0,
@@ -191,13 +195,13 @@ export async function chooseForRequest(c: Ctx, requestId: string, choice: Choice
  * STU-DRAFT: keeps her picks and her line on the request (nothing is quoted, reserved or charged). `at` orders saves: the server keeps
  * the newest. A fresh key per save, so a repeated key is only ever the same save sent twice.
  */
-export async function draftVideo(c: Ctx, requestId: string, picked: { options?: Partial<VideoOptions>; userLine?: string; notifyBy?: NotifyChannel[] }, at: number): Promise<Result<{ saved: boolean }>> {
+export async function draftVideo(c: Ctx, requestId: string, picked: { options?: Partial<VideoOptions>; userLine?: string; bestOf?: string; notifyBy?: NotifyChannel[] }, at: number): Promise<Result<{ saved: boolean }>> {
   const r = await run('studio.video.draft', c.accountKey, c.uid, { requestId, at, ...picked }, `draft-${requestId}-${at}`)
   return r.ok ? { ok: true, saved: r.data.saved === true } : r
 }
 
 /** The price, with the options she picked (checked by the server before anything is quoted). A short balance still tells the price. */
-export async function quoteVideo(c: Ctx, requestId: string, picked?: { options?: Partial<VideoOptions>; userLine?: string; notifyBy?: NotifyChannel[] }, key?: string): Promise<Result<{ quote: Quote }>> {
+export async function quoteVideo(c: Ctx, requestId: string, picked?: { options?: Partial<VideoOptions>; userLine?: string; bestOf?: string; notifyBy?: NotifyChannel[] }, key?: string): Promise<Result<{ quote: Quote }>> {
   const r = await run('studio.video.quote', c.accountKey, c.uid, { requestId, ...(picked ?? {}) }, key)
   if (!r.ok) return r
   const d = r.data

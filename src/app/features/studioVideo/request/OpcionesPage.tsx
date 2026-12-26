@@ -4,7 +4,7 @@
 // IA» photos chosen at «Revisamos tus fotos»); at GENERAR the server re-reads the price and the balance and this page never trusts its
 // own number. A short balance shows the shortfall and COMPRAR CRÉDITOS (the existing Comprar créditos page, then back here with
 // everything kept); a member who needs her inmobiliaria's yes sees PEDIR APROBACIÓN.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Ban, Check, Info, Lock, RectangleHorizontal, RectangleVertical, Sparkles, Wallet } from 'lucide-react'
 import BackLink from '@/app/components/ui/BackLink'
@@ -25,8 +25,8 @@ import { canChooseShape, type Shape } from '../shape'
 import InfoPopover from './InfoPopover'
 import { LINE_MAX, lineProblem, priceSplit } from './videoLib'
 import { buyPath, loadPicks, rememberRequest, savePicks } from './videoReturn'
-import { createDraftSaver, draftOf, startPicks, type Picks } from './videoDraft'
-import { BACK_CREAR, INFO, OPCIONES as W, refusalWords } from './videoWords'
+import { BEST_MAX, createDraftSaver, draftOf, startPicks, type Picks } from './videoDraft'
+import { BACK_CREAR, BESTOF, INFO, OPCIONES as W, refusalWords } from './videoWords'
 import { useVideoRequest } from './useVideoRequest'
 import { requestResumePath } from '../nav'
 import { OpcionesSkeleton } from '../skeletons'
@@ -75,7 +75,7 @@ function PresenterRow({ value, onChange }: { value: Presenter; onChange: (v: Pre
 // STU-SHAPE-WEB «Formato» (drawings w-shape-revisa / m-w-shape-revisa): two tiles under the preview, the chosen one green, as Mujer / Hombre.
 // A radio group with arrow keys. The audience sits inside the tile on a computer and as one line under the tiles on a phone.
 const SHAPES: Shape[] = ['vertical', 'landscape']
-function ShapeRow({ value, onChange }: { value: Shape; onChange: (v: Shape) => void }) {
+function ShapeRow({ value, onChange, className = '' }: { value: Shape; onChange: (v: Shape) => void; className?: string }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const onKey = (e: React.KeyboardEvent, i: number) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
@@ -86,7 +86,7 @@ function ShapeRow({ value, onChange }: { value: Shape; onChange: (v: Shape) => v
     refs.current[n]?.focus()
   }
   return (
-    <div className="mt-4">
+    <div className={`mt-4 ${className}`}>
       <div role="radiogroup" aria-label={W.shapeLabel} className="grid grid-cols-2 gap-2 sm:gap-3">
         {SHAPES.map((v, i) => {
           const on = v === value
@@ -105,6 +105,42 @@ function ShapeRow({ value, onChange }: { value: Shape; onChange: (v: Shape) => v
     </div>
   )
 }
+
+// STU-QUESTION «¿Qué es lo mejor de esta propiedad?» (drawings-question): a growing box, typed only. The counter shows from 340; at 400 the
+// box simply stops (a paste is cut, not refused). The server's check of a phone or a link shows under the box and clears on the next edit.
+const BestOf = forwardRef<HTMLTextAreaElement, { value: string; onChange: (v: string) => void; invalid: boolean }>(function BestOf({ value, onChange, invalid }, ref) {
+  const inner = useRef<HTMLTextAreaElement | null>(null)
+  const grow = () => { const el = inner.current; if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` } }
+  useEffect(grow, [value])
+  const n = value.length
+  const full = n >= BEST_MAX
+  return (
+    <div className="mt-5 border-t border-separator/50 pt-5 sm:mt-6">
+      <p className="font-sans text-[11px] font-medium uppercase tracking-[1px] text-ink-secondary sm:hidden">{BESTOF.optional.replace(/[()]/g, '')}</p>
+      <label htmlFor="estudio-mejor" className="block font-sans text-lg font-medium leading-6 text-ink sm:text-[19px]">{BESTOF.label} <span className="hidden text-[15px] font-normal text-ink-secondary sm:inline">{BESTOF.optional}</span></label>
+      <p id="estudio-mejor-ayuda" className="mt-1 font-sans text-[15px] leading-5 text-ink-secondary">{BESTOF.help}</p>
+      <textarea
+        id="estudio-mejor"
+        ref={(el) => { inner.current = el; if (typeof ref === 'function') ref(el); else if (ref) ref.current = el }}
+        value={value}
+        maxLength={BEST_MAX}
+        placeholder={BESTOF.example}
+        aria-invalid={invalid || undefined}
+        aria-describedby={`estudio-mejor-ayuda${invalid ? ' estudio-mejor-error' : ''}${n >= BESTOF.counterFrom ? ' estudio-mejor-cuenta' : ''}`}
+        onChange={(e) => onChange(e.target.value.slice(0, BEST_MAX))}
+        className={`mt-3 block min-h-[96px] w-full resize-none overflow-hidden rounded-xl bg-white px-4 py-3 font-sans text-[15.5px] leading-6 text-ink outline-none placeholder:text-ink-tertiary focus:inset-ring-2 sm:min-h-[104px] sm:text-base ${invalid ? 'inset-ring-2 inset-ring-error' : 'inset-ring-[1.5px] inset-ring-separator focus:inset-ring-secondary'}`}
+      />
+      <div className="mt-1 flex items-start justify-between gap-3">
+        <span>{invalid && <ErrorLine id="estudio-mejor-error">{BESTOF.error}</ErrorLine>}</span>
+        {n >= BESTOF.counterFrom && (
+          <span id="estudio-mejor-cuenta" aria-live="polite" className="shrink-0 text-right font-sans text-xs text-ink-secondary">
+            {full && <span className="mr-2 text-ink">{BESTOF.limit}</span>}<span>{n} / {BEST_MAX}</span>
+          </span>
+        )}
+      </div>
+    </div>
+  )
+})
 
 const initials = (name: string): string => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || 'O'
 
@@ -126,6 +162,8 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [asked, setAsked] = useState(false)
+  const [bestBad, setBestBad] = useState(false) // the server refused a phone or a link in her answer
+  const bestRef = useRef<HTMLTextAreaElement | null>(null)
   const [includedFirst, setIncludedFirst] = useState(false)
   const picksRef = useRef<Picks | null>(null)
   // STU-UX-NAV: «already started» reads the request again ONCE (it then names the video and the page opens it); never a loop.
@@ -139,7 +177,8 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
   // STU-DRAFT: what she picks is kept on her request as she goes (any device, any browser session). Debounced, one save at a time, in
   // order; a failure is silent and the next change sends everything again. The tab copy below stays the instant copy.
   const shapeChoice = canChooseShape(request?.shapes)
-  const who = useMemo(() => ({ phoneVerified, company: !!access.company, shapeChoice }), [phoneVerified, access.company, shapeChoice])
+  const bestOfAsked = request?.asks?.includes('bestOf') === true
+  const who = useMemo(() => ({ phoneVerified, company: !!access.company, shapeChoice, bestOfAsked }), [phoneVerified, access.company, shapeChoice, bestOfAsked])
   const saver = useMemo(() => createDraftSaver(async (payload, at) => {
     const out = await draftVideo(ctx, requestId, payload, at)
     return out.ok ? { ok: true } : { ok: false, code: out.code }
@@ -205,18 +244,19 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     return <div className={PAGE}><BackLink to="/app/estudio">{BACK_CREAR}</BackLink><EmptyState icon="offline" tone="muted" title={W.loadFailed} action={{ label: W.retry, variant: 'outline', onClick: reload }} className="py-16" /></div>
   }
 
-  const lineBad = lineProblem(picks.line)
+  const lineBad = bestOfAsked ? null : lineProblem(picks.line)
   const canGo = !lineBad && picks.notifyBy.length > 0
   const set = (patch: Partial<Picks>) => {
     const at = Date.now()
     const next = { ...picks, ...patch, at }
     setPicks(next)
     setError(null)
+    if ('bestOf' in patch) setBestBad(false)
     saver.schedule(draftOf(next, who), at) // kept on her request shortly after (nothing is sent when it equals what is kept)
   }
   const setOpt = (k: keyof Picks['options'], v: boolean) => set({ options: { ...picks.options, [k]: v } })
   const toggleNotify = (c: NotifyChannel, on: boolean) => set({ notifyBy: (['app', 'email'] as NotifyChannel[]).filter((x) => (x === c ? on : picks.notifyBy.includes(x))) })
-  const sent = () => ({ options: { ...picks.options, showPhone: phoneVerified && picks.options.showPhone, presenter: picks.presenter, ...(shapeChoice ? { shape: picks.shape } : {}) } as Partial<VideoOptions>, userLine: picks.line.trim(), notifyBy: picks.notifyBy })
+  const sent = () => ({ options: { ...picks.options, showPhone: phoneVerified && picks.options.showPhone, presenter: picks.presenter, ...(shapeChoice ? { shape: picks.shape } : {}) } as Partial<VideoOptions>, userLine: picks.line.trim(), ...(bestOfAsked ? { bestOf: picks.bestOf.trim().slice(0, BEST_MAX) } : {}), notifyBy: picks.notifyBy })
 
   const needsApproval = !!access.company && money.kind === 'ready' && money.balance === null
   const total = money.kind === 'ready' ? money.quote.credits : money.kind === 'short' ? money.credits : null
@@ -236,6 +276,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
       saver.release()
       if (q.code === 'insufficient_credits' && typeof q.credits === 'number') { setMoney({ kind: 'short', credits: q.credits, shortfall: q.shortfall ?? null, balance: typeof q.shortfall === 'number' ? q.credits - q.shortfall : null }); return }
       if (q.code === 'already_started') { if (!started()) setMoney({ kind: 'started' }); return }
+      if (q.code === 'best_of_invalid') { setBestBad(true); bestRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); bestRef.current?.focus(); return }
       setError(refusalWords(q.code))
       return
     }
@@ -253,6 +294,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
     if (!g.ok) {
       if (g.code === 'insufficient_credits' && typeof g.credits === 'number') { setMoney({ kind: 'short', credits: g.credits, shortfall: g.shortfall ?? null, balance: typeof g.shortfall === 'number' ? g.credits - g.shortfall : null }); return }
       if (g.code === 'already_started') { if (!started()) setMoney({ kind: 'started' }); return }
+      if (g.code === 'best_of_invalid') { setBestBad(true); bestRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); bestRef.current?.focus(); return }
       setError(refusalWords(g.code))
       return
     }
@@ -329,17 +371,20 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
             )}
           </div>
 
-          <p className="mt-4 hidden items-start sm:flex gap-3 rounded-2xl bg-surface-muted px-4 py-3 font-sans text-[15px] leading-5 text-ink">
+          <div className="flex flex-col">
+          <p className="order-1 mt-4 hidden items-start sm:flex gap-3 rounded-2xl bg-surface-muted px-4 py-3 font-sans text-[15px] leading-5 text-ink">
             <Sparkles aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
             <span>{W.aiNotice} <Link to="/terms" target="_blank" className={`rounded font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>{W.terms}</Link></span>
           </p>
 
           {shapeChoice && (
             <>
-              <p className="mt-5 hidden items-baseline gap-6 font-sans text-[15px] sm:flex"><span className="text-ink-secondary">{W.format}</span><span className="font-medium text-ink">{W.formatValue[picks.shape]}</span></p>
-              <ShapeRow value={picks.shape} onChange={(shape) => set({ shape })} />
+              <p className="order-4 mt-5 hidden items-baseline gap-6 font-sans text-[15px] sm:order-3 sm:flex"><span className="text-ink-secondary">{W.format}</span><span className="font-medium text-ink">{W.formatValue[picks.shape]}</span></p>
+              <ShapeRow className="order-2 sm:order-4" value={picks.shape} onChange={(shape) => set({ shape })} />
             </>
           )}
+          {bestOfAsked && <div className="order-3 sm:order-2"><BestOf ref={bestRef} value={picks.bestOf} invalid={bestBad} onChange={(bestOf) => set({ bestOf })} /></div>}
+          </div>
 
           <h2 className="mt-5 font-sans text-[11px] font-medium uppercase tracking-[1px] text-ink-secondary">{W.include}</h2>
           <PresenterRow value={picks.presenter} onChange={(presenter) => set({ presenter })} />
@@ -350,6 +395,8 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
             {option('aiLabelWholeVideo', W.aiLabel, INFO.aiLabel)}
           </ul>
 
+          {!bestOfAsked && (
+            <>
           <label htmlFor="estudio-linea" className="mt-5 block font-sans text-[15px] font-medium text-ink">{W.yourLine} <span className="font-normal text-ink-secondary">{W.optional}</span></label>
           <input
             id="estudio-linea"
@@ -364,6 +411,8 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
             <span>{lineBad && <ErrorLine>{W.lineBad}</ErrorLine>}</span>
             <span className={`shrink-0 font-sans text-xs ${picks.line.length > LINE_MAX ? 'text-error-strong' : 'text-ink-secondary'}`}>{picks.line.length} / {LINE_MAX}</span>
           </div>
+            </>
+          )}
           <p className="mt-4 flex items-start sm:hidden gap-3 rounded-2xl bg-surface-muted px-4 py-3 font-sans text-[15px] leading-5 text-ink">
             <Sparkles aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
             <span>{W.aiNotice} <Link to="/terms" target="_blank" className={`rounded font-medium text-secondary underline underline-offset-2 ${FOCUS_RING}`}>{W.terms}</Link></span>

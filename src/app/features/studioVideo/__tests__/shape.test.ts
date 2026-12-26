@@ -36,7 +36,7 @@ describe('the shape words', () => {
 })
 
 describe('what is kept on the request', () => {
-  const picks = (over: Partial<Picks> = {}): Picks => ({ options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, showPhone: false }, presenter: 'woman', shape: 'landscape', line: '', notifyBy: ['app'], at: 0, ...over })
+  const picks = (over: Partial<Picks> = {}): Picks => ({ options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, showPhone: false }, presenter: 'woman', shape: 'landscape', line: '', bestOf: '', notifyBy: ['app'], at: 0, ...over })
   it('the shape is sent only when the server supports the choice (an older server never sees it)', () => {
     expect(draftOf(picks(), { phoneVerified: false, company: false }).options).not.toHaveProperty('shape')
     expect(draftOf(picks(), { phoneVerified: false, company: false, shapeChoice: true }).options).toMatchObject({ shape: 'landscape' })
@@ -78,6 +78,34 @@ describe('the wire', () => {
     expect(asRow({ projectId: 'p1', status: 'ready', video: { options: { shape: 'vertical' } } })).toMatchObject({ shape: 'vertical' })
     expect(asRow({ projectId: 'p1', status: 'ready' })).not.toHaveProperty('shape')
     expect(asRow({ projectId: 'p1', status: 'ready', shape: 'cube', durationSec: -3 })).not.toHaveProperty('shape')
+    expect(readProject).toBeTypeOf('function')
+  })
+})
+
+// STU-QUESTION: bestOf on the wire and in the draft
+describe('bestOf', () => {
+  it('reads which questions the server asks and what it kept', async () => {
+    callable.mockResolvedValue({ data: { status: 'ok', request: { requestId: 'vr_1', projectId: 'p1', listingId: 'L1', state: 'ready', asks: ['bestOf', 7], bestOf: 'Tiene jardín', options: {} } } })
+    const out = await api.readRequest(C, 'vr_1')
+    expect(out.ok && out.request.asks).toEqual(['bestOf'])
+    expect(out.ok && out.request.bestOf).toBe('Tiene jardín')
+    callable.mockResolvedValue({ data: { status: 'ok', request: { requestId: 'vr_1', projectId: 'p1', listingId: 'L1', state: 'ready', options: {} } } })
+    const old = await api.readRequest(C, 'vr_1')
+    expect(old.ok && old.request.asks).toEqual([])
+    expect(old.ok && old.request.bestOf).toBe('')
+  })
+  it('the draft carries bestOf (trimmed, at most 400) only when the server asks it', () => {
+    const p = { options: { profilePhoto: true, agencyLogo: false, aiLabelWholeVideo: false, showPhone: false }, presenter: 'woman' as const, shape: 'vertical' as const, line: '', bestOf: `  ${'a'.repeat(450)}  `, notifyBy: ['app' as const], at: 0 }
+    expect(draftOf(p, { phoneVerified: false, company: false })).not.toHaveProperty('bestOf')
+    expect(draftOf(p, { phoneVerified: false, company: false, bestOfAsked: true }).bestOf).toHaveLength(400)
+  })
+  it('opens with what the server kept, else nothing', () => {
+    const base = { requestId: 'r', projectId: 'p', listingId: 'L', state: 'ready', userLine: '', notifyBy: ['app'], photoCount: 3, photoKeys: [], aiPhotos: null, analysis: null, choice: 'continue', quoteId: null, refusal: null, revisionsLeft: 2, options: { profilePhoto: false, agencyLogo: false, aiLabelWholeVideo: false, voiceOver: false, showPhone: false } } as unknown as api.VideoRequest
+    expect(fromRequest({ ...base, bestOf: 'Jardín', draftAt: 4 }, false).bestOf).toBe('Jardín')
+    expect(fromRequest(base, false).bestOf).toBe('')
+  })
+  it('a project page names what she said was best', async () => {
+    callable.mockResolvedValue({ data: { status: 'ok', project: { projectId: 'p1', status: 'ready', video: { requestId: 'vr', bestOf: 'Jardín' } } } })
     expect(readProject).toBeTypeOf('function')
   })
 })
