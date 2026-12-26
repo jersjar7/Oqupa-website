@@ -62,8 +62,10 @@ describe('studioVideoApi', () => {
   it('generate answers a started job, or a spend request for a member who must ask', async () => {
     callable.mockResolvedValueOnce({ data: { status: 'accepted', jobId: 'j1', projectId: 'p1', credits: 34 } })
     expect(await api.generateVideo(C, 'q1', 34, 'k')).toEqual({ ok: true, started: { jobId: 'j1', projectId: 'p1', credits: 34 } })
+    callable.mockResolvedValueOnce({ data: { status: 'spend_request', expiresAt: 5, quoteId: 'q_9' } })
+    expect(await api.generateVideo(C, 'q1', 34, 'k')).toEqual({ ok: true, started: { spendRequest: true, expiresAt: 5, quoteId: 'q_9' } })
     callable.mockResolvedValueOnce({ data: { status: 'spend_request', expiresAt: 5 } })
-    expect(await api.generateVideo(C, 'q1', 34, 'k')).toEqual({ ok: true, started: { spendRequest: true, expiresAt: 5 } })
+    expect(await api.generateVideo(C, 'q1', 34, 'k')).toEqual({ ok: true, started: { spendRequest: true, expiresAt: 5, quoteId: null } }) // STU-SPEND-APPROVAL: the answer may also name the request (quoteId), which the page follows
   })
 
   it('reads the job status with the cancel flag and the stage', async () => {

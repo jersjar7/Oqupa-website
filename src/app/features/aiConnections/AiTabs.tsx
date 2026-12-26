@@ -10,6 +10,7 @@ import { AI_CONNECTIONS_PATH, AI_CONNECTIONS_SWITCH } from '@/app/features/aiHel
 import { TABS } from '@/app/features/aiApprovals/aiApprovalsWords'
 import { pendingCount } from '@/app/features/aiApprovals/approvalsModel'
 import { useApprovals, useCompanyInmId, useConnectionFacts } from '@/app/features/aiApprovals/useApprovals'
+import { useSpendWaiting } from '@/app/features/studioVideo/spend/useSpend'
 
 export const APPROVALS_PATH = `${AI_CONNECTIONS_PATH}/aprobaciones`
 export const AI_ACTIVITY_PATH = `${AI_CONNECTIONS_PATH}/actividad`
@@ -23,7 +24,8 @@ export default function AiTabs({ active, title = 'Conexiones de IA' }: { active:
   const uid = useAuthStore((s: { firebaseUser: { uid: string } | null }) => s.firebaseUser?.uid ?? null)
   const approvals = useApprovals(uid, aiOn, useCompanyInmId())
   const { facts, ready } = useConnectionFacts(aiOn ? uid : null)
-  const n = approvals.data && ready ? pendingCount(approvals.data, facts, Date.now()) : 0
+  const spend = useSpendWaiting()
+  const n = (approvals.data && ready ? pendingCount(approvals.data, facts, Date.now()) : 0) + spend.rows.length
   // On a phone the four tabs scroll sideways: the one she is on comes into view.
   const nav = useRef<HTMLElement>(null)
   useEffect(() => { nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }) }, [active])

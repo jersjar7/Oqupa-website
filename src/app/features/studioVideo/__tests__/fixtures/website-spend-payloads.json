@@ -1,0 +1,12 @@
+{
+  "studio.spendRequest.approve": {
+    "quoteId": "q_1"
+  },
+  "studio.spendRequest.list": {},
+  "studio.spendRequest.read": {
+    "quoteId": "q_1"
+  },
+  "studio.spendRequest.reject": {
+    "quoteId": "q_1"
+  }
+}

@@ -19,7 +19,8 @@ import { useOwnPhotoRef } from '@/app/features/profilePhoto/profilePhotoSwitch'
 import { fullSize, profilePhoto, thumbnail } from '@/lib/imageUrl'
 import ResultStrip, { usePurchaseView } from '@/app/features/studioCredits/ResultStrip'
 import { readCatalog } from '@/app/features/studioCredits/studioCreditsService'
-import { draftVideo, generateVideo, quoteVideo, type NotifyChannel, type Quote, type VideoOptions } from '../studioVideoApi'
+import { draftVideo, generateVideo, quoteVideo, spendRead, type NotifyChannel, type Quote, type VideoOptions } from '../studioVideoApi'
+import { ASKED } from '../spend/spendWords'
 import type { Presenter } from '../presenter'
 import { canChooseShape, type Shape } from '../shape'
 import InfoPopover from './InfoPopover'
@@ -34,6 +35,7 @@ import type { VideoAccess } from './videoAccess'
 
 const PAGE = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
 const CARD = 'rounded-[20px] bg-white p-4 shadow-light sm:p-5'
+export const SPEND_POLL_MS = 5000
 const STRIP = 'flex items-center gap-3 rounded-2xl bg-green-soft px-4 py-3 font-sans text-[15px] leading-5 text-ink'
 
 type Money =
@@ -162,6 +164,9 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [asked, setAsked] = useState(false)
+  // STU-SPEND-APPROVAL: after PEDIR APROBACIÓN the page follows the request by itself: approved -> «Creando tu video»; any other end says so.
+  const [askedQuote, setAskedQuote] = useState<string | null>(null)
+  const [askEnded, setAskEnded] = useState<'rejected' | 'expired' | 'superseded' | 'stale' | null>(null)
   const [bestBad, setBestBad] = useState(false) // the server refused a phone or a link in her answer
   const bestRef = useRef<HTMLTextAreaElement | null>(null)
   const [includedFirst, setIncludedFirst] = useState(false)
@@ -192,6 +197,24 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
   }, [saver])
 
   useEffect(() => { if (request?.job) saver.close() }, [request?.job, saver]) // the video started: nothing more is kept
+
+  useEffect(() => {
+    if (!asked || !askedQuote) return
+    let stopped = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tick = async () => {
+      const out = await spendRead(ctx, askedQuote)
+      if (stopped) return
+      if (out.ok) {
+        const q = out.request
+        if (q.state === 'approved' && q.jobId && q.projectId) { nav(`/app/estudio/creando/${encodeURIComponent(q.projectId)}/${encodeURIComponent(q.jobId)}?pedido=${requestId}`, { replace: true }); return }
+        if (q.state !== 'pending' && q.state !== 'approved') { setAsked(false); setAskedQuote(null); setAskEnded(q.state); return }
+      }
+      timer = setTimeout(() => void tick(), SPEND_POLL_MS)
+    }
+    timer = setTimeout(() => void tick(), SPEND_POLL_MS)
+    return () => { stopped = true; if (timer) clearTimeout(timer) }
+  }, [asked, askedQuote, ctx, nav, requestId])
 
   // Her picks start with her newest choice: this tab's copy, or what the server kept (her draft, else a quote's, else the drawn defaults).
   useEffect(() => {
@@ -298,7 +321,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
       setError(refusalWords(g.code))
       return
     }
-    if ('spendRequest' in g.started) { setAsked(true); return }
+    if ('spendRequest' in g.started) { setAskEnded(null); setAskedQuote(g.started.quoteId); setAsked(true); return }
     nav(`/app/estudio/creando/${g.started.projectId}/${g.started.jobId}?pedido=${requestId}`, { replace: true, state: { credits: g.started.credits } })
   }
   async function buy() {
@@ -346,6 +369,7 @@ export default function OpcionesPage({ access }: { access: Extract<VideoAccess, 
         {cancelled && <p role="status" className={STRIP}><Ban aria-hidden="true" className="h-5 w-5 shrink-0" />{W.cancelled}</p>}
         {purchase.kind !== 'none' && <ResultStrip view={purchase} onRetry={() => { dismiss(); void buy() }} />}
         {asked && <p role="status" className={STRIP}><Lock aria-hidden="true" className="h-5 w-5 shrink-0" />{W.askSent}</p>}
+        {askEnded && <p role="status" className={STRIP}><Ban aria-hidden="true" className="h-5 w-5 shrink-0" />{ASKED[askEnded]}</p>}
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">

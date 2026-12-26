@@ -1,7 +1,7 @@
 // IA-30 — Ajustes → Conexiones de IA → Aprobaciones (concept w-ia-ap-list, b-ia-ap-states): what an AI may only PROPOSE waits here,
 // with the count on the tab; before it, the last ones decided. Behind `aiConnections`; the rows come from `approvals`.
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { Clock, Hand, Pause, Ban, TriangleAlert, Check, X, Upload, FileText, Tag, Trash2, Repeat } from 'lucide-react'
+import { Clock, Hand, Pause, Ban, TriangleAlert, Check, X, Upload, FileText, Tag, Trash2, Repeat, Video } from 'lucide-react'
 import { Button, Spinner } from '@/app/components/ui'
 import NotFoundPage from '@/pages/NotFoundPage'
 import { useAuthStore } from '@/stores/authStore'
@@ -19,6 +19,9 @@ import {
 import { ApprovalChip } from './ApprovalParts'
 import { bulkPath } from './ApprovalBulkPage'
 import { useApprovals, useCompanyInmId, useConnectionFacts } from './useApprovals'
+import { useSpendWaiting } from '@/app/features/studioVideo/spend/useSpend'
+import { ROW as SPEND_ROW, SPEND_PATH } from '@/app/features/studioVideo/spend/spendWords'
+import type { SpendView } from '@/app/features/studioVideo/studioVideoApi'
 
 export const approvalPath = (id: string) => `${APPROVALS_PATH}/${id}`
 
@@ -34,6 +37,8 @@ export default function ApprovalsPage() {
   const uid = aiOn === true && firebaseUser ? firebaseUser.uid : null
   const inmId = useCompanyInmId()
   const approvals = useApprovals(uid, aiOn === true, inmId)
+  // STU-SPEND-APPROVAL: an asesor's request to create a video with the company's credits waits here too (administrators only).
+  const spend = useSpendWaiting()
   const { facts, ready: factsReady } = useConnectionFacts(uid)
   const names = useListingNames((approvals.data ?? []).map((a) => ({ target: a.listingId ? { kind: 'listing', id: a.listingId } : null })))
 
@@ -48,6 +53,8 @@ export default function ApprovalsPage() {
   // A waiting request that already ran out of time or lost its connection is not «waiting for you» any more: it goes to «Antes».
   const live = waiting.filter((a) => canDecide(stateOf(a, facts, now)))
   const past = [...waiting.filter((a) => !canDecide(stateOf(a, facts, now))), ...decided].sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0))
+  const spendRows = spend.rows
+  const waitingCount = live.length + spendRows.length
   const code = (approvals.error as { code?: string } | null)?.code
   const { groups, single } = groupApprovals(live, facts, now)
   // Waiting rows newest first: a group stands where its newest change would.
@@ -66,16 +73,17 @@ export default function ApprovalsPage() {
         ) : (
           <>
             <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary">{live.length === 1 ? LIST.waitingOne : LIST.waiting(live.length)}</h3>
+              <h3 className="font-sans text-xs font-medium uppercase tracking-wide text-ink-secondary">{waitingCount === 1 ? LIST.waitingOne : LIST.waiting(waitingCount)}</h3>
               <p className="font-sans text-[14px] text-ink-secondary">{LIST.hint}</p>
             </div>
-            {live.length === 0 ? (
+            {waitingCount === 0 ? (
               <div className={`${CARD} mt-2 px-5 py-6`}>
                 <p className="font-sans text-[16px] font-medium text-ink">{LIST.empty}</p>
                 <p className="mt-1 font-sans text-[14px] text-ink-secondary">{LIST.emptyHelp}</p>
               </div>
             ) : (
               <ul className="mt-2 flex flex-col gap-3">
+                {spendRows.map((r) => <SpendRow key={r.quoteId} r={r} now={now} inm={spend.access.status === 'on' ? spend.access.company?.inmName ?? null : null} />)}
                 {rows.map((r) => (r.g ? <GroupRow key={r.g.key} g={r.g} facts={facts} now={now} /> : <WaitingRow key={r.a!.id} a={r.a!} facts={facts} now={now} label={label(r.a!)} />))}
               </ul>
             )}
@@ -90,6 +98,24 @@ export default function ApprovalsPage() {
           </>
         )}
     </AjustesShell>
+  )
+}
+
+/** STU-SPEND-APPROVAL: a member's request to create a video; the same card as the others, REVISAR opens the drawn detail. */
+function SpendRow({ r, now, inm }: { r: SpendView; now: number; inm: string | null }) {
+  return (
+    <li className={`${CARD} flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5`}>
+      <span className="flex h-14 w-14 flex-none items-center justify-center rounded-2xl bg-green-soft text-secondary" aria-hidden="true"><Video className="h-6 w-6" /></span>
+      <div className="min-w-0 flex-1 basis-60">
+        <p className="font-sans text-[17px] font-medium leading-[24px] text-ink">{SPEND_ROW.title(r.requestedBy.name)}</p>
+        <p className="mt-0.5 flex items-start gap-1.5 font-sans text-[14px] leading-[20px] text-ink"><Hand className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" /><span><strong className="font-medium">{LIST.waitsForYou}</strong> con los créditos de tu inmobiliaria</span></p>
+        <p className="mt-1 font-sans text-[14px] text-ink-secondary">{SPEND_ROW.account(inm)} · pedido {dayTime(r.createdAt, now).replace(/^hoy /, '')}</p>
+      </div>
+      <div className="flex w-full flex-none flex-row items-center justify-between gap-3 sm:w-auto sm:flex-col sm:items-end">
+        <p className="font-sans text-[14px] text-ink">{LIST.expires(dayTime(r.expiresAt, now))}</p>
+        <Link to={SPEND_PATH(r.quoteId)} className={BTN_MAIN}>{LIST.review}</Link>
+      </div>
+    </li>
   )
 }
 
