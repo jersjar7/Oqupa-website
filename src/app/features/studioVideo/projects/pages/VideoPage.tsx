@@ -39,7 +39,7 @@ function Title({ children }: { children: ReactNode }) {
   return <h1 className="mt-3 font-serif text-[28px] font-normal leading-9 text-ink sm:text-[40px] sm:leading-[48px]">{children}</h1>
 }
 
-function Chosen({ options, shape, line, company, companyName }: { options: Options; shape: Shape | undefined; line: string; company: boolean; companyName: string | null }) {
+function Chosen({ options, shape, line, bestOf, company, companyName }: { options: Options; shape: Shape | undefined; line: string; bestOf: string; company: boolean; companyName: string | null }) {
   // STU-SHAPE-WEB (ADR-121): the format and who presents lead the list (they replace the stale «Voz en off»; a presenter always speaks).
   const rows: Array<[string, boolean]> = [
     ...(shape ? [[CHOSEN.shape[shape], true] as [string, boolean]] : []),
@@ -60,7 +60,10 @@ function Chosen({ options, shape, line, company, companyName }: { options: Optio
             <span>{label}</span><span className="sr-only">{on ? `: ${CHOSEN.on}` : `: ${CHOSEN.off}`}</span>
           </li>
         ))}
-        {line && <li className="flex items-center gap-3 font-sans text-lg leading-6 text-ink"><Quote aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" /><span>{CHOSEN.line(line)}</span></li>}
+        {/* STU-QUESTION: «Lo mejor: …» on one line (ellipsis); older videos keep their own line as it was. */}
+        {bestOf.trim()
+          ? <li className="flex items-center gap-3 font-sans text-lg leading-6 text-ink"><Quote aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" /><span className="min-w-0 truncate" title={bestOf}>{CHOSEN.bestOf(bestOf.trim())}</span></li>
+          : line && <li className="flex items-center gap-3 font-sans text-lg leading-6 text-ink"><Quote aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" /><span>{CHOSEN.line(line)}</span></li>}
       </ul>
     </section>
   )
@@ -158,7 +161,7 @@ function Delivered({ project, ctx, company, companyName, reload }: { project: Pr
 
         {project.video && (
           <div className={land ? 'col-span-2 col-start-1 row-start-6 lg:col-span-2 lg:row-start-3 lg:max-w-md' : 'col-span-2 col-start-1 row-start-5 flex flex-col gap-4 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-2'}>
-            <Chosen options={project.video.options} shape={shape} line={project.video.versionLines[cur.version.versionId] ?? project.video.userLine} company={company} companyName={companyName} />
+            <Chosen options={project.video.options} shape={shape} bestOf={project.video.bestOf ?? ''} line={project.video.versionLines[cur.version.versionId] ?? project.video.userLine} company={company} companyName={companyName} />
           </div>
         )}
       </div>

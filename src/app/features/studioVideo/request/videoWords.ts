@@ -84,6 +84,18 @@ export const REASON_NOUN: Record<string, [string, string]> = {
   tilted: ['la torcida', 'las torcidas'],
 }
 
+/** STU-QUESTION (drawings-question): the question that replaces «Una línea tuya» when the server asks it. */
+export const BESTOF = {
+  label: '¿Qué es lo mejor de esta propiedad?',
+  optional: '(opcional)',
+  help: 'Nos ayuda a venderla mejor en tu video.',
+  example: 'El sol entra a la cocina toda la mañana y el mercado está a dos cuadras.',
+  max: 400,
+  counterFrom: 340,
+  limit: 'Llegaste al máximo.',
+  error: 'Quita el teléfono o el enlace. El video no puede llevarlos.',
+}
+
 export const OPCIONES = {
   title: 'Revisa tu video',
   subtitle: 'Elige qué incluir. Aún no se ha gastado nada.',
@@ -91,8 +103,8 @@ export const OPCIONES = {
   photos: 'Fotos',
   format: 'Formato',
   /** STU-SHAPE-WEB: the line under the preview, by shape (non-breaking spaces: «de 30 a 60» never breaks). */
-  formatValue: { vertical: 'Vertical 9:16 · de\u00a030\u00a0a\u00a060\u00a0segundos', landscape: 'Horizontal 16:9 · de\u00a030\u00a0a\u00a060\u00a0segundos' },
-  formatPhone: { vertical: 'vertical 9:16 · de 30 a 60 s', landscape: 'horizontal 16:9 · de 30 a 60 s' },
+  formatValue: { vertical: 'Vertical 9:16 · hasta\u00a090\u00a0segundos', landscape: 'Horizontal 16:9 · hasta\u00a090\u00a0segundos' },
+  formatPhone: { vertical: 'vertical 9:16 · hasta 90 s', landscape: 'horizontal 16:9 · hasta 90 s' },
   shapeLabel: 'Formato',
   shapeTiles: {
     vertical: { name: 'Vertical 9:16', for: 'Reels, TikTok, estados', forPhone: 'Para Reels, TikTok y estados.' },
@@ -184,6 +196,7 @@ export const PROGRESO = {
 
 /** Our words for the server's refusal codes of the video commands (never the server's own text). */
 export const REFUSALS: Record<string, string> = {
+  best_of_invalid: BESTOF.error,
   not_available: 'Esta opción todavía no está disponible.',
   consent_required: 'Necesitamos tu permiso para usar inteligencia artificial.',
   too_few_photos: 'La propiedad necesita al menos 3 fotos que se puedan usar.',

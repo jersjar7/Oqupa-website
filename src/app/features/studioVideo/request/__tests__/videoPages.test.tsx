@@ -275,13 +275,14 @@ describe('Revisa tu video', () => {
     await screen.findByText('34 créditos')
     expect(screen.getByRole('radio', { name: 'Hombre' }).getAttribute('aria-checked')).toBe('true')
   })
-  it('the format line promises 30 to 60 seconds, as the presenter video is', async () => {
+  // decision 2026-12-25 (coordinator, STU-QUESTION): a new video is «hasta 90 segundos»
+  it('the format line promises up to 90 seconds', async () => {
     api.quoteVideo.mockResolvedValue({ ok: true, quote })
     open()
     await screen.findByText('34 créditos')
-    const text = (document.body.textContent ?? '').replace(/\u00a0/g, ' ') // the words never break between «de 30 a 60»
-    expect(text).toContain('de 30 a 60 segundos')
-    expect(text).toContain('de 30 a 60 s')
+    const text = (document.body.textContent ?? '').replace(/\u00a0/g, ' ') // the words never break between «hasta 90»
+    expect(text).toContain('hasta 90 segundos')
+    expect(text).toContain('hasta 90 s')
     expect(text).not.toMatch(/20 a 40/)
   })
   it('a phone or a link in her line is stopped before anything is sent', async () => {
@@ -781,12 +782,12 @@ describe('STU-SHAPE-WEB: the shape of the video (decision 2026-12-25, ADR-121)',
     const hz = within(group).getByRole('radio', { name: /Horizontal 16:9/ })
     expect(v.getAttribute('aria-checked')).toBe('true')
     expect(hz.getAttribute('aria-checked')).toBe('false')
-    expect((document.body.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('Vertical 9:16 · de 30 a 60 segundos')
+    expect((document.body.textContent ?? '').replace(/\u00a0/g, ' ')).toContain('Vertical 9:16 · hasta 90 segundos')
     fireEvent.click(hz)
     expect(hz.getAttribute('aria-checked')).toBe('true')
     const text = (document.body.textContent ?? '').replace(/\u00a0/g, ' ')
-    expect(text).toContain('Horizontal 16:9 · de 30 a 60 segundos')
-    expect(screen.getByText('Horizontal 16:9 · de 30 a 60 s')).toBeTruthy()
+    expect(text).toContain('Horizontal 16:9 · hasta 90 segundos')
+    expect(screen.getByText('Horizontal 16:9 · hasta 90 s')).toBeTruthy()
     expect(text).toContain('Para YouTube, web y TV.')
   })
   it('arrow keys move the choice; the choice is saved with the draft and sent with the quote', async () => {
@@ -843,5 +844,88 @@ describe('STU-SHAPE-WEB: Creando tu video, horizontal', () => {
     await screen.findByText('Reservamos 34 créditos para tu video. Se usan cuando esté listo.')
     expect(screen.getByTestId('video-box').className).toContain('aspect-[9/16]')
     expect(await screen.findByText(/Casa en Los Ejidos · Video vertical · Oqupa IA/)).toBeTruthy()
+  })
+})
+
+describe('STU-QUESTION: «¿Qué es lo mejor de esta propiedad?» (drawings-question, 2026-12-25)', () => {
+  const quote = { quoteId: 'q1', credits: 34, balanceAtQuote: { available: 45 }, balanceAfter: 11, expiresAt: 1 }
+  const open = (over: Record<string, unknown> = {}) => { api.readRequest.mockResolvedValue({ ok: true, request: req({ choice: 'continue', ...over }) }); return at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={access()} />, '/app/estudio/video/:requestId/opciones') }
+  const ASKS = { asks: ['bestOf'] }
+  const box = () => screen.getByRole('textbox', { name: /¿Qué es lo mejor de esta propiedad\?/ }) as HTMLTextAreaElement
+
+  it('a server that does not ask it: the old «Una línea tuya» works as before and the question is not there', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open()
+    await screen.findByText('34 créditos')
+    expect(screen.getByLabelText(/Una línea tuya/)).toBeTruthy()
+    expect(screen.queryByText('¿Qué es lo mejor de esta propiedad?')).toBeNull()
+  })
+  it('with support: the question replaces «Una línea tuya», with its help and example, and 400 characters', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open(ASKS)
+    await screen.findByText('34 créditos')
+    expect(screen.queryByLabelText(/Una línea tuya/)).toBeNull()
+    expect(screen.getByText('(opcional)')).toBeTruthy()
+    expect(screen.getByText('Nos ayuda a venderla mejor en tu video.')).toBeTruthy()
+    expect(box().placeholder).toBe('El sol entra a la cocina toda la mañana y el mercado está a dos cuadras.')
+    expect(box().maxLength).toBe(400)
+    expect(box().getAttribute('aria-describedby')).toContain('estudio-mejor-ayuda')
+    expect(screen.queryByText(/ \/ 400/)).toBeNull()
+  })
+  it('the counter shows from 340 characters; at 400 it says «Llegaste al máximo.» (not red)', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open(ASKS)
+    await screen.findByText('34 créditos')
+    fireEvent.change(box(), { target: { value: 'a'.repeat(339) } })
+    expect(screen.queryByText('339 / 400')).toBeNull()
+    fireEvent.change(box(), { target: { value: 'a'.repeat(392) } })
+    expect(screen.getByText('392 / 400')).toBeTruthy()
+    fireEvent.change(box(), { target: { value: 'a'.repeat(400) } })
+    expect(screen.getByText('Llegaste al máximo.')).toBeTruthy()
+    expect(screen.getByText('400 / 400').className).not.toMatch(/error/)
+    fireEvent.change(box(), { target: { value: 'b'.repeat(450) } }) // a paste is cut, never refused
+    expect(box().value).toHaveLength(400)
+  })
+  it('what she writes is kept with the draft and sent with the quote as bestOf; the old line is not sent', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    api.generateVideo.mockResolvedValue({ ok: true, started: { jobId: 'job_q1', projectId: 'p1', credits: 34 } })
+    open(ASKS)
+    await screen.findByText('34 créditos')
+    fireEvent.change(box(), { target: { value: '  El sol entra a la cocina.  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Generar video' }))
+    await waitFor(() => expect(api.generateVideo).toHaveBeenCalled())
+    expect(lastQuote()[2]).toMatchObject({ bestOf: 'El sol entra a la cocina.' })
+    const dc = api.draftVideo.mock.calls
+    expect(dc[dc.length - 1]![2]).toMatchObject({ bestOf: 'El sol entra a la cocina.' })
+  })
+  it('opens on what the server kept', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open({ ...ASKS, draftAt: 5000, bestOf: 'Tiene jardín' })
+    await screen.findByText('34 créditos')
+    expect(box().value).toBe('Tiene jardín')
+  })
+  it('the server refuses a phone or a link: red box, its sentence, her text kept, GENERAR not blocked, cleared when she edits', async () => {
+    api.quoteVideo.mockResolvedValueOnce({ ok: true, quote }).mockResolvedValue({ ok: false, code: 'best_of_invalid', message: 'x' })
+    open(ASKS)
+    await screen.findByText('34 créditos')
+    fireEvent.change(box(), { target: { value: 'Llámame al 987 654 321' } })
+    expect(screen.queryByText(/Quita el teléfono/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Generar video' }).getAttribute('aria-disabled')).not.toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Generar video' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Quita el teléfono o el enlace. El video no puede llevarlos.')
+    expect(box().value).toBe('Llámame al 987 654 321')
+    expect(box().getAttribute('aria-invalid')).toBe('true')
+    expect(api.generateVideo).not.toHaveBeenCalled()
+    fireEvent.change(box(), { target: { value: 'Llámame' } })
+    expect(screen.queryByText(/Quita el teléfono/)).toBeNull()
+    expect(box().getAttribute('aria-invalid')).not.toBe('true')
+  })
+  it('the length is «hasta 90 segundos» for a new video, never 30 to 60', async () => {
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    open(ASKS)
+    await screen.findByText('34 créditos')
+    const text = (document.body.textContent ?? '').replace(/\u00a0/g, ' ')
+    expect(text).toContain('hasta 90 segundos')
+    expect(text).not.toMatch(/de 30 a 60/)
   })
 })

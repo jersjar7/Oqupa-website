@@ -59,6 +59,7 @@ export const CHOSEN = {
   presenter: { woman: 'Presenta una mujer', man: 'Presenta un hombre' },
   showPhone: 'Tu teléfono',
   line: (text: string) => `«${text}»`,
+  bestOf: (text: string) => `Lo mejor: ${text}`,
   on: 'Sí',
   off: 'No',
 }
