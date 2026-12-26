@@ -217,12 +217,12 @@ export async function quoteVideo(c: Ctx, requestId: string, picked?: { options?:
   }
 }
 
-export type Started = { jobId: string; projectId: string; credits: number } | { spendRequest: true; expiresAt: number }
+export type Started = { jobId: string; projectId: string; credits: number } | { spendRequest: true; expiresAt: number; quoteId: string | null }
 export async function generateVideo(c: Ctx, quoteId: string, expectedCredits: number, key: string): Promise<Result<{ started: Started }>> {
   const r = await run('studio.video.generate', c.accountKey, c.uid, { quoteId, expectedCredits }, key)
   if (!r.ok) return r
   const d = r.data
-  if (d.status === 'spend_request') return { ok: true, started: { spendRequest: true, expiresAt: isNum(d.expiresAt) ? d.expiresAt : 0 } }
+  if (d.status === 'spend_request') return { ok: true, started: { spendRequest: true, expiresAt: isNum(d.expiresAt) ? d.expiresAt : 0, quoteId: typeof d.quoteId === 'string' && ID.test(d.quoteId) ? d.quoteId : null } }
   if (typeof d.jobId !== 'string' || typeof d.projectId !== 'string') return { ok: false, code: 'error', message: GENERIC_VIDEO_ERROR }
   return { ok: true, started: { jobId: d.jobId, projectId: d.projectId, credits: isNum(d.credits) ? d.credits : expectedCredits } }
 }
@@ -275,4 +275,85 @@ export async function readProject(c: Ctx, projectId: string): Promise<Result<{ p
 export async function downloadUrl(c: Ctx, projectId: string, assetId: string, withoutLabel = false): Promise<Result<{ url: string }>> {
   const r = await run('studio.asset.downloadUrl', c.accountKey, c.uid, { projectId, assetId, ...(withoutLabel ? { withoutLabel: true } : {}) })
   return r.ok && typeof r.data.url === 'string' ? { ok: true, url: r.data.url } : r.ok ? { ok: false, code: 'error', message: GENERIC_VIDEO_ERROR } : r
+}
+
+// ---- a member's request to spend the company's credits (STU-SPEND-APPROVAL) -------------------------------------------------
+// The asesor presses PEDIR APROBACIÓN; the administrator sees the request in Aprobaciones and answers it. Server:
+// functions/lib/studio/spend-requests.js, commands studio.spendRequest.list | read | approve | reject.
+
+export type SpendState = 'pending' | 'approved' | 'rejected' | 'expired' | 'superseded' | 'stale'
+const SPEND_STATES: SpendState[] = ['pending', 'approved', 'rejected', 'expired', 'superseded', 'stale']
+export interface SpendVideo {
+  requestId: string | null
+  listingId: string | null
+  shape: Shape
+  presenter: Presenter | null
+  options: { profilePhoto: boolean; agencyLogo: boolean; aiLabelWholeVideo: boolean; showPhone: boolean }
+  userLine: string
+  bestOf: string
+  photoCount: number
+  aiPhotos: number
+}
+export interface SpendView {
+  quoteId: string
+  state: SpendState
+  projectId: string | null
+  requestedBy: { uid: string | null; name: string | null }
+  credits: number
+  balance: number | null
+  expiresAt: number
+  createdAt: number
+  decidedAt: number | null
+  jobId: string | null
+  video: SpendVideo | null
+}
+
+const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
+function asSpend(x: unknown): SpendView | null {
+  const r = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>
+  const quoteId = typeof r.quoteId === 'string' && ID.test(r.quoteId) ? r.quoteId : null
+  const state = SPEND_STATES.find((s) => s === r.state)
+  if (!quoteId || !state || !isNum(r.credits)) return null
+  const by = (r.requestedBy && typeof r.requestedBy === 'object' ? r.requestedBy : {}) as Record<string, unknown>
+  const v = r.video && typeof r.video === 'object' ? r.video as Record<string, unknown> : null
+  const o = (v && v.options && typeof v.options === 'object' ? v.options : {}) as Record<string, unknown>
+  return {
+    quoteId, state, projectId: typeof r.projectId === 'string' && ID.test(r.projectId) ? r.projectId : null,
+    requestedBy: { uid: str(by.uid), name: str(by.name) },
+    credits: r.credits,
+    balance: r.balance && typeof r.balance === 'object' && isNum((r.balance as Record<string, unknown>).available) ? (r.balance as { available: number }).available : null,
+    expiresAt: isNum(r.expiresAt) ? r.expiresAt : 0, createdAt: isNum(r.createdAt) ? r.createdAt : 0, decidedAt: isNum(r.decidedAt) ? r.decidedAt : null,
+    jobId: typeof r.jobId === 'string' && ID.test(r.jobId) ? r.jobId : null,
+    video: v ? {
+      requestId: typeof v.requestId === 'string' && ID.test(v.requestId) ? v.requestId : null,
+      listingId: str(v.listingId), shape: asShape(v.shape) ?? 'vertical', presenter: asPresenter(v.presenter) ?? null,
+      options: { profilePhoto: o.profilePhoto === true, agencyLogo: o.agencyLogo === true, aiLabelWholeVideo: o.aiLabelWholeVideo === true, showPhone: o.showPhone === true },
+      userLine: typeof v.userLine === 'string' ? v.userLine : '', bestOf: typeof v.bestOf === 'string' ? v.bestOf : '',
+      photoCount: isNum(v.photoCount) ? v.photoCount : 0, aiPhotos: isNum(v.aiPhotos) ? v.aiPhotos : 0,
+    } : null,
+  }
+}
+
+/** The administrator's waiting requests (company account only). */
+export async function spendList(c: Ctx): Promise<Result<{ requests: SpendView[] }>> {
+  const r = await run('studio.spendRequest.list', c.accountKey, c.uid, {})
+  return r.ok ? { ok: true, requests: (Array.isArray(r.data.requests) ? r.data.requests : []).map(asSpend).filter((x): x is SpendView => x !== null) } : r
+}
+/** One request, wherever it stands (the administrator, or the member who asked). */
+export async function spendRead(c: Ctx, quoteId: string): Promise<Result<{ request: SpendView }>> {
+  const r = await run('studio.spendRequest.read', c.accountKey, c.uid, { quoteId })
+  const v = r.ok ? asSpend(r.data.request) : null
+  return r.ok ? (v ? { ok: true, request: v } : { ok: false, code: 'error', message: GENERIC_VIDEO_ERROR }) : r
+}
+/** The administrator's yes: the video starts. The same key sent again is the same answer. */
+export async function spendApprove(c: Ctx, quoteId: string, key: string): Promise<Result<{ jobId: string; projectId: string | null; replayed: boolean }>> {
+  const r = await run('studio.spendRequest.approve', c.accountKey, c.uid, { quoteId }, key)
+  if (!r.ok) return r
+  const jobId = typeof r.data.jobId === 'string' && ID.test(r.data.jobId) ? r.data.jobId : null
+  if (!jobId) return { ok: false, code: 'error', message: GENERIC_VIDEO_ERROR }
+  return { ok: true, jobId, projectId: typeof r.data.projectId === 'string' && ID.test(r.data.projectId) ? r.data.projectId : null, replayed: r.data.replayed === true }
+}
+export async function spendReject(c: Ctx, quoteId: string, key: string): Promise<Result<object>> {
+  const r = await run('studio.spendRequest.reject', c.accountKey, c.uid, { quoteId }, key)
+  return r.ok ? { ok: true } : r
 }

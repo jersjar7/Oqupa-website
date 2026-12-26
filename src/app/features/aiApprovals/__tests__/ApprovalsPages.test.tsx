@@ -6,12 +6,13 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const h = vi.hoisted(() => ({
-  list: vi.fn(), one: vi.fn(), decide: vi.fn(), many: vi.fn(), undo: vi.fn(), conns: vi.fn(),
-  sw: { aiConnections: true as boolean | 'loading', activityList: true, papelera: true },
+  spend: vi.fn(), list: vi.fn(), one: vi.fn(), decide: vi.fn(), many: vi.fn(), undo: vi.fn(), conns: vi.fn(),
+  sw: { aiConnections: true as boolean | 'loading', activityList: true, papelera: true } as Record<string, boolean | 'loading'>,
   listingStatus: 'active',
   ctx: { kind: 'independent' } as Record<string, unknown>,
   auth: { firebaseUser: { uid: 'me' } as unknown, isInitialized: true },
 }))
+vi.mock('@/app/features/studioVideo/studioVideoApi', async (orig) => ({ ...(await orig<typeof import('@/app/features/studioVideo/studioVideoApi')>()), spendList: (...a: unknown[]) => h.spend(...a) }))
 vi.mock('../approvalsService', () => ({ fetchApprovals: h.list, fetchApproval: h.one, decideApproval: h.decide, approveMany: h.many, newIdempotencyKey: () => 'key-1234567890123456' }))
 vi.mock('@/app/features/activity/services/undoService', () => ({ undoActivityEvent: h.undo, newIdempotencyKey: () => 'key-1234567890123456' }))
 vi.mock('@/app/features/aiConnections/aiConnectionsService', () => ({ listConnections: h.conns }))
@@ -65,7 +66,7 @@ const at = (path: string) => render(
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
   HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false }
-  for (const f of [h.list, h.one, h.decide, h.many, h.undo, h.conns]) f.mockReset()
+  for (const f of [h.spend, h.list, h.one, h.decide, h.many, h.undo, h.conns]) f.mockReset()
   h.many.mockResolvedValue({ ok: true })
   h.conns.mockResolvedValue({ ok: true, value: [conn()] })
   h.list.mockResolvedValue([])
@@ -366,5 +367,29 @@ describe('several changes asked together (IA-30b, w-ia-ap-bulk)', () => {
       cleanup()
     }
     expect(h.many).not.toHaveBeenCalled()
+  })
+})
+
+
+// STU-SPEND-APPROVAL (2026-12-25): an asesor's request to create a video waits in the administrator's Aprobaciones.
+describe('Aprobaciones: a member\'s video request (STU-SPEND-APPROVAL)', () => {
+  const view = { quoteId: 'q_1', state: 'pending', projectId: 'p1', requestedBy: { uid: 'ana', name: 'Diego Ríos' }, credits: 42, balance: 300, expiresAt: NOW + 60 * 3_600_000, createdAt: NOW - 3_600_000, decidedAt: null, jobId: null, video: null }
+  const admin = () => { h.sw = { ...h.sw, estudioIA: true, estudioAutoVideo: true, estudioCredits: true }; h.ctx = { kind: 'member', inmId: 'x', inmName: 'Sol del Norte', logoKey: null, role: 'admin' } }
+  it('the request is a row of the waiting list, with the count, and REVISAR opens it', async () => {
+    admin()
+    h.spend.mockResolvedValue({ ok: true, requests: [view] })
+    at('/ajustes/conexiones-ia/aprobaciones')
+    expect(await screen.findByText('Diego Ríos quiere crear un video')).toBeTruthy()
+    expect(screen.getByText('ESPERA TU APROBACIÓN · 1')).toBeTruthy()
+    expect(screen.queryByText('No hay nada esperando tu aprobación.')).toBeNull()
+    expect(screen.getByRole('link', { name: 'REVISAR' }).getAttribute('href')).toBe('/ajustes/conexiones-ia/aprobaciones/video/q_1')
+    expect(h.spend).toHaveBeenCalledWith({ accountKey: 'inm_x', uid: 'me' })
+  })
+  it('an asesor (not an administrator) never asks for it, and with none waiting the page is as before', async () => {
+    admin()
+    h.ctx = { kind: 'member', inmId: 'x', inmName: 'Sol del Norte', logoKey: null, role: 'asesor' }
+    at('/ajustes/conexiones-ia/aprobaciones')
+    expect(await screen.findByText('No hay nada esperando tu aprobación.')).toBeTruthy()
+    expect(h.spend).not.toHaveBeenCalled()
   })
 })

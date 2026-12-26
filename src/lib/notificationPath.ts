@@ -90,7 +90,17 @@ const AI_BASE = '/ajustes/conexiones-ia'
 function aiNotificationPath(type: string, data: Record<string, unknown>): string | null {
   const id = (k: string) => (typeof data[k] === 'string' && PLAIN_ID.test(data[k] as string) ? (data[k] as string) : null)
   switch (type) {
-    case 'approvalWaiting': { const a = id('approvalId'); return a ? `${AI_BASE}/aprobaciones/${a}` : `${AI_BASE}/aprobaciones` }
+    case 'approvalWaiting': {
+      // STU-SPEND-APPROVAL: a member asked to create a video with the company's credits. The administrator's notice opens that request;
+      // the member's answer opens «Creando tu video» (approved) or her «Revisa tu video» again (rejected).
+      if (data.kind === 'studioSpend') {
+        const q = id('quoteId'); const p = id('projectId'); const j = id('jobId'); const r = id('requestId')
+        if (data.outcome === 'approved') return p && j ? `/app/estudio/creando/${p}/${j}` : '/app/estudio/proyectos'
+        if (data.outcome === 'rejected') return r ? `/app/estudio/video/${r}/opciones` : '/app/estudio'
+        return q ? `${AI_BASE}/aprobaciones/video/${q}` : `${AI_BASE}/aprobaciones`
+      }
+      const a = id('approvalId'); return a ? `${AI_BASE}/aprobaciones/${a}` : `${AI_BASE}/aprobaciones`
+    }
     case 'aiPermissionRequested': case 'aiAccessDenied': case 'aiConnectionExpiring': case 'aiConnectionByAdmin': case 'aiConnectionRoleChanged': {
       const c = id('connectionId'); return c ? `${AI_BASE}/${c}` : AI_BASE
     }

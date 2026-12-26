@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationTyp
 const h = vi.hoisted(() => ({ verified: false }))
 const api = vi.hoisted(() => ({
   readConsent: vi.fn(), setConsent: vi.fn(), requestVideo: vi.fn(), readRequest: vi.fn(), chooseForRequest: vi.fn(),
-  quoteVideo: vi.fn(), draftVideo: vi.fn(), generateVideo: vi.fn(), videoStatus: vi.fn(), cancelJob: vi.fn(), readProject: vi.fn(),
+  quoteVideo: vi.fn(), draftVideo: vi.fn(), generateVideo: vi.fn(), videoStatus: vi.fn(), cancelJob: vi.fn(), readProject: vi.fn(), spendRead: vi.fn(),
 }))
 vi.mock('../../studioVideoApi', () => api)
 const proj = vi.hoisted(() => ({ list: vi.fn() }))
@@ -927,5 +927,55 @@ describe('STU-QUESTION: «¿Qué es lo mejor de esta propiedad?» (drawings-ques
     const text = (document.body.textContent ?? '').replace(/\u00a0/g, ' ')
     expect(text).toContain('hasta 90 segundos')
     expect(text).not.toMatch(/de 30 a 60/)
+  })
+})
+
+describe('STU-SPEND-APPROVAL: the asesor after PEDIR APROBACIÓN', () => {
+  const quote = { quoteId: 'q1', credits: 34, balanceAtQuote: null, balanceAfter: null, expiresAt: 1 }
+  const asesor = () => access({ company: { inmId: 'X', inmName: 'Sol del Norte', logoKey: null, role: 'asesor' }, canBuy: false })
+  const ask = async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    api.quoteVideo.mockResolvedValue({ ok: true, quote })
+    api.generateVideo.mockResolvedValue({ ok: true, started: { spendRequest: true, expiresAt: 5, quoteId: 'q_77' } })
+    api.readRequest.mockResolvedValue({ ok: true, request: req({ choice: 'continue' }) })
+    at('/app/estudio/video/vr_1/opciones', <OpcionesPage access={asesor()} />, '/app/estudio/video/:requestId/opciones')
+    fireEvent.click(await screen.findByRole('button', { name: 'Pedir aprobación' }))
+    await screen.findByText('Pedimos la aprobación. Tu pedido espera hasta 72 horas.')
+  }
+  afterEach(() => { vi.useRealTimers() })
+  const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(5100) })
+
+  it('follows the request by itself: while it waits nothing changes; once approved the page opens «Creando tu video»', async () => {
+    await ask()
+    api.spendRead.mockResolvedValue({ ok: true, request: { quoteId: 'q_77', state: 'pending' } })
+    await tick()
+    expect(api.spendRead).toHaveBeenCalledWith({ accountKey: 'u1', uid: 'u1' }, 'q_77')
+    expect(screen.getByText('Pedimos la aprobación. Tu pedido espera hasta 72 horas.')).toBeTruthy()
+    api.spendRead.mockResolvedValue({ ok: true, request: { quoteId: 'q_77', state: 'approved', jobId: 'job_q_77', projectId: 'p9' } })
+    await tick()
+    expect((await screen.findByTestId('where')).textContent).toBe('/app/estudio/creando/p9/job_q_77?pedido=vr_1')
+  })
+  it.each([
+    ['rejected', 'Tu inmobiliaria no aprobó este video. No se gastó nada. Puedes cambiarlo y pedirlo otra vez.'],
+    ['expired', 'El pedido venció sin respuesta. No se gastó nada. Puedes pedirlo otra vez.'],
+    ['superseded', 'Este pedido se cambió por otro. Puedes pedirlo otra vez.'],
+    ['stale', 'Este pedido ya no es válido. Puedes pedirlo otra vez.'],
+  ])('%s: the page says so, stops waiting and lets her ask again', async (state, words) => {
+    await ask()
+    api.spendRead.mockResolvedValue({ ok: true, request: { quoteId: 'q_77', state } })
+    await tick()
+    expect(await screen.findByText(words)).toBeTruthy()
+    expect(screen.queryByText('Pedimos la aprobación. Tu pedido espera hasta 72 horas.')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Pedir aprobación' })).toBeTruthy()
+    const n = api.spendRead.mock.calls.length
+    await tick()
+    expect(api.spendRead.mock.calls.length).toBe(n)
+  })
+  it('a lost answer is asked again, never a reason to move on', async () => {
+    await ask()
+    api.spendRead.mockResolvedValueOnce({ ok: false, code: 'error', message: 'x' }).mockResolvedValue({ ok: true, request: { quoteId: 'q_77', state: 'pending' } })
+    await tick(); await tick()
+    expect(api.spendRead.mock.calls.length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText('Pedimos la aprobación. Tu pedido espera hasta 72 horas.')).toBeTruthy()
   })
 })

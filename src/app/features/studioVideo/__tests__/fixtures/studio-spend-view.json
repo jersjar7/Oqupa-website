@@ -1,0 +1,84 @@
+{
+  "read": {
+    "status": "ok",
+    "request": {
+      "quoteId": "q_1",
+      "state": "pending",
+      "projectId": "p1",
+      "requestedBy": {
+        "uid": "ana",
+        "name": "Diego Ríos"
+      },
+      "credits": 42,
+      "balance": {
+        "available": 300
+      },
+      "expiresAt": 1,
+      "createdAt": 1,
+      "decidedAt": null,
+      "summary": {
+        "kind": "autoVideo",
+        "count": 1
+      },
+      "video": {
+        "requestId": "vr_1",
+        "listingId": "L1",
+        "shape": "landscape",
+        "presenter": "woman",
+        "options": {
+          "profilePhoto": true,
+          "agencyLogo": true,
+          "aiLabelWholeVideo": false,
+          "showPhone": false
+        },
+        "userLine": "",
+        "bestOf": "El sol entra a la cocina toda la mañana y el mercado está a dos cuadras.",
+        "photoCount": 6,
+        "aiPhotos": 2,
+        "revision": 0
+      }
+    }
+  },
+  "list": {
+    "status": "ok",
+    "requests": [
+      {
+        "quoteId": "q_1",
+        "state": "pending",
+        "projectId": "p1",
+        "requestedBy": {
+          "uid": "ana",
+          "name": "Diego Ríos"
+        },
+        "credits": 42,
+        "balance": {
+          "available": 300
+        },
+        "expiresAt": 1,
+        "createdAt": 1,
+        "decidedAt": null,
+        "summary": {
+          "kind": "autoVideo",
+          "count": 1
+        },
+        "video": {
+          "requestId": "vr_1",
+          "listingId": "L1",
+          "shape": "landscape",
+          "presenter": "woman",
+          "options": {
+            "profilePhoto": true,
+            "agencyLogo": true,
+            "aiLabelWholeVideo": false,
+            "showPhone": false
+          },
+          "userLine": "",
+          "bestOf": "El sol entra a la cocina toda la mañana y el mercado está a dos cuadras.",
+          "photoCount": 6,
+          "aiPhotos": 2,
+          "revision": 0
+        }
+      }
+    ]
+  }
+}

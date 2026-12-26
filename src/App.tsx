@@ -162,6 +162,7 @@ import AiActivityPage from '@/app/features/aiActivity/AiActivityPage'
 import AiActivityDetailPage from '@/app/features/aiActivity/AiActivityDetailPage'
 import ApprovalsPage from '@/app/features/aiApprovals/ApprovalsPage'
 import ApprovalDetailPage from '@/app/features/aiApprovals/ApprovalDetailPage'
+import SpendDetailPage from '@/app/features/studioVideo/spend/SpendDetailPage'
 import ApprovalBulkPage from '@/app/features/aiApprovals/ApprovalBulkPage'
 import AiTeamPage from '@/app/features/aiTeam/AiTeamPage'
 import AiTeamDetailPage from '@/app/features/aiTeam/AiTeamDetailPage'
@@ -251,6 +252,7 @@ export default function App() {
           <Route path="/ajustes/conexiones-ia" element={<AiConnectionsPage />} />
           <Route path="/ajustes/conexiones-ia/aprobaciones" element={<ApprovalsPage />} />
           <Route path="/ajustes/conexiones-ia/aprobaciones/juntos" element={<ApprovalBulkPage />} />
+          <Route path="/ajustes/conexiones-ia/aprobaciones/video/:quoteId" element={<SpendDetailPage />} />
           <Route path="/ajustes/conexiones-ia/aprobaciones/:id" element={<ApprovalDetailPage />} />
           <Route path="/ajustes/conexiones-ia/actividad" element={<AiActivityPage />} />
           <Route path="/ajustes/conexiones-ia/actividad/:id" element={<AiActivityDetailPage />} />
