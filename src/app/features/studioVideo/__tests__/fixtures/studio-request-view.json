@@ -1,0 +1,79 @@
+{
+  "status": "ok",
+  "request": {
+    "requestId": "vr_1",
+    "projectId": "prj_b115e7e24364fba736f1dc47",
+    "listingId": "L1",
+    "state": "ready",
+    "options": {
+      "profilePhoto": false,
+      "agencyLogo": false,
+      "aiLabelWholeVideo": false,
+      "voiceOver": true,
+      "showPhone": false,
+      "presenter": "woman",
+      "shape": "landscape"
+    },
+    "shapes": [
+      "vertical",
+      "landscape"
+    ],
+    "asks": [
+      "bestOf"
+    ],
+    "userLine": "",
+    "bestOf": "El sol entra a la cocina toda la mañana y el mercado está a dos cuadras.",
+    "notifyBy": [
+      "app",
+      "email"
+    ],
+    "draftAt": null,
+    "photoCount": 5,
+    "photoKeys": [
+      "photo-1.webp",
+      "photo-2.webp",
+      "photo-3.webp"
+    ],
+    "aiPhotos": null,
+    "analysis": {
+      "outcome": "proceed",
+      "usable": 5,
+      "correctable": 0,
+      "findings": [],
+      "photos": [
+        {
+          "photoIndex": 0,
+          "verdict": "support",
+          "problems": []
+        },
+        {
+          "photoIndex": 1,
+          "verdict": "support",
+          "problems": []
+        },
+        {
+          "photoIndex": 2,
+          "verdict": "support",
+          "problems": []
+        },
+        {
+          "photoIndex": 3,
+          "verdict": "support",
+          "problems": []
+        },
+        {
+          "photoIndex": 4,
+          "verdict": "support",
+          "problems": []
+        }
+      ],
+      "weakPhotos": [],
+      "choices": []
+    },
+    "choice": null,
+    "quoteId": null,
+    "refusal": null,
+    "revisionsLeft": 2,
+    "job": null
+  }
+}
