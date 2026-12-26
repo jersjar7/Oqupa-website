@@ -45,6 +45,7 @@ import { useNegocioFreeSwitch } from '@/app/features/negocioFree/negocioFreeSwit
 import { ClosesLine, GratisPlanCard, GratisRequestCard } from '@/app/features/negocioFree/components/GratisEquipo'
 import { gratisTeamSubtitle } from '@/app/features/negocioFree/gratisWords'
 import EquipoPills from '@/app/features/aiTeam/EquipoPills'
+import StudioTeamCredits from '@/app/features/studioSettings/StudioTeamCredits'
 import { useMembershipJoinState } from '../inmobiliariaSwitches'
 import {
   cancelInvite, cedePlaceTo, changeRole, dayMonth, decide, invite, newIdempotencyKey, placesLine, readMine, readTeam,
@@ -133,6 +134,9 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
   // PRO-15 (F59/F60): a Gratis inmobiliaria's Equipo — one place, no INVITAR, requests answered with ACTIVAR NEGOCIO.
   const freeOn = useNegocioFreeSwitch()
   const cedeOn = useCapabilitySwitch('cedePlace')
+  const studioIa = useCapabilitySwitch('estudioIA')
+  const studioVideo = useCapabilitySwitch('estudioAutoVideo')
+  const studioOn = studioIa === true && studioVideo === true
   const solo = freeOn === true && team?.places.plan === 'gratis'
   useSetPageMeta({ title: PAGE_TITLE, subtitle: team ? (solo ? gratisTeamSubtitle(team.members.length, team.requests.length) : teamSubtitle(team)) : undefined })
 
@@ -477,6 +481,11 @@ function TeamView({ inmId, uid }: { inmId: string; uid: string }) {
       )}
 
       {solo && (team.requests.length > 0 ? <ClosesLine requests={team.requests} /> : <GratisPlanCard inmName={inmName} />)}
+
+      {/* w-ea-equipo: who may spend the company's Estudio IA credits, while the studio's video is on and there is someone to decide about. */}
+      {studioOn && team.members.some((m) => m.role !== 'admin') && (
+        <div className="mt-5"><StudioTeamCredits inmId={inmId} myUid={uid} /></div>
+      )}
 
       {dialog?.kind === 'invite' && (
         <InviteDialog
